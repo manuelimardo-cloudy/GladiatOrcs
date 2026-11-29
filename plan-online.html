@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orc Gladiators Online</title>
+<style>
+:root{color-scheme:dark;--bg:#14110f;--panel:#221c17;--fg:#f2e8d5;--mut:#b7a993;--gold:#f5d58a;--line:#6b5636}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px 60px}
+h1,h2,h3{font-family:Georgia,serif;color:var(--gold);line-height:1.25}
+h2{border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:40px}
+section,nav{scroll-margin-top:10px}
+a{color:var(--gold)}
+nav,.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--gold)}
+code,pre{font-family:Consolas,monospace;font-size:13px;background:#2d251e;border-radius:4px}
+code{padding:1px 4px;overflow-wrap:anywhere}
+pre{padding:12px;overflow-x:auto}
+ul.todo{list-style:none;padding-left:0}
+ul.todo li{margin:7px 0;padding-left:28px;position:relative}
+ul.todo input{position:absolute;left:0;top:5px}
+.ok{border-left:4px solid #6fe07a;background:var(--panel);padding:8px 12px;margin:10px 0}
+.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>⚔️ Orc Gladiators Online: plan de implementación</h1>
+<p class="mut">Cooperativo con anfitrión usando PeerJS. Documento para el agente que lo ejecute. Fecha: 29/11/2026.</p>
+
+<nav>
+<strong>Índice</strong>
+<ol>
+<li><a href="#reglas">Instrucciones para el agente</a></li>
+<li><a href="#contexto">Contexto y decisiones</a></li>
+<li><a href="#arquitectura">Arquitectura</a></li>
+<li><a href="#archivos">Archivos</a></li>
+<li><a href="#sala">Flujo de sala</a></li>
+<li><a href="#protocolo">Protocolo</a></li>
+<li><a href="#fases">Fases 0 a 8</a></li>
+<li><a href="#verificacion">Verificación final</a></li>
+<li><a href="#pendientes">Fuera de alcance y pendientes</a></li>
+</ol>
+</nav>
+
+<section id="reglas">
+<h2>1. Instrucciones para el agente ejecutor</h2>
+<ul>
+<li>Una fase por vez. No avanzar sin cumplir la aceptación de la anterior. Informar lo que no se haya podido probar.</li>
+<li>Marcar cada tarea terminada agregando el atributo <code>checked</code> a su casilla en este archivo.</li>
+<li>Cambios mínimos y en el estilo del código existente. No reescribir ni reformatear el juego.</li>
+<li>Textos del juego en español rioplatense.</li>
+<li>No cambiar balance ni arte sin preguntar.</li>
+<li>Los números de línea son del prototipo original y se desplazan al editar: buscar por nombre de función.</li>
+<li><strong>Pedir confirmación antes de crear un repositorio, subir código o contratar/configurar un servicio externo.</strong></li>
+<li>No modificar <code>Orc Gladiators – Prototipo1.html</code>.</li>
+</ul>
+</section>
+
+<section id="contexto">
+<h2>2. Contexto y decisiones</h2>
+<p><code>Orc Gladiators – Prototipo1.html</code> es un juego de un solo archivo (unas 786 líneas muy densas, Three.js r128): arena, 5 armas con 3 habilidades cada una, oleadas hasta la 16, mercado, niveles, caída y revivir, y un aliado de práctica controlado por IA.</p>
+<p>El código ya tiene base multijugador:</p>
+<ul>
+<li><code>PL</code> (todos los jugadores), <code>LP</code> (jugador local), <code>P</code> (el que actúa ahora).</li>
+<li><code>withP(pl, fn)</code> (l.306) cambia temporalmente <code>P</code>, <code>CUR</code>, <code>ptype</code> y <code>CDM</code>.</li>
+<li><code>P.inp</code> como entrada de jugadores no locales; proyectiles, tótems y zonas guardan su dueño en <code>ow</code>.</li>
+<li>El comentario de l.305 ya prevé jugadores remotos por PeerJS.</li>
+</ul>
+<div class="box">
+<strong>Decisiones del dueño del juego</strong>
+<ul>
+<li>Hasta <strong>4 jugadores</strong>, cooperativo.</li>
+<li><strong>Oro individual:</strong> cada moneda recogida suma a todos; cada uno tiene su bolsa y sus compras.</li>
+<li>Solo <strong>PC</strong> (teclado y mouse).</li>
+<li>Publicación en <strong>GitHub Pages</strong>.</li>
+</ul>
+</div>
+</section>
+
+<section id="arquitectura">
+<h2>3. Arquitectura</h2>
+<pre>Invitado 1 ─┐
+Invitado 2 ─┼── inputs y comandos ──▶  ANFITRIÓN (simula todo)
+Invitado 3 ─┘◀── snapshots y eventos ──┘
+        (PeerServer solo sirve para encontrarse; los datos van P2P por WebRTC)</pre>
+<ul>
+<li><strong>PeerJS 1.5.5</strong>: <code>https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js</code> (comprobar que carga), con la nube gratuita de PeerServer. Sin servidor propio.</li>
+<li><strong>Estrella con anfitrión autoritativo.</strong> El anfitrión corre <code>upd()</code>. Los invitados mandan intenciones y solo dibujan. No usar lockstep: el juego depende de <code>Math.random</code> y de <code>dt</code> variable.</li>
+<li><strong>Mapa:</strong> <code>genMap()</code> usa semilla fija (1337), así que cada cliente lo construye solo. Piedras y pasto son decorativos.</li>
+<li><strong>Dos canales por invitado:</strong> <code>ctl</code> (<code>reliable:true</code>) para sala, acciones discretas y eventos; <code>state</code> (<code>reliable:false</code>) para inputs y snapshots, descartando los viejos por número de secuencia. En PeerJS <code>reliable:false</code> desordena pero no garantiza descarte: no enviar un snapshot si <code>bufferedAmount</code> está alto.</li>
+<li><strong>Serialización</strong> binaria por defecto (la JSON de PeerJS rechaza mensajes de más de ~16 KB).</li>
+<li><strong>Frecuencias:</strong> snapshots completos (no deltas) a 20 Hz, como arrays con números redondeados; inputs a 30 Hz. Objetivo: menos de 60 KB/s por invitado.</li>
+<li>Descartadas: servidor Node/Colyseus (requiere hosting y mantenimiento) y Trystero (menos conocido, mismo problema de NAT). La capa de transporte queda aislada para poder cambiarla.</li>
+</ul>
+</section>
+
+<section id="archivos">
+<h2>4. Archivos</h2>
+<pre>index.html          copia del prototipo, sin el envoltorio &lt;html&gt;&lt;body&gt; duplicado
+                    (l.1-2 y el cierre del final)
+js/net-config.js    versión de protocolo, frecuencias, ICE_SERVERS
+js/transport.js     envoltorio de PeerJS (crear, unirse, enviar, cerrar, errores)
+js/protocol.js      tipos de mensaje, empaquetar/desempaquetar, validación
+js/lobby.js         pantallas de sala
+js/host-sync.js     snapshots, cola de eventos, aplicar comandos
+js/client-sync.js   aplicar snapshots, interpolación, predicción</pre>
+<p>Usar scripts clásicos (no módulos): comparten los <code>const</code>/<code>let</code> globales y funcionan también abriendo el archivo directamente.</p>
+</section>
+
+<section id="sala">
+<h2>5. Flujo de sala</h2>
+<ul>
+<li>Menú principal: <strong>Un jugador</strong> / <strong>Crear sala</strong> / <strong>Unirse</strong>.</li>
+<li>Código de 5 caracteres sin ambiguos (sin 0, O, 1, I). ID de PeerJS: <code>orcg-v1-CODIGO</code>; ante <code>unavailable-id</code>, generar otro.</li>
+<li>Link directo <code>?sala=CODIGO</code> y botón para copiarlo.</li>
+<li>Cada jugador elige nombre, orco u orca, arma y marca "Listo". Color y anillo según el puesto. Solo el anfitrión inicia.</li>
+<li>Rechazar con motivo claro: sala llena, partida empezada, versión distinta.</li>
+<li>El aliado IA queda solo en el modo un jugador.</li>
+</ul>
+</section>
+
+<section id="protocolo">
+<h2>6. Protocolo</h2>
+<div class="scroll"><table>
+<tr><th>Mensaje</th><th>Dirección</th><th>Canal</th><th>Contenido</th></tr>
+<tr><td><code>hello</code> / <code>welcome</code> / <code>reject</code></td><td>ambos</td><td>ctl</td><td>versión, nombre, puesto, motivo</td></tr>
+<tr><td><code>lobby</code></td><td>host → todos</td><td>ctl</td><td>jugadores y quién está listo</td></tr>
+<tr><td><code>start</code></td><td>host → todos</td><td>ctl</td><td>roster: puesto, nombre, género, arma</td></tr>
+<tr><td><code>in</code></td><td>invitado → host</td><td>state</td><td>seq, movimiento, punto de mira, ataque sostenido, destino por clic</td></tr>
+<tr><td><code>cmd</code></td><td>invitado → host</td><td>ctl</td><td>attack, skill(i, mira), release, dash, buy(id), lvl(i), ready</td></tr>
+<tr><td><code>snap</code></td><td>host → invitado</td><td>state</td><td>seq, t, jugadores, enemigos, proyectiles, tótems, zonas, monedas, fase, oleada, bajas y bloque privado <code>me</code></td></tr>
+<tr><td><code>ev</code></td><td>host → todos</td><td>ctl</td><td>lote de eventos efímeros (efectos, sonidos, avisos, muertes)</td></tr>
+<tr><td><code>end</code> / <code>bye</code></td><td>host / ambos</td><td>ctl</td><td>resultado, desconexión</td></tr>
+</table></div>
+<p>El bloque <code>me</code> copia en el <code>LP</code> del invitado los campos que ya lee la interfaz: <code>hp, max, mp, mmp, sh, st, sm, stt, cd, cmx, CDM, up, pend, lvl, xp, nx, dmg, atk, dc, pois, poisAtkBoost, berserk, tempDmg, tempDmgT, ls, lsr, rjs, inHeal, inStone, gold, bought</code>. Así <code>buffList</code>, <code>renderBuffs</code>, <code>tipS2</code> y el HUD se reutilizan sin cambios.</p>
+</section>
+
+<section id="fases">
+<h2>7. Fases</h2>
+<p>Cada fase termina jugable y con un commit.</p>
+
+<h3>Fase 0: preparación</h3>
+<ul class="todo">
+<li><input type="checkbox"><code>git init</code>, copiar el prototipo a <code>index.html</code>, crear <code>js/</code>.</li>
+<li><input type="checkbox">Levantar un servidor local (<code>npx serve</code> o <code>python -m http.server</code>, según lo instalado).</li>
+<li><input type="checkbox">Agregar <code>?debug=1</code> (ping, KB/s, cantidad de entidades) y <code>?lag=150</code> (latencia simulada).</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> el modo un jugador funciona igual que en el prototipo.</div>
+
+<h3>Fase 1: preparar el juego para varios jugadores (sin red)</h3>
+<p>Es la fase más importante. Puntos que hoy asumen un solo jugador:</p>
+<div class="scroll"><table>
+<tr><th>Dónde</th><th>Cambio</th></tr>
+<tr><td><code>updPlayer</code> l.664-683, <code>dash</code> l.733</td><td>Movimiento y dirección del dash salen de <code>P.inp</code> (el local lo llena con <code>kdir()</code>). Hoy <code>dash()</code> usa el teclado local incluso para otros.</td></tr>
+<tr><td><code>down</code> l.668, <code>pointerdown</code> l.725, <code>pointerup</code>/<code>keyup</code> l.727-731</td><td>Ataque sostenido y soltar la carga pasan a <code>P.inp</code> y comandos.</td></tr>
+<tr><td>Teclado y botones l.728-734</td><td>Capa única <code>command(jugador, tipo, datos)</code>: en solo o anfitrión ejecuta con <code>withP</code>; en invitado envía.</td></tr>
+<tr><td><code>gold</code>, <code>shopBought</code> l.347, <code>buyItem</code> l.385, <code>enterMarket</code> l.363, monedas l.548</td><td><code>P.gold</code> y <code>P.bought</code>; cada moneda suma 1 a todos.</td></tr>
+<tr><td><code>marketTick</code> l.397</td><td>Separar colisiones (anfitrión) de la interfaz de vendedores (local).</td></tr>
+<tr><td><code>gain1</code> y XP l.455-457, <code>levelUp</code> l.596-597, <code>lvlWait</code> l.782</td><td>Hoy el jugador no local reparte puntos al azar y el local pausa. En online: panel sin pausa para cada humano y auto-asignar a los 15 s.</td></tr>
+<tr><td><code>spawnPt</code>, <code>cratePt</code> l.207-208</td><td>Alrededor de un jugador vivo al azar, no solo de <code>P</code>.</td></tr>
+<tr><td><code>makeOrc</code> l.307, <code>reset</code> l.413-416</td><td>Crear desde un roster; <code>LP</code> puede no ser <code>PL[0]</code>; color por puesto.</td></tr>
+<tr><td><code>SFX</code>, <code>burst</code>, <code>ring</code>, <code>slash</code>, <code>pop</code>, <code>showMsg</code>, <code>ragdoll</code> l.640</td><td>Pasar por un <code>emit(evento)</code> que dibuja localmente y, si es anfitrión, encola para enviar. Sonidos y mensajes personales solo al dueño.</td></tr>
+<tr><td><code>E, AW, PA, FB, ZN, TO, GD</code></td><td><code>id</code> incremental en cada entidad.</td></tr>
+<tr><td><code>startLeap</code> l.606, <code>gInd</code>, <code>lInd</code>, <code>specialAI</code> l.617, <code>clawCharge</code></td><td>Los avisos de ataque son eventos con id, posición, duración y cancelación. Sin esto el invitado no puede esquivar.</td></tr>
+<tr><td><code>tick</code>, <code>upd</code> l.736-780</td><td>Separar simulación (solo anfitrión) de visuales, cámara y HUD (todos).</td></tr>
+</table></div>
+<ul class="todo">
+<li><input type="checkbox">Entradas por <code>P.inp</code> y capa <code>command()</code>.</li>
+<li><input type="checkbox">Oro, compras y mercado por jugador.</li>
+<li><input type="checkbox">Subida de nivel por jugador.</li>
+<li><input type="checkbox">Roster, colores y spawn alrededor de cualquier jugador.</li>
+<li><input type="checkbox"><code>emit()</code>, ids de entidades y avisos como eventos.</li>
+<li><input type="checkbox">Simulación separada de los visuales.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> modo solo y con aliado IA jugables con las 5 armas, mercado, subida de nivel, caer y revivir, sin errores en consola.</div>
+
+<h3>Fase 2: transporte y sala</h3>
+<ul class="todo">
+<li><input type="checkbox"><code>transport.js</code> con los dos canales por invitado.</li>
+<li><input type="checkbox"><code>protocol.js</code> con control de versión.</li>
+<li><input type="checkbox"><code>lobby.js</code> con el <a href="#sala">flujo de sala</a>.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> 4 pestañas en la misma sala; errores claros para código inexistente, sala llena y sin conexión.</div>
+
+<h3>Fase 3: estado del anfitrión al invitado</h3>
+<ul class="todo">
+<li><input type="checkbox">Snapshots y eventos. El invitado nunca ejecuta daño, IA, oleadas ni azar de jugabilidad.</li>
+<li><input type="checkbox">Crear, actualizar y destruir figuras por <code>id</code>, reutilizando <code>fig</code>, <code>slimeFig</code>, <code>bombFig</code>, <code>specFig</code>, <code>scorpFig</code>, <code>crateFig</code> y <code>anim</code>.</li>
+<li><input type="checkbox">Extraer de <code>spawn()</code> (l.441) la creación de figura y barra a una función compartida.</li>
+<li><input type="checkbox">Interpolación con ~100 ms de retraso. Conservar 500 ms las figuras desaparecidas para que el evento de muerte haga el ragdoll.</li>
+<li><input type="checkbox">Liberar geometrías y materiales (<code>dispose</code>) al destruir.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> el invitado ve oleadas, avisos y efectos igual que el anfitrión.</div>
+
+<h3>Fase 4: control desde el invitado</h3>
+<ul class="todo">
+<li><input type="checkbox">El anfitrión aplica <code>in</code> y <code>cmd</code> a cada jugador con <code>withP</code>.</li>
+<li><input type="checkbox">Validar números finitos y en rango, índices válidos y límite de frecuencia. Mostrar nombres con <code>textContent</code>.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> las 5 armas y sus 15 habilidades funcionan desde un invitado, incluido mantener y soltar Golpe punzante y Rejuvenecer sobre un aliado.</div>
+
+<h3>Fase 5: sistemas compartidos</h3>
+<ul class="todo">
+<li><input type="checkbox">Mercado: cada uno compra con su oro; "Ir al combate" arranca cuando todos están listos o termina el contador.</li>
+<li><input type="checkbox">Pausa: solo el anfitrión pausa a todos (con cartel). Para el invitado, Esc abre un menú que no detiene.</li>
+<li><input type="checkbox">Caída y revivir; derrota si caen todos; victoria en la oleada 16; al final, "Volver a la sala".</li>
+<li><input type="checkbox">Cámara y minimapa siguen a <code>LP</code>; nombre sobre cada orco. Opcional: caído, la cámara sigue a un aliado.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> una partida de 2 jugadores se puede jugar de principio a fin y volver a la sala.</div>
+
+<h3>Fase 6: fluidez</h3>
+<ul class="todo">
+<li><input type="checkbox">Predicción del movimiento y dash propios en el invitado (<code>tryMove</code>, <code>solid</code>); corrección suave y salto directo si el error supera 3 unidades o hay teletransporte (mercado).</li>
+<li><input type="checkbox">Anfitrión en pestaña oculta: <code>requestAnimationFrame</code> se detiene. Usar un Web Worker (blob en línea) como reloj cuando <code>document.hidden</code>, sin renderizar. Avisarle que no cierre la pestaña.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> con <code>?lag=150</code> el movimiento propio se siente inmediato; minimizar al anfitrión no congela a los demás.</div>
+
+<h3>Fase 7: robustez</h3>
+<ul class="todo">
+<li><input type="checkbox">Invitado que se va: quitar su orco y avisar. Revisar <code>flow</code>, objetivos de enemigos, tótems y proyectiles con dueño ausente y condición de derrota.</li>
+<li><input type="checkbox">Anfitrión que se va: mensaje y volver al menú (sin migración de anfitrión).</li>
+<li><input type="checkbox">Latido cada 2 s y corte a los 10 s.</li>
+<li><input type="checkbox"><code>ICE_SERVERS</code> configurable. PeerJS trae STUN/TURN públicos sin garantías; si la prueba real falla, proponer un TURN gratuito (Cloudflare o Metered). Sus credenciales quedan visibles en un sitio estático: consultarlo antes.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> desconectar a cualquiera en medio de la partida no deja el juego trabado.</div>
+
+<h3>Fase 8: publicación en GitHub Pages</h3>
+<ul class="todo">
+<li><input type="checkbox">README corto con cómo crear una sala y unirse.</li>
+<li><input type="checkbox"><strong>Pedir confirmación al dueño antes de crear el repositorio o subir nada</strong> (publica el código). Se necesita su cuenta de GitHub.</li>
+<li><input type="checkbox">Activar Pages desde la rama principal y probar el link.</li>
+</ul>
+<div class="ok"><strong>Aceptación:</strong> dos personas en redes distintas juegan desde el link.</div>
+</section>
+
+<section id="verificacion">
+<h2>8. Verificación final</h2>
+<ul class="todo">
+<li><input type="checkbox">Un jugador: partida completa sin regresiones.</li>
+<li><input type="checkbox">2 y 4 ventanas visibles lado a lado: oleadas 1 a 5, mercado, nivel, revivir, derrota y volver a la sala.</li>
+<li><input type="checkbox">Con <code>?lag=150</code> y <code>?lag=300</code>.</li>
+<li><input type="checkbox">Dos PCs en redes distintas (una con datos del celular) usando el link publicado.</li>
+<li><input type="checkbox">Oleada avanzada con muchos enemigos: medir KB/s y FPS.</li>
+<li><input type="checkbox">Desconectar invitado y anfitrión en medio de la partida.</li>
+</ul>
+</section>
+
+<section id="pendientes">
+<h2>9. Fuera de alcance y pendientes</h2>
+<ul>
+<li>Fuera de esta versión: PvP, chat, reconexión, entrar a mitad de partida y celular.</li>
+<li>Balance: con oro individual el equipo compra más en total. Revisar precios después de probar.</li>
+<li>Para preguntar al dueño: el texto de <strong>Sed de sangre</strong> dice que afecta a aliados, pero el código solo la aplica a quien la usa. ¿Se corrige?</li>
+<li>Decisiones propuestas por este plan que el dueño puede cambiar: pausa solo del anfitrión, auto-asignar nivel a los 15 s y no permitir entrar a una partida empezada.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
