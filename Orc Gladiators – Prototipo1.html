@@ -64,11 +64,20 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
 .bf{pointer-events:auto;display:flex;align-items:center;gap:6px;background:rgba(52,43,34,.88);border:1px solid #9a7e4c;border-radius:6px;padding:3px 7px 5px;font-size:12px;min-width:130px;position:relative;overflow:hidden}
 .bf b{font-size:15px}.bf span{flex:1}.bf em{font-style:normal;color:#f5d58a;font-variant-numeric:tabular-nums}
 .bf i{position:absolute;left:0;bottom:0;height:2px;background:#6fe07a}
+#inv{position:absolute;left:calc(50% + 226px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:rgba(52,43,34,.88);border:1px solid #9a7e4c;border-radius:8px;padding:5px 6px 6px;box-shadow:0 2px 8px #000}
+.inv-h{font-size:11px;font-weight:bold;color:#f5d58a;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}.inv-h em{font-style:normal;color:#f2e8d5;font-variant-numeric:tabular-nums}
+#inv-slots{display:grid;grid-template-columns:repeat(3,40px);gap:4px}
+.isl{width:40px;height:40px;border:1px solid #5a4830;border-radius:6px;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+.isl.on{border-color:#c9a45a;background:rgba(130,95,40,.45)}
+@media(max-width:1140px){#inv{left:auto;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}}
+@media(max-width:700px){#inv{bottom:calc(env(safe-area-inset-bottom,0px) + 272px)}#inv-slots{grid-template-columns:repeat(3,32px)}.isl{width:32px;height:32px;font-size:18px}}
+.sell-h{margin-top:6px!important;border-top:1px solid #6b5636;padding-top:7px}
+.shop-item.sell .price{color:#8fe08a}.sell-empty{font-size:11px;color:#b0a090;text-align:center;display:block}
 </style></head><body>
 <div id="hud">
-<div id="gold">🪙 0</div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
+<div id="gold">🪙 0</div><div id="inv"><div class="inv-h">🎒 Inventario <em id="inv-cnt">0/6</em></div><div id="inv-slots"></div></div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
 <div id="hint">WASD mover · clic (mantener) o espacio: golpear · Shift: dash · 1, 2, 3: habilidades · P / Esc: pausa · M: sonido</div>
-<div id="bars"><div id="st"><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
+<div id="bars"><div id="st"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
 <div id="skills"><button id="s0">1<small>Torbellino</small><u></u></button><button id="s1">2<small>Poción</small><u></u></button><button id="s2">3<small>Grito</small><u></u></button><button id="s3">⇧<small>Dash</small><u></u></button><button id="s4">⚔<small>Golpe</small><u></u></button></div>
 </div>
 <div id="main"><div><h1>⚔️ Orc Gladiators</h1><button id="m-start">Comenzar partida</button><button id="m-opt">Opciones<small>Próximamente</small></button><button id="m-exit">Salir</button></div></div>
@@ -76,9 +85,21 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
 <div id="up" class="h"><div><h2>¡Subiste de nivel!<br><small>Elige un poder para mejorar</small></h2><div id="upb"></div></div></div><div id="pm" class="h"><div><h2 id="pmt">Pausa</h2><div id="pmb"></div></div></div>
 <div id="shopbar" class="h"><span>🏪 Mercado</span><span>🪙 <b id="sh-gold">0</b></span><span>Oleada en <b id="sh-cnt">45</b>s</span><button id="shop-go">⚔ Ir al combate</button></div>
 <div id="vendor" class="h"><div class="shop-cat" id="vendor-box"></div><button id="vendor-close">✕ Salir del vendedor</button></div>
-<div class="vl" id="vl0"></div><div class="vl" id="vl1"></div><div class="vl" id="vl2"></div><div class="vl" id="vl3"></div>
+<div class="vl" id="vl0"></div><div class="vl" id="vl1"></div><div class="vl" id="vl2"></div><div class="vl" id="vl3"></div><div class="vl" id="vl4"></div>
 <div id="tip"></div>
 <div id="msg"></div>
+<script>
+// Panel de errores en pantalla: muestra cualquier error de JS con su línea (tocá ✕ para cerrar)
+(function(){let box,list,n=0;const seen={};
+ function show(msg){if(!box){box=document.createElement('div');box.id='errbox';box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;max-width:min(520px,94vw);max-height:40vh;overflow:auto;background:rgba(90,10,10,.95);color:#fff;border:1px solid #ff7a7a;border-radius:8px;padding:6px 10px;font:12px/1.4 monospace;pointer-events:auto;box-shadow:0 2px 10px #000';
+  box.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;font-weight:bold;margin-bottom:4px"><span>⚠ Errores del juego</span><span id="errx" style="cursor:pointer">✕</span></div><div id="errl"></div>';
+  (document.body||document.documentElement).appendChild(box);list=box.querySelector('#errl');box.querySelector('#errx').onclick=()=>{box.style.display='none'}}
+  if(seen[msg]){seen[msg].c++;seen[msg].el.firstChild.textContent='(x'+seen[msg].c+') ';return}
+  if(++n>20)return;const d=document.createElement('div');d.style.cssText='border-top:1px solid rgba(255,255,255,.2);padding:3px 0;white-space:pre-wrap;word-break:break-word';d.innerHTML='<b></b>';d.appendChild(document.createTextNode(msg));list.appendChild(d);seen[msg]={c:1,el:d};box.style.display='block';console.error(msg)}
+ window.addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.src){show('No se pudo cargar: '+e.target.src);return}show((e.message||'Error')+'  — línea '+(e.lineno||'?')+':'+(e.colno||'?')+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(1,3).join('\n'):''))},true);
+ window.addEventListener('unhandledrejection',e=>show('Promesa rechazada: '+(e.reason&&e.reason.message||e.reason)));
+ window.gameError=show})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),PI=Math.PI;
@@ -353,7 +374,7 @@ function makeOrc(w,fem,cloth,local){const wmap=[0,3,4,5,6],g=fig({skin:fem?0x749
  {const sel=new THREE.Mesh(new THREE.RingGeometry(PCR-.08,PCR,28),new THREE.MeshBasicMaterial({color:local?0x40ff60:0x40a0ff,transparent:true,opacity:.7,side:2,depthWrite:false}));sel.rotation.x=-PI/2;sel.position.y=.05;g.add(sel);g.userData.sel=sel}
  // barra de vida (y maná) flotante sobre cada jugador
  const bar=new THREE.Group(),bg=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.24),new THREE.MeshBasicMaterial({color:0,depthTest:false})),fg=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.12),new THREE.MeshBasicMaterial({color:local?0x40d040:0x40a0ff,depthTest:false})),mg=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.06),new THREE.MeshBasicMaterial({color:0x3a7bd5,depthTest:false}));fg.position.set(0,.04,.01);mg.position.set(0,-.07,.01);bg.renderOrder=10;fg.renderOrder=11;mg.renderOrder=11;bar.add(bg,fg,mg);bar.fg=fg;bar.mg=mg;S.add(bar);
- return{g,bar,mp:100,mmp:100,p:g.position,hp:100,max:100,lvl:1,xp:0,nx:30,dmg:14,atk:0,sw:0,tg:null,dest:null,cd:[0,0,0],spin:0,dash:0,dc:0,st:w==2?4:3,sm:w==2?4:3,stt:0,cmx:[0,0,0],sh:0,w,up:[0,0,0],pend:0,pois:0,skillDmg:1,dmgReduce:0,killHeal:0,berserk:0,tempDmg:0,tempDmgT:0,cur:V(),ptype:'mouse',inp:{mv:V()},down:false,rev:0,fem,local,CDM:[[2.5,8.4,6.6],[2.4,7.2,6],[4.8,3,21],[2.5,2.4,6],[12,3.6,2.4]][w].slice()}}
+ return{g,bar,mp:100,mmp:100,p:g.position,hp:100,max:100,lvl:1,xp:0,nx:30,dmg:14,atk:0,sw:0,tg:null,dest:null,cd:[0,0,0],spin:0,dash:0,dc:0,st:w==2?2:1,sm:w==2?2:1,stt:0,msB:0,stR:0,cmx:[0,0,0],sh:0,w,up:[0,0,0],pend:0,pois:0,skillDmg:1,dmgReduce:0,killHeal:0,berserk:0,tempDmg:0,tempDmgT:0,cur:V(),ptype:'mouse',inp:{mv:V()},down:false,rev:0,fem,local,CDM:[[2.5,8.4,6.6],[2.4,7.2,6],[4.8,3,21],[2.5,2.4,6],[12,3.6,2.4]][w].slice()}}
 function hitPlayers(x,z,r,d){for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<r)withP(pl,()=>hurtP(d))}
 function blockedAt(x,z,ox,oz,r,self){const chk=(bx,bz,q)=>{const dn=(x-bx)**2+(z-bz)**2;return dn<q*q&&dn<(ox-bx)**2+(oz-bz)**2};
  if(state=='play')for(const pl of PL){if(pl===self||pl.down||pl.inv>0)continue;if(chk(pl.p.x,pl.p.z,r+PCR-.02))return pl.p}
@@ -367,22 +388,22 @@ function tryMove(self,p,r,mx,mz){const b=blockedAt(p.x+mx,p.z+mz,p.x,p.z,r,self)
 let P,LP,PL=[],E=[],Q=[],PT=[],FX=[],wave,state,kills,T=0,spawnT=0,restT=0,overT=0,mt,shopT=0,collectT=0;
 const SHOP_CATS=[
  {id:'wpn',name:'⚔️ Armas',items:[
-  {id:'w1',n:'Filo afilado',d:'+8 daño de ataque',p:12,fn:()=>{P.dmg+=8}},
-  {id:'w2',n:'Brazalete de fuerza',d:'+18 daño',p:28,fn:()=>{P.dmg+=18}},
-  {id:'w3',n:'Runa de combate',d:'+30 daño',p:52,fn:()=>{P.dmg+=30}},
-  {id:'w4',n:'Furia del gladiador',d:'+50 daño + kill cura 8 vida',p:88,fn:()=>{P.dmg+=50;P.killHeal=(P.killHeal||0)+8}}
+  {id:'w1',ic:'🗡️',n:'Filo afilado',d:'+8 daño de ataque',p:12,fn:()=>{P.dmg+=8},un:()=>{P.dmg-=8}},
+  {id:'w2',ic:'💪',n:'Brazalete de fuerza',d:'+18 daño',p:28,fn:()=>{P.dmg+=18},un:()=>{P.dmg-=18}},
+  {id:'w3',ic:'🔶',n:'Runa de combate',d:'+30 daño',p:52,fn:()=>{P.dmg+=30},un:()=>{P.dmg-=30}},
+  {id:'w4',ic:'🔥',n:'Furia del gladiador',d:'+50 daño + kill cura 8 vida',p:88,fn:()=>{P.dmg+=50;P.killHeal=(P.killHeal||0)+8},un:()=>{P.dmg-=50;P.killHeal=(P.killHeal||0)-8}}
  ]},
  {id:'arm',name:'🛡️ Armaduras',items:[
-  {id:'a1',n:'Chaleco de cuero',d:'+35 vida máxima',p:14,fn:()=>{P.max+=35;P.hp=Math.min(P.max,P.hp+35)}},
-  {id:'a2',n:'Botas de stamina',d:'+1 barra de stamina',p:30,fn:()=>{P.sm++;P.st=Math.min(P.st+1,P.sm)}},
-  {id:'a3',n:'Peto de hierro',d:'+80 vida máx + -10% daño recibido',p:55,fn:()=>{P.max+=80;P.hp=Math.min(P.max,P.hp+40);P.dmgReduce=(P.dmgReduce||0)+.10}},
-  {id:'a4',n:'Armadura de campeón',d:'+150 vida máx y +2 stamina',p:95,fn:()=>{P.max+=150;P.hp=Math.min(P.max,P.hp+75);P.sm+=2;P.st=Math.min(P.st+2,P.sm)}}
+  {id:'a1',ic:'🦺',n:'Chaleco de cuero',d:'+35 vida máxima',p:14,fn:()=>{P.max+=35;P.hp=Math.min(P.max,P.hp+35)},un:()=>{P.max-=35;P.hp=Math.min(P.max,P.hp)}},
+  {id:'a2',ic:'👢',n:'Botas de stamina',d:'+1 barra de stamina',p:30,fn:()=>{P.sm++;P.st=Math.min(P.st+1,P.sm)},un:()=>{P.sm--;P.st=Math.min(P.st,P.sm)}},
+  {id:'a3',ic:'🛡️',n:'Peto de hierro',d:'+80 vida máx + -10% daño recibido',p:55,fn:()=>{P.max+=80;P.hp=Math.min(P.max,P.hp+40);P.dmgReduce=(P.dmgReduce||0)+.10},un:()=>{P.max-=80;P.hp=Math.min(P.max,P.hp);P.dmgReduce=(P.dmgReduce||0)-.10}},
+  {id:'a4',ic:'👑',n:'Armadura de campeón',d:'+150 vida máx y +2 stamina',p:95,fn:()=>{P.max+=150;P.hp=Math.min(P.max,P.hp+75);P.sm+=2;P.st=Math.min(P.st+2,P.sm)},un:()=>{P.max-=150;P.hp=Math.min(P.max,P.hp);P.sm-=2;P.st=Math.min(P.st,P.sm)}}
  ]},
  {id:'mag',name:'✨ Objetos mágicos',items:[
-  {id:'m1',n:'Cristal arcano',d:'-10% enfriamiento de habilidades',p:16,fn:()=>{CDM=CDM.map(c=>c*.9)}},
-  {id:'m2',n:'Orbe de poder',d:'+20% daño de habilidades',p:34,fn:()=>{P.skillDmg=(P.skillDmg||1)+.20}},
-  {id:'m3',n:'Tomo de magia',d:'-20% enfriamiento y +30% habilidades',p:60,fn:()=>{CDM=CDM.map(c=>c*.8);P.skillDmg=(P.skillDmg||1)+.30}},
-  {id:'m4',n:'Núcleo eterno',d:'+50% habilidades y -15% enfriamiento',p:98,fn:()=>{CDM=CDM.map(c=>c*.85);P.skillDmg=(P.skillDmg||1)+.50}}
+  {id:'m1',ic:'💎',n:'Cristal arcano',d:'-10% enfriamiento de habilidades',p:16,fn:()=>{CDM=CDM.map(c=>c*.9)},un:()=>{CDM=CDM.map(c=>c/.9)}},
+  {id:'m2',ic:'🔮',n:'Orbe de poder',d:'+20% daño de habilidades',p:34,fn:()=>{P.skillDmg=(P.skillDmg||1)+.20},un:()=>{P.skillDmg=(P.skillDmg||1)-.20}},
+  {id:'m3',ic:'📕',n:'Tomo de magia',d:'-20% enfriamiento y +30% habilidades',p:60,fn:()=>{CDM=CDM.map(c=>c*.8);P.skillDmg=(P.skillDmg||1)+.30},un:()=>{CDM=CDM.map(c=>c/.8);P.skillDmg=(P.skillDmg||1)-.30}},
+  {id:'m4',ic:'🌟',n:'Núcleo eterno',d:'+50% habilidades y -15% enfriamiento',p:98,fn:()=>{CDM=CDM.map(c=>c*.85);P.skillDmg=(P.skillDmg||1)+.50},un:()=>{CDM=CDM.map(c=>c/.85);P.skillDmg=(P.skillDmg||1)-.50}}
  ]},
  {id:'con',name:'🧪 Consumibles',items:[
   {id:'c1',n:'Poción de vida',d:'Restaura 60 vida al instante',p:10,fn:()=>{P.hp=Math.min(P.max,P.hp+60)},rep:true},
@@ -390,12 +411,37 @@ const SHOP_CATS=[
   {id:'c2',n:'Poción de daño',d:'+12 daño durante 60s',p:22,fn:()=>{P.dmg+=12;P.tempDmg=(P.tempDmg||0)+12;P.tempDmgT=60*TS},rep:true},
   {id:'c3',n:'Elixir de escudo',d:'+120 escudo al instante',p:38,fn:()=>{P.sh=(P.sh||0)+120},rep:true},
   {id:'c4',n:'Elixir de berserker',d:'+15 daño + vel ataque 90s',p:65,fn:()=>{if(!(P.berserk>0))P.dmg+=15;P.berserk=90*TS},rep:true}
+ ]},
+ {id:'bot',name:'👢 Zapatería',items:[
+  {id:'b1',ic:'🥾',n:'Botas de viajero',d:'+8% velocidad de movimiento',p:15,fn:()=>{P.msB+=.08},un:()=>{P.msB-=.08}},
+  {id:'b2',ic:'🩴',n:'Sandalias del viento',d:'+20% recuperación de stamina',p:20,fn:()=>{P.stR+=.20},un:()=>{P.stR-=.20}},
+  {id:'b3',ic:'👟',n:'Botas de corredor',d:'+15% velocidad de movimiento y +15% recuperación de stamina',p:45,fn:()=>{P.msB+=.15;P.stR+=.15},un:()=>{P.msB-=.15;P.stR-=.15}},
+  {id:'b4',ic:'⚡',n:'Botas de tormenta',d:'+25% velocidad de movimiento y +40% recuperación de stamina',p:85,fn:()=>{P.msB+=.25;P.stR+=.40},un:()=>{P.msB-=.25;P.stR-=.40}}
  ]}
 ];
-const shopBought=new Set();
+// Inventario: máx 6 objetos permanentes por jugador (los consumibles se usan al instante y no ocupan lugar)
+const INV_MAX=6,SELL_PCT=.65,ITEM_BY_ID={};SHOP_CATS.forEach(c=>c.items.forEach(i=>ITEM_BY_ID[i.id]=i));
+const sellPrice=it=>Math.round(it.p*SELL_PCT);
+function inv(pl=P){return Array.isArray(pl.items)?pl.items:(pl.items=[])}
+function renderInv(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(LP);let h='';
+ for(let i=0;i<INV_MAX;i++){const it=L[i]&&ITEM_BY_ID[L[i]];h+=it?'<div class="isl on" data-i="'+i+'">'+it.ic+'</div>':'<div class="isl"></div>'}
+ if(box._h!==h){box.innerHTML=h;box._h=h}$('inv-cnt').textContent=L.length+'/'+INV_MAX}
 function skillDmgMult(){return P.skillDmg||1}
+function stRT(pl=P){return 4.5*TS/(1+(pl.stR||0))}
+// Tooltips de objetos (inventario y tienda)
+function itemTip(it,shop){return '<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><br>'+it.d+(shop?'<br>Precio: <b style="color:#f5d58a">🪙'+it.p+'</b>':'')+(it.rep?'<br><i style="color:#b0a090">Consumible: se usa al instante</i>':'<br>Se vende por: <b style="color:#8fe08a">🪙'+sellPrice(it)+'</b>'+(shop?'':'<br><i style="color:#b0a090">Clic derecho para vender (en el mercado)</i>'))}
+function showTipAt(el,html,side){const T2=$('tip');T2.innerHTML=html;T2.style.display='block';const r=el.getBoundingClientRect();
+ if(side=='right'){T2.style.transform='none';T2.style.left=Math.min(r.right+8,innerWidth-270)+'px';T2.style.top=Math.max(8,r.top)+'px';T2.style.bottom='auto'}
+ else{T2.style.transform='';T2.style.left=Math.min(Math.max(r.left+r.width/2,135),innerWidth-135)+'px';T2.style.top='auto';T2.style.bottom=(innerHeight-r.top+8)+'px'}}
+function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=''}
+{const box=$('inv-slots');
+ box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');if(!s2||!LP)return;const it=ITEM_BY_ID[inv(LP)[+s2.dataset.i]];if(it)showTipAt(s2,itemTip(it,false))});
+ box.addEventListener('pointerleave',hideTip);
+ box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))hideTip()});
+ box.addEventListener('pointerdown',e=>e.stopPropagation());
+ $('inv').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s2=e.target.closest('.isl.on');if(s2&&!paused&&LP)withP(LP,()=>sellItem(+s2.dataset.i))})}
 // Mercado: sala separada lejos de la arena (x=MX)
-const MX=300,MKT_POS=[{x:-6,z:0},{x:6,z:0},{x:0,z:-6},{x:0,z:6}],MKT_N=['⚔️ Armería','🛡️ Armaduras','✨ Arcano','🧪 Alquimista'],MKT_C=[0xd05030,0x4080d0,0xa060e0,0x50c050],VND=[];
+const MX=300,MKT_POS=[{x:-6,z:0},{x:6,z:0},{x:0,z:-6},{x:0,z:6},{x:-7.5,z:-7.5}],MKT_N=['⚔️ Armería','🛡️ Armaduras','✨ Arcano','🧪 Alquimista','👢 Zapatería'],MKT_C=[0xd05030,0x4080d0,0xa060e0,0x50c050,0xc08a3a],VND=[];
 let nearVendor=-1,vDismiss=-1;
 function buildMarketRoom(){
  S.add(mesh(new THREE.BoxGeometry(26,.4,26),0x8a7f70,MX,-.2,0));
@@ -405,23 +451,28 @@ function buildMarketRoom(){
  for(const[x,z]of[[-11,-11],[11,-11],[-11,11],[11,11]]){S.add(B(.8,3.4,.8,0x4a4038,MX+x,1.7,z));const f=new THREE.Mesh(new THREE.ConeGeometry(.28,.7,5),new THREE.MeshBasicMaterial({color:0xffa23a}));f.position.set(MX+x,3.75,z);S.add(f);const l=new THREE.PointLight(0xffaa44,1,16);l.position.set(MX+x*.8,4,z*.8);S.add(l)}
  MKT_POS.forEach((p,i)=>{const c=MKT_C[i],g=new THREE.Group();g.position.set(MX+p.x,0,p.z);g.rotation.y=Math.atan2(-p.x,-p.z);
   g.add(B(2.6,1.1,1.2,0x6a4a2a,0,.55,0),B(.15,2.6,.15,0x5a3a20,-1.2,1.3,-.9),B(.15,2.6,.15,0x5a3a20,1.2,1.3,-.9),B(2.9,.15,1.9,c,0,2.6,-.4));
-  const v=fig({skin:[0xd09050,0xa0c8e0,0xb090d0,0x60a040][i],cloth:[0x602020,0x204060,0x402060,0x204020][i],eye:0xffd24a,w:0,s:.85});v.position.z=-1.3;g.add(v);S.add(g);
+  const v=fig({skin:[0xd09050,0xa0c8e0,0xb090d0,0x60a040,0xc0a070][i],cloth:[0x602020,0x204060,0x402060,0x204020,0x5a3a18][i],eye:0xffd24a,w:0,s:.85});v.position.z=-1.3;g.add(v);S.add(g);
   const rg=new THREE.Mesh(new THREE.RingGeometry(3,3.4,32),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.45,side:2}));rg.rotation.x=-PI/2;rg.position.set(MX+p.x,.04,p.z);S.add(rg);VND.push({rg})})}
 function enterMarket(){
  for(const c of GD)S.remove(c);if(GD.length){gold+=GD.length;$('gold').textContent='🪙 '+gold}GD.length=0;
  AW.forEach(a=>S.remove(a.m));AW.length=0;LS.length=0;
  PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down){pl.down=false;pl.hp=pl.max*.3;pl.g.rotation.x=0}});camF.copy(LP.p);nearVendor=vDismiss=-1}
-function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<4;i++){const el=$('vl'+i);el.style.display='none';el._h=null}nearVendor=vDismiss=-1}
-function hideVendor(){$('vendor').classList.add('h')}
-function showVendorItems(ci){const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
+function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);el.style.display='none';el._h=null}nearVendor=vDismiss=-1}
+function hideVendor(){$('vendor').classList.add('h');hideTip()}
+function showVendorItems(ci){hideTip();const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
+ const L=inv(),full=L.length>=INV_MAX;
  cat.items.forEach(it=>{
-  const isBought=shopBought.has(it.id)&&!it.rep;
+  const isBought=!it.rep&&L.includes(it.id),noRoom=!it.rep&&!isBought&&full;
   const d=document.createElement('div');d.className='shop-item'+(isBought?' bought':'');
-  d.dataset.id=it.id;
-  d.innerHTML='<b>'+it.n+'</b><span>'+it.d+'</span><div class="price'+(gold>=it.p?'':' cant')+'">'+(isBought?'✓ Comprado':'🪙'+it.p)+'</div>';
+  d.dataset.id=it.id;d.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')showTipAt(d,itemTip(it,true),'right')});d.addEventListener('pointerleave',hideTip);
+  d.innerHTML='<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><span>'+it.d+'</span><div class="price'+(gold>=it.p&&!noRoom?'':' cant')+'">'+(isBought?'✓ En tu inventario':noRoom?'🎒 Inventario lleno · 🪙'+it.p:'🪙'+it.p)+'</div>';
   if(!isBought)d.addEventListener('pointerdown',e=>{e.stopPropagation();buyItem(it,d)});
   box.appendChild(d)});
+ const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');$('sh-gold').textContent=gold}
+function sellItem(idx){const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
+ it.un();L.splice(idx,1);const g=sellPrice(it);gold+=g;$('gold').textContent='🪙 '+gold;$('sh-gold').textContent=gold;
+ pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
 function openShop(){
  for(const e of E){S.remove(e.g);S.remove(e.bar)}E=[];
  for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){S.remove(TO[ti].g);TO.splice(ti,1)}}
@@ -430,16 +481,11 @@ function openShop(){
  enterMarket();
  $('sh-gold').textContent=gold;$('shopbar').classList.remove('h');
  showMsg('🏪 Mercado<br><small>Caminá hacia un vendedor para comprar</small>',2200)}
-function buyItem(it,el){if(gold<it.p)return;if(shopBought.has(it.id)&&!it.rep)return;
+function buyItem(it,el){if(gold<it.p)return;const L=inv();if(!it.rep&&L.includes(it.id))return;
+ if(!it.rep&&L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
  gold-=it.p;$('gold').textContent='🪙 '+gold;$('sh-gold').textContent=gold;
- it.fn();if(!it.rep)shopBought.add(it.id);
- el.classList.add('bought');
- el.querySelector('.price').textContent='✓ Comprado';
- document.querySelectorAll('.shop-item:not(.bought) .price').forEach(pr=>{
-  const id=pr.closest('.shop-item').dataset.id;
-  const item=SHOP_CATS.flatMap(c=>c.items).find(i=>i.id===id);
-  if(item)pr.className='price'+(gold>=item.p?'':' cant');
- });
+ it.fn();if(!it.rep)L.push(it.id);
+ renderInv();if(nearVendor>=0)showVendorItems(nearVendor);
  SFX.lvl();
 }
 function marketTick(){
@@ -452,16 +498,16 @@ function marketTick(){
 function closeShop(){if(state!='shop')return;exitMarket();PL.forEach((pl,i)=>{pl.p.set(i*1.8,0,0);pl.dest=null});camF.copy(LP.p);state='play';nextWave()}
 $('shop-go').addEventListener('pointerdown',e=>{e.stopPropagation();closeShop()});
 $('vendor-close').addEventListener('pointerdown',e=>{e.stopPropagation();vDismiss=nearVendor;hideVendor()});
-[0,1,2,3].forEach(i=>$('vl'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(state=='shop'&&nearVendor==i){vDismiss=-1;showVendorItems(i)}}));
+MKT_POS.forEach((_,i)=>$('vl'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(state=='shop'&&nearVendor==i){vDismiss=-1;showVendorItems(i)}}));
 let CDM=[6,14,11];const camF=V(),off=V(22,22,22);
 function showMsg(h,ms){const m=$('msg');m.innerHTML=h;m.style.opacity=1;clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.opacity=0,ms)}
 function pop(p,t,c){const v=p.clone();v.y+=2;v.project(cam);const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.color=c;d.style.left=(v.x+1)/2*innerWidth+'px';d.style.top=(1-v.y)/2*innerHeight+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),700)}
 function ring(x,z,r,c){const m=new THREE.Mesh(new THREE.RingGeometry(.8,1,10),new THREE.MeshBasicMaterial({color:c,transparent:true,side:2}));m.rotation.x=-PI/2;m.position.set(x,.1,z);S.add(m);FX.push({m,t:0,r})}
 function burst(p,c,n=7){for(let i=0;i<n;i++){const m=mesh(new THREE.DodecahedronGeometry(rnd(.08,.18),0),c,p.x,1,p.z);m.v=V(rnd(-3,3),rnd(3,6),rnd(-3,3));m.life=.8;S.add(m);PT.push(m)}}
-function reset(w=0){slowT=shk=0;camZ=1;if(typeof deathView=='function')deathView(false);SL.forEach(s=>{S.remove(s.f.g);S.remove(s.c.g)});SL.length=0;TO.forEach(t=>S.remove(t.g));TO.length=0;FB.forEach(f=>S.remove(f.m));FB.length=0;GD.forEach(c=>S.remove(c));GD.length=0;PA.forEach(a=>S.remove(a.m));PA.length=0;ZN.forEach(z=>S.remove(z.m));ZN.length=0;gold=0;$('gold').textContent='🪙 0';AW.forEach(a=>S.remove(a.m));AW.length=0;E.forEach(e=>{S.remove(e.g);S.remove(e.bar);if(e.ind)S.remove(e.ind)});E=[];Q=[];PT.forEach(p=>S.remove(p));PT=[];for(const pl of PL){S.remove(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)S.remove(pl.chg.ind)}PL.length=0;shopBought.clear();exitMarket();LS.length=0;RD.forEach(r=>S.remove(r.g));RD.length=0;AU.forEach(a=>S.remove(a));AU.length=0;
+function reset(w=0){slowT=shk=0;camZ=1;if(typeof deathView=='function')deathView(false);SL.forEach(s=>{S.remove(s.f.g);S.remove(s.c.g)});SL.length=0;TO.forEach(t=>S.remove(t.g));TO.length=0;FB.forEach(f=>S.remove(f.m));FB.length=0;GD.forEach(c=>S.remove(c));GD.length=0;PA.forEach(a=>S.remove(a.m));PA.length=0;ZN.forEach(z=>S.remove(z.m));ZN.length=0;gold=0;$('gold').textContent='🪙 0';AW.forEach(a=>S.remove(a.m));AW.length=0;E.forEach(e=>{S.remove(e.g);S.remove(e.bar);if(e.ind)S.remove(e.ind)});E=[];Q=[];PT.forEach(p=>S.remove(p));PT=[];for(const pl of PL){S.remove(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)S.remove(pl.chg.ind)}PL.length=0;exitMarket();LS.length=0;RD.forEach(r=>S.remove(r.g));RD.length=0;AU.forEach(a=>S.remove(a));AU.length=0;
  ORBS.length=0;LP=makeOrc(w,GENDER=='f',0x8a3b2a,true);LP.id=0;PL.push(LP);P=LP;
  if(ALLY){const b=makeOrc(0,Math.random()<.5,0x2a4a8a,false);b.bot=1;b.ptype='bot';b.id=1;b.p.set(2.5,0,0);PL.push(b)}
- genMap();makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(w);LP.CDM=CDM;nextWave()}
+ genMap();makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(w);LP.CDM=CDM;renderInv();nextWave()}
 // Orden de oleadas aleatorio por partida: bolsas de los 7 tipos, sin repetir el mismo tipo seguido
 // las 2 primeras oleadas son siempre goblins y esqueletos (en orden al azar)
 let WORD=[];function makeOrder(){const R=()=>Math.random()-.5,f=[0,1].sort(R);WORD=[...f,...[2,3,4,5,6].sort(R)];let last=WORD[6];while(WORD.length<20){const bag=[0,1,2,3,4,5,6].sort(R);if(bag[0]==last)bag.push(bag.shift());WORD.push(...bag);last=bag[6]}}
@@ -663,7 +709,7 @@ function levelUp(){paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<
 $('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;P.up[+b.dataset.i]++;P.pend--;$('up').classList.add('h');$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()});
 function tipS(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,A=[[['Torbellino',`Gira y daña a todos en radio 3,4: <b>${nr(P.dmg*1.8*u)}</b> (180% del daño base).`],['Poción',`Cura <b>${nr(m*.4*u)}</b> de vida (40% de la vida máxima).`],['Grito',`Aturde <b>${rt(2.2*u)} s</b> a los enemigos en radio 7 y los empuja.`]],[['Tótem de fuego',`Dura ${rt(10)} s. Dispara un proyectil cada ${rt(1)} s al enemigo más cercano (alcance 17,5): <b>${nr(D*.9*u)}</b> de daño.`],['Tótem sanador',`Dura ${rt(6)} s. Cura <b>${(3.5*u).toFixed(1)}%</b> de la vida máx por segundo en radio 5,4.`],['Tótem de garra de piedra',`Dura ${rt(6)} s. Da escudo de <b>${(2*u).toFixed(1)}%</b> de la vida máx por segundo en radio 5,4. El escudo permanece al terminar el tótem.`]],[['Lluvia de flechas',`Área de radio 4 en el cursor (máx. 12 de distancia). <b>${nr(D*3*u)}</b> de daño total (300%) a cada enemigo, en 60 impactos durante ${rt(2.5)} s.`],['Flecha penetrante',`Atraviesa a todos los enemigos en su camino: <b>${nr(D*3.5*u)}</b> de daño (350%).`],['Flechas envenenadas',`Durante ${rt(30)} s tus golpes hacen +<b>${nr(D*.25*u)}</b> (25%) y otros +<b>${nr(D*.35*u)}</b> (35%) en ${rt(3)} s. Se acumula en el mismo enemigo.`]]][w][i];return `<b>${A[0]}</b><br>${A[1]}<br>Recarga: ${rt(CDM[i])} s · Nivel ${P.up[i]} (+10% efecto por nivel)`}
 function tipB(){const w=WPN[P.w];return `<b>Golpe básico · ${['Hacha guerrera','Mazo de chamán','Arco de cazador','Báculo de druida','Garras'][P.w]}</b><br>Daño de arma (DA): <b>${nr(P.dmg*w.dm)}</b><br>${P.w==2?'Dispara un proyectil hacia el cursor (alcance 15). Frena 25% al impactar.':'Golpe en arco de '+w.arc+'° hacia el cursor, alcance '+String(w.rng).replace('.',',')+'.'+(w.druid?' Además lanza un orbe que explota en área (radio 2,2): <b>'+nr(P.dmg*w.dm*.6)+'</b> (60% DA) de daño y ralentiza 50% durante 0,6 s.':'')}<br>Recarga: ${(w.cd/TS).toFixed(2).replace('.',',')} s`}
-function tipD(){return `<b>Dash · Shift</b><br>Impulso rápido e invulnerable. Consume 1 barra de stamina (se recupera 1 barra cada ${rt(4.5)} s, en conjunto). Mínimo ${rt(.5)} s entre dashes. Barras máximas: ${P.sm}.`}
+function tipD(){return `<b>Dash · Shift</b><br>Impulso rápido e invulnerable. Consume 1 barra de stamina (se recupera 1 barra cada ${rt(4.5/(1+(P.stR||0)))} s, en conjunto). Mínimo ${rt(.5)} s entre dashes. Barras máximas: ${P.sm}.`}
 const TP=$('tip');[0,1,2,3,4].forEach(i=>{const b=$('s'+i);b.addEventListener('pointerenter',e=>{if(e.pointerType!='mouse')return;TP.innerHTML=i==4?tipB():i==3?tipD():tipS2(i);TP.style.display='block';const r=b.getBoundingClientRect();TP.style.left=Math.min(Math.max(r.left+r.width/2,135),innerWidth-135)+'px';TP.style.top='auto';TP.style.bottom=(innerHeight-r.top+8)+'px'});b.addEventListener('pointerleave',()=>TP.style.display='none')});
 function slimeFig(y){const g=new THREE.Group(),sh=new THREE.Mesh(new THREE.CircleGeometry(.9,10),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35}));sh.rotation.x=-PI/2;sh.position.y=.03;g.add(sh);
  const b=mesh(new THREE.IcosahedronGeometry(.8,1),y.c,0,.65,0);b.scale.set(1.15,.8,1.15);b.material.transparent=true;b.material.opacity=.8;g.add(b);g.add(I(.38,0x1e6a2a,0,.6,0));{const hl=new THREE.Mesh(new THREE.SphereGeometry(.14,6,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));hl.position.set(.32,1.02,.42);g.add(hl)}
@@ -736,9 +782,9 @@ function updPlayer(dt){const me=P===LP;
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
   const kd=me?kdir():P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
   else if(P.dest)tgt=P.dest;
-  const spd=8.25*(P.sw>0?.3:1)*(P.chg?.5:1);
+  const spd=8.25*(1+(P.msB||0))*(P.sw>0?.3:1)*(P.chg?.5:1);
   if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.spin>0)P.g.rotation.y=P.spinA}
- P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.rg)rendTick(dt);if(P.chg)chgTick(dt);P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=4.5*TS){P.st++;P.stt=0}}else P.stt=0;
+ P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.rg)rendTick(dt);if(P.chg)chgTick(dt);P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
  P.poisAtkBoost=(P.poisAtkBoost||0)-dt;
  if((P.tempDmgT||0)>0){P.tempDmgT-=dt;if(P.tempDmgT<=0){P.dmg-=(P.tempDmg||0);P.tempDmg=0;P.tempDmgT=0}}
  if(P.berserk>0){P.berserk-=dt;if(P.berserk<=0){P.dmg-=15;P.berserk=0}}
@@ -888,7 +934,7 @@ function upd(dt){
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}
  // HUD
- $('hp').style.width=P.hp/P.max*100+'%';$('mp').style.width=P.mp/P.mmp*100+'%';$('mpt').textContent=Math.floor(P.mp)+' / '+P.mmp;$('hpt').textContent=Math.ceil(P.hp)+' / '+P.max+(P.sh>0?'  🛡'+Math.ceil(P.sh):'');$('xpt').textContent=Math.floor(P.xp)+' / '+P.nx;document.querySelectorAll('#st i').forEach((el,i)=>{el.style.display=i<P.sm?'':'none';const p=i<P.st?100:i==P.st?P.stt/(4.5*TS)*100:0;el.style.background='linear-gradient(90deg,#4fc3f7 '+p+'%,#4a4038 '+p+'%)'});document.querySelector('#s4 u').style.height=Math.max(0,P.atk)/WPN[P.w].cd*100+'%';$('s2').style.borderColor=P.pois>0?'#6fe07a':'';document.querySelector('#s3 u').style.height=Math.max(P.dc/(.5*TS),P.st<1?1:0)*100+'%';$('xp').style.width=P.xp/P.nx*100+'%';
+ $('hp').style.width=P.hp/P.max*100+'%';$('mp').style.width=P.mp/P.mmp*100+'%';$('mpt').textContent=Math.floor(P.mp)+' / '+P.mmp;$('hpt').textContent=Math.ceil(P.hp)+' / '+P.max+(P.sh>0?'  🛡'+Math.ceil(P.sh):'');$('xpt').textContent=Math.floor(P.xp)+' / '+P.nx;document.querySelectorAll('#st i').forEach((el,i)=>{el.style.display=i<P.sm?'':'none';const p=i<P.st?100:i==P.st?P.stt/stRT()*100:0;el.style.background='linear-gradient(90deg,#4fc3f7 '+p+'%,#4a4038 '+p+'%)'});document.querySelector('#s4 u').style.height=Math.max(0,P.atk)/WPN[P.w].cd*100+'%';$('s2').style.borderColor=P.pois>0?'#6fe07a':'';document.querySelector('#s3 u').style.height=Math.max(P.dc/(.5*TS),P.st<1?1:0)*100+'%';$('xp').style.width=P.xp/P.nx*100+'%';
  renderBuffs();mmDraw();$('wave').textContent='Oleada '+wave+'/16';$('lvl').textContent='Nv '+P.lvl;$('kills').textContent=kills+' bajas';
  [0,1,2].forEach(i=>{document.querySelector('#s'+i+' u').style.height=P.cd[i]/(P.cmx[i]||CDM[i])*100+'%';$('s'+i).style.opacity=P.mp<MC[P.w][i]?.45:1})}
 let last=performance.now();
