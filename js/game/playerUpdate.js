@@ -5,6 +5,7 @@ function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)
 function updPlayer(dt){if(P.gone)return;
  P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+1.5*dt/TS);pbar();let mov=false;
  if(P.down){downTick(dt);return}
+ guardTick(dt);
  if(P.bot)botThink(dt);
  if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
  if(P.inp.atk&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
@@ -22,5 +23,5 @@ function updPlayer(dt){if(P.gone)return;
  if(P.dash>0){P.dash-=dt;P.p.x+=P.dd.x*22*dt;P.p.z+=P.dd.z*22*dt;mov=true}
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
- anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
+ anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
 function pbar(){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp))}

@@ -1,8 +1,8 @@
 // Bow skills, per-frame ability ticks and DoT/HoT effects.
 const GD=[],PA=[],ZN=[],LS=[],RD=[],FLS=[],TS=.6,um=i=>1+.15*P.up[i],cdm=i=>Math.pow(.9,P.up[i]),dec=x=>String(+x.toFixed(1)).replace('.',','),rt=x=>x.toFixed(1).replace('.',','),nr=Math.round;
 // costo de maná base [arma][habilidad]; el real es +25% y suma +10% por cada nivel de la habilidad
-const MC=[[18,15,20],[18,20,20],[20,15,25],[20,16,22],[25,15,18]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*1.25*(1+.3*lv));
-const SS=[['Torbellino','Poción','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','T. hojas'],['Sed sangre','Rasgar','Punzante']],SN=[['Torbellino','Poción','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Tormenta de hojas'],['Sed de sangre','Rasgar','Golpe punzante']];
+const MC=[[18,15,20],[18,20,20],[20,15,25],[20,16,22],[25,15,18],[30,10,40]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w==5?1:1.25)*(1+.3*lv));
+const SS=[['Torbellino','Poción','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','T. hojas'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa']],SN=[['Torbellino','Poción','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Tormenta de hojas'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva']];
 let CID=0;
 function drop(p){const m=mesh(geo('Cylinder',.22,.22,.07,8),0,p.x,.4,p.z,M(0xffd23a,0x886600));m.rotation.order='YXZ';m.rotation.x=PI/2;m.ph=rnd(0,6);m.nid=++CID;S.add(m);GD.push(m)}
 function tickPoison(e,dt){e.pt-=dt;let s=0;e.pz=e.pz.filter(p=>{const x=Math.min(dt,p.t);p.t-=x;s+=p.r*x;return p.t>0});e.pa+=s;if(e.pt<=0&&e.pa>0){hurt(e,e.pa,false,1);e.pa=0;e.pt=.5}}

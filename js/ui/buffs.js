@@ -10,6 +10,8 @@ function buffList(){const L=[],s=x=>dec(x/TS),f1=rt;
  if(P.tempDmgT>0)L.push({id:'td',ic:'🗡',n:'Poción de daño',v:'+'+P.tempDmg,t:P.tempDmgT,T:60*TS,c:'#ff8a50',tip:`<b>Poción de daño</b><br>+<b>${P.tempDmg}</b> de daño.<br>Restante: ${s(P.tempDmgT)} s`});
  if(P.berserk>0)L.push({id:'bk',ic:'🔥',n:'Berserker',v:'+15',t:P.berserk,T:90*TS,c:'#ff5a4a',tip:`<b>Elixir de berserker</b><br>+<b>15</b> de daño y −30% de recarga del ataque básico.<br>Restante: ${s(P.berserk)} s`});
  if(P.ls>0)L.push({id:'ls',ic:'🩸',n:'Sed de sangre',v:nr((P.lsr||0)*100)+'%',t:P.ls,T:10*TS*um(0),c:'#ff3030',tip:`<b>Sed de sangre</b><br>Robás el <b>${nr((P.lsr||0)*100)}%</b> del daño que infligís como vida.<br>Restante: ${s(P.ls)} s`});
+ if(P.dstT>0){const c=DSTANCE.cut,h=f1(P.dstH);L.push({id:'ds',ic:'🛡️',n:'Posición defensiva',v:'+'+h+'/s',t:P.dstT,T:DSTANCE.dur*TS,c:'#ffd860',tip:`<b>Posición defensiva</b><br>−<b>${nr(c.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(c.proj*100)}%</b> de proyectiles y −<b>${nr(c.skill*100)}%</b> de habilidades.<br>Regenerás <b>${h}</b> de vida por segundo.<br>Restante: ${s(P.dstT)} s`})}
+ if(inGuardCircle(P))L.push({id:'gc',ic:'🔵',n:'Círculo defensivo',v:'−'+nr(GCIR.block*100)+'%',t:null,c:'#6ab0ff',tip:`<b>Círculo defensivo</b><br>Bloquea el <b>${nr(GCIR.block*100)}%</b> del daño recibido mientras estés dentro.`});
  return L}
 function renderBuffs(){const L=buffList(),box=$('buffs'),seen={};
  for(const b of L){seen[b.id]=1;let el=BF[b.id];if(!el){el=document.createElement('div');el.className='bf';el.innerHTML='<b></b><span></span><em></em><i></i>';const id=b.id;el.addEventListener('pointerenter',()=>bfHover=id);el.addEventListener('pointerleave',()=>{bfHover=null;TP.style.display='none'});box.appendChild(el);BF[id]=el}

@@ -14,11 +14,11 @@ function upd(dt){
  if(state=='over'){for(const pl of PL)if(pl.down)withP(pl,()=>downAnim(dt));return}
  localInput();
  for(const pl of PL)withP(pl,()=>updPlayer(dt));
- gearTick(dt);
+ gearTick(dt);guardFx();
  for(const o of ORBS){const oa=T*7;o.position.set(Math.cos(oa)*.32,-.65+Math.sin(oa)*.32,1.25)}
  SPARKS.tick(dt);
  slTick(dt);
- for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>hurtP(a.d));x=true;break}}if(x){kill(a.m);AW.splice(i,1)}}
+ for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>hurtP(a.d,'proj'));x=true;break}}if(x){kill(a.m);AW.splice(i,1)}}
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
  if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,17.55*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,life:1.5,d:P.dmg*WPN[1].dm*.2*um(0),ow:P})}}}
  else if(state=='play')for(const pl of PL){if(pl.down||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*dt/(t.life_total||3.6);pl.inStone=t}}
@@ -28,7 +28,7 @@ function upd(dt){
  for(const e of E){if(e.dead)continue;if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,posP)}}
   withP(e.tgt||LP,()=>{const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.slow2=(e.slow2||0)-dt;tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=0;e.bar.visible=e.hp<e.max;placeBar(e.bar,ep,1.6);setBar(e.bar,e.bar.fg,Math.max(0,e.hp/e.max));return}
-  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=1.1;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6)hurtP(e.dmg)}}
+  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=1.1;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6)hurtP(e.dmg,'melee')}}
   let mov=false;
   const busy=(e.t.bomba||e.t.spec||e.t.scorp)?specialAI(e,dt):false;if(e.dead)return;
   if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,3*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<8&&d>2.2)startLeap(e)}
