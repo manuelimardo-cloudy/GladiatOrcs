@@ -1,12 +1,11 @@
 // Per-frame view and simulation update.
-// Ranged enemy retreat: starts below `near`, waits `delay` s to react, backs off for at most `run` s (or until `far`), then rests `rest` s.
-const KITE={near:5,far:7,delay:.6,run:.7,rest:3,sp:1.2};
-function kite(e,d,canBack,dt){
+// Ranged enemy retreat (numbers in balance.js, NPC_HAB.retirada).
+function kite(e,d,canBack,dt){const c=NPC_HAB.retirada;
  e.kc=(e.kc||0)-dt;
- if(e.kr>0){e.kr-=dt;if(canBack&&d<KITE.far&&e.kr>0)return true;e.kr=0;e.kc=KITE.rest;return false}
- if(!canBack||d>=KITE.near||e.kc>0){e.kd=0;return false}
- e.kd=(e.kd||0)+dt;if(e.kd<KITE.delay)return false;
- e.kd=0;e.kr=KITE.run;return true}
+ if(e.kr>0){e.kr-=dt;if(canBack&&d<c.lejos&&e.kr>0)return true;e.kr=0;e.kc=c.descanso*TS;return false}
+ if(!canBack||d>=c.cerca||e.kc>0){e.kd=0;return false}
+ e.kd=(e.kd||0)+dt;if(e.kd<c.reaccion*TS)return false;
+ e.kd=0;e.kr=c.duracion*TS;return true}
 function slTick(dt){
  for(let i=SL.length-1;i>=0;i--){const s=SL[i];s.t+=dt/.22;const op=(s.ow||LP).p;for(const o of[s.f,s.c]){o.g.position.copy(op);o.g.position.y=.12}s.f.g.rotation.y=s.a-PI/2;s.c.g.rotation.y=s.a-PI/2+(s.t-.5)*s.ar;s.c.m.material.opacity=.8*(1-s.t);s.f.m.material.opacity=.25*(1-s.t);if(s.t>=1){kill(s.f.g);kill(s.c.g);SL.splice(i,1)}}}
 const _ntV=V();
@@ -59,18 +58,18 @@ function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!
 // One enemy's simulation step, run as its target player (P).
 function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
-  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=1.1;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}}}
+  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}}}
   let mov=false;
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
-  if(e.root>0&&e.ls==1)endLeap(e,3*TS);
+  if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
   const busy=(e.t.bomba||e.t.spec||e.t.scorp)?specialAI(e,dt):false;if(e.dead)return;
-  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,3*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<8&&d>2.2&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1)*(e.root>0?0:1)*(enraged(e)?1.5:1),reach=e.cr+PCR+.25;
+  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
-   let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>10?1:kite(e,d,rr0<AR-2,dt)?-KITE.sp:0}
+   let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));
    if(want){let a={x:mx,z:mz};if(w>0){a=avoid(e,ep,e.cr,mx,mz,e.side,d,P);a=stuckDir(e,ep,dt,a.x,a.z,e.t.sp*sf)}const u=steer(e,a.x,a.z);mov=tryMove(e,ep,e.cr,u.x*e.t.sp*dt*w*sf,u.z*e.t.sp*dt*w*sf)}
-   if(e.t.rg){if(e.atk<=0&&d<12){e.atk=1.8;e.sw=.3;shoot(ep,P.p,e.dmg,e)}}else if(d<=reach&&e.atk<=0&&!(e.ap>0)){e.ap=.35*TS;e.sw=.3}}
+   if(e.t.rg){const c=e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if(d<=reach&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
   solid(ep,e.cr);clampArena(ep,.6);const vis=enemyVis(e,ep);
   if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}
   enemyBar(e,ep,vis)}

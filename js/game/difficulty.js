@@ -2,7 +2,7 @@
 const balError=m=>{if(typeof gameError=='function')gameError('balance.js: '+m);else console.error('balance.js: '+m)};
 
 // Defaults keep the game running if a value in balance.js is missing or mistyped.
-const BAL={puntosBase:140,crecimiento:.12,variacion:.08,extraPorJugador:.6,topeADistancia:35,vidaPorOleada:.27,danoPorOleada:.135,vidaCajaPorOleada:.18,danoSaltoSlime:100,vidaPorHumanoExtra:.25,danoPorHumanoExtra:.15,habilidadesPorHumanoExtra:.1,segundosEntreEnemigos:.45,maxEnemigosVivos:70,ptsPorMoneda:5};
+const BAL={puntosBase:140,crecimiento:.12,variacion:.08,extraPorJugador:.6,topeADistancia:35,vidaPorOleada:.27,danoPorOleada:.135,vidaCajaPorOleada:.18,vidaPorHumanoExtra:.25,danoPorHumanoExtra:.15,habilidadesPorHumanoExtra:.1,segundosEntreEnemigos:.45,maxEnemigosVivos:70,ptsPorMoneda:5};
 if(typeof GENERAL=='undefined')balError('no se pudo leer GENERAL; se usan los valores por defecto');
 else for(const[k,v]of Object.entries(GENERAL)){
  if(!(k in BAL))balError('GENERAL: no existe la opción "'+k+'"');

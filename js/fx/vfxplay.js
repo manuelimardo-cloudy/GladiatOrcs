@@ -102,9 +102,9 @@ const VX={
  stab(x,z,a,r,arc){const h=arc*PI/360;for(let i=0;i<5;i++){const q=a+rnd(-h,h),sx=Math.sin(q),sz=Math.cos(q),y=rnd(.7,1.7),v=rnd(.45,.9)*r;streak(x+sx*v*.6,y,z+sz*v*.6,i%2?0xffffff:0x80d8ff,sx*22,0,sz*22,{grav:0,life:.16,len:.09,w:.09});glow(x+sx*v,y,z+sz*v,0xa0e8ff,{size:.7,life:.14})}},
  lancespin(x,z,r){const p=V(x,0,z);for(let i=0;i<3;i++)crescent(p,i*2.1,300,r*(1-i*.15),i==1?0xffffff:0x60e0ff,{life:.4,y:.7+i*.3});decal('wave',x,z,r*1.1,0x80e0ff,{from:.1,life:.4});puff(x,z,r*.6,0x8a7a58,14);quake(x,z,.4)},
  // Monsters.
- splat(x,z){decal('wave',x,z,3.4,0x70ff80,{from:.2,life:.4});decal('scorch',x,z,2,0x1c5a24,{life:3,alpha:.7});for(let i=0;i<30;i++){const a=rnd(0,PI*2),v=rnd(2,9);glow(x,.4,z,0x50e060,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(2,6),grav:18,size:rnd(.25,.55),life:rnd(.35,.7)})}quake(x,z,.2)},
- bomb(x,z){explosion(x,z,4,0xff4a10,0xffe060);pillar(x,z,0xff8020,{r:1.6,h:7,life:.55});decal('scorch',x,z,3.2,0x140a04,{life:5,alpha:.8});puff(x,z,2.4,0x242020,30);quake(x,z,.5)},
- warp(x0,z0,x1,z1){implode(V(x0,0,z0),0x9060ff,16,2);bolt(x0,1,z0,x1,1,z1,0xa080ff,{n:10,jit:.5,life:.3});pillar(x1,z1,0x8060e0,{r:1.1,h:5,life:.5});decal('rune',x1,z1,2.4,0xa080ff,{life:.6,spin:-8});rise(x1,z1,1.6,0xc0a0ff,18)},
+ splat(x,z){decal('wave',x,z,NPC_HAB.saltoSlime.radio+.2,0x70ff80,{from:.2,life:.4});decal('scorch',x,z,2,0x1c5a24,{life:3,alpha:.7});for(let i=0;i<30;i++){const a=rnd(0,PI*2),v=rnd(2,9);glow(x,.4,z,0x50e060,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(2,6),grav:18,size:rnd(.25,.55),life:rnd(.35,.7)})}quake(x,z,.2)},
+ bomb(x,z){explosion(x,z,NPC_HAB.explosionBomba.radio,0xff4a10,0xffe060);pillar(x,z,0xff8020,{r:1.6,h:7,life:.55});decal('scorch',x,z,3.2,0x140a04,{life:5,alpha:.8});puff(x,z,2.4,0x242020,30);quake(x,z,.5)},
+ warp(x0,z0,x1,z1){implode(V(x0,0,z0),0x9060ff,16,2);bolt(x0,1,z0,x1,1,z1,0xa080ff,{n:10,jit:.5,life:.3});pillar(x1,z1,0x8060e0,{r:1.1,h:5,life:.5});decal('rune',x1,z1,NPC_HAB.teleportEspectro.radio,0xa080ff,{life:.6,spin:-8});rise(x1,z1,1.6,0xc0a0ff,18)},
  sting(x,z,ax,az){glow(x+ax,1.2,z+az,0xffe000,{size:1.8,life:.2});for(let i=0;i<14;i++)streak(x+ax,1.2,z+az,i%2?0xffe000:0x90d020,ax*rnd(8,22)+rnd(-3,3),rnd(-1,3),az*rnd(8,22)+rnd(-3,3),{life:.25})}};
 
 // --- Continuous effects, drawn from state that host and guests both have ---

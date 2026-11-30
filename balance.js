@@ -23,6 +23,41 @@ const ENEMIGOS = [
   ['Bruto',                12,    3,    35,    1,   420,   30,    4,    12],
 ];
 
+// ===== HABILIDADES DE LOS ENEMIGOS =====
+//  - Tiempos en segundos. Distancias y radios en unidades del juego. "vel" usa la misma escala que la tabla ENEMIGOS.
+//  - dm = multiplicador del daño del enemigo (columna "daño" de ENEMIGOS, que crece con las oleadas).
+//  - carga = tiempo de aviso antes del golpe. recarga = espera hasta volver a usarlo.
+//  - distMin / distMax = a qué distancia del objetivo se animan a usarlo.
+//  - La recarga se acorta con "habilidadesPorHumanoExtra" (GENERAL).
+//  - Si falta una coma o un número, el juego no arranca o la habilidad falla.
+const NPC_HAB = {
+  // Goblin, Esqueleto guerrero, Bruto y demás cuerpo a cuerpo. carga = demora entre el gesto y el golpe
+  cuerpoACuerpo: { carga: 0.35, cada: 1.83333 },
+
+  // alcance = distancia desde la que disparan; vuelo = hasta dónde llega el proyectil
+  arquero:      { alcance: 12, cada: 3, vel: 22, vuelo: 66 },
+  lanzadardos:  { alcance: 12, cada: 3, vel: 22, vuelo: 66 },
+
+  // Cómo se mueven los dos de arriba: se acercan hasta "acercarse" y retroceden si estás a menos de "cerca"
+  // (hasta "lejos"). reaccion = demora en retroceder, duracion = máximo retrocediendo, velocidad = x su vel
+  retirada: { acercarse: 10, cerca: 5, lejos: 7, reaccion: 1, duracion: 1.16667, descanso: 5, velocidad: 1.2 },
+
+  // Slime. dano = puntos fijos (NO usa la columna "daño" ni crece con las oleadas)
+  saltoSlime: { dano: 100, distMin: 2.2, distMax: 8, carga: 1.2, vuelo: 0.83333, radio: 3.2, recarga: 6, recargaInterrumpido: 3 },
+
+  // Bomba. dmEnemigos = daño que su explosión le hace a otros enemigos
+  explosionBomba: { distMax: 2.8, carga: 1.3, radio: 4, dm: 4.5, dmEnemigos: 0.5 },
+
+  // Espectro. costoVida = fracción de su vida máxima que pierde al teletransportarse (0 = nada)
+  teleportEspectro: { distMin: 2.5, distMax: 10, carga: 1.1, radio: 2.4, dm: 3.2, recarga: 4.5, costoVida: 0.35 },
+
+  // Escorpión
+  aguijonEscorpion: { distMin: 3, distMax: 15, carga: 1, dm: 3.2, vel: 32, alcance: 17.6, recarga: 3.2 },
+
+  // Bruto. vida = se enfurece al bajar de esa fracción; vel = x velocidad; danoRecibido = x daño que recibe
+  furiaBruto: { vida: 0.3, vel: 1.5, danoRecibido: 0.7 },
+};
+
 // ===== OLEADAS =====
 //  Cada fila es una oleada: agregar o borrar filas cambia cuántas oleadas tiene la partida.
 //  mult  = multiplicador de puntos (1 = normal, 1.4 = pico, se marca con ⚠)
@@ -58,7 +93,6 @@ const GENERAL = {
   vidaPorOleada: 0.29,             // +27 % de vida de los enemigos por oleada
   danoPorOleada: 0.155,            // +13.5 % de daño por oleada
   vidaCajaPorOleada: 0.18,
-  danoSaltoSlime: 100,
 
   vidaPorHumanoExtra: 0.35,        // por cada jugador humano adicional
   danoPorHumanoExtra: 0.25,

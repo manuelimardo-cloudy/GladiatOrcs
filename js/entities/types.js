@@ -12,5 +12,5 @@ const TY=[
  {n:'Goblin lanzadardos',rg:1,hp:60,dmg:1.95,sp:5.5,s:.62,xp:1.4,c:0x6aae3a,o:{skin:0x6aae3a,cloth:0x4a2a5a,eye:0xffd030,w:7,ear:1}},
  {n:'Esqueleto guerrero',hp:160,dmg:13,sp:4.2,s:1,xp:2.4,c:0xe3dcc8,o:{skin:0xe3dcc8,cloth:0x6a6a6a,eye:0x55e0ff,w:8,skel:1}}];
 const CRS=[.6,.7,1.4,1.15,.85,.8,1.35,.75,.6,.7],MASS=[.8,1,4,2.5,1,.8,3,99,.8,1],PCR=.75;
-// Brute berserk: at 30% health or less it moves 50% faster and takes 30% less damage.
-const enraged=e=>!!e.t.brute&&e.hp<=e.max*.3;
+// Brute berserk: faster and tougher at low health (numbers in balance.js, NPC_HAB.furiaBruto).
+const enraged=e=>!!e.t.brute&&e.hp<=e.max*NPC_HAB.furiaBruto.vida;

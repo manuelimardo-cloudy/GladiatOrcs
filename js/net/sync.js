@@ -71,7 +71,7 @@ function syncSend(m){
 const CASTK=['raise','drink','shout'];
 const prj=(a,k)=>[k,a.nid||(a.nid=++PID),r2(a.m.position.x),r2(a.m.position.y),r2(a.m.position.z),r2(a.m.rotation.y)];
 function telOf(e){const k=w=>r2(1-Math.max(0,w));
- if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
+ if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(NPC_HAB.saltoSlime.carga*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','ffOn','emb','cube','bone'],ME_A=['cd','cmx','CDM','up'];
@@ -195,7 +195,7 @@ function telUpd(e){const tel=e.tel,b=e.g.userData.body;
  if(!tel){if(e.telT)telEnd(e);else if(e.t.slime&&b){if(e.y>.2)b.scale.set(.95,1.1,.95);else b.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}return}
  const ty=tel[0],k=tel[3];
  if(e.telT!=ty){if(e.telT)telEnd(e);e.telT=ty;
-  e.ind=ty==1?marker(tel[1],tel[2],3.2,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],4,0xff6a10):ty==3?gInd(tel[1],tel[2],2.4,0xa080ff):lInd(e.g.position,tel[1],tel[2],17);
+  e.ind=ty==1?marker(tel[1],tel[2],NPC_HAB.saltoSlime.radio,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],NPC_HAB.explosionBomba.radio,0xff6a10):ty==3?gInd(tel[1],tel[2],NPC_HAB.teleportEspectro.radio,0xa080ff):lInd(e.g.position,tel[1],tel[2],NPC_HAB.aguijonEscorpion.alcance);
   if(ty<4)e.ind.children[0].scale.setScalar(.05)}
  if(ty<4)e.ind.children[0].scale.setScalar(Math.max(.05,k));else e.ind.children[0].material.opacity=.15+.45*k;
  if(!b)return;
