@@ -127,7 +127,7 @@ function roomScreen(){setUrl(NET.code);
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
  const gs=['♂️ Orco','♀️ Orca'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
- const ws=WN.map((t,i)=>{const b=btn(t,()=>{me.w=i;sendPick();draw()});
+ const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;sendPick();draw()});b.append(el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm'));
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
  const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
