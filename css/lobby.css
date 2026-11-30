@@ -37,3 +37,8 @@
 #gchat.act{pointer-events:auto}#gchat.act input{display:block}#gchat.act .gc-log{max-height:220px;overflow-y:auto;background:rgba(20,16,12,.7);user-select:text;-webkit-user-select:text}
 #lobby .code-v{font-family:var(--fb);cursor:pointer;padding:0 6px;border-radius:6px;transition:background .15s}#lobby .code-v:hover{background:rgba(245,213,138,.12)}
 #toast{position:fixed;right:32px;bottom:20px;z-index:1000;padding:10px 16px;border-radius:8px;background:rgba(20,16,12,.92);border:2px solid #a8864a;color:#f5d58a;font-family:var(--fb);font-size:16px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}#toast.on{opacity:1;transform:none}
+#lobby .modes{display:flex;gap:6px}#lobby .modes button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;font-size:15px;white-space:nowrap}#lobby .modes button small{margin:0;font-size:12px;opacity:.75}
+#lobby .modes button:disabled{opacity:.35}#lobby .modes button.on:disabled{opacity:1}
+#lobby .pl .pl-team{flex:none;margin:0;padding:2px 9px;font-size:13px;line-height:1.2;border-radius:6px;border:1px solid;font-weight:bold}
+#lobby .pl .pl-team.t0{color:#ffb0a0;border-color:#ff5040;background:rgba(120,30,20,.55)}#lobby .pl .pl-team.t1{color:#b0d8ff;border-color:#40a0ff;background:rgba(20,50,110,.55)}
+#lobby .pl span.pl-team{cursor:default}

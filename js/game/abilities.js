@@ -1,10 +1,12 @@
 // Bow skills, per-frame ability ticks and DoT/HoT effects.
 const GD=[],PA=[],ZN=[],RD=[],FLS=[],TS=.6,um=i=>1+.15*P.up[i],cdm=i=>Math.pow(.9,P.up[i]),dec=x=>String(+x.toFixed(1)).replace('.',','),rt=x=>x.toFixed(1).replace('.',','),nr=Math.round;
 // costo de maná base [arma][habilidad]; el real es +25% y suma +35% por cada nivel de la habilidad
-const MC=[[18,16,20],[18,20,20],[20,15,25],[20,16,10.4],[25,15,18],[30,10,40],[22,28,25],[20,20,20]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w>=5?1:1.25)*(1+.35*lv))+(w==2&&i==0?2:0);
+const MC=[[18,16,20],[18,20,20],[20,15,25],[20,16,10.4],[25,15,18],[30,10,40],[22,28,0],[20,20,20]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w>=5?1:1.25)*(1+.35*lv))+(w==2&&i==0?2:0),
+ // Mana label for the HUD and tooltips: burning feet drains a share of max mana per second instead of a flat cost.
+ mtxt=(w,i,lv=0)=>w==6&&i==2?dec((P.ffOn?feetRate():FIRE.feet.drain)*100)+'%/s':''+mcost(w,i,lv);
 // Lluvia de flechas: range and radius are fixed; each level only adds 10% duration, and so 10% total damage.
 const rainUp=()=>1+.1*P.up[0];
-const SS=[['Torbellino','Trance','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','Stoneskin'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa'],['Esfera','Nova','Columna'],['Curación','Stuneo','Guerra']],SN=[['Torbellino','Trance de guerra','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Stoneskin'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva'],['Esfera de fuego','Nova de fuego','Columna de fuego'],['Poción de curación','Poción de stuneo','Poción de guerra']];
+const SS=[['Torbellino','Trance','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','Stoneskin'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa'],['Esfera','Nova','Pies'],['Curación','Stuneo','Guerra']],SN=[['Torbellino','Trance de guerra','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Stoneskin'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva'],['Esfera de fuego','Nova de fuego','Pies en llamas'],['Poción de curación','Poción de stuneo','Poción de guerra']];
 let CID=0;
 function drop(p){const m=mesh(geo('Cylinder',.22,.22,.07,8),0,p.x,.4,p.z,M(0xffd23a,0x886600));m.rotation.order='YXZ';m.rotation.x=PI/2;m.ph=rnd(0,6);m.nid=++CID;S.add(m);GD.push(m)}
 function tickPoison(e,dt){e.pt-=dt;let s=0;e.pz=e.pz.filter(p=>{const x=Math.min(dt,p.t);p.t-=x;s+=p.r*x;return p.t>0});e.pa+=s;if(e.pt<=0&&e.pa>0){hurt(e,e.pa,false,1);e.pa=0;e.pt=.5}}

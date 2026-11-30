@@ -10,7 +10,7 @@ function kite(e,d,canBack,dt){
 function slTick(dt){
  for(let i=SL.length-1;i>=0;i--){const s=SL[i];s.t+=dt/.22;const op=(s.ow||LP).p;for(const o of[s.f,s.c]){o.g.position.copy(op);o.g.position.y=.12}s.f.g.rotation.y=s.a-PI/2;s.c.g.rotation.y=s.a-PI/2+(s.t-.5)*s.ar;s.c.m.material.opacity=.8*(1-s.t);s.f.m.material.opacity=.25*(1-s.t);if(s.t>=1){kill(s.f.g);kill(s.c.g);SL.splice(i,1)}}}
 const _ntV=V();
-function nameTags(){for(const pl of PL){if(!pl.name){continue}let el=pl.nt;if(!el){el=pl.nt=document.createElement('div');el.className='nt';el.textContent=pl.name;el.style.color='#'+(PCOL[pl.slot]||0xffffff).toString(16).padStart(6,'0');document.body.appendChild(el)}
+function nameTags(){for(const pl of PL){if(!pl.name){continue}let el=pl.nt;if(!el){el=pl.nt=document.createElement('div');el.className='nt';el.textContent=pl.name;el.style.color='#'+((ARENA.on?teamCol(pl.team):PCOL[pl.slot])||0xffffff).toString(16).padStart(6,'0');document.body.appendChild(el)}
   const v=_ntV.set(pl.p.x,3.5,pl.p.z).project(cam);css(el,'display',state=='menu'||v.z>1||pl.gone?'none':'block');css(el,'left',((v.x+1)/2*innerWidth).toFixed(0)+'px');css(el,'top',((1-v.y)/2*innerHeight).toFixed(0)+'px');chatBubble(pl,el)}}
 // Diablo-style overhead chat: only the player's latest message, for a few seconds, fading at the end.
 function chatBubble(pl,el){const h=typeof chatHead!='undefined'&&chatHead[pl.slot],age=h?performance.now()-h.t:1e9;let b=el.cb;
@@ -45,12 +45,12 @@ function projTick(dt){
 function totemsTick(dt){
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
  if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,17.55*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,life:1.5,d:P.dmg*WPN[1].dm*.4*um(0),ow:P})}}}
- else if(state=='play')for(const pl of PL){if(pl.down||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*dt/(t.life_total||3.6);pl.inStone=t}}
+ else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*dt/(t.life_total||3.6);pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
- for(const e of E){if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0?null:posP(pl))}}
+ for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0?null:posP(pl))}}
   withP(e.tgt||LP,()=>enemyStep(e,dt));if(e.dead)dead=true}
- if(dead)E=E.filter(e=>!e.dead)}
+ if(dead)E=E.filter(e=>e.pvp||!e.dead)}
 // Health bar over an enemy: only while hurt and on screen (saves two draw calls per healthy enemy).
 function enemyBar(e,p,vis){const b=e.bar,on=vis&&e.hp<e.max&&e.hp>0;b.visible=on;if(on){placeBar(b,p,e.t.crate?1.6:2.5*e.t.s+.3);setBar(b,b.fg,e.hp/e.max)}}
 // Off-screen enemies are hidden: no animation, no matrix updates, no culling tests for their parts.
@@ -74,7 +74,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}
   enemyBar(e,ep,vis)}
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
-function waveTick(dt){
+function waveTick(dt){if(ARENA.on)return arenaTick(dt);
  if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<70){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=.45*TS}}
   if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}

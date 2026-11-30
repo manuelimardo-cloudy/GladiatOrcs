@@ -31,7 +31,7 @@ function unDown(){const g=P.g,u=g.userData;g.rotation.set(0,g.rotation.y,0);g.po
  endDeathFlash();if(P===LP)deathView(false)}
 function endDeathFlash(){const m=P.dMat;if(!m)return;P.g.traverse(o=>{if(o.material===m)o.material=VL});m.dispose();P.dMat=null}
 function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff3030);
- const al=PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
+ const al=!ARENA.on&&PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
  if(al){al.rvT=.2*TS;al.rvTo=P;P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);V_('revive',pid());ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=0;P.revK=P.rev/(3*TS)}
 // Revive feedback: gold progress bar over the downed ally, light stream from the reviver, and a HUD cast bar.
 const RVB=document.createElement('div');RVB.style.cssText='position:fixed;left:50%;bottom:200px;transform:translateX(-50%);width:240px;pointer-events:none;z-index:3;display:none;font:bold 14px var(--fb);color:#ffe9b0;text-shadow:0 1px 4px #000;text-align:center';

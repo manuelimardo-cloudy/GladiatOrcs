@@ -1,5 +1,5 @@
 // Player context, health bars and movement.
-const CDM_BASE=[[2.5,9,6.6],[2.4,7.2,6],[4.8,3,21],[2.5,2.4,3.6],[12,3.6,2.4],[3,3,9],[4.8,6,6],[5.4,5.4,5.4]];
+const CDM_BASE=[[2.5,9,6.6],[2.4,7.2,6],[4.8,3,21],[2.5,2.4,3.6],[12,3.6,2.4],[3,3,9],[4.8,6,.6],[5.4,5.4,5.4]];
 // P is the acting player; withP temporarily switches P (and its cursor/cooldowns) to another player.
 function withP(pl,fn){if(pl===P)return fn();const sP=P,x=CUR.x,y=CUR.y,z=CUR.z,sPt=ptype;sP.CDM=CDM;P=pl;CDM=pl.CDM;CUR.copy(pl.cur);ptype=pl.ptype;try{return fn()}finally{pl.CDM=CDM;P=sP;CDM=sP.CDM;CUR.set(x,y,z);ptype=sPt}}
 function makeBar(w,h,half,fillW,fills){const bar=new THREE.Group(),part=(pw,ph,c,y,z,order)=>{const m=mesh(geo('Plane',pw,ph),0,0,y,z,memo('bar'+c,()=>new THREE.MeshBasicMaterial({color:c,depthTest:false})));m.renderOrder=order;bar.add(m);return m};

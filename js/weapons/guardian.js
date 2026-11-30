@@ -11,7 +11,7 @@ function guardTick(dt){
  if(P.dstT>0){const t=Math.min(dt,P.dstT);P.dstT-=dt;P.hp=Math.min(P.max,P.hp+P.dstH*t/TS)}}
 function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0}
 // true if the player stands inside any living guardian's circle (circles do not stack).
-const inGuardCircle=pl=>PL.some(g=>g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);
+const inGuardCircle=pl=>PL.some(g=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);
 // Damage multiplier for the acting player; kind is 'melee', 'proj' or 'skill'.
 function guardMult(kind){let m=1;if(P.dstT>0)m*=1-(DSTANCE.cut[kind]||0);if(inGuardCircle(P))m*=1-GCIR.block;return m}
 // Circle visual, driven by pl.gcR so host and guests draw it the same way.

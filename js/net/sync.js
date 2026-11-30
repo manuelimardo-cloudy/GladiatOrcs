@@ -30,17 +30,17 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'burn':if(nums(4))burnFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
   case'smoke':if(nums(4))smokeFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
   case'vx':if(typeof a[0]=='string'&&Object.prototype.hasOwnProperty.call(VX,a[0])&&a.slice(1).every(v=>fin(v)&&Math.abs(v)<400))VX[a[0]](...a.slice(1,8));break;
-  case'wall':if(nums(6))wallFx(a[0],a[1],a[2],a[3],Math.min(30,a[4]),Math.min(20,a[5]));break;
   case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))rootEnemy(GM.get(id),a[1]);break;
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
-function beginOnline(roster){
+function beginOnline(roster,mode=0,win=3){
  if(typeof lobbyClose=='function')lobbyClose();
  for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
  GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
- reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,local:!r.bot&&r.slot==NET.slot})));
+ ARENA.on=mode>0;ARENA.mode=mode;ARENA.WIN=win;
+ reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,team:r.team|0,local:!r.bot&&r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true;
 }
 
@@ -48,11 +48,12 @@ addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.siz
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p))),
-  e:E.filter(e=>!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
+  e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
   r:[...PA.map(a=>prj(a,a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k))],
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
+ if(ARENA.on)m.ar=[ARENA.round,...ARENA.score];
  if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(',')]);
  for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
  // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
@@ -66,7 +67,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD'],ME_A=['cd','cmx','CDM','up'];
+const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','ffOn'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;const s=pl.skin;o.ss=s?[r2(s.hp),r2(s.max),r2(s.t),r2(s.dur)]:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
@@ -116,6 +117,7 @@ function applySnap(m){
   if(st=='shop'){$('shopbar').classList.remove('h');nearVendor=vDismiss=-1}else if(was=='shop')exitMarket();GS.cam=1}
  if(fin(m.sh))shopT=m.sh;if(Array.isArray(m.rd)&&m.rd.every(fin))RDY=m.rd;
  if(Number.isInteger(m.w))wave=m.w;
+ if(Array.isArray(m.ar)&&m.ar.length==5&&m.ar.every(Number.isInteger)){ARENA.round=m.ar[0];ARENA.score=m.ar.slice(1)}
  if(m.me)applyMe(m.me);
  if(Array.isArray(m.al))for(const a of m.al.slice(0,8)){if(!Array.isArray(a)||!a[1]||typeof a[1]!='object')continue;const pl=PL.find(o=>o.id==a[0]);if(pl&&pl!==LP)applyPl(pl,a[1])}
  if(Array.isArray(m.tb))for(const a of m.tb.slice(0,8)){if(!Array.isArray(a)||a.length<12||!a.slice(0,11).every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
