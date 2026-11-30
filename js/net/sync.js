@@ -24,6 +24,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
   case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]),fin(a[1])?a[1]:0);break;
   case'fls':if(nums(6))FLS.push({m:lInd(V(a[0],0,a[1]),a[2],a[3],a[4],a[5],.8),t:0});break;
+  case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))rootEnemy(GM.get(id),a[1]);break;
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
@@ -157,7 +158,7 @@ function gUpd(dt){
  for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
- gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);SPARKS.tick(dt);
+ gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);SPARKS.tick(dt);
  if(state=='shop')marketUI();
  if(GS.cam&&LP){GS.cam=0;camF.copy(LP.p)}
  sendInput();view(dt);hud()}

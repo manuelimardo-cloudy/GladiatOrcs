@@ -13,7 +13,7 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Tótem de fuego',`Dura 25 s (máx. 2 tótems de fuego). Dispara un proyectil cada ${rt(1/u)} s al enemigo más cercano (alcance ${f(17.55*u)}): <b>${nr(D*.2*u)}</b> (${f(20*u)}% DA). Al colocarlo, cada tótem de fuego lanza una nova en radio 9: <b>${nr(D*.6)}</b> (60% DA).`],
 ['Tótem sanador',`Dura ${rt(6*u)} s. Cura <b>${f(3.5*u)}%</b> de la vida máx por segundo en radio ${f(5.4*u)}.`],
 ['Tótem de garra de piedra',`Dura ${rt(6*u)} s. Escudo de <b>${f(2*u)}%</b> de la vida máx por segundo en radio ${f(5.4*u)}. El escudo permanece al terminar el tótem.`]],[
-['Lluvia de flechas',`Área de radio ${f(4*u)} en el cursor (máx. ${f(12*u)} de distancia). <b>${nr(D*6*u)}</b> (600% DA) de daño total por enemigo en 60 impactos durante ${rt(2.5*u)} s.`],
+['Lluvia de flechas',`Área de radio 4 en el cursor (máx. 12 de distancia). <b>${nr(D*6*rainUp())}</b> (${nr(600*rainUp())}% DA) de daño total por enemigo durante ${rt(3.75*rainUp())} s.`],
 ['Flecha penetrante',`Atraviesa a todos los enemigos en su camino (alcance ${f(24*u)}): <b>${nr(D*3.5*u)}</b> de daño.`],
 ['Flechas envenenadas',`Durante ${rt(30*u)} s tus golpes hacen +<b>${nr(D*.25*u)}</b> y otros +<b>${nr(D*.35*u)}</b> en ${rt(3)} s. Se acumula en el mismo enemigo.`]],[
 ['Raíces enredadoras',`Inmoviliza <b>${rt(6*u)} s</b> a los enemigos en radio ${f(6*u)} alrededor del cursor (máx. 14 de distancia) y les hace <b>${nr(D*3*u*sk)}</b> (300% DA) de daño en 10 pulsos durante 6 s.`],
@@ -25,4 +25,4 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Golpe de escudo (Shield Bash)',`Golpea en 180° hacia el cursor (alcance ${f(WPN[5].rng)}): <b>${nr(bashDmg())}</b> de daño (65% de tu vida máxima + 50% DA).`],
 ['Círculo defensivo',`Durante ${rt(GCIR.dur)} s, un círculo de radio ${f(GCIR.r*u)} que te sigue bloquea el <b>${nr(GCIR.block*100)}%</b> del daño que reciben vos y los aliados dentro.`],
 ['Posición defensiva',`Durante ${rt(DSTANCE.dur)} s recibís −<b>${nr(DSTANCE.cut.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(DSTANCE.cut.proj*100)}%</b> de proyectiles y −<b>${nr(DSTANCE.cut.skill*100)}%</b> de habilidades, y regenerás <b>${f(DSTANCE.regen*u)}</b> de vida por segundo.`]]][w][i];
- return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (+15% efecto, −10% recarga, +10% maná por nivel)`}
+ return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (${w==2&&i==0?'+10% daño y duración':'+15% efecto'}, −10% recarga, +10% maná por nivel)`}

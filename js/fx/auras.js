@@ -12,3 +12,14 @@ function auraTick(dt){const rs=dt/TS,em=(c,n)=>{n*=2.5;if(Math.random()<rs*n)aur
  if(P.ls>0){em(0xff2020,12);em(0x800000,6)}
  if(P.chg){const q=Math.min(1,P.chg.t/(.7*TS));em(0xff3030,6+24*q)}
 }
+// Entangling roots drawn around enemies caught by the druid's root skill.
+const ROOTS=[],ROOT=new THREE.Group();{const up=V(0,1,0),limb=(a,b,r0,r1,c)=>{const d=b.clone().sub(a),m=mesh(geo('Cylinder',r1,r0,d.length(),5),c);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());ROOT.add(m)};
+ const ring0=flat(geo('Torus',1,.09,4,18),M(0x5a3a1a),0,.08,0);ring0.rotation.x=PI/2;ROOT.add(ring0);
+ for(let i=0;i<7;i++){const a=i/7*PI*2,at=(da,r,y)=>V(Math.cos(a+da)*r,y,Math.sin(a+da)*r),p=[at(0,1.15,0),at(.5,.75,.4),at(1.35,.6,.75),at(2.3,.52,1.1+(i%2)*.35)],c=i%2?0x6b4423:0x4f6a24;
+  for(let k=0;k<3;k++)limb(p[k],p[k+1],.14-k*.04,.1-k*.04,c);
+  ROOT.add(mesh(geo('Icosahedron',.13,0),0x6fd040,p[2].x,p[2].y+.08,p[2].z,M(0x6fd040,0x205010)))}
+ bake(ROOT,'roots')}
+function rootEnemy(e,t){if(!e||e.dead||e.t.crate)return;let r=ROOTS.find(o=>o.e===e);if(!r){r={e,g:ROOT.clone(),t:0,age:0};S.add(r.g);ROOTS.push(r)}r.t=Math.max(r.t,t);rootPose(r)}
+// Grows in over .15 s and sinks back during the last .2 s.
+function rootPose(r){const e=r.e,p=e.g.position,w=e.cr+.2,k=Math.max(.05,Math.min(1,r.age/.15,r.t/.2));r.g.position.set(p.x,0,p.z);r.g.scale.set(w,k*Math.max(.6,e.t.s),w)}
+function rootTick(dt){for(let i=ROOTS.length-1;i>=0;i--){const r=ROOTS[i];r.t-=dt;r.age+=dt;if(r.t<=0||r.e.dead||!E.includes(r.e)){S.remove(r.g);ROOTS.splice(i,1)}else rootPose(r)}}

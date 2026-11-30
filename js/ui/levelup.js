@@ -1,6 +1,6 @@
 // Level-up panel and skill tooltips.
 function levelUp(){if(ONLINE())return;
- paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+P.up[i]+' → '+(P.up[i]+1)+' · +15% efecto · −10% recarga · maná '+mcost(P.w,i,P.up[i])+' → '+mcost(P.w,i,P.up[i]+1)+'</small></button>').join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg('¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>Vida máx +15 · Daño +3<br>Vida restaurada +35%</small>',0)}
+ paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+P.up[i]+' → '+(P.up[i]+1)+' · '+(P.w==2&&i==0?'+10% daño y duración':'+15% efecto')+' · −10% recarga · maná '+mcost(P.w,i,P.up[i])+' → '+mcost(P.w,i,P.up[i]+1)+'</small></button>').join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg('¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>Vida máx +15 · Daño +3<br>Vida restaurada +35%</small>',0)}
 function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3))return;P.up[i]++;P.pend--;P.lvT=0;if(P===LP&&!ONLINE()){$('up').classList.add('h');$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
 function lvlSync(){if(!ONLINE()||!LP)return;const up=$('up'),shown=!up.classList.contains('h'),on=LP.pend>0&&state!='over'&&state!='menu';
  if(on){const sg=LP.up.join()+LP.pend;if(!shown||up._sg!=sg){up._sg=sg;$('upb').innerHTML=SN[LP.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+LP.up[i]+' → '+(LP.up[i]+1)+' · maná '+mcost(LP.w,i,LP.up[i])+' → '+mcost(LP.w,i,LP.up[i]+1)+'</small></button>').join('');up.classList.add('np');up.classList.remove('h')}}
