@@ -1,5 +1,5 @@
 // Pause and main menu.
-function pause(){if(state=='menu'||state=='over'||chooseOn)return;
+function pause(){aimOff();if(state=='menu'||state=='over'||chooseOn)return;
  if(NET.role=='guest'){if(GS.hostPaused)return;const pm=$('pm');if(pm.classList.contains('h')){$('pmt').textContent='Menú';$('pmb').innerHTML='<button data-a="r">Continuar<small>la partida sigue</small></button>'+MUSIC.btn()+'<button data-a="y">Salir de la partida<small>Volvés al menú principal</small></button>'+pmDevBtns();pm.classList.remove('h')}else pm.classList.add('h');return}
  paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h');if(NET.role=='host')netBroadcast({t:'pause',on:paused?1:0})}
 function showMenu(keepNet){if(NET.role!='solo'&&!keepNet)netClose();exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}

@@ -63,7 +63,7 @@ function arenaRound(){
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
    P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
-   if(P.chg){kill(P.chg.ind);P.chg=null}
+   P.chg=null
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=0;e.pz=[];e.pa=0;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
