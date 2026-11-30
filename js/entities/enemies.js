@@ -22,6 +22,6 @@ function enemyView(t,x,z){const y=TY[t],cr=CRS[t],make=y.crate?crateFig:y.slime?
  return{g,t:y,bar,lit,cr}}
 let EID=0;
 function spawn(t,px,pz){const y=TY[t],sp=px!=null?{x:px,z:pz}:spawnPt(),v=enemyView(t,sp.x,sp.z);
- const hp=y.hp*(1+.18*(wave-1));E.push({...v,id:++EID,ti:t,hp,max:hp,dmg:y.dmg*(1+.09*(wave-1)),atk:rnd(0,1),side:Math.random()<.5?1:-1,stun:0,slow:0,pz:[],pa:0,pt:0,ls:0,lc:rnd(1,3),ph:rnd(0,6),fl:0,sw:0,dead:0,dots:[],ws:0,wc:rnd(1.5,3)*TS,ms:MASS[t],ap:0})}
+ const u=y.crate?0:extraUsers(),pw=1+DMG_PU*u,hp=y.hp*(1+.18*(wave-1))*(1+HP_PU*u);E.push({...v,id:++EID,ti:t,hp,max:hp,dmg:y.dmg*(1+.09*(wave-1))*pw,pw,cdk:1+CD_PU*u,atk:rnd(0,1),side:Math.random()<.5?1:-1,stun:0,slow:0,pz:[],pa:0,pt:0,ls:0,lc:rnd(1,3),ph:rnd(0,6),fl:0,sw:0,dead:0,dots:[],ws:0,wc:rnd(1.5,3)*TS,ms:MASS[t],ap:0})}
 function setFlash(e,on){if(e.flash===on)return;e.flash=on;for(const o of e.lit){if(o.material===VC||o.material===VCF)o.material=on?VCF:VC;else if(o.material===VL||o.material===VF)o.material=on?VF:VL;else o.material.emissive.setHex(on?0x883322:0)}}
 function removeEnemy(e,keepBody){if(!keepBody)kill(e.g);S.remove(e.bar);if(e.ind){kill(e.ind);e.ind=null}}

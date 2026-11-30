@@ -6,8 +6,11 @@ function reset(w=0,ros){slowT=shk=0;camZ=1;deathView(false);wipe(SL.flatMap(s=>[
 let WORD=[];function makeOrder(){const R=()=>Math.random()-.5,f=[0,1].sort(R);WORD=[...f,...[2,3,4,5,6].sort(R)];let last=WORD[6];while(WORD.length<20){const bag=[0,1,2,3,4,5,6].sort(R);if(bag[0]==last)bag.push(bag.shift());WORD.push(...bag);last=bag[6]}}
 const GATES=[[0,-(AR-3)],[0,AR-3],[-(AR-3),0]];let gI=0;
 function gatePt(){for(let k=0;k<3;k++){const g=GATES[(gI+k)%3];if(!E.some(e=>!e.dead&&Math.hypot(e.g.position.x-g[0],e.g.position.z-g[1])<2.6)){gI=(gI+k+1)%3;return{x:g[0]+rnd(-.5,.5),z:g[1]+rnd(-.5,.5)}}}return null}
-function nextWave(){wave++;const w=wave-1,add=(t,c)=>{for(let i=0;i<c;i++)Q.push(t)};Q=[];
-const NM={0:'Goblins',1:'Esqueletos',2:'Brutos',3:'Slimes',4:'Bombas',5:'Espectros',6:'Escorpiones'},COST={0:5,1:7,2:20,3:12.5,4:10,5:10,6:14},wt=WORD[w%WORD.length],bud=70*(1+.2*w),n=Math.max(2,Math.round(bud/COST[wt]*(1+.6*(PL.length-1))));
+// Difficulty: wave size bonus, plus enemy health, damage and ability rate per extra human user.
+const MORE=1.33,MORE_BOMB=2,HP_PU=.25,DMG_PU=.15,CD_PU=.1;
+const extraUsers=()=>Math.max(0,PL.filter(p=>!p.bot&&!p.gone).length-1);
+function nextWave(){wave++;const w=wave-1,add=(t,c)=>{const m=Math.round(c*(t==4?MORE_BOMB:MORE));for(let i=0;i<m;i++)Q.push(t)};Q=[];
+const NM={0:'Goblins',1:'Esqueletos',2:'Brutos',3:'Slimes',4:'Bombas',5:'Espectros',6:'Escorpiones'},COST={0:5,1:7,2:20,3:12.5,4:10,5:10,6:14},wt=WORD[w%WORD.length],bud=70*(1+.2*w),n=Math.max(2,Math.round(bud/COST[wt]*(1+.6*(PL.filter(p=>!p.gone).length-1))));
 if(wt==0||wt==1){const ml=2*Math.ceil(n/2),rg=Math.max(1,Math.round(ml*3/7));add(wt==0?0:9,ml);add(wt==0?8:1,rg)}else add(wt,[2,3,4,5].includes(wt)?n*2:n);
 for(let i=0;i<5+Math.floor(wave/2);i++){const c=cratePt();if(c)spawn(7,c.x,c.z)}
 Q.sort(()=>Math.random()-.5);spawnT=1;SFX.wave();showMsg('Oleada '+wave+'<br><small>'+NM[wt]+'</small>',2000)}
