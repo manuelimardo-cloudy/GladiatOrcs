@@ -19,6 +19,8 @@ root=document.createElement('div');root.id='lobby';document.body.appendChild(roo
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
 const show=(...c)=>{scr=el('div',null,'lb',c);root.replaceChildren(scr);root.classList.add('on');document.getElementById('main').classList.add('h')};
+// cierra la sala al empezar la partida (sin volver al menú principal)
+window.lobbyClose=()=>{roomScreen.draw=null;root.classList.remove('on');root.replaceChildren()};
 function hide(){roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
 const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<5?o.w:0,ready:!!(o&&o.ready)}};
 const myName=()=>me.name.trim()||'Gladiador';
@@ -42,12 +44,12 @@ function roomScreen(){
  const list=el('div',null,null),n=nameField(),isH=NET.role=='host';
  const gs=['♂ Orco','♀ Orca'].map((t,i)=>btn(t,()=>{me.fem=i;sendPick();draw()}));
  const ws=WN.map((t,i)=>btn(t,()=>{me.w=i;sendPick();draw()}));
- const rd=btn('',()=>{me.ready=!me.ready;sendPick();draw()}),go=btn('Iniciar partida (próximamente)',()=>{});go.disabled=true;
+ const rd=btn('',()=>{me.ready=!me.ready;sendPick();draw()}),go=btn('Iniciar partida',()=>{if(!players.every(p=>p.ready)||players.length<1)return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w}));netBroadcast({t:'start',roster});beginOnline(roster)});
  const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));rd.textContent=me.ready?'✓ Listo':'Marcar listo';rd.classList.toggle('on',me.ready);
   const rows=[];for(let s=0;s<NET_MAXP;s++){const p=players.find(q=>q.slot==s);
    rows.push(p?el('div',null,'pl',[el('i'),el('b',(s==0?'👑 ':'')+(p.name||'Gladiador')+(s==NET.slot?' (vos)':'')),el('span',(p.fem?'♀ ':'♂ ')+WN[p.w].split(' ')[0]),el('span',p.ready?'✓ Listo':'…')]):el('div','— libre —','pl free'));
    if(p)rows[s].firstChild.style.background=COL[s]}
-  list.replaceChildren(...rows);if(isH)go.title=players.every(p=>p.ready)?'':'Falta que todos marquen listo'};
+  list.replaceChildren(...rows);if(isH){const ok=players.every(p=>p.ready);go.disabled=!ok;go.textContent=ok?'Iniciar partida':'Iniciar (faltan jugadores listos)'}};
  roomScreen.draw=draw;
  show(...[el('h2','Sala'),el('div',NET.code,'code'),el('div','Compartí este link o el código','mut'),el('div',null,'row',[li,cp]),list,el('h3','Tu nombre'),n,el('h3','Tu orco'),el('div',null,'row',gs),...ws.map(w=>w),rd,...(isH?[go]:[]),btn('Salir de la sala',toMain)]);
  draw()}
@@ -63,6 +65,8 @@ NET.on.leave=slot=>{players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
  if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
  else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p)}));if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p)})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
+ else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
 NET.on.closed=why=>{netClose();players=[];me.ready=false;msgScreen(WHY[why]||WHY.error)};
 

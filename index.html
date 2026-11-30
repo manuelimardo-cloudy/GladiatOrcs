@@ -537,7 +537,7 @@ function showVendorItems(ci){hideTip();const box=$('vendor-box'),cat=SHOP_CATS[c
   box.appendChild(d)});
  const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');goldHud()}
-function sellItem(idx){const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
+function sellItem(idx){if(NET.role=='guest')return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
  applyMods(it.m,-1);L.splice(idx,1);const g=sellPrice(it);addGold(g);
  pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
 function openShop(){
@@ -586,8 +586,8 @@ const PCOL=[0x40ff60,0x40a0ff,0xffc040,0xff60e0],PCLOTH=[0x8a3b2a,0x2a4a8a,0x8a7
 function reset(w=0,ros){slowT=shk=0;camZ=1;deathView(false);wipe(SL.flatMap(s=>[s.f.g,s.c.g]));SL.length=0;wipe(TO,t=>t.g);wipe(FB,f=>f.m);wipe(GD);wipe(PA,a=>a.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);for(const e of E)removeEnemy(e);E=[];Q=[];for(const pl of PL){kill(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)kill(pl.chg.ind)}PL.length=0;exitMarket();LS.length=0;wipe(RD,r=>r.g);wipe(FX,f=>f.m);wipe(FLS,f=>f.m);BITS.clear();RAIN.clear();SPARKS.clear();
 // roster: un orco por puesto (color y anillo propios). El local puede no ser el primero. Sin red: jugador + aliado IA opcional
  ORBS.length=0;const roster=ros||[{w,fem:GENDER=='f',local:1},...(ALLY?[{w:0,fem:Math.random()<.5,bot:1}]:[])];
- roster.forEach((o,i)=>{const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,PCOL[i]);pl.id=i;pl.slot=i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot'}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl});
- P=LP;makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(LP.w);LP.CDM=CDM;renderInv();goldHud();nextWave()}
+ roster.forEach((o,i)=>{const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,PCOL[i]);pl.id=i;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot'}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl});
+ P=LP;makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(LP.w);LP.CDM=CDM;renderInv();goldHud();EID=0;if(NET.role!='guest')nextWave()}
 // Orden de oleadas aleatorio por partida: bolsas de los 7 tipos, sin repetir el mismo tipo seguido
 // las 2 primeras oleadas son siempre goblins y esqueletos (en orden al azar)
 let WORD=[];function makeOrder(){const R=()=>Math.random()-.5,f=[0,1].sort(R);WORD=[...f,...[2,3,4,5,6].sort(R)];let last=WORD[6];while(WORD.length<20){const bag=[0,1,2,3,4,5,6].sort(R);if(bag[0]==last)bag.push(bag.shift());WORD.push(...bag);last=bag[6]}}
@@ -617,12 +617,16 @@ function scorpFig(y){const g=new THREE.Group(),dc=new THREE.Color(y.c).multiplyS
  for(const[s,len,c,py,pz,rx]of[[.26,.55,y.c,.85,-.85,.9],[.22,.5,dc,1.3,-.75,-.3],[.2,.45,y.c,1.6,-.4,-1.1]]){const t=B(s,s,len,c,0,py,pz);t.rotation.x=rx;g.add(t)}
  const tip=CN(.12,.45,4,0xffe000,0,1.62,-.05);tip.rotation.x=PI/2;g.add(tip);return blobFig(g,y,b)}
 function crateFig(y){const g=new THREE.Group(),b=B(1,1,1,0x9a6a3a,0,.5,0);g.add(b);for(const sx of[-1,1])g.add(B(1.04,.12,1.04,0x5a3a1a,0,.5+sx*.44,0),B(.12,1.04,1.04,0x5a3a1a,sx*.44,.5,0));g.add(B(1.02,.1,.1,0x5a3a1a,0,.5,.47));g.rotation.y=rnd(0,PI);return blobFig(g,y,b)}
-function spawn(t,px,pz){const y=TY[t],cr=CRS[t],make=y.crate?crateFig:y.slime?slimeFig:y.bomba?bombFig:y.spec?specFig:y.scorp?scorpFig:null;
+// figura + anillo + barra + materiales de brillo de un enemigo: la usan spawn (anfitrión) y applySnap (invitado)
+function enemyView(t,x,z){const y=TY[t],cr=CRS[t],make=y.crate?crateFig:y.slime?slimeFig:y.bomba?bombFig:y.spec?specFig:y.scorp?scorpFig:null;
  let g;if(make){g=make(y);bake(g,'type'+t)}else g=fig({...y.o,s:y.s});
- {const sp=px!=null?{x:px,z:pz}:spawnPt();g.position.set(sp.x,0,sp.z)}S.add(g);
+ g.position.set(x,0,z);S.add(g);
  {const c=y.crate?0xc8a060:0xff3a2a,sel=flat(geo('Ring',(cr-.08)/y.s,cr/y.s,28),memo('sel'+c,()=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,side:2,depthWrite:false})),0,.05/y.s,0);g.add(sel);g.userData.sel=sel}
  const bar=makeBar(1.1,.14,.55,1.1,[[.1,0xd83a2a,0]]),lit=[];g.traverse(o=>{if(o.material&&o.material.emissive)lit.push(o)});
- const hp=y.hp*(1+.18*(wave-1));E.push({g,t:y,hp,max:hp,dmg:y.dmg*(1+.09*(wave-1)),atk:rnd(0,1),side:Math.random()<.5?1:-1,stun:0,slow:0,pz:[],pa:0,pt:0,ls:0,lc:rnd(1,3),ph:rnd(0,6),fl:0,sw:0,dead:0,lit,bar,dots:[],ws:0,wc:rnd(1.5,3)*TS,cr,ms:MASS[t],ap:0})}
+ return{g,t:y,bar,lit,cr}}
+let EID=0; // ids incrementales de enemigos (los jugadores usan su puesto)
+function spawn(t,px,pz){const y=TY[t],sp=px!=null?{x:px,z:pz}:spawnPt(),v=enemyView(t,sp.x,sp.z);
+ const hp=y.hp*(1+.18*(wave-1));E.push({...v,id:++EID,ti:t,hp,max:hp,dmg:y.dmg*(1+.09*(wave-1)),atk:rnd(0,1),side:Math.random()<.5?1:-1,stun:0,slow:0,pz:[],pa:0,pt:0,ls:0,lc:rnd(1,3),ph:rnd(0,6),fl:0,sw:0,dead:0,dots:[],ws:0,wc:rnd(1.5,3)*TS,ms:MASS[t],ap:0})}
 // destello al recibir daño
 function setFlash(e,on){if(e.flash===on)return;e.flash=on;for(const o of e.lit){if(o.material===VL||o.material===VF)o.material=on?VF:VL;else o.material.emissive.setHex(on?0x883322:0)}}
 function removeEnemy(e,keepBody){if(!keepBody)kill(e.g);S.remove(e.bar);if(e.ind){kill(e.ind);e.ind=null}}
@@ -689,8 +693,8 @@ function totem(i){const baseDur=i==0?15:3.6,dConf=[{c:0xff6a20,l:baseDur,r:0},{c
  if(i==0){const ft=TO.filter(t=>t.k==0);while(ft.length>=2){const o=ft.shift();kill(o.g);TO.splice(TO.indexOf(o),1)}}
  if(i==0){const nd=P.dmg*WPN[1].dm*.6;TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd)});fireNova(tx,tz,nd)}
  TO.push({g,k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,u:um(i),ow:P});burst(V(tx,.5,tz),dConf.c,10)}
-function pause(){if(state=='menu'||state=='over'||chooseOn)return;paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h')}
-function showMenu(){exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}
+function pause(){if(NET.role=='guest'||state=='menu'||state=='over'||chooseOn)return;paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h')}
+function showMenu(){if(NET.role!='solo')netClose();exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}
 document.querySelectorAll('#menu [data-w]').forEach(b=>b.addEventListener('pointerdown',()=>{$('menu').classList.add('h');reset(+b.dataset.w)}));
 $('m-start').addEventListener('pointerdown',()=>{$('main').classList.add('h');$('menu').classList.remove('h')});
 $('m-back').addEventListener('pointerdown',()=>{$('menu').classList.add('h');$('main').classList.remove('h')});
@@ -956,7 +960,8 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 // Entrada
 let down=false;const pl=new THREE.Plane(V(0,1,0),0),rc=new THREE.Raycaster(),mv=new THREE.Vector2();
 // Capa única de órdenes: en solo o anfitrión se ejecuta acá con withP; el invitado las enviará (etapa 4)
-function command(pl,type,d){withP(pl,()=>{switch(type){
+function command(pl,type,d){if(NET.role=='guest')return; // el invitado enviará sus órdenes al anfitrión (etapa 4)
+ withP(pl,()=>{switch(type){
  case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}attack();break;
  case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;break;
  case'release':if(P.chg&&(!d||!d.btn||P.chg.btn))clawRelease();break;
@@ -988,7 +993,7 @@ function view(dt){
  camF.lerp(LP.p,1-Math.pow(.0005,dt));camZ+=((LP.down?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}}
 function upd(dt){
- tick(dt);view(dt);
+ tick(dt);view(dt);if(NET.role=='host')syncHost();
  if(state=='over'){for(const pl of PL)if(pl.down)withP(pl,()=>downAnim(dt));return}
  // jugadores: cada uno se actualiza en su propio contexto (P = ese jugador)
  localInput();
@@ -1029,6 +1034,7 @@ function upd(dt){
   if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>Toca para jugar de nuevo</small>',0)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}
+
  hud()}
 // ===== HUD: se refresca 1 de cada 4 cuadros (y siempre que cambia el estado) =====
 const STAM=[...document.querySelectorAll('#st i')];let hudN=0,hudState='';
@@ -1043,11 +1049,12 @@ function hud(){if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const ms=now-last,dt=Math.min(.05,ms/1000);last=now;if(DBG){dbgN++;dbgT+=ms;if(dbgT>=500){dbgEl.textContent=Math.round(dbgN*1000/dbgT)+' fps · '+PL.length+' jug · '+E.length+' enem'+(NET.role!='solo'?' · '+NET.role+' ping '+NET.rtt+'ms ↓'+(NET.bIn/dbgT).toFixed(1)+' ↑'+(NET.bOut/dbgT).toFixed(1)+' KB/s':'');NET.bIn=NET.bOut=0;dbgN=dbgT=0}}
  if(lvlWait>0){lvlWait-=dt;vfx(dt*TS);if(lvlWait<=0){$('msg').style.opacity=0;$('up').classList.remove('h')}}
- else if(!paused&&state!='menu'){const sm=slowT>0?.3+.7*(1-slowT/.9)**2:1;slowT-=dt;T+=dt*TS*sm;upd(dt*TS*sm);autoRes(ms)}
+ else if(!paused&&state!='menu'){const sm=slowT>0?.3+.7*(1-slowT/.9)**2:1;slowT-=dt;T+=dt*TS*sm;if(NET.role=='guest')gUpd(dt*TS*sm);else upd(dt*TS*sm);autoRes(ms)}
  else if(!dirty)return; // en pausa o en el menú no se vuelve a dibujar
  dirty=false;R.render(S,cam)}
 // ?debug=1: FPS y cantidad de entidades (ping y KB/s se suman en la etapa 2)
 const DBG=new URLSearchParams(location.search).get('debug')=='1';let dbgEl,dbgT=0,dbgN=0;if(DBG){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:11px monospace;color:#9f9;background:#0008;padding:3px 6px;pointer-events:none';document.body.appendChild(dbgEl)}
 buildMarketRoom();_s=1337;genMap();bakeWorld();reset();showMenu();camF.copy(P.p);requestAnimationFrame(loop);
 </script>
+<script src="js/sync.js"></script>
 <script src="js/lobby.js"></script></body></html>
