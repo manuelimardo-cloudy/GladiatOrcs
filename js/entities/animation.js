@@ -3,7 +3,8 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  if(!u.up){u.wp.rotation.x=sw>0?2.4-(1-sw/.3)*3.6:-.3;return}
  const bob=mov?Math.abs(Math.sin(ph))*.1:Math.sin(T*3)*.025;let lean=mov?.16:0,twist=mov?Math.sin(ph)*.12:0,sway=mov?Math.sin(ph)*.05:Math.sin(T*2)*.02,
   aLx=mov?-k*.8:.1+Math.sin(T*3)*.04,aLz=-.12,wpx=mov?k*.5-.3:-.3,wpz=.12;
- if(sw>0){const s=1-sw/.3;
+ if(sw>0&&o&&o.shield){const q=Math.sin(PI*Math.max(0,Math.min(1,1-sw/.16)));wpx=-.3-q;wpz=.12+.3*q;twist=-.45*q;lean=.1+.25*q}
+ else if(sw>0){const s=1-sw/.3;
   if(o&&o.bow){const rel=s<.35?0:(s-.35)/.65;aLx=-1.55;aLz=-.05;wpx=-1.45+rel*.9;wpz=-.4+rel*.5;twist=-.35+rel*.15;lean=.05-rel*.08}
   else{const wind=s<.3?s/.3:1,str=s<.3?0:Math.min(1,(s-.3)/.45);wpx=L(-.3,2.6,wind)-3.9*str;wpz=.25;twist=L(0,.55,wind)-1.15*str;lean=L(lean,-.12,wind)+.5*str;aLx=L(aLx,-.7,wind)+1*str;aLz=-.45}}
  if(o&&o.cast){const c=o.cast,p=Math.min(1,1-c.t/c.d);

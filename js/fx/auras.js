@@ -6,6 +6,7 @@ function auraTick(dt){const rs=dt/TS,em=(c,n)=>{n*=2.5;if(Math.random()<rs*n)aur
  if(P.pois>0){em(0x6fe04a,10);em(0xa040c0,6)}
  if(P.inHeal){em(0x4cd964,14);em(0xffffff,4)}
  {const SH=P.shd||(P.shd=SHD.clone());if(!SH.parent)S.add(SH);if(P.sh>=1&&!P.down){SH.visible=true;const a=T*2.2;SH.position.set(P.p.x+Math.sin(a)*1.05,1.3+Math.sin(T*4)*.08,P.p.z+Math.cos(a)*1.05);SH.rotation.y=a;SH.scale.setScalar(.85+Math.min(1,P.sh/150)*.5+(P.inStone?Math.sin(T*10)*.05:0))}else SH.visible=false}
+ if(P.dstT>0){em(0x6ab0ff,6);em(0xffd860,4)}
  if(P.tempDmgT>0){em(0xff8a50,10);em(0xffd070,4)}
  if(P.berserk>0){em(0xff5a4a,12);em(0xffa040,6)}
  if(P.ls>0){em(0xff2020,12);em(0x800000,6)}

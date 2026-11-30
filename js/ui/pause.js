@@ -21,5 +21,8 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Tormenta de hojas',`Lanza 4 ráfagas de 3 hojas en abanico hacia el cursor durante 3 s. Cada hoja atraviesa a todos los enemigos y obstáculos: <b>${nr(D*u*sk)}</b> (100% DA) por hoja.`]],[
 ['Sed de sangre',`Grito de batalla en radio 8: vos y los aliados afectados robán el <b>${f(25*u)}%</b> del daño infligido como vida durante ${rt(10*u)} s.`],
 ['Rasgar',`3 zarpazos hacia el cursor (arco 120°, alcance 4) durante 1 s, sin frenarte: <b>${nr(D*1.5*u*sk)}</b> (150% DA) cada uno.`],
-['Golpe punzante',`Mantené apretado para cargar (hasta 0,7 s) y soltá para golpear en línea recta hacia el cursor (alcance de 5 a 10 según la carga; al llegar al máximo se lanza solo): entre <b>${nr(D*u*sk)}</b> y <b>${nr(D*4*u*sk)}</b> (100–400% DA) según la carga.`]]][w][i];
+['Golpe punzante',`Mantené apretado para cargar (hasta 0,7 s) y soltá para golpear en línea recta hacia el cursor (alcance de 5 a 10 según la carga; al llegar al máximo se lanza solo): entre <b>${nr(D*u*sk)}</b> y <b>${nr(D*4*u*sk)}</b> (100–400% DA) según la carga.`]],[
+['Golpe de escudo (Shield Bash)',`Golpea en 180° hacia el cursor (alcance ${f(WPN[5].rng)}): <b>${nr(bashDmg())}</b> de daño (65% de tu vida máxima + 50% DA).`],
+['Círculo defensivo',`Durante ${rt(GCIR.dur)} s, un círculo de radio ${f(GCIR.r*u)} que te sigue bloquea el <b>${nr(GCIR.block*100)}%</b> del daño que reciben vos y los aliados dentro.`],
+['Posición defensiva',`Durante ${rt(DSTANCE.dur)} s recibís −<b>${nr(DSTANCE.cut.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(DSTANCE.cut.proj*100)}%</b> de proyectiles y −<b>${nr(DSTANCE.cut.skill*100)}%</b> de habilidades, y regenerás <b>${f(DSTANCE.regen*u)}</b> de vida por segundo.`]]][w][i];
  return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (+15% efecto, −10% recarga, +10% maná por nivel)`}

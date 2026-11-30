@@ -1,8 +1,8 @@
 // Bow skills, per-frame ability ticks and DoT/HoT effects.
 const GD=[],PA=[],ZN=[],LS=[],RD=[],FLS=[],TS=.6,um=i=>1+.15*P.up[i],cdm=i=>Math.pow(.9,P.up[i]),dec=x=>String(+x.toFixed(1)).replace('.',','),rt=x=>x.toFixed(1).replace('.',','),nr=Math.round;
 // costo de maná base [arma][habilidad]; el real es +25% y suma +10% por cada nivel de la habilidad
-const MC=[[18,15,20],[18,20,20],[20,15,25],[20,16,22],[25,15,18]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*1.25*(1+.3*lv));
-const SS=[['Torbellino','Poción','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','T. hojas'],['Sed sangre','Rasgar','Punzante']],SN=[['Torbellino','Poción','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Tormenta de hojas'],['Sed de sangre','Rasgar','Golpe punzante']];
+const MC=[[18,15,20],[18,20,20],[20,15,25],[20,16,22],[25,15,18],[30,10,40]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w==5?1:1.25)*(1+.3*lv));
+const SS=[['Torbellino','Poción','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','T. hojas'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa']],SN=[['Torbellino','Poción','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Tormenta de hojas'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva']];
 let CID=0;
 function drop(p){const m=mesh(geo('Cylinder',.22,.22,.07,8),0,p.x,.4,p.z,M(0xffd23a,0x886600));m.rotation.order='YXZ';m.rotation.x=PI/2;m.ph=rnd(0,6);m.nid=++CID;S.add(m);GD.push(m)}
 function tickPoison(e,dt){e.pt-=dt;let s=0;e.pz=e.pz.filter(p=>{const x=Math.min(dt,p.t);p.t-=x;s+=p.r*x;return p.t>0});e.pa+=s;if(e.pt<=0&&e.pa>0){hurt(e,e.pa,false,1);e.pa=0;e.pt=.5}}
@@ -15,9 +15,9 @@ function bowSkill(i){const D=P.dmg*WPN[2].dm,p=P.p;
 function tick(dt){leafTick(dt);rdTick(dt);flsTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}
  for(let i=PA.length-1;i>=0;i--){const a=PA[i],p=a.m.position;withP(a.ow||LP,()=>{p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||(!a.leaf&&inPillar(p));if(a.leaf&&Math.random()<dt*30)burst(p,0x80d040,1);if(a.pen)trail(p);
-  if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;if(Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(a.leaf?1.1:.25)+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}
+  if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;if(Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(a.leaf?1.1:.25)+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*1.35*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}
   if(x){S.remove(a.m);PA.splice(i,1)}})}
- for(let i=ZN.length-1;i>=0;i--){const z=ZN[i];withP(z.ow||LP,()=>{z.t-=dt;for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-z.x,e.g.position.z-z.z)<z.r){e.pa+=z.rate*dt;if(P.pois>0&&Math.random()<dt*2)e.pz.push({t:3*TS,r:P.dmg*.35*um(2)/(3*TS)})}
+ for(let i=ZN.length-1;i>=0;i--){const z=ZN[i];withP(z.ow||LP,()=>{z.t-=dt;for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-z.x,e.g.position.z-z.z)<z.r){e.pa+=z.rate*dt;if(P.pois>0&&Math.random()<dt*2)e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}
   z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,P.pois>0?0x8be04a:0xfff0c0,{vy:-24}))}
   if(z.t<=0){kill(z.m);ZN.splice(i,1)}})}}
 function leafTick(dt){for(let i=LS.length-1;i>=0;i--){const s=LS[i];s.t-=dt;while(s.t<=0&&s.n>0){s.n--;s.t+=s.iv;if(state=='over')continue;withP(s.ow||LP,()=>{
