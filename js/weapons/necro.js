@@ -81,9 +81,9 @@ function hookStep(h,dt){const c=NECRO.hook,p=h.m.position,s0=h.s,want=Math.min(c
 
 // Host/solo, after movement and collisions.
 function necroTick(dt){
- for(let i=NHK.length-1;i>=0;i--){const h=NHK[i];withP(h.ow,()=>{if(hookStep(h,dt)){kill(h.m);NHK.splice(i,1)}})}
+ for(let i=NHK.length-1;i>=0;i--){const h=NHK[i];withPS(h.ow,'s2',()=>{if(hookStep(h,dt)){kill(h.m);NHK.splice(i,1)}})}
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}
  for(let i=NSK.length-1;i>=0;i--){const s=NSK[i],ow=s.ow;s.t-=dt;
-  if(s.t<=0||ow.down||ow.gone){skelRemove(i);continue}withP(ow,()=>skelStep(s,dt))}}
+  if(s.t<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt))}}
 function necroReset(){for(const s of NSK)kill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=0}

@@ -33,9 +33,9 @@ function potionBreak(f){const{tx:x,tz:z,k}=f,r=[ALC.basic,ALC.heal,ALC.stun,ALC.
 function alcTick(dt){
  for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);
   f.m.position.set(f.fx+(f.tx-f.fx)*u,1.6-1.4*u+Math.sin(u*PI)*f.h,f.fz+(f.tz-f.fz)*u);f.m.rotation.x+=dt*9;
-  if(u>=1){PTL.splice(i,1);kill(f.m);withP(f.ow,()=>potionBreak(f))}}
+  if(u>=1){PTL.splice(i,1);kill(f.m);withPS(f.ow,f.k?'s'+(f.k-1):'b',()=>potionBreak(f))}}
  for(let i=PHZ.length-1;i>=0;i--){const z=PHZ[i];z.t-=dt;z.nx-=dt;
-  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;if(state!='over')for(const pl of PL){if(pl.down||!ally(pl,z.ow)||Math.hypot(pl.p.x-z.x,pl.p.z-z.z)>z.r+PCR)continue;const h=Math.min(pl.max*z.pct*arHeal(),pl.max-pl.hp);if(h>0){pl.hp+=h;pop(pl.p,'+'+Math.max(1,nr(h)),'#9cff7a')}}}
+  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;if(state!='over')for(const pl of PL){if(pl.down||!ally(pl,z.ow)||Math.hypot(pl.p.x-z.x,pl.p.z-z.z)>z.r+PCR)continue;const h=Math.min(pl.max*z.pct*arHeal(),pl.max-pl.hp);if(h>0){pl.hp+=h;tmHealed(pl,h,'s0',z.ow);pop(pl.p,'+'+Math.max(1,nr(h)),'#9cff7a')}}}
   if(z.n<=0)PHZ.splice(i,1)}}
 // Healing smoke, replayed by guests from the 'smoke' event.
 function smokeFx(x,z,r,dur){PSM.push({m:marker(x,z,r,.2,0x50e070,.7,.18),x,z,r,t:dur,acc:0})}

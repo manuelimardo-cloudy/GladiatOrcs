@@ -39,7 +39,7 @@ function iceTick(dt){
  for(let i=IBL.length-1;i>=0;i--){const f=IBL[i];withP(f.ow,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<ICE.ball.size+e.cr)}
   f.life-=dt;if(hit||f.life<=0){iceBoom(f);kill(f.m);IBL.splice(i,1)}})}
- for(let i=IZN.length-1;i>=0;i--){const z=IZN[i];withP(z.ow,()=>{const c=ICE.blizzard;z.t-=dt;z.nx-=dt;
+ for(let i=IZN.length-1;i>=0;i--){const z=IZN[i];withPS(z.ow,'s1',()=>{const c=ICE.blizzard;z.t-=dt;z.nx-=dt;
   for(const e of E)if(!e.dead&&!e.t.crate&&inFire(z,e)){e.slowB=c.slowDur*TS;chillE(e)}
   while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;for(const e of E)if(!e.dead&&inFire(z,e))hurt(e,z.d,false)}
   if(z.n<=0&&z.t<=0)IZN.splice(i,1)})}}
