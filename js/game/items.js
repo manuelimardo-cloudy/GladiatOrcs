@@ -21,9 +21,9 @@ const SHOP_CATS=[
  {id:'con',name:'🧪 Consumibles',items:[
   {id:'c1',n:'Poción de vida',d:'Restaura 60 vida al instante',p:10,fn:()=>{P.hp=Math.min(P.max,P.hp+60)},rep:true},
   {id:'c5',n:'Poción de maná',d:'Restaura 60 de maná al instante',p:12,fn:()=>{P.mp=Math.min(P.mmp,P.mp+60)},rep:true},
-  {id:'c2',n:'Poción de daño',d:'+12 daño durante 60s',p:22,fn:()=>{P.dmg+=12;P.tempDmg=(P.tempDmg||0)+12;P.tempDmgT=60*TS},rep:true},
+  {id:'c2',n:'Poción de daño',d:'+12 daño durante 60s',p:22,fn:()=>{P.dmg+=12;P.tempDmg=(P.tempDmg||0)+12;P.tempDmgT=60*TS},pm:{dmg:12},rep:true},
   {id:'c3',n:'Elixir de escudo',d:'+120 escudo al instante',p:38,fn:()=>{P.sh=(P.sh||0)+120},rep:true},
-  {id:'c4',n:'Elixir de berserker',d:'+15 daño + vel ataque 90s',p:65,fn:()=>{if(!(P.berserk>0))P.dmg+=15;P.berserk=90*TS},rep:true}
+  {id:'c4',n:'Elixir de berserker',d:'+15 daño + vel ataque 90s',p:65,fn:()=>{if(!(P.berserk>0))P.dmg+=15;P.berserk=90*TS},pm:()=>LP.berserk>0?{}:{dmg:15,berserk:1},rep:true}
  ]},
  {id:'bot',name:'👢 Zapatería',items:[
   {id:'b1',ic:'🥾',n:'Botas de viajero',d:'+8% velocidad de movimiento',p:15,m:{msB:.08}},

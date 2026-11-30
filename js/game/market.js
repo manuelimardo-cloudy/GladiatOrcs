@@ -15,13 +15,13 @@ function enterMarket(){
  wipe(AW,a=>a.m);LS.length=0;
  PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down&&!pl.gone){pl.down=false;pl.hp=pl.max*.3;pl.g.rotation.x=0}});camF.copy(LP.p);nearVendor=vDismiss=-1}
 function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
-function hideVendor(){$('vendor').classList.add('h');hideTip()}
-function showVendorItems(ci){hideTip();const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
+function hideVendor(){$('vendor').classList.add('h');hideTip();setStatPv(null)}
+function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
  const L=inv(LP),full=L.length>=INV_MAX;
  cat.items.forEach(it=>{
   const isBought=!it.rep&&L.includes(it.id),noRoom=!it.rep&&!isBought&&full;
   const d=document.createElement('div');d.className='shop-item'+(isBought?' bought':'');
-  d.dataset.id=it.id;d.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')showTipAt(d,itemTip(it,true),'right')});d.addEventListener('pointerleave',hideTip);
+  d.dataset.id=it.id;d.addEventListener('pointerenter',e=>{if(e.pointerType!='mouse')return;showTipAt(d,itemTip(it,true),'right');if(!isBought)setStatPv(it)});d.addEventListener('pointerleave',()=>{hideTip();setStatPv(null)});
   d.innerHTML='<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><span>'+it.d+'</span><div class="price'+(LP.gold>=it.p&&!noRoom?'':' cant')+'">'+(isBought?'✓ En tu inventario':noRoom?'🎒 Inventario lleno · 🪙'+it.p:'🪙'+it.p)+'</div>';
   if(!isBought)d.addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'buy',it)});
   box.appendChild(d)});
