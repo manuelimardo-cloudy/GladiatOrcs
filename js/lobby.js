@@ -61,9 +61,11 @@ function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
 NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);players.push({slot,...q});pubLobby()};
-NET.on.leave=slot=>{players=players.filter(p=>p.slot!=slot);pubLobby()};
+NET.on.leave=slot=>{const gp=NET.started&&PL.find(p=>p.slot==slot);if(gp){gp.inp.mv.set(0,0,0);gp.inp.atk=false}
+ players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
- if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
+ if(NET.role=='host'&&(m.t=='in'||m.t=='cmd')){hostRecv(slot,m)}
+ else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
  else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p)}));if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p)})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}

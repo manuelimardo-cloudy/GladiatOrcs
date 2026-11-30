@@ -960,7 +960,7 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 // Entrada
 let down=false;const pl=new THREE.Plane(V(0,1,0),0),rc=new THREE.Raycaster(),mv=new THREE.Vector2();
 // Capa única de órdenes: en solo o anfitrión se ejecuta acá con withP; el invitado las enviará (etapa 4)
-function command(pl,type,d){if(NET.role=='guest')return; // el invitado enviará sus órdenes al anfitrión (etapa 4)
+function command(pl,type,d){if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return} // el invitado manda la orden al anfitrión, que la valida y la ejecuta
  withP(pl,()=>{switch(type){
  case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}attack();break;
  case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;break;
