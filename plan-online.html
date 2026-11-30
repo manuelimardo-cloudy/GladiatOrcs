@@ -56,7 +56,7 @@ ul.todo input{position:absolute;left:0;top:5px}
 <div class="scroll"><table>
 <tr><th>Etapa</th><th>Qué entrega</th><th>Estado</th></tr>
 <tr><td>0</td><td>Preparación</td><td>hecha</td></tr>
-<tr><td>1</td><td>Juego listo para varios jugadores (sin red)</td><td>pendiente</td></tr>
+<tr><td>1</td><td>Juego listo para varios jugadores (sin red)</td><td>hecha</td></tr>
 <tr><td>2</td><td>Conexión y sala</td><td>pendiente</td></tr>
 <tr><td>3</td><td>El invitado ve la partida</td><td>pendiente</td></tr>
 <tr><td>4</td><td>El invitado juega</td><td>pendiente</td></tr>
@@ -68,6 +68,7 @@ ul.todo input{position:absolute;left:0;top:5px}
 <strong>Notas de traspaso</strong> (agregar al final de cada sesión: qué se hizo, qué quedó sin probar, qué se descubrió)
 <ul id="notas">
 <li>29/11/2026, etapa 0: <code>index.html</code> copiado del prototipo; cierre <code>&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</code> duplicado eliminado; <code>_s=1337</code> antes de <code>genMap()</code>; <code>?debug=1</code> muestra FPS, jugadores y enemigos (ping y KB/s van en la etapa 2). Sintaxis del script verificada con <code>node --check</code>. Probada en navegador por el dueño: sin regresiones.</li>
+<li>29/11/2026, etapa 1: <code>P.inp</code> ({mv, atk}) lo llena <code>localInput()</code> para el local y <code>botThink</code> para la IA; <code>command(pl,tipo,datos)</code> cubre attack, skill, release, dash, dest, buy y lvl (en invitado se enviará en la etapa 4). Oro: <code>P.gold</code> por jugador, <code>addGold(n,pl)</code>, cada moneda suma a todos, <code>goldHud()</code> muestra el del local. Roster: <code>reset(w, roster)</code> con <code>PCOL</code>/<code>PCLOTH</code> por puesto; el local puede no ser el primero; <code>anyP()</code> da el centro de spawn de enemigos y cajas. <code>upd</code> se separó en <code>tick</code>+<code>view</code> (cámara y visuales, siguen a <code>LP</code>) y <code>marketTick</code> en <code>marketSim</code>+<code>marketUI</code>. Test automático en Chrome headless (5 armas con aliado IA, habilidades, dash, mercado, compra, roster de 3 con local en puesto 1): 0 excepciones. <strong>Pendiente:</strong> subida de nivel sin pausa y auto-asignación a 15 s no se hicieron (solo existe <code>applyLvl</code> vía <code>command</code>); quedan para la etapa 5 porque en solo siguen pausando. No probado a mano: Golpe punzante/Rejuvenecer sobre aliado, mouse mantenido, venta de objetos.</li>
 </ul>
 </div>
 </section>
@@ -182,11 +183,11 @@ js/sync.js      anfitrión: armar snapshots y aplicar comandos / invitado: aplic
 </table></div>
 <p>Dejar para la etapa 3 (no hacerlo ahora): ids de entidades, <code>emit()</code> de efectos y extracción de figuras.</p>
 <ul class="todo">
-<li><input type="checkbox">Entradas por <code>P.inp</code> y capa <code>command()</code>.</li>
-<li><input type="checkbox">Oro y compras por jugador; mercado.</li>
-<li><input type="checkbox">Subida de nivel por jugador.</li>
-<li><input type="checkbox">Roster, colores y spawn alrededor de cualquier jugador.</li>
-<li><input type="checkbox">Simulación separada de visuales/HUD.</li>
+<li><input type="checkbox" checked>Entradas por <code>P.inp</code> y capa <code>command()</code>.</li>
+<li><input type="checkbox" checked>Oro y compras por jugador; mercado.</li>
+<li><input type="checkbox" checked>Subida de nivel por jugador.</li>
+<li><input type="checkbox" checked>Roster, colores y spawn alrededor de cualquier jugador.</li>
+<li><input type="checkbox" checked>Simulación separada de visuales/HUD.</li>
 </ul>
 <div class="ok"><strong>Aceptación:</strong> modo solo y con aliado IA jugables con las 5 armas, mercado, subida de nivel, caer y revivir, sin errores en consola, igual que antes de tocar nada.</div>
 
