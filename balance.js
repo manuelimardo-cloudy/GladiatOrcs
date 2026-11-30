@@ -18,9 +18,9 @@ const ENEMIGOS = [
   ['Arquero',               8,    5,    30,    1,   130,   3.9,   3.8,   2.4],
   ['Bomba',                10,    5,    30,    1,    90,   35,    4.8,   5],
   ['Slime',                12,    5,    40,    1,   200,   10,    4,     8],
-  ['Espectro',             12,    4,    35,    1,   140,   18,    5,     7],
+  ['Espectro',             12,    4,    35,    1,   140,   18,    4,     8],
   ['Escorpión',            16,    3,    35,    1,   260,   22,    6.3,  10],
-  ['Bruto',                20,    3,    35,    1,   320,   30,    3,    12],
+  ['Bruto',                12,    3,    35,    1,   420,   30,    4,    12],
 ];
 
 // ===== OLEADAS =====
@@ -29,7 +29,7 @@ const ENEMIGOS = [
 //  tipos = cuántas clases de enemigo se mezclan
 const OLEADAS = [
 // oleada  mult  tipos
-  [ 1,     1.0,   3],
+  [ 1,     1.0,   2],
   [ 2,     1.0,   3],
   [ 3,     1.4,   3],
   [ 4,     1.1,   3],
@@ -75,7 +75,7 @@ const GENERAL = {
 //  CÓMO LEER LOS NÚMEROS
 //  - Tiempos en segundos. Distancias y radios en unidades del juego. Ángulos en grados.
 //  - Porcentajes como fracción: 0.25 = 25 %.
-//  - dm (y la columna "daño") = multiplicador. "Daño de arma" (DA) = daño base del personaje x daño de la clase.
+//  - dm (y la columna "daño") = multiplicador. "Daño de arma" (DA) = daño base del personaje x columna "daño" de la clase.
 //  - "slow" y "frena" = fracción de velocidad que CONSERVA el enemigo (0.2 = ralentiza 80 %).
 //  - Una habilidad en NIVEL 1 ya recibe una mejora: efecto x1.15, recarga x0.9 y maná x1.35
 //    (ver mejoraPorNivel, recargaPorNivel y costoManaPorNivel). Los números de abajo son ANTES de eso.
@@ -84,10 +84,8 @@ const GENERAL = {
 // #####################################################################
 
 // ===== PERSONAJE (igual para todas las clases) =====
+//  La vida, el maná y el daño (iniciales y por nivel) son por clase: están en las últimas columnas de CLASES.
 const PERSONAJE = {
-  vida: 100,                 // vida máxima inicial
-  mana: 100,                 // maná máximo inicial
-  dano: 14,                  // daño base
   velocidad: 8.25,           // velocidad de movimiento
   critico: 0.10,             // probabilidad de golpe crítico
   criticoMult: 2,            // multiplicador de daño de un crítico
@@ -97,9 +95,6 @@ const PERSONAJE = {
   frenaMedia: 0.5,           // orbe del druida y gancho del nigromante
 
   // Al subir de nivel
-  vidaPorNivel: 15,
-  danoPorNivel: 3,
-  manaPorNivel: 10,
   curaPorNivel: 0.08,        // vida y maná que se restauran
   xpPrimerNivel: 40,
   xpCrecimiento: 1.4,        // cada nivel pide x1.4 de experiencia
@@ -129,21 +124,24 @@ const ATTR_PER = {
 //  dashes  = barras de dash
 //  fue, agi, int = puntos de atributo iniciales
 //  arena   = multiplicador de daño de la clase en la arena (PvP)
+//  vida / maná = vida y maná máximos iniciales (los puntos de fue e int se suman encima)
+//  vida/niv, maná/niv, daño/niv = vida máx, maná máx y daño base que se ganan al subir de nivel
+//  daño ini = daño base inicial (el golpe básico es este número x la columna "daño")
 //  NO cambies el orden de las filas.
 const CLASES = [
-// nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena
-  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   1.05],
-  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   1.2 ],
-  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1   ],
-  ['Báculo de druida',         1.33333, 1.08,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1.1 ],
-  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   1.05],
-  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.15],
-  ['Báculo de mago de fuego',  0.9009,  2.7,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.75],
-  ['Pociones de alquimia',     1.087,   2.43,      0,  13,     0,    0,    0,      1,     0,  0,  0,   0.75],
-  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Lanza a dos manos',        2.12162, 2.025,     0,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Báculo de mago de hielo',  1.2012,  2.43,      0,  11,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Vara de nigromante',       2.74234, 1.235,     0,  18,     0,    0,    0,      1,     0,  0,  0,   1   ],
+// nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  daño/niv  daño ini
+  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14],
+  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   1.2 ,   100,  100,        15,        10,         3,        14],
+  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Báculo de druida',         1.33333, 1.11,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1.1 ,   100,  100,        15,        10,         3,        14],
+  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14],
+  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.15,   100,  100,        15,        10,         3,        14],
+  ['Báculo de mago de fuego',  0.9009,  2.1,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.75,   100,  100,        15,        10,         3,        14],
+  ['Pociones de alquimia',     1.087,   2.13,      0,  13,     0,    0,    0,      1,     0,  0,  0,   0.75,   100,  100,        15,        10,         3,        14],
+  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Báculo de mago de hielo',  1.2012,  2.33,      0,  11,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Vara de nigromante',       2.74234, 1.535,     0,  18,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -218,26 +216,26 @@ const TOTEMS = {
 
 // ===== ARCO DE CAZADOR =====
 const ARCO = {
-  flecha: { vel: 18, alcance: 15.3, frenaDur: 5 },
+  flecha: { vel: 25, alcance: 15.3, frenaDur: 5 },
   lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
-  penetrante: { dm: 3.5, vel: 48, alcance: 24 },
+  penetrante: { dm: 3.8, vel: 58, alcance: 24 },
   // impacto y dot son x DAÑO BASE (no x daño de arma). frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
   veneno: { dur: 30, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
 };
 
 // ===== BÁCULO DE DRUIDA =====
 const DRUIDA = {
-  orbe: { dm: 0.6, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.6 },
+  orbe: { dm: 0.68, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.6 },
   raices: { def: 7, max: 14, radio: 3, dm: 3, dur: 6, pulsos: 10, inmoviliza: 3 },      // dm = daño total
   rejuvenecer: { cura: 0.2, dur: 10, pulsos: 60 },                                      // cura = % de vida faltante
 };
-const STONESKIN = { dur: 3.5, shield: 30, r: 5, dm: 2.5 };   // shield = puntos; r y dm = explosión
+const STONESKIN = { dur: 3.5, shield: 40, r: 6, dm: 2.5 };   // shield = puntos; r y dm = explosión
 
 // ===== GARRAS =====
 const GARRAS = {
-  sed: { dur: 10, robo: 0.25 },
-  rasgar: { golpes: 3, cada: 0.5, dm: 1.5, arco: 120, alcance: 4 },
-  punzante: { carga: 0.7, dmMin: 1, dmMax: 4, largoMin: 5, largoMax: 10, ancho: 0.6, velCargando: 0.5 },
+  sed: { dur: 13, robo: 0.25 },
+  rasgar: { golpes: 3, cada: 0.4, dm: 1.7, arco: 120, alcance: 6 },
+  punzante: { carga: 0.9, dmMin: 1, dmMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5 },
 };
 
 // ===== ESCUDO DE GUARDIÁN =====
@@ -257,7 +255,7 @@ const FIRE = {
 const ALC = {
   sp: 14, def: 7, rng: 12,
   basic: { r: 2.5 },
-  heal: { r: 4, dur: 4, tick: 0.5, pct: 0.05 },        // pct = vida máx curada en cada pulso
+  heal: { r: 5, dur: 6, tick: 0.5, pct: 0.07 },        // pct = vida máx curada en cada pulso
   stun: { r: 4, dur: 3.5, dm: 2.6 },
   war: { r: 4, dur: 6, cut: 0.4, as: 0.25, dmg: 0.25 },
 };
@@ -265,14 +263,14 @@ const ALC = {
 // ===== MARTILLO A DOS MANOS =====
 const HAMMER = {
   stomp: { r: 3, stun: 3, dm: 2 },
-  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 10 },
-  rupture: { len: 12, r: 2, dm: 4, wall: 3, from: 1.2, thick: 0.45 },
+  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5 },
+  rupture: { len: 12, r: 2, dm: 4, wall: 4, from: 1.2, thick: 0.45 },
 };
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
-  basic: { len: 3, w: 0.6 },
-  lunge: { dash: 3, speed: 40, delay: 0.2, len: 4, w: 0.8, dm: 2.8 },
+  basic: { len: 4, w: 0.8 },
+  lunge: { dash: 5, speed: 80, delay: 0.5, len: 6, w: 1, dm: 3.5 },
   multi: { arc: 100, r: 6, dur: 4, n: 12, dm: 6 },                       // dm = daño total
   charge: { dur: 7, ms: 0.25, msIn: 0.55, seek: 12, cone: 35, r: 3, stun: 0.9, dm: 1.8, spin: 0.35 },
 };
@@ -290,9 +288,9 @@ const ICE = {
 // ===== NIGROMANTE =====
 const NECRO = {
   passive: 0.1,                                         // robo de vida (solo en la arena)
-  bolt: { sp: 40, rng: 15 },
-  shield: { dur: 6, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 1.5 },
-  skel: { max: 3, dur: 6, dm: 0.6, iv: 0.8, seek: 10, spd: 2, rad: 0.45, reach: 0.3 },        // iv = segundos entre golpes
+  bolt: { sp: 50, rng: 15 },
+  shield: { dur: 10, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 3.5 },
+  skel: { max: 5, dur: 16, dm: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // iv = segundos entre golpes
   hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
 };
 
