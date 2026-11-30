@@ -6,8 +6,7 @@ function showMenu(keepNet){if(NET.role!='solo'&&!keepNet)netClose();exitMarket()
 document.querySelectorAll('#menu [data-w]').forEach(b=>b.addEventListener('pointerdown',()=>{$('menu').classList.add('h');reset(+b.dataset.w)}));
 $('m-start').addEventListener('pointerdown',()=>{$('main').classList.add('h');$('menu').classList.remove('h')});
 $('m-back').addEventListener('pointerdown',()=>{$('menu').classList.add('h');$('main').classList.remove('h')});
-let GENDER='m',ALLY=false;
+let GENDER='m';
 document.querySelectorAll('#gsel [data-g]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();GENDER=b.dataset.g;document.querySelectorAll('#gsel [data-g]').forEach(x=>x.classList.toggle('on',x===b))}));
-$('m-ally').addEventListener('pointerdown',()=>{ALLY=!ALLY;$('m-ally').classList.toggle('on',ALLY);$('m-ally').firstChild.textContent='🤖 Aliado de práctica (IA): '+(ALLY?'SÍ':'NO')});
 $('m-opt').addEventListener('pointerdown',()=>showMsg('Opciones<br><small>Próximamente</small>',1500));
 $('m-exit').addEventListener('pointerdown',()=>{try{window.close()}catch(e){}$('main').firstElementChild.innerHTML='<h1>¡Gracias por jugar!</h1><button onclick="location.reload()">Volver al menú</button>'});

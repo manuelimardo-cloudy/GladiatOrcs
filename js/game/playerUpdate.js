@@ -19,7 +19,7 @@ function updPlayer(dt){if(P.gone)return;
  if((P.tempDmgT||0)>0){P.tempDmgT-=dt;if(P.tempDmgT<=0){P.dmg-=(P.tempDmg||0);P.tempDmg=0;P.tempDmgT=0}}
  if(P.berserk>0){P.berserk-=dt;if(P.berserk<=0){P.dmg-=15;P.berserk=0}}
  auraTick(dt);
- if(P.dash>0){P.dash-=dt;P.p.x+=P.dd.x*22*dt;P.p.z+=P.dd.z*22*dt;mov=true}
+ if(P.dash>0){P.dash-=dt;P.p.x+=P.dashV.x*22*dt;P.p.z+=P.dashV.z*22*dt;mov=true}
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
  anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}

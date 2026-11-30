@@ -25,19 +25,45 @@ function joinScreen(pre,err){
 function hostScreen(){msgScreen('Creando sala…');
  netHost((er,code)=>{if(er)return msgScreen(WHY[er]||WHY.error);players=[{slot:0,...clean({...me,name:myName()})}];roomScreen()})}
 
+const notReady=n=>n==1?'1 jugador no está listo':n+' jugadores no están listos';
+// Host confirmation before starting with players who are not ready.
+function forceModal(nr,ok){const bg=el('div',null,'modal-bg'),close=()=>{bg.remove();removeEventListener('keydown',key,true)},
+  key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
+ const box=el('div',null,'modal',[el('h2','⚠ Forzar inicio'),el('p',notReady(nr.length)+':'),el('ul',null,null,nr.map(p=>el('li',p.name||'Gladiador'))),
+  el('p','La partida va a empezar igual y van a entrar sin haber confirmado.','mut'),
+  el('div',null,'row',[btn('Cancelar',close),btn('Forzar inicio',()=>{close();ok()},'force')])]);
+ bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);root.appendChild(bg)}
+
 function roomScreen(){
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
- const list=el('div',null,null),n=nameField(),isH=NET.role=='host';
- const gs=['♂ Orco','♀ Orca'].map((t,i)=>btn(t,()=>{me.fem=i;sendPick();draw()}));
+ const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
+ const gs=['♂️','♀️'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
  const ws=WN.map((t,i)=>btn(t,()=>{me.w=i;sendPick();draw()}));
- const rd=btn('',()=>{me.ready=!me.ready;sendPick();draw()}),go=btn('Iniciar partida',()=>{if(!players.every(p=>p.ready)||players.length<1)return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w}));netBroadcast({t:'start',roster});beginOnline(roster)});
- const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));rd.textContent=me.ready?'✓ Listo':'Marcar listo';rd.classList.toggle('on',me.ready);
-  const rows=[];for(let s=0;s<NET_MAXP;s++){const p=players.find(q=>q.slot==s);
-   rows.push(p?el('div',null,'pl',[el('i'),el('b',(s==0?'👑 ':'')+(p.name||'Gladiador')+(s==NET.slot?' (vos)':'')),el('span',(p.fem?'♀ ':'♂ ')+WN[p.w].split(' ')[0]),el('span',p.ready?'✓ Listo':'…')]):el('div','— libre —','pl free'));
-   if(p)rows[s].firstChild.style.background=COL[s]}
-  list.replaceChildren(...rows);if(isH){const ok=players.every(p=>p.ready);go.disabled=!ok;go.textContent=ok?'Iniciar partida':'Iniciar (faltan jugadores listos)'}};
+ const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started)return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0}));netBroadcast({t:'start',roster});beginOnline(roster)},
+  go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
+ // Own name is edited in place: click it, type, Enter or click away to save.
+ const editName=()=>{editing=true;draw();const n=nameField();n.className='pl-name';
+  const done=()=>{if(!editing)return;editing=false;me.name=n.value;sendPick();draw()};
+  n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')n.blur()});n.addEventListener('blur',done);n.addEventListener('pointerdown',e=>e.stopPropagation());
+  const b=list.children[NET.slot].querySelector('b');if(b){b.replaceWith(n);setTimeout(()=>{n.focus();n.select()})}};
+ const row=(s,p)=>{if(!p)return el('div','— libre —','pl free');const mine=s==NET.slot;
+  const nm=el('b',(s==0?'👑 ':'')+(p.bot?'🤖 ':'')+(p.name||'Gladiador')+(mine?' (vos)':''));
+  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):mine?btn(me.ready?'✓ LISTO':'MARCAR LISTO',togRd,'rdy'+(me.ready?' on':'')):el('span',p.ready?'✓ Listo':'…','pl-st');
+  const r=el('div',null,'pl',[el('i'),nm,st,el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0]),...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
+  r.firstChild.style.background=COL[s];
+  if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();togRd()})}
+  return mine?el('div',null,'plw',[el('div',null,'gsel',gs),r]):r};
+ const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));
+  while(list.children.length<NET_MAXP)list.appendChild(el('div'));
+  // Rows are replaced one by one so the name being edited keeps its focus.
+  for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
+  if(isH){const n=players.filter(p=>!p.ready).length;go.textContent=n?'⚠ Forzar inicio · '+notReady(n):'Iniciar partida';go.classList.toggle('force',n>0)}};
  roomScreen.draw=draw;
- show(...[el('h2','Sala'),el('div',NET.code,'code'),el('div','Compartí este link o el código','mut'),el('div',null,'row',[li,cp]),list,el('h3','Tu nombre'),n,el('h3','Tu orco'),el('div',null,'row',gs),...ws.map(w=>w),rd,...(isH?[go]:[]),btn('Salir de la sala',toMain)]);
+ const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),el('span',NET.code)]);
+ const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
+ const left=el('div',null,'col',[el('h2','Jugadores'),list,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
+ const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
+ show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]));scr.classList.add('wide');
  draw()}
 
 function pubLobby(){netBroadcast({t:'lobby',players});if(roomScreen.draw)roomScreen.draw()}
@@ -50,15 +76,22 @@ NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
 NET.on.msg=(slot,m)=>{
  if(NET.role=='host'&&(m.t=='in'||m.t=='cmd')){hostRecv(slot,m)}
  else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
- else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p)}));if(roomScreen.draw)roomScreen.draw()}
- else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p)})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
+ else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
  else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
 NET.on.closed=why=>{const was=NET.started;netClose();players=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
 
-function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=false);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+// Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never connect.
+NET.isBot=s=>players.some(p=>p.slot==s&&p.bot);
+window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)return'Abrí una sala coop como anfitrión';
+ if(add){let s=1;while(s<NET_MAXP&&players.some(p=>p.slot==s))s++;if(s>=NET_MAXP)return'La sala está llena';
+  players.push({slot:s,name:'IA '+(s+1),fem:Math.random()<.5?1:0,w:Math.random()*5|0,ready:true,bot:1});pubLobby();return'IA agregada ('+BOT_LV[0][1]+')'}
+ const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return'No hay IA en la sala';
+ players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
 $('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);hostScreen()});
 $('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});

@@ -14,7 +14,7 @@ function command(pl,type,d){if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);re
 function pick(ev,first){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const hit=V();if(!rc.ray.intersectPlane(pl,hit))return;
  let best=null;
  if(ev.pointerType=='mouse'&&state!='shop'){if(first)command(LP,'attack',{aim:hit})}else command(LP,'dest',{hit})}
-R.domElement.addEventListener('pointerdown',e=>{if(state=='over'){if(T-overT>.8){if(!ONLINE())showMenu();else if(NET.role=='host')backToRoom()}return}down=true;pick(e,true)});
+R.domElement.addEventListener('pointerdown',e=>{if(state=='over'){if(T-overT>.8){if(!ONLINE())showMenu();else if(NET.role=='host')backToRoom()}return}if(LP&&LP.down&&state!='menu'){specCycle();return}down=true;pick(e,true)});
 addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)});
 addEventListener('pointerup',()=>{down=false;if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'skill',{i,btn:1})}));
@@ -23,5 +23,5 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(e.key=='3'&&LP)command(LP,'release')});
 function localInput(){if(!LP)return;LP.inp.mv.copy(kdir());LP.inp.atk=down&&ptype=='mouse'}
 function kdir(){let x=0,z=0;if(K.w||K.arrowup){x--;z--}if(K.s||K.arrowdown){x++;z++}if(K.a||K.arrowleft){x--;z++}if(K.d||K.arrowright){x++;z--}const l=Math.hypot(x,z);return l?V(x/l,0,z/l):V()}
-function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down)return;P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dd=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;ring(P.p.x,P.p.z,1.6,0x4fc3f7);SFX.dash()}
+function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down)return;P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;ring(P.p.x,P.p.z,1.6,0x4fc3f7);SFX.dash()}
 $('s3').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'dash')});$('s4').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'attack')});

@@ -35,7 +35,7 @@ function hostAccept(conn){
   if(!slot){if(m.t!='hello')return;clearTimeout(wait);
    if(m.v!==NET_VER)return reject('version');
    if(NET.started)return reject('started');
-   for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)){slot=s;break}
+   for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))){slot=s;break}
    if(!slot)return reject('full');
    NET.conns.set(slot,conn);conn._slot=slot;netSend(conn,{t:'welcome',slot,code:NET.code});NET.on.join(slot,m);return}
   if(netCommon(m,slot,conn))return;

@@ -32,7 +32,7 @@ function beginOnline(roster){
  for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
  GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
- reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,local:r.slot==NET.slot})));
+ reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,local:!r.bot&&r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true;
  if(NET.role=='host')setTimeout(()=>localOnly(()=>showMsg('Mantené esta pestaña visible<br><small>Si la minimizás o cambiás de pestaña, la partida se frena para todos</small>',5000)),2500)}
 
