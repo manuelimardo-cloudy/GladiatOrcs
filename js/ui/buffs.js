@@ -23,7 +23,7 @@ function buffList(){const L=[],s=x=>dec(x/TS),f1=rt;
  if(P.ffOn)L.push({id:'ff',ic:'🔥',n:'Pies en llamas',v:'+'+nr(FIRE.feet.ms*100)+'%',t:null,c:'#ff7a20',tip:`<b>Pies en llamas</b><br>+<b>${nr(FIRE.feet.ms*100)}%</b> de velocidad de movimiento.<br>Consume el <b>${dec(feetRate()*100)}%</b> de tu maná máximo por segundo (sube ${nr(FIRE.feet.ramp*100)}% por segundo hasta ${nr(FIRE.feet.max*100)}%).<br>Volvé a apretar la habilidad para apagarla.`});
  if(inGuardCircle(P))L.push({id:'gc',ic:'🔵',n:'Círculo defensivo',v:'−'+nr(GCIR.block*100)+'%',t:null,c:'#6ab0ff',tip:`<b>Círculo defensivo</b><br>Bloquea el <b>${nr(GCIR.block*100)}%</b> del daño recibido mientras estés dentro.`});
  for(const r of P.regs||[]){const it=ITEM_BY_ID[r.id];L.push({id:'it_'+r.id,ic:it.ic,n:it.n,v:'',t:r.t,T:it.act.t*TS,c:'#7fd0ff',tip:`<b>${it.n}</b><br>${r.hp?'+<b>'+r.hp+'</b> de vida y ':''}+<b>${r.mp}</b> de maná por segundo.<br>Restante: ${s(r.t)} s`})}
- if(P.unt>0)L.push({id:'unt',ic:'💨',n:'Inapuntable',v:'',t:P.unt,T:ITEM_BY_ID.cuero_liviano.act.t*TS,c:'#c8b090',tip:`<b>Inapuntable</b><br>Los enemigos no pueden apuntarte ni dañarte.<br>Restante: ${s(P.unt)} s`});
+ if(P.unt>0)L.push({id:'unt',ic:'💨',n:'Inapuntable',v:'',t:P.unt,T:(ITEM_BY_ID.cuero_liviano?.act?.t||1.5)*TS,c:'#c8b090',tip:`<b>Inapuntable</b><br>Los enemigos no pueden apuntarte ni dañarte.<br>Restante: ${s(P.unt)} s`});
  const bn=auraVal(P,'banner'),vp=auraVal(P,'vamp');
  if(bn)L.push({id:'bn',ic:'🚩',n:'Banner',v:'+'+pct(bn),t:null,c:'#ffd860',tip:`<b>Banner de la victoria</b><br>+<b>${pct(bn)}</b> de daño.`});
  if(vp)L.push({id:'vd',ic:'🪆',n:'Vudú',v:'+'+pct(vp),t:null,c:'#c060e0',tip:`<b>Cabeza de muñeco vudú</b><br>Robás el <b>${pct(vp)}</b> del daño infligido como vida.`});

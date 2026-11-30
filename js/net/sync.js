@@ -54,7 +54,7 @@ function buildSnap(){
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(GARRAS.punzante.carga*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p))),
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
-  r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,14)),...DKN.map(a=>prj(a,17))],
+  r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.r?18:a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,14)),...DKN.map(a=>prj(a,17))],
   sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp)]),
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total),PL.indexOf(t.ow),r2(Math.max(0,t.hp/t.hpm))]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
@@ -72,7 +72,7 @@ const CASTK=['raise','drink','shout'];
 const prj=(a,k)=>[k,a.nid||(a.nid=++PID),r2(a.m.position.x),r2(a.m.position.y),r2(a.m.position.z),r2(a.m.rotation.y)];
 function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(NPC_HAB.saltoSlime.carga*TS))];
- if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
+ if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q];if(e.t.shade)return[5,r2(e.ax),r2(e.az),q]}
  return 0}
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','ffOn','emb','cube','bone','stl','ambAtk','ambSk','mvB','noStl'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
@@ -141,7 +141,7 @@ function applySnap(m){
   addSmp(e,a[2],a[3],a[4]);e.hp=a[5];e.max=a[6]||1;e.sw=a[7]/100;e.y=a[8];e.vst=a[10]|0;e.tel=Array.isArray(a[9])&&a[9].length==4&&a[9].every(fin)?a[9]:0;e.dz=a[11]===1?1:0;seen.add(a[0])}
  for(const [id,e] of GM)if(!seen.has(id)){GM.delete(id);e.dead=1;removeEnemy(e)}
  E=E.filter(e=>!e.dead);
- syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z)),()=>iceMesh(x,y,z),()=>boneBolt(x,y,z),()=>hookMesh(x,y,z),()=>knifeMesh(x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
+ syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z)),()=>iceMesh(x,y,z),()=>boneBolt(x,y,z),()=>hookMesh(x,y,z),()=>knifeMesh(x,y,z),()=>shadeOrbMesh(x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
   (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
  syncList(GSK,m.sk,7,a=>({g:skelFig(a[6])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100;o.hp=a[7]},o=>skelKill(o.g),0);
  syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3],a[7]);return{k,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5];o.hpk=a[8]},o=>kill(o.g),0);
@@ -195,7 +195,7 @@ function telUpd(e){const tel=e.tel,b=e.g.userData.body;
  if(!tel){if(e.telT)telEnd(e);else if(e.t.slime&&b){if(e.y>.2)b.scale.set(.95,1.1,.95);else b.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}return}
  const ty=tel[0],k=tel[3];
  if(e.telT!=ty){if(e.telT)telEnd(e);e.telT=ty;
-  e.ind=ty==1?marker(tel[1],tel[2],NPC_HAB.saltoSlime.radio,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],NPC_HAB.explosionBomba.radio,0xff6a10):ty==3?gInd(tel[1],tel[2],NPC_HAB.teleportEspectro.radio,0xa080ff):lInd(e.g.position,tel[1],tel[2],NPC_HAB.aguijonEscorpion.alcance);
+  e.ind=ty==1?marker(tel[1],tel[2],NPC_HAB.saltoSlime.radio,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],NPC_HAB.explosionBomba.radio,0xff6a10):ty==3?gInd(tel[1],tel[2],NPC_HAB.teleportEspectro.radio,0xa080ff):ty==5?shadeInd(e.g.position,tel[1],tel[2]):lInd(e.g.position,tel[1],tel[2],NPC_HAB.aguijonEscorpion.alcance);
   if(ty<4)e.ind.children[0].scale.setScalar(.05)}
  if(ty<4)e.ind.children[0].scale.setScalar(Math.max(.05,k));else e.ind.children[0].material.opacity=.15+.45*k;
  if(!b)return;

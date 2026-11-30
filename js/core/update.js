@@ -38,7 +38,7 @@ function upd(dt){
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
 function projTick(dt){
- for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(!x)for(const s of NSK)if(s.hp>0&&dist(p,s.g.position)<NECRO.skel.rad){skelDamage(s,a.d,'#fff');x=true;break}if(x){kill(a.m);AW.splice(i,1)}}
+ for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){if(!a.r)withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(!x)for(const s of NSK)if(s.hp>0&&dist(p,s.g.position)<NECRO.skel.rad){if(!a.r)skelDamage(s,a.d,'#fff');x=true;break}if(x){if(a.r)shadeBoom(a);kill(a.m);AW.splice(i,1)}}
  for(let i=FB.length-1;i>=0;i--){const f=FB[i];withPS(f.ow||LP,f.src,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hx=f.tg.g.position.x-p.x,hz=f.tg.g.position.z-p.z,hl=Math.hypot(hx,hz);if(hl>.01)f.v.set(hx/hl*f.sp,0,hz/hl*f.sp)}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(!f.tot&&inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}}
 // Shaman totems: fire shoots the nearest enemy, healing and stone claw buff players inside the radius.
 function totemsTick(dt){
@@ -63,14 +63,14 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   const blind=P.stl>0||!e.tgt&&PL.some(o=>o.stl>0);
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
-  const busy=(e.t.bomba||e.t.spec||e.t.scorp)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
+  const busy=(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
   if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
    let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));
    if(want){let a={x:mx,z:mz};if(w>0){a=avoid(e,ep,e.cr,mx,mz,e.side,d,P);a=stuckDir(e,ep,dt,a.x,a.z,e.t.sp*sf)}const u=steer(e,a.x,a.z);mov=tryMove(e,ep,e.cr,u.x*e.t.sp*dt*w*sf,u.z*e.t.sp*dt*w*sf)}
-   if(e.t.rg){const c=e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if((d<=reach||skelNear(e,.25))&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
+   if(e.t.rg){const c=e.t.shade?NPC_HAB.hechicero:e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;if(e.t.shade)shadeOrb(e,P.p);else shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if((d<=reach||skelNear(e,.25))&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
   solid(ep,e.cr);clampArena(ep,.6);const vis=enemyVis(e,ep);
   if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}
   enemyBar(e,ep,vis)}

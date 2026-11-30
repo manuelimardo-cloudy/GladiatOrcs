@@ -14,12 +14,25 @@ function cancelW(e){e.ws=0;if(e.ind){kill(e.ind);e.ind=null}const b=e.g.userData
 // Teleporting costs the wraith part of its max health. If that kills it, it still drops coins and XP, but no player gets the kill credit.
 function specCost(e){const d=e.max*NPC_HAB.teleportEspectro.costoVida;if(!d)return;e.hp-=d;e.fl=.1;pop(e.g.position,Math.round(d),'#a080ff','');
  if(e.hp>.5)return;e.dead=1;SFX.die();for(let i=0,n=coinsFor(e.ti);i<n;i++)drop(i?e.g.position.clone().add(V(rnd(-.8,.8),0,rnd(-.8,.8))):e.g.position);kills++;gain(e.t.xp);burst(e.g.position,e.t.c);ragdoll(e);removeEnemy(e,true)}
-function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz)||.01,b=e.g.userData.body,bo=NPC_HAB.explosionBomba,es=NPC_HAB.teleportEspectro,sc=NPC_HAB.aguijonEscorpion;
+// Shadow sorcerer: warning strip, instant line damage and the splash orb.
+function shadeInd(p,ax,az){const g=lInd(p,ax,az,NPC_HAB.rayoSombrio.largo,0xa040ff);g.children[0].scale.x=NPC_HAB.rayoSombrio.ancho;return g}
+function inLine(p,x,z,ax,az,len,w){const rx=p.x-x,rz=p.z-z,al=rx*ax+rz*az;return al>0&&al<len&&Math.abs(rx*az-rz*ax)<w}
+function hitLine(x,z,ax,az,len,w,d){for(const s of NSK)if(s.hp>0&&inLine(s.g.position,x,z,ax,az,len,w))skelDamage(s,d,'#fff');
+ for(const pl of PL)if(!pl.down&&inLine(pl.p,x,z,ax,az,len,w))withP(pl,()=>hurtP(d,'skill'))}
+// The orb flies to where the target stood and bursts there (or earlier, on contact).
+function shadeOrb(e,to){const c=NPC_HAB.hechicero,ep=e.g.position,dx=to.x-ep.x,dz=to.z-ep.z,d=Math.hypot(dx,dz)||.01,m=shadeOrbMesh(ep.x,1.4,ep.z);S.add(m);SFX.shadoworb();
+ AW.push({m,v:V(dx/d*c.vel,0,dz/d*c.vel),d:e.dmg,r:c.radio,life:d/c.vel,src:e})}
+const shadeOrbMesh=(x,y,z)=>mesh(geo('Icosahedron',.32,0),0,x,y,z,M(0x9040ff,0x4a10a0));
+function shadeBoom(a){const{x,z}=a.m.position;ring(x,z,a.r,0xa040ff);V_('shadowboom',x,z,a.r);SFX.shadowboom();
+ for(const s of NSK)if(s.hp>0&&Math.hypot(s.g.position.x-x,s.g.position.z-z)<a.r)skelDamage(s,a.d,'#fff');
+ for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<a.r)withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')})}
+function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz)||.01,b=e.g.userData.body,bo=NPC_HAB.explosionBomba,es=NPC_HAB.teleportEspectro,sc=NPC_HAB.aguijonEscorpion,ry=NPC_HAB.rayoSombrio;
  if(e.stun>0){if(e.ws)cancelW(e);return false}
  if(!e.ws){e.wc-=dt;if(e.wc>0)return false;
   if(e.t.bomba&&d<bo.distMax){e.ws=1;e.wt=e.wm=bo.carga*TS;e.ind=gInd(ep.x,ep.z,bo.radio,0xff6a10);SFX.fuse();return true}
   if(e.t.spec&&d<es.distMax&&d>es.distMin){e.ws=1;e.wt=e.wm=es.carga*TS;e.tx=P.p.x;e.tz=P.p.z;e.ind=gInd(e.tx,e.tz,es.radio,0xa080ff);SFX.phase();return true}
   if(e.t.scorp&&d<sc.distMax&&d>sc.distMin){e.ws=1;e.wt=e.wm=sc.carga*TS;e.ax=dx/d;e.az=dz/d;e.ind=lInd(ep,e.ax,e.az,sc.alcance);SFX.aim();return true}
+  if(e.t.shade&&d<ry.distMax&&!blocked(ep,P.p)){e.ws=1;e.wt=e.wm=ry.carga*TS;e.ax=dx/d;e.az=dz/d;e.ind=shadeInd(ep,e.ax,e.az);SFX.shadowaim();return true}
   return false}
  e.wt-=dt;const k=1-Math.max(0,e.wt)/e.wm;
  if(e.t.bomba){b.scale.setScalar(1+k*.35+Math.sin(T*40)*.06);e.g.userData.fuse.material.color.setHex(Math.sin(T*30)>0?0xffffff:0xff2200);e.ind.children[0].scale.setScalar(Math.max(.05,k));
@@ -27,6 +40,9 @@ function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Mat
   return true}
  if(e.t.spec){e.g.rotation.y=Math.atan2(e.tx-ep.x,e.tz-ep.z);b.material.opacity=.7-.6*k;e.ind.children[0].scale.setScalar(Math.max(.05,k));
   if(e.wt<=0){burst(V(ep.x,1,ep.z),0x8060e0,8);V_('warp',ep.x,ep.z,e.tx,e.tz);if(!(e.root>0)){ep.x=e.tx;ep.z=e.tz}ring(e.tx,e.tz,es.radio,0xa080ff);burst(V(e.tx,1,e.tz),0xa080ff,14);SFX.blink();hitPlayers(e.tx,e.tz,es.radio,e.dmg*es.dm);cancelW(e);e.wc=es.recarga*TS/e.cdk;specCost(e)}
+  return true}
+ if(e.t.shade){e.g.rotation.y=Math.atan2(e.ax,e.az);e.ind.children[0].material.opacity=.15+.45*k;
+  if(e.wt<=0){SFX.shadowray();V_('shadowray',ep.x,ep.z,e.ax,e.az);hitLine(ep.x,ep.z,e.ax,e.az,ry.largo,ry.ancho/2,e.dmg*ry.dm);e.sw=.3;cancelW(e);e.wc=ry.recarga*TS/e.cdk;e.atk=Math.max(e.atk,.8*TS)}
   return true}
  if(e.t.scorp){e.g.rotation.y=Math.atan2(e.ax,e.az);e.ind.children[0].material.opacity=.15+.45*k;
   if(e.wt<=0){SFX.sting();V_('sting',ep.x,ep.z,e.ax,e.az);const m=B(.12,.12,.8,0xffe000,ep.x,1.2,ep.z);m.rotation.y=Math.atan2(e.ax,e.az);S.add(m);AW.push({m,v:V(e.ax,0,e.az).multiplyScalar(sc.vel),d:e.dmg*sc.dm,life:sc.alcance/sc.vel,k:1,src:e});cancelW(e);e.wc=sc.recarga*TS/e.cdk}

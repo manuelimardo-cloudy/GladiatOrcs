@@ -3,7 +3,7 @@ function ragdoll(e,from=P.p){emit('rd',[e.id,from.x,from.z]);const g=e.g,p=g.pos
  setFlash(e,false);g.visible=true;g.userData.sel.visible=false;
  {const c=e.t.c||0xd8d0c0;pillar(p.x,p.z,c,{r:e.cr*.8,h:3,life:.4,alpha:.5});decal('wave',p.x,p.z,e.cr+1.4,c,{from:.2,life:.35});decal('scorch',p.x,p.z,e.cr+.5,0x3a0c08,{life:4,alpha:.55});rise(p.x,p.z,e.cr,c,10,{v:1.6})}
  const c0=g.children.find(c=>c.material===SHADOW_MAT);if(c0)c0.visible=false;
- const k=e.t.spec?3:(e.t.slime||e.t.bomba||e.t.scorp)?1:0;
+ const k=e.t.spec||e.t.shade?3:(e.t.slime||e.t.bomba||e.t.scorp)?1:0;
  g.rotation.order='YXZ';g.rotation.set(0,k==0?Math.atan2(-dx,-dz)+rnd(-.4,.4):g.rotation.y,0);
  RD.push({g,u:g.userData,v:V(dx/d*kb,k==3?0:rnd(4,6.5)*w,dz/d*kb),t:0,s:g.scale.x,k,tilt:0,roll:rnd(-.5,.5),lr:[rnd(-1.8,.6),rnd(-.6,1.8),rnd(-2.4,-.8),rnd(.8,2.4)],fd:0})}
 function fadeG(r,o){o=Math.max(0,Math.min(1,o));if(!r.fd){r.fd=1;r.g.traverse(m=>{if(m.material){const c=own(m.material.clone());c.transparent=true;c.depthWrite=false;if(m.material.userData.own)m.material.dispose();m.material=c}})}r.g.traverse(m=>{if(m.material)m.material.opacity=o})}

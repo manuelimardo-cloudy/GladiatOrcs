@@ -115,7 +115,9 @@ const VX={
  splat(x,z){decal('wave',x,z,NPC_HAB.saltoSlime.radio+.2,0x70ff80,{from:.2,life:.4});decal('scorch',x,z,2,0x1c5a24,{life:3,alpha:.7});for(let i=0;i<30;i++){const a=rnd(0,PI*2),v=rnd(2,9);glow(x,.4,z,0x50e060,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(2,6),grav:18,size:rnd(.25,.55),life:rnd(.35,.7)})}quake(x,z,.2)},
  bomb(x,z){explosion(x,z,NPC_HAB.explosionBomba.radio,0xff4a10,0xffe060);pillar(x,z,0xff8020,{r:1.6,h:7,life:.55});decal('scorch',x,z,3.2,0x140a04,{life:5,alpha:.8});puff(x,z,2.4,0x242020,30);quake(x,z,.5)},
  warp(x0,z0,x1,z1){implode(V(x0,0,z0),0x9060ff,16,2);bolt(x0,1,z0,x1,1,z1,0xa080ff,{n:10,jit:.5,life:.3});pillar(x1,z1,0x8060e0,{r:1.1,h:5,life:.5});decal('rune',x1,z1,NPC_HAB.teleportEspectro.radio,0xa080ff,{life:.6,spin:-8});rise(x1,z1,1.6,0xc0a0ff,18)},
- sting(x,z,ax,az){glow(x+ax,1.2,z+az,0xffe000,{size:1.8,life:.2});for(let i=0;i<14;i++)streak(x+ax,1.2,z+az,i%2?0xffe000:0x90d020,ax*rnd(8,22)+rnd(-3,3),rnd(-1,3),az*rnd(8,22)+rnd(-3,3),{life:.25})}};
+ sting(x,z,ax,az){glow(x+ax,1.2,z+az,0xffe000,{size:1.8,life:.2});for(let i=0;i<14;i++)streak(x+ax,1.2,z+az,i%2?0xffe000:0x90d020,ax*rnd(8,22)+rnd(-3,3),rnd(-1,3),az*rnd(8,22)+rnd(-3,3),{life:.25})},
+ shadowray(x,z,ax,az){const L=NPC_HAB.rayoSombrio.largo,w=NPC_HAB.rayoSombrio.ancho/2;for(let d=.8;d<L;d+=.8){const px=x+ax*d,pz=z+az*d;glow(px,.9,pz,0x9040ff,{size:w*2.4,life:.32,alpha:.8});glow(px,.9,pz,0xf0d0ff,{size:w,life:.14});rise(px,pz,w,0xb060ff,2)}decal('scorch',x+ax*L/2,z+az*L/2,w+.4,0x1a0830,{life:2,alpha:.6});bolt(x,1.2,z,x+ax*L,1.2,z+az*L,0xd8a0ff,{n:14,jit:.45,w:.14,life:.28});quake(x+ax*L/2,z+az*L/2,.25)},
+ shadowboom(x,z,r){explosion(x,z,r,0x7a20d0,0xd8a0ff);decal('scorch',x,z,r*.7,0x1a0830,{life:2,alpha:.6});puff(x,z,r*.5,0x241238,10)}};
 
 // --- Continuous effects, drawn from state that host and guests both have ---
 // Player buffs, auras and item passives travel as a bit mask (see sync.js).
@@ -184,6 +186,7 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
 function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enemyBits(e),top=1.8*e.t.s+.4;
  if(!e.vx){e.vx={sw:0};if(!e.t.crate){pillar(p.x,p.z,0xff3a2a,{r:e.cr+.2,h:3.5,life:.5,alpha:.45});decal('rune',p.x,p.z,e.cr+.9,0xff4a30,{life:.7,spin:5,from:.3});puff(p.x,p.z,e.cr,0x4a3020,5)}}
  if(e.t.crate)return;
+ if(e.t.shade){const h=e.g.userData.hover;if(h)h.position.y=.12+Math.sin(T*3+(e.ph||0))*.12;if(often(8,dt))glow(p.x+rnd(-.4,.4),rnd(.1,.5),p.z+rnd(-.4,.4),0x5a20a0,{vy:.5,size:rnd(.35,.65),life:.6,alpha:.6})}
  if(e.sw>e.vx.sw+.05){if(!e.t.rg)crescent(p,e.g.rotation.y,100,e.cr+1.3,0xff5a40,{y:.9,life:.2,alpha:.8});else glow(p.x+Math.sin(e.g.rotation.y)*.7,1.4,p.z+Math.cos(e.g.rotation.y)*.7,0xffd080,{size:.9,life:.15})}
  e.vx.sw=e.sw;
  if(bits&1){orbit(p,0xffe860,3,e.cr*.9,top,6,.36);if(often(3,dt))bolt(p.x+rnd(-.5,.5),top,p.z+rnd(-.5,.5),p.x+rnd(-.4,.4),.4,p.z+rnd(-.4,.4),0xfff070,{n:5,jit:.2,w:.045,life:.12})}
@@ -194,10 +197,10 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  if(e.rage&&often(10,dt))glow(p.x+rnd(-.5,.5),rnd(.2,top),p.z+rnd(-.5,.5),0xff2a10,{vy:1.8,size:rnd(.35,.6),life:.45})}
 // Projectile looks. Kinds match the snapshot codes in sync.js: [colour, core colour, glow size, trail length].
 const PJ={1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xff8060,0xffd0a0,.45,.12],7:[0xffe000,0x90d020,.8,.2],
- 8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22]};
+ 8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
- else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(14,a.m);for(const a of DKN)add(17,a.m)}
+ else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(14,a.m);for(const a of DKN)add(17,a.m)}
  return L}
 let SHOTS=new Map(),COINS=new Set();
 function shotFx(dt){const now=new Map();

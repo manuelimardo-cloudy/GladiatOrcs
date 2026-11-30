@@ -1,49 +1,39 @@
-// Shop catalog, item effects, inventory and item tooltips.
-// m: stats while owned. msB/as/mpRp/xpB/block are fractions (.08 = 8%); hpR/mpR are points per second.
-//    str, agi, int: puntos de atributo (lo que suma cada uno está en ATTR_PER, balance.js).
-// x: extra effect text. act: active ability {cd: seconds, d: text, ...params} (see ACTIVES).
-// rep: consumable, can be bought many times and is spent when used.
-const SHOP_CATS=[
- {id:'wpn',name:'⚔️ Armas',items:[
-  {id:'guante_orco',ic:'🥊',n:'Guantelete orco',p:60,m:{dmg:11,str:5}},
-  {id:'brazalete_fuerza',ic:'💪',n:'Brazalete de fuerza',p:100,m:{str:8,dmg:16}},
-  {id:'pechera_luchador',ic:'🦾',n:'Pechera del luchador',p:250,m:{def:25,dmg:18}},
-  {id:'cinturon_escaramuza',ic:'🎗️',n:'Cinturón del escaramuzador',p:150,m:{def:12,dmg:6,str:6,agi:12}},
-  {id:'cabeza_vudu',ic:'🪆',n:'Cabeza de muñeco vudú',p:150,m:{vamp:.08},x:'Aura: los aliados cercanos (y vos) roban 8% del daño infligido como vida'},
-  {id:'banner_victoria',ic:'🚩',n:'Banner de la victoria',p:300,m:{banner:.18},x:'Aura: todos los aliados hacen +18% de daño'}
- ]},
- {id:'arm',name:'🛡️ Armaduras',items:[
-  {id:'escudo_tosco',ic:'🛡️',n:'Escudo tosco',p:30,m:{def:8,block:.10},x:'10% de probabilidad de ignorar el 80% del daño de un ataque'},
-  {id:'cuero_liviano',ic:'🦺',n:'Armadura de cuero liviano',p:150,m:{def:18},act:{k:'roll',cd:14,t:1.5,d:'rodás hacia el cursor y quedás inapuntable 1,5 s'}},
-  {id:'piedra_salud',ic:'🪨',n:'Piedra de salud',p:200,m:{max:100,hpR:2}},
-  {id:'malla_pesada',ic:'⛓️',n:'Armadura de malla pesada',p:300,m:{def:55}},
-  {id:'gema_vida',ic:'❤️',n:'Gema de vida',p:325,m:{hpR:7}}
- ]},
- {id:'mag',name:'✨ Objetos mágicos',items:[
-  {id:'anillo_regen',ic:'💍',n:'Anillo de regeneración',p:25,m:{mpR:1}},
-  {id:'gema_sustain',ic:'💠',n:'Gema del sustain',p:125,m:{hpR:2,mpR:2}},
-  {id:'amuleto_mana',ic:'📿',n:'Amuleto de maná',p:125,x:'Gana una carga cada vez que lanzás un hechizo (máx. 10)',act:{k:'charges',cd:5,per:12,max:10,d:'consume las cargas y recupera 12 de maná por cada una'}},
-  {id:'guante_caster',ic:'🧤',n:'Guantelete del caster',p:150,m:{as:.15,manaHit:3}},
-  {id:'tiara',ic:'👑',n:'Tiara del mantenimiento',p:500,m:{hpR:4,mpR:3},act:{k:'regen',cd:45,t:6,hp:15,mp:10,d:'regenera 15 de vida y 10 de maná por segundo durante 6 s'}},
-  {id:'cetro_curacion',ic:'🪄',n:'Cetro de curación',p:500,m:{mpRp:.5},act:{k:'heal',cd:30,pct:.3,d:'cura al aliado bajo el cursor (o a vos) el 30% de su vida máxima'}}
- ]},
- {id:'con',name:'🧪 Consumibles',items:[
-  {id:'pocion_carcel',ic:'🧃',n:'Poción de cárcel',p:10,rep:true,pm:{hp:40},act:{k:'potion',cd:1,hp:40,d:'regenera 40 de vida'}},
-  {id:'pocion_tank',ic:'🍷',n:'Poción del tank',p:75,rep:true,pm:{hp:200},act:{k:'potion',cd:1,hp:200,d:'regenera 200 de vida'}},
-  {id:'pocion_mago',ic:'🧪',n:'Poción del mago',p:75,rep:true,pm:{mp:100},act:{k:'potion',cd:1,mp:100,d:'regenera 100 de maná'}}
- ]},
- {id:'bot',name:'👢 Zapatería',items:[
-  {id:'botas_desgarradas',ic:'🩴',n:'Botas desgarradas',p:10,m:{msB:.04}},
-  {id:'botas_usadas',ic:'🥾',n:'Botas usadas',p:50,m:{msB:.07,def:8}},
-  {id:'botas_aprendizaje',ic:'🎓',n:'Botas del aprendizaje',p:50,m:{msB:.07,xpB:.10}},
-  {id:'botas_regen',ic:'💧',n:'Botas de regeneración',p:100,m:{msB:.10},act:{k:'regen',cd:30,t:5,hp:0,mp:12,d:'regenera 12 de maná por segundo durante 5 s'}},
-  {id:'botas_escapista',ic:'⚡',n:'Botas del escapista',p:100,m:{msB:.10},act:{k:'flash',cd:25,dist:8,d:'flash de hasta 8 de distancia hacia el cursor'}},
-  {id:'botas_defensor',ic:'👢',n:'Botas del defensor',p:100,m:{msB:.10,def:20}},
-  {id:'botas_tirador',ic:'👟',n:'Botas del tirador',p:100,m:{msB:.10,as:.15}}
- ]}
-];
-const INV_MAX=6,SELL_PCT=.65,AURA_R=10,ITEM_BY_ID={};
-SHOP_CATS.forEach(c=>c.items.forEach(i=>{ITEM_BY_ID[i.id]=i}));
+// Shop catalog (built from tienda.js), item effects, inventory and item tooltips.
+// Los objetos se editan en tienda.js (raíz del juego), no acá. Este archivo traduce y valida esa tabla.
+const tiendaError=m=>{if(typeof gameError=='function')gameError('tienda.js: '+m);else console.error('tienda.js: '+m)};
+const ITEM_STATS={dano:'dmg',fuerza:'str',agilidad:'agi',inteligencia:'int',defensa:'def',vida:'max',mana:'mmp',velMov:'msB',velAtaque:'as',vidaPorSegundo:'hpR',manaPorSegundo:'mpR',regenMana:'mpRp',experiencia:'xpB',bloqueo:'block',manaPorGolpe:'manaHit',roboVidaAura:'vamp',danoAura:'banner'};
+// tipo en tienda.js: [clave en ACTIVES, {dato en tienda.js: nombre interno}, datos obligatorios]
+const ITEM_ACTS={
+ pocion:['potion',{vida:'hp',mana:'mp'},[]],
+ regeneracion:['regen',{duracion:'t',vida:'hp',mana:'mp'},['duracion']],
+ cargas:['charges',{manaPorCarga:'per',cargasMax:'max'},['manaPorCarga','cargasMax']],
+ curar:['heal',{porcentaje:'pct'},['porcentaje']],
+ rodar:['roll',{duracion:'t'},['duracion']],
+ flash:['flash',{distancia:'dist'},['distancia']]
+};
+const isNum=v=>typeof v=='number'&&isFinite(v);
+// Reemplaza {dato} y {dato%} en los textos por los números del objeto.
+const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k];
+ if(!isNum(v)){tiendaError(id+': el texto usa '+all+' pero no existe ese número');return all}
+ return String(p?Math.round(v*1000)/10:v).replace('.',',')+p});
+function buildItem(o){const it={id:o.id,ic:o.icono||'',n:o.nombre||o.id,p:o.precio};
+ if(!isNum(it.p)||it.p<0){tiendaError(o.id+': falta "precio" o no es un número');it.p=9999}
+ for(const k in o.stats||{}){const v=o.stats[k];
+  if(!ITEM_STATS[k])tiendaError(o.id+': no existe el stat "'+k+'"');else if(!isNum(v))tiendaError(o.id+': "'+k+'" no es un número');else(it.m||(it.m={}))[ITEM_STATS[k]]=v}
+ if(o.texto)it.x=itemText(o.texto,o,o.id);
+ const a=o.activa;
+ if(a){const def=ITEM_ACTS[a.tipo];
+  if(!def)tiendaError(o.id+': no existe el tipo de activa "'+a.tipo+'"');
+  else{const[k,names,req]=def,act={k,cd:a.recarga,d:itemText(a.texto,o,o.id)};let ok=isNum(a.recarga);
+   if(k=='regen')act.hp=act.mp=0;
+   for(const f in a){if(f=='tipo'||f=='recarga'||f=='texto')continue;if(!names[f])tiendaError(o.id+': la activa "'+a.tipo+'" no usa "'+f+'"');else if(!isNum(a[f]))ok=false;else act[names[f]]=a[f]}
+   if(ok&&req.every(f=>isNum(a[f])))it.act=act;else tiendaError(o.id+': faltan números en "activa" (se desactivó)')}}
+ if(o.consumible){it.rep=true;if(!it.act||it.m)tiendaError(o.id+': un consumible necesita "activa" y no puede tener "stats"')}
+ return it}
+if(TIENDA.length!=5)tiendaError('tiene que haber exactamente 5 categorías (una por vendedor)');
+const SHOP_CATS=TIENDA.map(c=>({id:c.id,name:c.nombre,items:c.objetos.map(buildItem)}));
+const INV_MAX=6,SELL_PCT=AJUSTES_TIENDA.venta,AURA_R=AJUSTES_TIENDA.radioAura,ITEM_BY_ID={};
+SHOP_CATS.forEach(c=>c.items.forEach(i=>{if(ITEM_BY_ID[i.id])tiendaError('hay dos objetos con el id "'+i.id+'"');ITEM_BY_ID[i.id]=i}));
 const sellPrice=it=>Math.round(it.p*SELL_PCT);
 function inv(pl=P){return Array.isArray(pl.items)?pl.items:(pl.items=[])}
 const hasItem=(pl,id)=>inv(pl).includes(id);
@@ -88,7 +78,7 @@ function itemTick(dt){const s=dt/TS;
 // Maná por segundo: base 1,5 aumentada por mpRp, más el plano de los objetos.
 const manaRegen=pl=>PERSONAJE.manaPorSegundo*(1+(pl.mpRp||0))+(pl.mpR||0);
 // Cargas del amuleto al lanzar un hechizo.
-function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act.max,(P.chrg||0)+1)}
+function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act?.max||0,(P.chrg||0)+1)}
 
 // --- Inventario ---
 // Mueve el objeto de la casilla a a la b: si b tiene un objeto se intercambian, si está vacía va al final.

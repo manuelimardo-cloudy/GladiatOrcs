@@ -113,5 +113,9 @@ Object.entries({
  phase:(T,N)=>{T(0,300,900,.6,'sine',.09,.3,8);T(0,306,880,.6,'triangle',.05,.3,6)},
  blink:(T,N)=>{T(0,1400,180,.22,'sine',.14,.008,30);N(0,.2,500,4000,.08,'bandpass',4)},
  aim:(T,N)=>{for(let i=0;i<8;i++)N(i*.06,.035,3000,2200,.1,'bandpass',8)},
- sting:(T,N)=>{N(0,.2,7000,1800,.16,'bandpass',4);T(0,900,200,.16,'sawtooth',.05)}
+ sting:(T,N)=>{N(0,.2,7000,1800,.16,'bandpass',4);T(0,900,200,.16,'sawtooth',.05)},
+ shadowaim:(T,N)=>{T(0,110,330,.58,'sawtooth',.07,.2,12,900);N(0,.58,300,2400,.07,'bandpass',5)},
+ shadowray:(T,N)=>{N(0,.35,3500,250,.24,'bandpass',2);T(0,520,50,.35,'sawtooth',.12,.008,0,1800)},
+ shadoworb:(T,N)=>{T(0,330,180,.22,'sine',.09,.02,9)},
+ shadowboom:(T,N)=>{N(0,.32,1200,100,.22);T(0,140,40,.3,'sine',.25)}
 }).forEach(([k,fn])=>addFx(k,fn));
