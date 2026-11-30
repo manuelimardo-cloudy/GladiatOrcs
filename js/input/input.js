@@ -10,6 +10,7 @@ function command(pl,type,d){if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);re
  case'buy':buyItem(d);break;
  case'lvl':applyLvl(d);break
  case'sell':sellItem(d);break
+ case'use':if(d.aim){CUR.copy(d.aim);P.cur.copy(d.aim)}useItem(d.i);break
  case'ready':P.shopReady=true;checkShopGo();break}})}
 function pick(ev,first){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const hit=V();if(!rc.ray.intersectPlane(pl,hit))return;
  let best=null;
@@ -19,7 +20,7 @@ addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)})
 addEventListener('pointerup',()=>{down=false;if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'skill',{i,btn:1})}));
 const K={};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;const k=e.key.toLowerCase();K[k]=1;if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0)command(LP,'skill',{i:n});if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;const k=e.key.toLowerCase();K[k]=1;if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0)command(LP,'skill',{i:n});const u=k.length==1?'456789'.indexOf(k):-1;if(u>=0&&LP&&!e.repeat)command(LP,'use',{i:u});if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(e.key=='3'&&LP)command(LP,'release')});
 function localInput(){if(!LP)return;LP.inp.mv.copy(kdir());LP.inp.atk=down&&ptype=='mouse'}
 function kdir(){let x=0,z=0;if(K.w||K.arrowup){x--;z--}if(K.s||K.arrowdown){x++;z++}if(K.a||K.arrowleft){x--;z++}if(K.d||K.arrowright){x++;z--}const l=Math.hypot(x,z);return l?V(x/l,0,z/l):V()}

@@ -9,4 +9,4 @@ function hud(){if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
  const smN=bp?bp.sm:P.sm;STAM.forEach((el,i)=>{css(el,'display',i<Math.max(P.sm,smN)?'':'none');css(el,'outline',i>=P.sm&&i<smN?'2px solid #8fe08a':i>=smN&&i<P.sm?'2px solid #ff6a5a':'');const p=Math.round(i<P.st?100:i==P.st?P.stt/stRT()*100:0);css(el,'background','linear-gradient(90deg,#4fc3f7 '+p+'%,#4a4038 '+p+'%)')});
  pct(under(4),'height',Math.max(0,P.atk)/WPN[P.w].cd);css($('s2'),'borderColor',P.pois>0?'#6fe07a':'');pct(under(3),'height',Math.max(P.dc/(.5*TS),P.st<1?1:0));
  for(let i=0;i<3;i++){pct(under(i),'height',P.cd[i]/(P.cmx[i]||CDM[i]));const mc=mcost(P.w,i,P.up[i]);txt($('s'+i).querySelector('em'),''+mc);css($('s'+i),'opacity',P.mp<mc?'.45':'1')}
- renderBuffs();renderStats();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('lvl'),'Nv '+P.lvl);txt($('kills'),kills+' bajas')}
+ renderBuffs();renderStats();invTick();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('lvl'),'Nv '+P.lvl);txt($('kills'),kills+' bajas')}

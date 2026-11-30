@@ -56,10 +56,10 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH'],ME_A=['cd','cmx','CDM','up'];
+const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
- o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;return o}
+ o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
 
 const RL={};function rl(slot,kind,rate,burst){const k=slot+kind,now=performance.now(),b=RL[k]||(RL[k]={t:burst,at:now});b.t=Math.min(burst,b.t+(now-b.at)*rate/1000);b.at=now;if(b.t<1)return false;b.t--;return true}
 const okPt=a=>Array.isArray(a)&&a.length==2&&fin(a[0])&&fin(a[1])&&Math.abs(a[0])<300&&Math.abs(a[1])<300;
@@ -76,7 +76,8 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
   case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
-  case'ready':if(state=='shop')command(pl,'ready');break}}
+  case'ready':if(state=='shop')command(pl,'ready');break
+  case'use':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'use',{i:m.i,aim});break}}
 
 let inT=0,inLast='',atkT=0;
 function sendInput(){const now=performance.now();if(now-inT<33||!NET.conn)return;const k=kdir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
@@ -88,6 +89,7 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='buy'){m.id=d.id}
  else if(type=='lvl'){m.i=d}
  else if(type=='sell'){m.i=d}
+ else if(type=='use'){m.i=d.i;m.a=a}
  else if(type=='ready'){}
  else if(type!='dash')return;
  netSend(NET.conn,m)}
@@ -127,7 +129,10 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  CDM=LP.CDM;
  if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string')&&o.items.join()!=inv(LP).join()){LP.items=o.items;renderInv()}
  LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
- LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.shopReady=o.sr==1;goldHud();
+ LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;
+ LP.icd={};if(o.icd&&typeof o.icd=='object')for(const k in o.icd)if(ITEM_BY_ID[k]&&fin(o.icd[k]))LP.icd[k]=o.icd[k];
+ LP.regs=Array.isArray(o.rg2)?o.rg2.filter(r=>Array.isArray(r)&&ITEM_BY_ID[r[0]]&&r.slice(1).every(fin)).map(r=>({id:r[0],t:r[1],hp:r[2],mp:r[3]})):[];
+ LP.au=Array.isArray(o.au)&&o.au.every(fin)?o.au:[0,0];LP.shopReady=o.sr==1;goldHud();
  const sg=LP.gold+'|'+LP.items.join();if(LP._sg!==sg){LP._sg=sg;if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}}
 function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;

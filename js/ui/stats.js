@@ -3,11 +3,9 @@
 let statPv=null,statVals=[];
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){const C=pl===P?CDM:pl.CDM||CDM_BASE[pl.w];
- return{dmg:pl.dmg,dmgReduce:pl.dmgReduce||0,skillDmg:pl.skillDmg||1,cdF:C[0]/CDM_BASE[pl.w][0],msB:pl.msB||0,stR:pl.stR||0,killHeal:pl.killHeal||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0}}
+function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;
- for(const a of['dmg','killHeal','dmgReduce','skillDmg','msB','stR'])if(m[a])o[a]+=k*m[a];
- if(m.cd)o.cdF=k>0?o.cdF*m.cd:o.cdF/m.cd;if(m.berserk&&k>0)o.berserk=true;return o}
+ for(const a of['dmg','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
 // Delta badge: green when the change is good for the player, red when bad.
 function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>0)!==lowerBetter;
@@ -15,13 +13,11 @@ function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const STAT_ROWS=[
  ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm,0,''],
- ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1)),2,''],
- ['✨','Daño de habilidades','Daño extra de tus habilidades.',s=>(s.skillDmg-1)*100,0,'%'],
- ['⏳','Reducción de enfriamiento','Cuánto más rápido se recargan tus habilidades.',s=>(1-s.cdF)*100,0,'%'],
- ['🛡️','Reducción de daño','Porcentaje del daño recibido que ignorás.',s=>s.dmgReduce*100,0,'%'],
+ ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1)),2,''],
+ ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
  ['👢','Velocidad de movimiento','Velocidad extra al moverte.',s=>s.msB*100,0,'%'],
- ['🔋','Recarga de stamina','Segundos para recuperar una barra de stamina.',s=>4.5/(1+s.stR),1,'s',true],
- ['🩸','Cura por baja','Vida que recuperás al matar un enemigo.',s=>s.killHeal,0,'']
+ ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,0,''],
+ ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
 function renderStats(){const box=$('stats');if(!box||!LP)return;
  const cur=statSnap(LP),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
@@ -34,5 +30,5 @@ function renderStats(){const box=$('stats');if(!box||!LP)return;
  box.addEventListener('pointerleave',hideTip)}
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
 function barPv(pl){const m=pvMods();if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),
- hp=Math.min(max,pl.hp+(k>0?(m.heal||0)+(m.hp||0):0)),mp=Math.min(pl.mmp,pl.mp+(k>0?m.mp||0:0));
+ hp=Math.min(max,pl.hp+(k>0?(m.max||0)+(m.hp||0):0)),mp=Math.min(pl.mmp,pl.mp+(k>0?m.mp||0:0));
  return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0)}}

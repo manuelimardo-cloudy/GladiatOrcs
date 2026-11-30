@@ -12,6 +12,11 @@ function buffList(){const L=[],s=x=>dec(x/TS),f1=rt;
  if(P.ls>0)L.push({id:'ls',ic:'🩸',n:'Sed de sangre',v:nr((P.lsr||0)*100)+'%',t:P.ls,T:10*TS*um(0),c:'#ff3030',tip:`<b>Sed de sangre</b><br>Robás el <b>${nr((P.lsr||0)*100)}%</b> del daño que infligís como vida.<br>Restante: ${s(P.ls)} s`});
  if(P.dstT>0){const c=DSTANCE.cut,h=f1(P.dstH);L.push({id:'ds',ic:'🛡️',n:'Posición defensiva',v:'+'+h+'/s',t:P.dstT,T:DSTANCE.dur*TS,c:'#ffd860',tip:`<b>Posición defensiva</b><br>−<b>${nr(c.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(c.proj*100)}%</b> de proyectiles y −<b>${nr(c.skill*100)}%</b> de habilidades.<br>Regenerás <b>${h}</b> de vida por segundo.<br>Restante: ${s(P.dstT)} s`})}
  if(inGuardCircle(P))L.push({id:'gc',ic:'🔵',n:'Círculo defensivo',v:'−'+nr(GCIR.block*100)+'%',t:null,c:'#6ab0ff',tip:`<b>Círculo defensivo</b><br>Bloquea el <b>${nr(GCIR.block*100)}%</b> del daño recibido mientras estés dentro.`});
+ for(const r of P.regs||[]){const it=ITEM_BY_ID[r.id];L.push({id:'it_'+r.id,ic:it.ic,n:it.n,v:'',t:r.t,T:it.act.t*TS,c:'#7fd0ff',tip:`<b>${it.n}</b><br>${r.hp?'+<b>'+r.hp+'</b> de vida y ':''}+<b>${r.mp}</b> de maná por segundo.<br>Restante: ${s(r.t)} s`})}
+ if(P.unt>0)L.push({id:'unt',ic:'💨',n:'Inapuntable',v:'',t:P.unt,T:ITEM_BY_ID.cuero_liviano.act.t*TS,c:'#c8b090',tip:`<b>Inapuntable</b><br>Los enemigos no pueden apuntarte ni dañarte.<br>Restante: ${s(P.unt)} s`});
+ const bn=auraVal(P,'banner'),vp=auraVal(P,'vamp');
+ if(bn)L.push({id:'bn',ic:'🚩',n:'Banner',v:'+'+pct(bn),t:null,c:'#ffd860',tip:`<b>Banner de la victoria</b><br>+<b>${pct(bn)}</b> de daño.`});
+ if(vp)L.push({id:'vd',ic:'🪆',n:'Vudú',v:'+'+pct(vp),t:null,c:'#c060e0',tip:`<b>Cabeza de muñeco vudú</b><br>Robás el <b>${pct(vp)}</b> del daño infligido como vida.`});
  return L}
 function renderBuffs(){const L=buffList(),box=$('buffs'),seen={};
  for(const b of L){seen[b.id]=1;let el=BF[b.id];if(!el){el=document.createElement('div');el.className='bf';el.innerHTML='<b></b><span></span><em></em><i></i>';const id=b.id;el.addEventListener('pointerenter',()=>bfHover=id);el.addEventListener('pointerleave',()=>{bfHover=null;TP.style.display='none'});box.appendChild(el);BF[id]=el}

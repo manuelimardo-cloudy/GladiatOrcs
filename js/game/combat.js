@@ -11,7 +11,7 @@ function slash(w){const ar=w.arc*PI/180,mk=(g,c)=>{const grp=new THREE.Group(),m
 function arcHit(arc,rng,dmg,spread,kb){for(const e of E){if(e.dead)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z;if(Math.hypot(dx,dz)>=rng+e.cr)continue;const a=Math.atan2(dx,dz)-P.g.rotation.y;
  if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=arc*PI/360){const c=Math.random()<.18;hurt(e,dmg*rnd(1-spread,1+spread)*(c?2:1),c);knock(e,P.p,kb)}}}
 function eachE(x,z,r,fn,withBody){for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+(withBody?e.cr:0))fn(e)}
-function attack(){if(!canAct()||P.atk>0||P.spin>0||P.down)return;const w=WPN[P.w];const atkSpeedBonus=P.w==2&&(P.poisAtkBoost||0)>0?.45:1;P.atk=w.cd*atkSpeedBonus*(P.berserk>0?.7:1);P.sw=w.shield?.16:.3;aimCur(Math.max(.3,P.atk+.1));if(w.bow){parrow(DA(),0,1,1,18,.85);SFX.shoot();return}
+function attack(){if(!canAct()||P.atk>0||P.spin>0||P.down)return;const w=WPN[P.w];const atkSpeedBonus=P.w==2&&(P.poisAtkBoost||0)>0?.45:1;P.atk=w.cd*atkSpeedBonus*(P.berserk>0?.7:1)/(1+(P.as||0));if(P.manaHit)P.mp=Math.min(P.mmp,P.mp+P.manaHit);P.sw=w.shield?.16:.3;aimCur(Math.max(.3,P.atk+.1));if(w.bow){parrow(DA(),0,1,1,18,.85);SFX.shoot();return}
  slash(w);SFX.swing();
  if(w.druid){
   const a=P.g.rotation.y,m=mesh(geo('Icosahedron',.42,0),0,P.p.x,1.4,P.p.z,M(0x40e060,0x20a030));S.add(m);

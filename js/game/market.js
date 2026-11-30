@@ -19,7 +19,7 @@ function hideVendor(){$('vendor').classList.add('h');hideTip();setStatPv(null)}
 function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
  const L=inv(LP),full=L.length>=INV_MAX;
  cat.items.forEach(it=>{
-  const isBought=!it.rep&&L.includes(it.id),noRoom=!it.rep&&!isBought&&full;
+  const isBought=!it.rep&&L.includes(it.id),noRoom=!isBought&&full;
   const d=document.createElement('div');d.className='shop-item'+(isBought?' bought':'');
   d.dataset.id=it.id;d.addEventListener('pointerenter',e=>{if(e.pointerType!='mouse')return;showTipAt(d,itemTip(it,true),'right');if(!isBought)setStatPv(it)});d.addEventListener('pointerleave',()=>{hideTip();setStatPv(null)});
   d.innerHTML='<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><span>'+itemDesc(it)+'</span><div class="price'+(LP.gold>=it.p&&!noRoom?'':' cant')+'">'+(isBought?'✓ En tu inventario':noRoom?'🎒 Inventario lleno · 🪙'+it.p:'🪙'+it.p)+'</div>';
@@ -28,7 +28,7 @@ function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box')
  const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');goldHud()}
 function sellItem(idx){if(NET.role=='guest')return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
- applyMods(it.m,-1);L.splice(idx,1);const g=sellPrice(it);addGold(g);
+ applyMods(it.m,-1);L.splice(idx,1);if(id=='amuleto_mana')P.chrg=0;const g=sellPrice(it);addGold(g);
  pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();setStatPv(null);renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];
@@ -39,9 +39,9 @@ function openShop(){
  $('shopbar').classList.remove('h');
  showMsg('🏪 Mercado<br><small>Caminá hacia un vendedor para comprar</small>',2200)}
 function buyItem(it){if(P.gold<it.p)return;const L=inv();if(!it.rep&&L.includes(it.id))return;
- if(!it.rep&&L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
+ if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
  addGold(-it.p);
- if(it.m)applyMods(it.m,1);else it.fn();if(!it.rep)L.push(it.id);
+ applyMods(it.m,1);L.push(it.id);
  if(P===LP){renderInv();if(nearVendor>=0)showVendorItems(nearVendor);SFX.lvl()}
 }
 function marketTick(){marketSim();marketUI()}

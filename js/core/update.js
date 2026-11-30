@@ -25,7 +25,7 @@ function upd(dt){
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}
  for(let i=FB.length-1;i>=0;i--){const f=FB[i];withP(f.ow||LP,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hv=V(f.tg.g.position.x-p.x,0,f.tg.g.position.z-p.z);if(hv.lengthSq()>.0001)f.v.copy(hv.normalize().multiplyScalar(f.sp))}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}
  if(state=='shop')marketTick();
- for(const e of E){if(e.dead)continue;if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,posP)}}
+ for(const e of E){if(e.dead)continue;if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0?null:posP(pl))}}
   withP(e.tgt||LP,()=>{const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.slow2=(e.slow2||0)-dt;tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=0;e.bar.visible=e.hp<e.max;placeBar(e.bar,ep,1.6);setBar(e.bar,e.bar.fg,Math.max(0,e.hp/e.max));return}
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=1.1;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6)hurtP(e.dmg,'melee')}}
