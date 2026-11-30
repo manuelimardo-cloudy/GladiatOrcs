@@ -3,9 +3,13 @@
   "private": true,
   "scripts": {
     "dev": "vite --open",
-    "start": "vite --open"
+    "start": "vite --open",
+    "sim": "node sim/run.mjs",
+    "sim:report": "node sim/analyze.mjs",
+    "balance:test": "node sim/balance.mjs"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.1",
     "vite": "^6.0.0"
   }
 }

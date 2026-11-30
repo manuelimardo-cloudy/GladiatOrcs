@@ -12,7 +12,7 @@ const PTL=[],PHZ=[],PSM=[];
 // War potion buff on the acting player's attack speed and basic attack damage.
 // Damage cut of the war potion: weaker in the arena.
 const warCut=()=>ARENA.on?ARENA_WARCUT:ALC.war.cut;
-const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(P.warT>0?1+ALC.war.dmg:1);
+const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(WPN[P.w].bm||1)*(P.warT>0?1+ALC.war.dmg:1);
 // What each level of a skill improves, for the level-up panel and tooltips.
 const upFx=(w,i)=>w==6&&i==2?'sin mejora de efecto':w==2&&i==0?'+10% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. 3)','+15% daño'][i]:w>=8?'+15% daño':w==7?['+15% curación','+15% daño','+15% duración'][i]:'+15% efecto';
 function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
