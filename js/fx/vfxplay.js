@@ -100,7 +100,6 @@ const VX={
  wall(x,z,sx,sz,L,dur){wallFx(x,z,sx,sz,L,dur);for(let k=0;k<L;k+=1.5)puff(x+sx*k,z+sz*k,1,0x8a7a58,5);quake(x+sx*L/2,z+sz*L/2,.5)},
  // Ice mage.
  iceboom(x,z,r){explosion(x,z,r,0x40a8ff,0xd8f8ff);decal('scorch',x,z,r*.55,0x1c4a6a,{life:1.6,alpha:.5})},
- icecone(x,z,a,r,arc){const h=arc*PI/360;crescent(V(x,0,z),a,arc,r,0x90d8ff,{y:.8,life:.45});for(let i=0;i<46;i++){const q=a+rnd(-h,h),sx=Math.sin(q),sz=Math.cos(q),v=rnd(.4,1)*r*2.6;glow(x+sx*.6,rnd(.4,1.5),z+sz*.6,i%3?0x90d8ff:0xffffff,{vx:sx*v,vz:sz*v,drag:2.4,size:rnd(.3,.75),life:.45});if(i%3==0)streak(x+sx,rnd(.5,1.4),z+sz,0xd8f8ff,sx*v,0,sz*v,{grav:0,life:.22})}},
  blizzard(x,z,r,dur){blizzardFx(x,z,r,dur);decal('wave',x,z,r*1.1,0xd8f8ff,{from:.1,life:.5});quake(x,z,.2)},
  icenova(x,z,r){decal('wave',x,z,r*1.1,0xb8f0ff,{from:.1,life:.45,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0x70c0ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}spray(x,.8,z,0xd8f8ff,18,8);quake(x,z,.2)},
  // Necromancer.

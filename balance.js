@@ -242,7 +242,7 @@ const HABILIDADES = [
   // Mago de hielo
   ['Cono de hielo',              6,       20   ],
   ['Ventisca',                  14,       25   ],
-  ['Cubo de hielo',             25,       25   ],
+  ['Cubo de hielo',             20,       35   ],
   // Nigromante
   ['Escudo de hueso',           10,       20   ],
   ['Invocar esqueletos',        18,       22   ],
@@ -337,7 +337,7 @@ const ICE = {
   ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1 },
   cone: { arc: 80, r: 11, dm: 1.95, root: 1.8 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm = por segundo
-  cube: { dur: 4, r: 6, dm: 1.3 },
+  cube: { dur: 3.5, r: 2, dm: 1.3 },
 };
 
 // ===== NIGROMANTE =====
