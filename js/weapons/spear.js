@@ -45,9 +45,15 @@ function spearEnd(pl){pl.flur=null;pl.emb=0}
 // SPEAR_GRIP: distance from the shoulder to the hand, where the rear hand sits along the model, and the front hand's range.
 const SPEAR_GRIP={arm:.69,rear:.15,front:[.35,.85]};
 function spearMount(model){const g=new THREE.Group();g.userData.bone=1;model.position.set(0,.65,-SPEAR_GRIP.rear);g.add(model);g.rotation.order='YXZ';g.position.set(.4,.42,.24);return g}
-const _spA=V(),_spB=V(),_spH=V(0,-.69,.01).normalize();
-// Points an arm so its hand lands on target (torso coordinates), stretching it a little if needed.
-function armTo(arm,target){const d=_spA.copy(target).sub(arm.position),l=d.length();arm.quaternion.setFromUnitVectors(_spH,d.divideScalar(l||1));arm.scale.y=Math.max(.75,Math.min(1.35,l/SPEAR_GRIP.arm))}
+const _spA=V(),_spB=V(),_spH=V();
+// Two-bone IK: bends the elbow (fore) just enough for the hand to reach target (torso coordinates), then turns the
+// shoulder so the hand lands on it. Out of reach, the arm straightens and stretches a little.
+const ARM_UP=-ELBOW.y,ARM_LO=SPEAR_GRIP.arm-ARM_UP;
+function armTo(arm,fore,target){const d=_spA.copy(target).sub(arm.position),l=d.length()||1e-3,a=ARM_UP,b=ARM_LO,
+  r=Math.min(l,a+b),bend=fore?Math.acos(Math.max(-1,Math.min(1,(r*r-a*a-b*b)/(2*a*b)))):0;
+ if(fore)fore.rotation.x=-bend;
+ _spH.set(0,-a-b*Math.cos(bend),b*Math.sin(bend)).normalize();arm.quaternion.setFromUnitVectors(_spH,d.divideScalar(l));
+ arm.scale.y=fore?Math.min(1.35,Math.max(1,l/(a+b))):Math.max(.75,Math.min(1.35,l/SPEAR_GRIP.arm))}
 // Runs after anim()'s regular pose and replaces torso twist, arms and spear. Poses are written facing forward:
 // x,y,z: rear hand; yaw: negative angles the tip across the body; pitch: positive raises the tip; tw: torso twist.
 function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lanza,ax=u.ax,bob=mov?Math.sin(T*24)*.02:Math.sin(T*3)*.015;
@@ -62,9 +68,9 @@ function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lanza,ax=u.ax,bob=
  // The torso is twisted, so undo that turn to keep the spear where the pose asks.
  const cs=Math.cos(tw),sn=Math.sin(tw);s.position.set(x*cs-z*sn,y,x*sn+z*cs);s.rotation.set(-pitch,yaw-tw,0);
  u.wp.position.set(ax,.87,.2*reach);u.aL.position.set(two?-ax+.12:-ax,two?.84:.87,two?.2:0);
- armTo(u.wp,s.position);
+ armTo(u.wp,u.fR,s.position);
  if(!two){u.aL.scale.y=1;u.aL.rotation.y=0;return}
  const dir=_spB.set(0,0,1).applyEuler(s.rotation),k=Math.max(SPEAR_GRIP.front[0],Math.min(SPEAR_GRIP.front[1],_spA.copy(u.aL.position).sub(s.position).dot(dir)));
- armTo(u.aL,dir.multiplyScalar(k).add(s.position))}
+ armTo(u.aL,u.fL,dir.multiplyScalar(k).add(s.position))}
 // Falling: arms back to their resting shoulders and size.
 function spearDrop(u){for(const[a,x]of[[u.aL,-u.ax],[u.wp,u.ax]]){a.position.set(x,.87,0);a.scale.y=1;a.rotation.y=0}}

@@ -69,7 +69,10 @@ function gearBuild(pl,mask){const fem=pl.fem,f=fem?.84:1,th=fem?.88:1,cy=fem?.78
 function gearApply(pl,mask){const u=pl.g.userData;
  if(pl._gg)for(const k in pl._gg){const g=pl._gg[k];if(g.parent)g.parent.remove(g);g.traverse(m=>{if(m.material&&m.material.userData.own)m.material.dispose()})}
  pl._gg=null;pl._gd=[];pl._gm=mask;if(!mask)return;
- const G=gearBuild(pl,mask),hold=new THREE.Group();for(const k in G){G[k].userData.bone=1;hold.add(G[k])}
+ const G=gearBuild(pl,mask),hold=new THREE.Group();
+ // pieces below the elbow/knee hang from the forearm/shin bones so they follow the joint
+ for(const[k,j,J]of[['aL','fL',ELBOW],['wp','fR',ELBOW],['lL','sL',KNEE],['lR','sR',KNEE]])if(u[j]){G[j]=joint(G[k],J,new THREE.Group());G[j].position.y=0}
+ for(const k in G){G[k].userData.bone=1;hold.add(G[k])}
  bake(hold,'gear'+mask+(pl.fem?'f':'m')+(pl.w==1?'s':''));
  for(const k in G){hold.remove(G[k]);u[k].add(G[k]);G[k].traverse(m=>{if(m.userData.gk)pl._gd.push(m)})}
  pl._gg=G}

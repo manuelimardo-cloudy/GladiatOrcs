@@ -76,7 +76,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   enemyBar(e,ep,vis)}
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
 function waveTick(dt){if(ARENA.on)return arenaTick(dt);
- if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<70){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=.45*TS}}
-  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
+ if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<BAL.maxEnemigosVivos){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=BAL.segundosEntreEnemigos*TS}}
+  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=TOTAL_WAVES){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las '+TOTAL_WAVES+' oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}}

@@ -11,6 +11,8 @@ function pDeath(){const g=P.g,me=P===LP;if(g.userData.lanza)spearDrop(g.userData
  burst(P.p,0xa01010,16);burst(P.p,0x5a0808,8);burst(P.p,0xffd070,5);ring(P.p.x,P.p.z,2.6,0xff2020);
  SFX.pdie(me?1:.55);if(me){slowT=.9;shk=.6;deathView(true)}}
 function downAnim(dt){const g=P.g,u=g.userData,rs=dt/TS,L=(a,b,k)=>a+(b-a)*Math.min(1,k);P.dT=(P.dT||0)+rs;const s=P.dT;
+ // Elbows and knees go limp.
+ if(u.fL){for(const[j,v]of[[u.fL,-.45],[u.fR,-.3],[u.sL,.2],[u.sR,.55]])j.rotation.x=L(j.rotation.x,v,rs*8);u.lL.position.y=u.lR.position.y=.72}
  if(P.dMat){const f=Math.max(0,1-s/.45);P.dMat.emissive.setRGB(.8*f,0,0);if(f<=0)endDeathFlash()}
  let tilt,lift=0;
  if(s<.28){
