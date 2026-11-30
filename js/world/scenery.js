@@ -50,7 +50,7 @@ function gateM(x,z,a,tx,tz){const ry=-a-PI/2,ix=-Math.cos(a),iz=-Math.sin(a),tur
  turned(B(8.6,.9,1.6,0x5a3a20,x,4.6,z));turned(B(2.2,1.8,.08,0xa02020,x+ix*.85,3.5,z+iz*.85));W.add(I(.4,0xe8e0c8,x+ix*.85,4.9,z+iz*.85));
  flame(.35,.9,0xff5a2a,x+ix*1.2,5.4,z+iz*1.2);torch(0xff5a2a,1.4,18,x*.93,5,z*.93)}
 for(let i=0;i<60;i++){const a=i/60*PI*2,x=Math.cos(a)*AR,z=Math.sin(a)*AR,h=4.4,tx=-Math.sin(a),tz=Math.cos(a);
- if(i==15||i==30||i==45){gateM(x,z,a,tx,tz);continue}
+ if(i%15==0){gateM(x,z,a,tx,tz);continue}
  const wl=B(6.9,1.3,1.3,0x5a4e42,x,.65,z);wl.rotation.y=-a-PI/2;W.add(wl);
  for(const of2 of[-2.6,-1.3,0,1.3,2.6]){const lh=rnd(2.2,3),lx=x+tx*of2+Math.cos(a)*.25,lz=z+tz*of2+Math.sin(a)*.25;W.add(CY(.32,.36,lh,6,0x6a4a2a,lx,1.3+lh/2,lz),CN(.32,.6,6,0x8a6a40,lx,1.3+lh+.3,lz))}
  if(i%10==0){W.add(B(.25,h,.25,0x4a3020,x*.97,h/2,z*.97),B(.9,.45,.9,0x3a3a3a,x*.97,h+.1,z*.97));flame(.28,.7,0xffa23a,x,h+.85,z);torch(0xff8a30,1,16,x*.9,h+1.2,z*.9)}}

@@ -4,8 +4,8 @@ function reset(w=0,ros){fireReset();alcReset();vfxClear();slowT=shk=0;camZ=1;dea
  roster.forEach((o,i)=>{const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,PCOL[i]);pl.id=i;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot';pl.up[Math.random()*3|0]++;pl.pend=0}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl});
  P=LP;makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(LP.w);LP.CDM=CDM;renderInv();goldHud();EID=0;if(NET.role!='guest')nextWave()}
 let WORD=[];function makeOrder(){const R=()=>Math.random()-.5,f=[0,1].sort(R);WORD=[...f,...[2,3,4,5,6].sort(R)];let last=WORD[6];while(WORD.length<20){const bag=[0,1,2,3,4,5,6].sort(R);if(bag[0]==last)bag.push(bag.shift());WORD.push(...bag);last=bag[6]}}
-const GATES=[[0,-(AR-3)],[0,AR-3],[-(AR-3),0]];let gI=0;
-function gatePt(){for(let k=0;k<3;k++){const g=GATES[(gI+k)%3];if(!E.some(e=>!e.dead&&Math.hypot(e.g.position.x-g[0],e.g.position.z-g[1])<2.6)){gI=(gI+k+1)%3;return{x:g[0]+rnd(-.5,.5),z:g[1]+rnd(-.5,.5)}}}return null}
+const GATES=[[0,-(AR-3)],[0,AR-3],[-(AR-3),0],[AR-3,0]];let gI=0;
+function gatePt(){for(let k=0;k<GATES.length;k++){const g=GATES[(gI+k)%GATES.length];if(!E.some(e=>!e.dead&&Math.hypot(e.g.position.x-g[0],e.g.position.z-g[1])<2.6)){gI=(gI+k+1)%GATES.length;return{x:g[0]+rnd(-.5,.5),z:g[1]+rnd(-.5,.5)}}}return null}
 // Difficulty: wave size bonus, plus enemy health, damage and ability rate per extra human user.
 const MORE=1.33,MORE_BOMB=2,HP_PU=.25,DMG_PU=.15,CD_PU=.1;
 const extraUsers=()=>Math.max(0,PL.filter(p=>!p.bot&&!p.gone).length-1);

@@ -1,14 +1,14 @@
 // Shop catalog, item effects, inventory and item tooltips.
 // m: stats while owned. msB/as/mpRp/xpB/block are fractions (.08 = 8%); hpR/mpR are points per second.
-//    str (fuerza): +1 daño y +4 vida máx por punto. agi (agilidad): +1% velocidad de ataque por punto.
+//    str, agi, int: puntos de atributo (lo que suma cada uno está en ATTR_PER, attrs.js).
 // x: extra effect text. act: active ability {cd: seconds, d: text, ...params} (see ACTIVES).
 // rep: consumable, can be bought many times and is spent when used.
 const SHOP_CATS=[
  {id:'wpn',name:'⚔️ Armas',items:[
-  {id:'guante_orco',ic:'🥊',n:'Guantelete orco',p:60,m:{dmg:6,str:5}},
-  {id:'brazalete_fuerza',ic:'💪',n:'Brazalete de fuerza',p:100,m:{str:8,dmg:8}},
+  {id:'guante_orco',ic:'🥊',n:'Guantelete orco',p:60,m:{dmg:11,str:5}},
+  {id:'brazalete_fuerza',ic:'💪',n:'Brazalete de fuerza',p:100,m:{str:8,dmg:16}},
   {id:'pechera_luchador',ic:'🦾',n:'Pechera del luchador',p:250,m:{def:25,dmg:18}},
-  {id:'cinturon_escaramuza',ic:'🎗️',n:'Cinturón del escaramuzador',p:150,m:{def:12,str:6,agi:12}},
+  {id:'cinturon_escaramuza',ic:'🎗️',n:'Cinturón del escaramuzador',p:150,m:{def:12,dmg:6,str:6,agi:12}},
   {id:'cabeza_vudu',ic:'🪆',n:'Cabeza de muñeco vudú',p:150,m:{vamp:.08},x:'Aura: los aliados cercanos (y vos) roban 8% del daño infligido como vida'},
   {id:'banner_victoria',ic:'🚩',n:'Banner de la victoria',p:300,m:{banner:.18},x:'Aura: todos los aliados hacen +18% de daño'}
  ]},
@@ -43,9 +43,7 @@ const SHOP_CATS=[
  ]}
 ];
 const INV_MAX=6,SELL_PCT=.65,AURA_R=10,ITEM_BY_ID={};
-SHOP_CATS.forEach(c=>c.items.forEach(i=>{ITEM_BY_ID[i.id]=i;const m=i.m;if(!m)return;
- if(m.str){m.dmg=(m.dmg||0)+m.str;m.max=(m.max||0)+m.str*4}
- if(m.agi)m.as=(m.as||0)+m.agi/100}));
+SHOP_CATS.forEach(c=>c.items.forEach(i=>{ITEM_BY_ID[i.id]=i}));
 const sellPrice=it=>Math.round(it.p*SELL_PCT);
 function inv(pl=P){return Array.isArray(pl.items)?pl.items:(pl.items=[])}
 const hasItem=(pl,id)=>inv(pl).includes(id);
@@ -119,14 +117,16 @@ function stRT(pl=P){return 4.5*TS/(1+(pl.stR||0))}
 
 // --- Textos ---
 const pct=v=>Math.round(v*100)+'%';
-function statText(m){const L=[];if(!m)return L;const dmg=(m.dmg||0)-(m.str||0),max=(m.max||0)-(m.str||0)*4,as=(m.as||0)-(m.agi||0)/100;
+function statText(m){const L=[];if(!m)return L;
  if(m.msB)L.push('+'+pct(m.msB)+' velocidad de movimiento');
- if(dmg)L.push('+'+dmg+' daño');
+ if(m.dmg)L.push('+'+m.dmg+' daño');
  if(m.str)L.push('+'+m.str+' fuerza');
  if(m.agi)L.push('+'+m.agi+' agilidad');
+ if(m.int)L.push('+'+m.int+' inteligencia');
  if(m.def)L.push('+'+m.def+' defensa');
- if(max)L.push('+'+max+' vida máxima');
- if(as>0.001)L.push('+'+pct(as)+' velocidad de ataque');
+ if(m.max)L.push('+'+m.max+' vida máxima');
+ if(m.as)L.push('+'+pct(m.as)+' velocidad de ataque');
+ if(m.mmp)L.push('+'+m.mmp+' maná máximo');
  if(m.hpR)L.push('+'+m.hpR+' vida por segundo');
  if(m.mpR)L.push('+'+m.mpR+' maná por segundo');
  if(m.mpRp)L.push('+'+pct(m.mpRp)+' regeneración de maná');

@@ -66,7 +66,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD'],ME_A=['cd','cmx','CDM','up'];
+const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;const s=pl.skin;o.ss=s?[r2(s.hp),r2(s.max),r2(s.t),r2(s.dur)]:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
@@ -155,7 +155,7 @@ function applyPl(pl,o){
  pl.icd={};if(o.icd&&typeof o.icd=='object')for(const k in o.icd)if(ITEM_BY_ID[k]&&fin(o.icd[k]))pl.icd[k]=o.icd[k];
  pl.regs=Array.isArray(o.rg2)?o.rg2.filter(r=>Array.isArray(r)&&ITEM_BY_ID[r[0]]&&r.slice(1).every(fin)).map(r=>({id:r[0],t:r[1],hp:r[2],mp:r[3]})):[];
  pl.au=Array.isArray(o.au)&&o.au.every(fin)?o.au:[0,0];pl.shopReady=o.sr==1}
-function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
+function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML=MUSIC.btn();pm.classList.remove('h')}else pm.classList.add('h')}
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
  return l}

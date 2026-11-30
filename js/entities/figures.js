@@ -44,6 +44,13 @@ function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8
  for(let i=-3;i<=3;i++){const x=i*.11,y=.86+i*i*.018,z=(o.fem?.4:.46)-Math.abs(i)*.012;up.add(i%2?SP(.055,i>0?0x2a9ab0:0xd8402a,x,y,z):CN(.04,.18,5,BN,x,y-.05,z).rotateZ(PI))}
  up.add(B(.36,.34,.05,o.cloth,0,-.4,.3),B(.38,.07,.06,0xe8a030,0,-.5,.31),B(.4,.46,.05,FD,0,-.3,-.31));
  for(const[x,c]of[[-.38,0x8a6a3a],[.38,0x4a3020]])up.add(SP(.12,c,x,-.1,.2,[1,1.15,.8]),TC(.05,.07,.06,0xc9a24a,x,.03,.2,6))}
+// Alchemist's satchel: a strap across the torso and a bag full of potions on the off-hand hip.
+function alchemyBag(up){const LT=0x8a5a2a,DK=0x4a2e18,GD=0xc9a24a;
+ const strap=pts=>{for(let i=1;i<pts.length;i++){const a=V(...pts[i-1]),d=V(...pts[i]).sub(a),l=d.length(),m=TC(.045,.045,l+.04,DK,a.x+d.x/2,a.y+d.y/2,a.z+d.z/2,5);m.quaternion.setFromUnitVectors(V(0,1,0),d.divideScalar(l));up.add(m)}};
+ strap([[.36,1.12,.08],[.16,.86,.44],[-.18,.4,.35],[-.46,.02,.3]]);
+ strap([[.36,1.12,.08],[.28,1.04,-.37],[-.18,.45,-.35],[-.46,.02,.08]]);
+ up.add(B(.4,.36,.28,LT,-.5,-.17,.22),SP(.2,LT,-.5,-.34,.22,[1,.55,.72]),B(.43,.14,.31,DK,-.5,-.04,.23),B(.2,.09,.04,DK,-.5,-.14,.38),B(.07,.09,.03,GD,-.5,-.16,.405));
+ for(const[x,h,c]of[[-.62,.13,0x50ff80],[-.5,.18,0xffe040],[-.38,.12,0xff5040]])up.add(SP(.068,c,x,h-.06,.19),TC(.028,.032,.08,c,x,h+.02,.19,6),TC(.036,.036,.045,DK,x,h+.075,.19,6))}
 function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Group();up.userData.bone=hd.userData.bone=1;up.position.y=.75;hd.position.y=1.3;
  const dk=c=>new THREE.Color(c).multiplyScalar(.68).getHex(),SK=o.skin,DS=dk(o.skin),PK=o.punk,LE=PK?0x1c1c20:0x4a3020,BT=PK?0x121214:0x2e2218,MT=0x8c8f96,PD=PK?0xb81e24:MT,CL=PK?0x18181b:o.cloth,th=o.skel?.62:o.fem?.88:1;
  g.add(blob(.7));
@@ -72,4 +79,5 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  else if(o.hair&&!o.fem){hd.add(TC(.06,.08,.26,0x1a1410,0,.36,-.08,5),mesh(geo('Cone',.09,.42,5),0x1a1410,0,.62,-.14))}
  if(o.fem){const hc=0x1a1410;hd.add(HS(.29,hc,0,.12,-.03,[1,.9,1.05]),SP(.1,hc,0,.12,-.3),TC(.06,.05,.45,hc,0,-.15,-.34,5),TC(.05,.04,.35,hc,0,-.5,-.36,5),I(.06,0xc9a24a,0,-.72,-.36));for(const sx of[-1,1])hd.add(I(.045,0xc9a24a,sx*.29,-.05,0))}
  if(o.shaman)shamanGear(o,up,hd);
+ if(o.w==12)alchemyBag(up);
  g.scale.setScalar(o.s);bake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd};return g}

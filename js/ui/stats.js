@@ -3,20 +3,23 @@
 let statPv=null,statVals=[];
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0}}
-function statMods(s,m,k=1){const o={...s};if(!m)return o;
- for(const a of['dmg','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
+function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0}}
+function statMods(s,m,k=1){const o={...s};if(!m)return o;m=withAttrs(m);
+ for(const a of['str','agi','int','dmg','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
 // Delta badge: green when the change is good for the player, red when bad.
 function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>0)!==lowerBetter;
  return' <em class="'+(good?'dp':'dn')+'">('+(d>0?'+':'-')+numFmt(Math.abs(d),p)+unit+')</em>'}
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const STAT_ROWS=[
+ ['💪','Fuerza','Cada punto: +5 de vida máxima y +0,3 de vida por segundo.',s=>s.str,0,''],
+ ['🤸','Agilidad','Cada punto: +1 de defensa y +3% de velocidad de ataque.',s=>s.agi,0,''],
+ ['🧠','Inteligencia','Cada punto: +10 de maná máximo y +0,3 de maná por segundo.',s=>s.int,0,''],
  ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
  ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
  ['👢','Velocidad de movimiento','Velocidad extra al moverte.',s=>s.msB*100,0,'%'],
- ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,0,''],
+ ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,1,''],
  ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
 function renderStats(){const box=$('stats');if(!box||!LP)return;
@@ -29,6 +32,6 @@ function renderStats(){const box=$('stats');if(!box||!LP)return;
   showTipAt(c,'<b>'+ic+' '+n+'</b><br>'+d+'<br>Actual: <b>'+numFmt(a,p)+u+'</b>'+(dd?' → <b>'+numFmt(b,p)+u+'</b>'+deltaTag(dd,p,u,lb):''))});
  box.addEventListener('pointerleave',hideTip)}
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
-function barPv(pl){const m=pvMods();if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),
- hp=Math.min(max,pl.hp+(k>0?(m.max||0)+(m.hp||0):0)),mp=Math.min(pl.mmp,pl.mp+(k>0?m.mp||0:0));
- return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0)}}
+function barPv(pl){const m=withAttrs(pvMods());if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),mmp=pl.mmp+k*(m.mmp||0),
+ hp=Math.min(max,pl.hp+(k>0?(m.max||0)+(m.hp||0):0)),mp=Math.min(mmp,pl.mp+(k>0?(m.mmp||0)+(m.mp||0):0));
+ return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),mmp:mmp-pl.mmp,sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0)}}

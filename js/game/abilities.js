@@ -12,12 +12,13 @@ function parrow(d,pierce,slow,bas,sp,life){aimCur();const a=P.g.rotation.y,m=pie
 function rainMark(x,z,sc){const m=marker(x,z,4,.5,0xfff0c0,.85,.15,32);m.position.y=.08;m.scale.setScalar(sc);return m}
 function bowSkill(i){const D=P.dmg*WPN[2].dm,p=P.p;
  if(i==0){const{x,z}=aimPoint(6,12);V_('rain',x,z);const m=rainMark(x,z,1),du=3.75*TS*rainUp();ZN.push({x,z,r:4,t:du,dur:du,sp:0,rate:D*6/(3.75*TS),m,ow:P})}
- if(i==1){parrow(D*3.5*um(1),1,0,0,24,um(1));}
+ if(i==1){parrow(D*3.5*um(1),1,0,0,48,um(1)/2);}// life halved so the range stays 24 per um(1)
  if(i==2){P.pois=30*TS*um(2);P.poisAtkBoost=7;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
 function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);dzTick(dt);fireTick(dt);fireFxTick(dt);alcTick(dt);smokeTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}
  for(let i=PA.length-1;i>=0;i--){const a=PA[i],p=a.m.position;withP(a.ow||LP,()=>{p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(a.pen)trail(p);
-  if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;if(Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.25+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*1.35*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}
+  if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;const ex=e.g.position.x-p.x,ez=e.g.position.z-p.z,st=Math.max(-dt,Math.min(0,(ex*a.v.x+ez*a.v.z)/a.v.lengthSq()));// swept over this frame's path so fast arrows don't skip enemies
+   if(Math.hypot(a.v.x*st-ex,a.v.z*st-ez)<.25+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*1.35*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}
   if(x){S.remove(a.m);PA.splice(i,1)}})}
  for(let i=ZN.length-1;i>=0;i--){const z=ZN[i];withP(z.ow||LP,()=>{z.t-=dt;z.sn=(z.sn||0)-dt;if(z.sn<=0){z.sn=.16*TS;SFX.rain()}for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-z.x,e.g.position.z-z.z)<z.r){e.pa+=z.rate*dt;if(P.pois>0&&Math.random()<dt*4)e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}
   z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,P.pois>0?0x8be04a:0xfff0c0,{vy:-24}))}
