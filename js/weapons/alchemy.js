@@ -1,0 +1,43 @@
+// Alchemy potions (weapon 7): thrown potion basic attack, healing, stun and war potions.
+// Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
+const ALC={sp:14,def:7,rng:12,
+ basic:{r:2.5},
+ heal:{r:4,dur:4,tick:.5,pct:.05},
+ stun:{r:4,dur:3.5,dm:2.6},
+ war:{r:4,dur:6,cut:.4,as:.25,dmg:.25}};
+// Potion kinds: 0 basic, 1 healing, 2 stun, 3 war.
+const POTC=[0xb060ff,0x50e070,0xffe040,0xff5040];
+// PTL: potions in flight, PHZ: healing clouds (host/solo only), PSM: smoke visuals (everyone).
+const PTL=[],PHZ=[],PSM=[];
+// War potion buff on the acting player's attack speed and basic attack damage.
+const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(P.warT>0?1+ALC.war.dmg:1);
+// What each level of a skill improves, for the level-up panel and tooltips.
+const upFx=(w,i)=>w==2&&i==0?'+10% daño y duración':w==7?['+15% curación','+15% daño','+15% duración'][i]:'+15% efecto';
+function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
+ g.add(mesh(geo('Sphere',.24,8,6),0,0,0,0,MB(POTC[k])),mesh(geo('Cylinder',.08,.08,.2,6),0xd8f0ff,0,.28,0),mesh(geo('Cylinder',.095,.095,.09,6),0x8a5a2a,0,.41,0));
+ g.scale.setScalar(s);g.position.set(x,y,z);return g}
+// Lobs a potion to the cursor; it flies over enemies and breaks where it lands.
+function throwPotion(k,d){const t=aimPoint(ALC.def,ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
+ PTL.push({m,k,d,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
+function alcAttack(){throwPotion(0,atkDmg());SFX.flask()}
+function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?DA()*ALC.stun.dm*um(1)*skillDmgMult():ALC.war.dur*um(2))}
+// Runs as the thrower (P) when the potion lands.
+function potionBreak(f){const{tx:x,tz:z,k}=f,r=[ALC.basic,ALC.heal,ALC.stun,ALC.war][k].r,at=V(x,0,z);
+ ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();
+ if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<.18;hurt(e,f.d*rnd(.85,1.15)*(crit?2:1),crit)},true);
+ if(k==1){const c=ALC.heal,dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
+ if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,ALC.stun.dur*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false)},true);
+ if(k==3)for(const pl of PL){if(pl.down||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}
+function alcTick(dt){
+ for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);
+  f.m.position.set(f.fx+(f.tx-f.fx)*u,1.6-1.4*u+Math.sin(u*PI)*f.h,f.fz+(f.tz-f.fz)*u);f.m.rotation.x+=dt*9;
+  if(u>=1){PTL.splice(i,1);kill(f.m);withP(f.ow,()=>potionBreak(f))}}
+ for(let i=PHZ.length-1;i>=0;i--){const z=PHZ[i];z.t-=dt;z.nx-=dt;
+  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;if(state!='over')for(const pl of PL){if(pl.down||Math.hypot(pl.p.x-z.x,pl.p.z-z.z)>z.r+PCR)continue;const h=Math.min(pl.max*z.pct,pl.max-pl.hp);if(h>0){pl.hp+=h;pop(pl.p,'+'+Math.max(1,nr(h)),'#9cff7a')}}}
+  if(z.n<=0)PHZ.splice(i,1)}}
+// Healing smoke, replayed by guests from the 'smoke' event.
+function smokeFx(x,z,r,dur){PSM.push({m:marker(x,z,r,.2,0x50e070,.7,.18),x,z,r,t:dur,acc:0})}
+function smokeTick(dt){for(let i=PSM.length-1;i>=0;i--){const s=PSM[i];s.t-=dt;s.acc+=dt/TS*40;
+ while(s.acc>=1){s.acc--;const a=rnd(0,PI*2),d=s.r*Math.sqrt(Math.random());BUBBLES.add(particle(s.x+Math.cos(a)*d,rnd(.1,.7),s.z+Math.sin(a)*d,Math.random()<.5?0x6fe08a:0xb8ffc8,{size:rnd(.18,.42),vy:rnd(.3,.9)/TS,grav:0,fade:1/TS}))}
+ if(s.t<=0){kill(s.m);PSM.splice(i,1)}}}
+function alcReset(){for(const f of PTL)kill(f.m);for(const s of PSM)kill(s.m);PTL.length=PHZ.length=PSM.length=0}

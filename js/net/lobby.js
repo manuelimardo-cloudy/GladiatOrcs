@@ -1,6 +1,6 @@
 // Online menu (host/join) and waiting room. Player-provided text is always set via textContent.
 (()=>{
-const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
+const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
 const me={name:'',fem:0,w:0,ready:false};let players=[],root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
@@ -9,7 +9,7 @@ const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointe
 const show=(...c)=>{scr=el('div',null,'lb',c);root.replaceChildren(scr);root.classList.add('on');document.getElementById('main').classList.add('h')};
 window.lobbyClose=()=>{roomScreen.draw=null;root.classList.remove('on');root.replaceChildren()};
 function hide(){roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
-const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<6?o.w:0,ready:!!(o&&o.ready)}};
+const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<WN.length?o.w:0,ready:!!(o&&o.ready)}};
 const myName=()=>me.name.trim()||'Gladiador';
 const link=()=>location.href.split(/[?#]/)[0]+'?sala='+NET.code;
 

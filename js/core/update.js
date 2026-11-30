@@ -34,13 +34,15 @@ function upd(dt){
  for(let i=FB.length-1;i>=0;i--){const f=FB[i];withP(f.ow||LP,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hv=V(f.tg.g.position.x-p.x,0,f.tg.g.position.z-p.z);if(hv.lengthSq()>.0001)f.v.copy(hv.normalize().multiplyScalar(f.sp))}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}
  if(state=='shop')marketTick();
  for(const e of E){if(e.dead)continue;if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0?null:posP(pl))}}
-  withP(e.tgt||LP,()=>{const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.slow2=(e.slow2||0)-dt;tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
+  withP(e.tgt||LP,()=>{const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.slow2=(e.slow2||0)-dt;e.root=(e.root||0)-dt;tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=0;e.bar.visible=e.hp<e.max;placeBar(e.bar,ep,1.6);setBar(e.bar,e.bar.fg,Math.max(0,e.hp/e.max));return}
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=1.1;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6)hurtP(e.dmg,'melee')}}
   let mov=false;
+  // Roots only pin the enemy in place: it keeps attacking, but can't leap.
+  if(e.root>0&&e.ls==1)endLeap(e,3*TS);
   const busy=(e.t.bomba||e.t.spec||e.t.scorp)?specialAI(e,dt):false;if(e.dead)return;
-  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,3*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<8&&d>2.2)startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=(e.slow2>0?.5:e.slow>0?.75:1)*(e.rooted?0:1)*(enraged(e)?1.5:1),reach=e.cr+PCR+.25;
+  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,3*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<8&&d>2.2&&!(e.root>0))startLeap(e)}
+   let mx=dx/d,mz=dz/d;const sf=(e.slow2>0?.5:e.slow>0?.75:1)*(e.root>0?0:1)*(enraged(e)?1.5:1),reach=e.cr+PCR+.25;
    let hold=false;if(d>2.5&&(d>20||!navLOS(ep.x,ep.z,P.p.x,P.p.z,navNeed(ep,e.cr)))){let f;if(e.cr>BIGR){f=pathDir(bigField(),ep,e.cr)||backOff(ep,BIGC);if(!f)hold=true}else f=pathDir(FD,ep,e.cr);if(f&&f.d>2){mx=f.x;mz=f.z;e.g.rotation.y=Math.atan2(mx,mz)}}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>10?1:kite(e,d,rr0<AR-2,dt)?-KITE.sp:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

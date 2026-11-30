@@ -3,7 +3,7 @@
 const GCIR={r:5,dur:2,block:.45},DSTANCE={dur:13,regen:3,cut:{melee:.35,proj:.6,skill:.25}};
 const bashDmg=()=>(P.max*.65+DA()*.5)*um(0)*skillDmgMult();
 function guardSkill(i){const p=P.p;
- if(i==0){const w=WPN[P.w];slash(w);P.sw=.16;arcHit(180,w.rng,bashDmg(),0,1.5)}
+ if(i==0){const w=WPN[P.w];slash(w);P.sw=.16;arcHit(180,w.rng,bashDmg(),0,1.5);V_('bash',pid())}
  if(i==1){P.gcT=GCIR.dur*TS;P.gcR=GCIR.r*um(1);ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}
  if(i==2){P.dstT=DSTANCE.dur*TS;P.dstH=DSTANCE.regen*um(2);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
 function guardTick(dt){

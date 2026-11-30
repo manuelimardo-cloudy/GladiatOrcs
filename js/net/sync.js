@@ -26,6 +26,10 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
   case'rjs':if(nums(1)){const pl=PL[a[0]];if(pl)rjSpiral(pl)}break;
   case'fls':if(nums(6))FLS.push({m:lInd(V(a[0],0,a[1]),a[2],a[3],a[4],a[5],.8),t:0});break;
+  case'burn':if(nums(4))burnFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
+  case'smoke':if(nums(4))smokeFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
+  case'vx':if(typeof a[0]=='string'&&Object.prototype.hasOwnProperty.call(VX,a[0])&&a.slice(1).every(v=>fin(v)&&Math.abs(v)<400))VX[a[0]](...a.slice(1,8));break;
+  case'wall':if(nums(6))wallFx(a[0],a[1],a[2],a[3],Math.min(30,a[4]),Math.min(20,a[5]));break;
   case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))rootEnemy(GM.get(id),a[1]);break;
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
@@ -42,16 +46,18 @@ function beginOnline(roster){
 addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
-  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0)),
-  e:E.filter(e=>!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e)]),
-  r:[...PA.map(a=>prj(a,a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6))],
+  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p))),
+  e:E.filter(e=>!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e)]),
+  r:[...PA.map(a=>prj(a,a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k))],
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(',')]);
  for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
+ // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
+ const al=snapSeq%2?null:PL.filter(o=>!o.down&&!o.gone).map(o=>[o.id,meBlock(o)]);
  for(const c of NET.conns.values()){const dc=c.dataChannel;if(dc&&dc.bufferedAmount>65536)continue;
-  const pl=PL.find(o=>o.slot==c._slot),ev=EVQ.filter(x=>x[2]<0||x[2]==c._slot).map(x=>[x[0],x[1]]);netSend(c,pl?{...m,me:meBlock(pl),ev}:{...m,ev})}
+  const pl=PL.find(o=>o.slot==c._slot),ev=EVQ.filter(x=>x[2]<0||x[2]==c._slot).map(x=>[x[0],x[1]]);netSend(c,pl?{...m,me:meBlock(pl),al:pl.down&&al?al:undefined,ev}:{...m,ev})}
  EVQ.length=0}
 const CASTK=['raise','drink','shout'];
 const prj=(a,k)=>[k,a.nid||(a.nid=++PID),r2(a.m.position.x),r2(a.m.position.y),r2(a.m.position.z),r2(a.m.rotation.y)];
@@ -59,7 +65,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD'],ME_A=['cd','cmx','CDM','up'];
+const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;const s=pl.skin;o.ss=s?[r2(s.hp),r2(s.max),r2(s.t),r2(s.dur)]:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
@@ -110,21 +116,22 @@ function applySnap(m){
  if(fin(m.sh))shopT=m.sh;if(Array.isArray(m.rd)&&m.rd.every(fin))RDY=m.rd;
  if(Number.isInteger(m.w))wave=m.w;
  if(m.me)applyMe(m.me);
+ if(Array.isArray(m.al))for(const a of m.al.slice(0,8)){if(!Array.isArray(a)||!a[1]||typeof a[1]!='object')continue;const pl=PL.find(o=>o.id==a[0]);if(pl&&pl!==LP)applyPl(pl,a[1])}
  if(Array.isArray(m.tb))for(const a of m.tb.slice(0,8)){if(!Array.isArray(a)||a.length<12||!a.slice(0,11).every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
   pl.kills=a[6];pl.dd=a[7];pl.downs=a[8];if(pl!==LP){[pl.lvl,pl.xp,pl.nx,pl.mp,pl.mmp]=a.slice(1,6);pl.gold=a[9];pl.sh=a[10];if(typeof a[11]=='string')pl.items=a[11]?a[11].split(',').filter(id=>ITEM_BY_ID[id]).slice(0,INV_MAX):[]}}
  for(const a of m.p){if(!Array.isArray(a)||a.length<10||!a.every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
-  addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.chgK=a[9]/100;if(Number.isInteger(a[10])&&a[10]>=0)pl.gm=a[10];pl.gcR=a[11]||0;pl.skinOn=a[12]==1}
+  addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.chgK=a[9]/100;if(Number.isInteger(a[10])&&a[10]>=0)pl.gm=a[10];pl.gcR=a[11]||0;pl.skinOn=a[12]==1;pl.fxb=a[13]|0}
  if(Array.isArray(m.ev))for(const ev of m.ev.slice(0,120))try{evPlay(ev)}catch(e){}
  const seen=new Set();
  for(const a of m.e){if(!Array.isArray(a)||a.length<10||!a.slice(0,9).every(fin)||!TY[a[1]])continue;
   let e=GM.get(a[0]);
   if(!e){e={...enemyView(a[1],a[2],a[3]),id:a[0],ti:a[1],dead:0,sw:0,ph:rnd(0,6),ls:0};GM.set(a[0],e);E.push(e)}
-  addSmp(e,a[2],a[3],a[4]);e.hp=a[5];e.max=a[6]||1;e.sw=a[7]/100;e.y=a[8];e.tel=Array.isArray(a[9])&&a[9].length==4&&a[9].every(fin)?a[9]:0;seen.add(a[0])}
+  addSmp(e,a[2],a[3],a[4]);e.hp=a[5];e.max=a[6]||1;e.sw=a[7]/100;e.y=a[8];e.vst=a[10]|0;e.tel=Array.isArray(a[9])&&a[9].length==4&&a[9].every(fin)?a[9]:0;seen.add(a[0])}
  for(const [id,e] of GM)if(!seen.has(id)){GM.delete(id);e.dead=1;removeEnemy(e)}
  E=E.filter(e=>!e.dead);
- syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o}},
-  (o,a)=>addSmp(o,a[2],a[4],a[5]),o=>S.remove(o.m),1);
- syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
+ syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z))][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
+  (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
+ syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:4*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
 function syncList(map,list,len,mk,upd,del,smp){if(!Array.isArray(list))return;const seen=new Set();
@@ -132,17 +139,21 @@ function syncList(map,list,len,mk,upd,del,smp){if(!Array.isArray(list))return;co
   if(!o){o=mk(a);if(!o)continue;map.set(id,o);if(map===GGD)o.nid=id}upd(o,a)}
  for(const [id,o] of map)if(!seen.has(id)){map.delete(id);del(o)}}
 function applyMe(o){if(!o||typeof o!='object'||!LP)return;
- for(const k of ME_N)if(fin(o[k]))LP[k]=o[k];
- for(const k of ME_A)if(Array.isArray(o[k])&&o[k].every(fin))LP[k]=o[k];
+ const had=inv(LP).join();applyPl(LP,o);
  CDM=LP.CDM;
  {const u=o.us,top=LP.sold&&LP.sold[LP.sold.length-1];const ok=u&&typeof u.id=='string'&&ITEM_BY_ID[u.id]&&fin(u.g);if(ok?!top||top.id!=u.id||top.g!=u.g:top){LP.sold=ok?[{id:u.id,g:u.g,i:0}]:null;undoBtn()}}
- if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string')&&o.items.join()!=inv(LP).join()){LP.items=o.items;renderInv()}
- LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
- LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.skin=Array.isArray(o.ss)&&o.ss.every(fin)?{hp:o.ss[0],max:o.ss[1],t:o.ss[2],dur:o.ss[3]}:null;
- LP.icd={};if(o.icd&&typeof o.icd=='object')for(const k in o.icd)if(ITEM_BY_ID[k]&&fin(o.icd[k]))LP.icd[k]=o.icd[k];
- LP.regs=Array.isArray(o.rg2)?o.rg2.filter(r=>Array.isArray(r)&&ITEM_BY_ID[r[0]]&&r.slice(1).every(fin)).map(r=>({id:r[0],t:r[1],hp:r[2],mp:r[3]})):[];
- LP.au=Array.isArray(o.au)&&o.au.every(fin)?o.au:[0,0];LP.shopReady=o.sr==1;goldHud();
+ if(inv(LP).join()!=had)renderInv();goldHud();
  const sg=LP.gold+'|'+LP.items.join();if(LP._sg!==sg){LP._sg=sg;if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}}
+// Copies a meBlock onto any player (yourself or a spectated teammate).
+function applyPl(pl,o){
+ for(const k of ME_N)if(fin(o[k]))pl[k]=o[k];
+ for(const k of ME_A)if(Array.isArray(o[k])&&o[k].every(fin))pl[k]=o[k];
+ if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string'))pl.items=o.items;
+ pl.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
+ pl.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;pl.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;pl.chgOn=o.ch==1;pl.skin=Array.isArray(o.ss)&&o.ss.every(fin)?{hp:o.ss[0],max:o.ss[1],t:o.ss[2],dur:o.ss[3]}:null;
+ pl.icd={};if(o.icd&&typeof o.icd=='object')for(const k in o.icd)if(ITEM_BY_ID[k]&&fin(o.icd[k]))pl.icd[k]=o.icd[k];
+ pl.regs=Array.isArray(o.rg2)?o.rg2.filter(r=>Array.isArray(r)&&ITEM_BY_ID[r[0]]&&r.slice(1).every(fin)).map(r=>({id:r[0],t:r[1],hp:r[2],mp:r[3]})):[];
+ pl.au=Array.isArray(o.au)&&o.au.every(fin)?o.au:[0,0];pl.shopReady=o.sr==1}
 function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
@@ -163,7 +174,7 @@ function gUpd(dt){
  for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
- gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);rjTick(dt);SPARKS.tick(dt);
+ gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);rjTick(dt);fireFxTick(dt);smokeTick(dt);SPARKS.tick(dt);
  if(state=='shop')marketUI();
  if(GS.cam&&LP){GS.cam=0;camF.copy(LP.p)}
  sendInput();view(dt);hud()}

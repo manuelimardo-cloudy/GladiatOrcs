@@ -61,18 +61,18 @@ const noMove=()=>{if(state=='play'||state=='rest')return false;if(P===LP)pop(P.p
 const ACTIVES={
  potion(a){if(a.hp){if(P.hp>=P.max)return false;P.hp=Math.min(P.max,P.hp+a.hp);pop(P.p,'+'+a.hp,'#6fe07a')}
   if(a.mp){if(P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+a.mp);pop(P.p,'+'+a.mp+' maná','#7fb0ff')}
-  burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);SFX.potion();return true},
- regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);SFX.regen();return true},
- charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);SFX.charges();return true},
+  burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);V_('drink',pid(),a.hp?1:0);SFX.potion();return true},
+ regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);V_('regen',pid(),a.hp?1:0);SFX.regen();return true},
+ charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;V_('charge',pid());pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);SFX.charges();return true},
  heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone)continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
-  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);SFX.heal();return true},
+  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);V_('mend',pid(tg));SFX.heal();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
-  P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);SFX.roll();return true},
+  P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);V_('roll',pid());SFX.roll();return true},
  flash(a){if(noMove())return false;aimCur(.2);const t=aimPoint(a.dist,a.dist),dx=t.x-P.p.x,dz=t.z-P.p.z,d=Math.hypot(dx,dz);if(d<.5)return false;
   // si el destino está ocupado, retrocede por la línea hasta el primer punto libre
   for(let k=d;k>.5;k-=.5){const x=P.p.x+dx/d*k,z=P.p.z+dz/d*k;if(Math.hypot(x,z)>AR-1||!ptFree(x,z,PCR))continue;
-   burst(P.p,0xffe040,14);ring(P.p.x,P.p.z,1.5,0xffe040);P.p.x=x;P.p.z=z;P.dest=null;burst(P.p,0xffe040,14);ring(x,z,1.5,0xffe040);SFX.flash();return true}
+   burst(P.p,0xffe040,14);ring(P.p.x,P.p.z,1.5,0xffe040);V_('blink',P.p.x,P.p.z,x,z);P.p.x=x;P.p.z=z;P.dest=null;burst(P.p,0xffe040,14);ring(x,z,1.5,0xffe040);SFX.flash();return true}
   return false}
 };
 const itemCd=(pl,id)=>pl.icd&&pl.icd[id]||0;
@@ -100,20 +100,20 @@ function moveItem(a,b){const L=inv();if(a==b||a<0||a>=L.length||b<0||b>=INV_MAX)
 // Teclas extra (Q/E) asignadas a objetos activos: pasá el mouse sobre el objeto y tocá la tecla. Se guardan por id en este navegador.
 const BIND_K=['q','e'];let invHover=-1,BIND={};try{BIND=JSON.parse(localStorage.getItem('gcsBind')||'{}')||{}}catch(_){}
 const bindOf=id=>BIND_K.find(k=>BIND[k]==id);
-function bindKey(k){if(invHover<0||!LP)return false;const id=inv(LP)[invHover],it=ITEM_BY_ID[id];if(!it||!it.act)return false;
+function bindKey(k){if(invHover<0||!LP||SPEC)return false;const id=inv(LP)[invHover],it=ITEM_BY_ID[id];if(!it||!it.act)return false;
  const had=BIND[k]==id;for(const q of BIND_K)if(BIND[q]==id)delete BIND[q];if(!had)BIND[k]=id;
  try{localStorage.setItem('gcsBind',JSON.stringify(BIND))}catch(_){}
  renderInv();const el=$('inv-slots').children[invHover];if(el)showTipAt(el,itemTip(it,false));SFX.coin();return true}
 // Índice en el inventario del objeto asignado a la tecla k, o -1.
 const boundIdx=k=>BIND[k]&&LP?inv(LP).indexOf(BIND[k]):-1;
-function renderInv(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(LP);let h='';
+function renderInv(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(viewPl());let h='';
  for(let i=0;i<INV_MAX;i++){const it=L[i]&&ITEM_BY_ID[L[i]],bk=it&&bindOf(it.id);h+=it?'<div class="isl on'+(it.act?' act':'')+'" data-i="'+i+'">'+it.ic+(it.act?'<small>'+(i+4)+(bk?' <b>'+bk.toUpperCase()+'</b>':'')+'</small><em></em><u></u>':'')+'</div>':'<div class="isl"></div>'}
  if(box._h!==h){box.innerHTML=h;box._h=h}$('inv-cnt').textContent=L.length+'/'+INV_MAX;invTick()}
 // Actualiza recarga y cargas sin reconstruir las casillas.
-function invTick(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(LP);
- for(const el of box.children){const it=ITEM_BY_ID[L[el.dataset.i]];if(!it||!it.act)continue;const cd=itemCd(LP,it.id),u=el.querySelector('u'),em=el.querySelector('em');if(!u)continue;
+function invTick(){const box=$('inv-slots');if(!box||!LP)return;const who=viewPl(),L=inv(who);
+ for(const el of box.children){const it=ITEM_BY_ID[L[el.dataset.i]];if(!it||!it.act)continue;const cd=itemCd(who,it.id),u=el.querySelector('u'),em=el.querySelector('em');if(!u)continue;
   css(u,'height',(Math.max(0,Math.min(1,cd/(it.act.cd*TS)))*100).toFixed(0)+'%');
-  txt(em,cd>TS?''+Math.ceil(cd/TS):it.act.k=='charges'?'×'+(LP.chrg||0):'')}}
+  txt(em,cd>TS?''+Math.ceil(cd/TS):it.act.k=='charges'?'×'+(who.chrg||0):'')}}
 function skillDmgMult(){return P.skillDmg||1}
 function stRT(pl=P){return 4.5*TS/(1+(pl.stR||0))}
 
@@ -134,13 +134,13 @@ function statText(m){const L=[];if(!m)return L;const dmg=(m.dmg||0)-(m.str||0),m
  if(m.xpB)L.push('+'+pct(m.xpB)+' experiencia recibida');
  return L}
 // Item description plus the real attack damage for the local player's class (base damage is scaled by WPN[w].dm).
-function itemDesc(it){const L=statText(it.m),dm=LP?WPN[LP.w].dm:1,b=it.m&&it.m.dmg;
+function itemDesc(it){const L=statText(it.m),dm=LP?WPN[viewPl().w].dm:1,b=it.m&&it.m.dmg;
  let h=L.join(', ');if(h)h=h[0].toUpperCase()+h.slice(1);
  if(b&&dm!=1)h+=' <i class="cls-dmg">(≈+'+Math.round(b*dm)+' daño con tu clase)</i>';
  if(it.x)h+=(h?'. ':'')+it.x;
  if(it.act)h+=(h?'. ':'')+'<b class="act-tag">Activa:</b> '+it.act.d+(it.rep?'':' (recarga '+it.act.cd+' s)');
  return h}
-function itemTip(it,shop){const i=shop?-1:inv(LP).indexOf(it.id);
+function itemTip(it,shop){const i=shop?-1:inv(viewPl()).indexOf(it.id);
  return '<b>'+it.ic+' '+it.n+'</b><br>'+itemDesc(it)+(shop?'<br>Precio: <b style="color:#f5d58a">🪙'+it.p+'</b>':'')+(it.rep?'<br><i style="color:#b0a090">Consumible: se gasta al usarlo</i>':'')+(it.act&&!shop?'<br><i style="color:#8fc0ff">Usar: tecla '+(i+4)+(bindOf(it.id)?', '+bindOf(it.id).toUpperCase():'')+' o clic</i><br><i style="color:#b0a090">Tocá Q o E con el mouse encima para asignar esa tecla</i>':'')+'<br>Se vende por: <b style="color:#8fe08a">🪙'+sellPrice(it)+'</b>'+(shop?'':'<br><i style="color:#b0a090">Clic derecho para vender (en el mercado)</i>')}
 function showTipAt(el,html,side){const T2=$('tip');T2.innerHTML=html;T2.style.display='block';const r=el.getBoundingClientRect();
  if(side=='right'){T2.style.transform='none';T2.style.left=Math.min(r.right+8,innerWidth-270)+'px';T2.style.top=Math.max(8,r.top)+'px';T2.style.bottom='auto'}
@@ -148,14 +148,14 @@ function showTipAt(el,html,side){const T2=$('tip');T2.innerHTML=html;T2.style.di
 function invOut(){hideTip();if(statPv&&statPv.k<0)setStatPv(null)}
 function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=''}
 {const box=$('inv-slots');
- box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');invHover=s2?+s2.dataset.i:-1;if(drag&&drag.gh)return;if(!s2||!LP)return;const it=ITEM_BY_ID[inv(LP)[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
+ box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');invHover=s2?+s2.dataset.i:-1;if(drag&&drag.gh)return;if(!s2||!LP)return;const it=ITEM_BY_ID[inv(viewPl())[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
  box.addEventListener('pointerleave',()=>{invHover=-1;invOut()});
  box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))invOut()});
  // Clic en un objeto activo lo usa; arrastrarlo a otra casilla lo mueve (intercambia si está ocupada).
  let drag=null;
  const dragEnd=()=>{if(!drag)return;if(drag.gh)drag.gh.remove();drag.el.classList.remove('drag');box.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));drag=null};
  const slotAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest&&t.closest('#inv-slots .isl')};
- box.addEventListener('pointerdown',e=>{e.stopPropagation();const s2=e.target.closest('.isl.on');if(!s2||e.button!=0||paused||!LP)return;dragEnd();
+ box.addEventListener('pointerdown',e=>{e.stopPropagation();const s2=e.target.closest('.isl.on');if(!s2||e.button!=0||paused||!LP||SPEC)return;dragEnd();
   drag={el:s2,i:+s2.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,gh:null};try{box.setPointerCapture(e.pointerId)}catch(_){}});
  box.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
   if(!drag.gh){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;

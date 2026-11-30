@@ -58,6 +58,17 @@ Object.entries({
  w5_0:(T,N)=>{T(0,190,70,.18,'square',.1,.008,0,1200);T(0,640,610,.28,'triangle',.1);T(0,975,950,.2,'sine',.05);N(0,.12,3000,400,.2)},
  w5_1:(T,N)=>{T(0,220,440,.5,'sine',.14,.08);T(0,330,660,.5,'triangle',.07,.08);N(0,.45,600,3500,.06,'bandpass',4)},
  w5_2:(T,N)=>{[262,330,392].forEach(f=>T(0,f,f,.6,'triangle',.08,.04));T(0,90,60,.2,'sine',.25)},
+ // Fire mage: great fireball, nova channel (and each nova), fire column.
+ w6_0:(T,N)=>{N(0,.45,600,2600,.2,'bandpass',2);T(0,140,320,.35,'sawtooth',.1,.05,0,1200)},
+ w6_1:(T,N)=>{T(0,80,320,1.2,'sawtooth',.1,.3,9,900);N(0,1.2,300,1800,.08,'bandpass',2)},
+ w6_2:(T,N)=>{N(0,1,2800,300,.24);T(0,110,50,.6,'sawtooth',.12,.02,0,900)},
+ nova:(T,N)=>{N(0,.3,2200,200,.3);T(0,160,50,.25,'sine',.22)},
+ // Alchemy: healing, stun and war potions, plus the throw and the shattering flask.
+ w7_0:(T,N)=>{[523,659,880].forEach((f,i)=>T(i*.07,f,f*1.02,.3,'sine',.08,.02,6));N(0,.2,1200,3000,.06,'bandpass',3)},
+ w7_1:(T,N)=>{T(0,900,300,.25,'square',.06,.008,25);N(0,.2,1500,4000,.08,'bandpass',3)},
+ w7_2:(T,N)=>{T(0,150,300,.35,'sawtooth',.1,.05,9,1200);T(.05,220,440,.3,'triangle',.08)},
+ flask:(T,N)=>{N(0,.18,700,2200,.09,'bandpass',3);T(0,500,800,.1,'sine',.06)},
+ shatter:(T,N)=>{N(0,.14,6000,2500,.2,'highpass');N(.03,.3,900,200,.14);T(0,2200,1400,.08,'triangle',.07)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},

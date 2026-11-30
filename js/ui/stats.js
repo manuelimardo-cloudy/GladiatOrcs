@@ -3,7 +3,7 @@
 let statPv=null,statVals=[];
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0}}
+function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;
  for(const a of['dmg','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
@@ -12,16 +12,16 @@ function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>
  return' <em class="'+(good?'dp':'dn')+'">('+(d>0?'+':'-')+numFmt(Math.abs(d),p)+unit+')</em>'}
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const STAT_ROWS=[
- ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm,0,''],
- ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1)),2,''],
+ ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
+ ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
  ['👢','Velocidad de movimiento','Velocidad extra al moverte.',s=>s.msB*100,0,'%'],
  ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,0,''],
  ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
 function renderStats(){const box=$('stats');if(!box||!LP)return;
- const cur=statSnap(LP),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
- let h='';statVals=STAT_ROWS.map(([ic,,,f,p,u,lb],i)=>{const r=x=>+x.toFixed(p),a=r(f(cur,LP.w)),b=nx?r(f(nx,LP.w)):a,d=+(b-a).toFixed(p);
+ const who=viewPl(),cur=statSnap(who),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
+ let h='';statVals=STAT_ROWS.map(([ic,,,f,p,u,lb],i)=>{const r=x=>+x.toFixed(p),a=r(f(cur,who.w)),b=nx?r(f(nx,who.w)):a,d=+(b-a).toFixed(p);
   h+='<div class="st-c'+(d?' ch':'')+'" data-i="'+i+'"><b>'+ic+'</b><span>'+numFmt(a,p)+u+deltaTag(d,p,u,lb)+'</span></div>';return[a,b,d]});
  box.classList.toggle('pv',!!m);if(box._h!==h){box.innerHTML=h;box._h=h}}
 {const box=$('stats');

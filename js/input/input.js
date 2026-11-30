@@ -1,6 +1,9 @@
 // Command layer, pointer and keyboard input.
 let down=false;const pl=new THREE.Plane(V(0,1,0),0),rc=new THREE.Raycaster(),mv=new THREE.Vector2();
-function command(pl,type,d){if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return}
+function command(pl,type,d){
+ // The inventory on screen is the spectated player's: don't act on your own with its slots.
+ if(SPEC&&pl===LP&&(type=='use'||type=='move'||type=='sell'))return;
+ if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return}
  withP(pl,()=>{switch(type){
  case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}attack();break;
  case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;break;
@@ -26,5 +29,5 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(e.key=='3'&&LP)command(LP,'release')});
 function localInput(){if(!LP)return;LP.inp.mv.copy(kdir());LP.inp.atk=down&&ptype=='mouse'}
 function kdir(){let x=0,z=0;if(K.w||K.arrowup){x--;z--}if(K.s||K.arrowdown){x++;z++}if(K.a||K.arrowleft){x--;z++}if(K.d||K.arrowright){x++;z--}const l=Math.hypot(x,z);return l?V(x/l,0,z/l):V()}
-function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down)return;P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;ring(P.p.x,P.p.z,1.6,0x4fc3f7);SFX.dash()}
+function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down)return;if(P.chan){P.chan=null;P.cast=null}P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;ring(P.p.x,P.p.z,1.6,0x4fc3f7);V_('dash',pid());SFX.dash()}
 $('s3').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'dash')});$('s4').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'attack')});

@@ -32,10 +32,12 @@ function unDown(){const g=P.g,u=g.userData;g.rotation.set(0,g.rotation.y,0);g.po
 function endDeathFlash(){const m=P.dMat;if(!m)return;P.g.traverse(o=>{if(o.material===m)o.material=VL});m.dispose();P.dMat=null}
 function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff3030);
  const al=PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
- if(al){P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=Math.max(0,P.rev-dt*.5)}
+ if(al){P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);V_('revive',pid());ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=Math.max(0,P.rev-dt*.5)}
 // Spectate: while downed, click cycles the camera through living teammates.
-let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);pointer-events:none;font:bold 15px Georgia,serif;color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
+let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:158px;transform:translateX(-50%);pointer-events:none;font:bold 15px Georgia,serif;color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
 const specOk=o=>o&&o!==LP&&!o.down&&!o.gone;
+// Player whose HUD is on screen: the spectated teammate, or yourself.
+const viewPl=()=>SPEC&&PL.includes(SPEC)?SPEC:LP;
 function specCycle(){const al=PL.filter(specOk);if(!al.length){SPEC=null;return}const i=al.indexOf(SPEC);SPEC=al[(i+1)%al.length]}
 function camFocus(){
  if(!LP||!LP.down||state=='over'||state=='menu'){SPEC=null}else if(SPEC&&!specOk(SPEC))specCycle();

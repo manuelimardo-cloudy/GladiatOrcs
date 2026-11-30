@@ -1,7 +1,13 @@
 // HUD refresh.
-const STAM=[...document.querySelectorAll('#st i')];let hudN=0,hudState='';
+const STAM=[...document.querySelectorAll('#st i')];let hudN=0,hudState='',hudWho=null;
 const htm=(el,v)=>{if(el._t!==v)el.innerHTML=el._t=v};
-function hud(){if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
+// While spectating, the whole HUD shows the watched player's data.
+function hud(){const who=viewPl();if(who!==hudWho){hudWho=who;hudN=0;hideTip()}
+ if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
+ if(shownKit!==who.w)skillButtons(who.w);renderInv();goldHud();
+ withP(who,hudPlayer);
+ renderTab();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('kills'),kills+' bajas')}
+function hudPlayer(){
  const pct=(el,prop,k)=>css(el,prop,(k*100).toFixed(1)+'%'),under=i=>$('s'+i).querySelector('u');
  pct($('hp'),'width',P.hp/P.max);pct($('mp'),'width',P.mp/P.mmp);pct($('xp'),'width',P.xp/P.nx);
  const bp=P===LP?barPv(P):null,dt=k=>bp?deltaTag(bp[k]):'',sh=Math.ceil(P.sh||0);
@@ -9,4 +15,4 @@ function hud(){if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
  const smN=bp?bp.sm:P.sm;STAM.forEach((el,i)=>{css(el,'display',i<Math.max(P.sm,smN)?'':'none');css(el,'outline',i>=P.sm&&i<smN?'2px solid #8fe08a':i>=smN&&i<P.sm?'2px solid #ff6a5a':'');const p=Math.round(i<P.st?100:i==P.st?P.stt/stRT()*100:0);css(el,'background','linear-gradient(90deg,#4fc3f7 '+p+'%,#4a4038 '+p+'%)')});
  pct(under(4),'height',Math.max(0,P.atk)/WPN[P.w].cd);css($('s2'),'borderColor',P.pois>0?'#6fe07a':'');pct(under(3),'height',Math.max(P.dc/(.5*TS),P.st<1?1:0));
  for(let i=0;i<3;i++){pct(under(i),'height',P.cd[i]/(P.cmx[i]||CDM[i]));const mc=mcost(P.w,i,P.up[i]);txt($('s'+i).querySelector('em'),''+mc);css($('s'+i),'opacity',!P.up[i]?'.2':P.mp<mc?'.45':'1')}
- renderBuffs();renderStats();invTick();renderTab();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('lvl'),'Nv '+P.lvl);txt($('kills'),kills+' bajas')}
+ renderBuffs();renderStats();txt($('lvl'),'Nv '+P.lvl)}

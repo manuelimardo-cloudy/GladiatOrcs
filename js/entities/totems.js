@@ -36,5 +36,6 @@ function totemAnim(t){const top=t.top,a=T/TS+t.x;
 const TOTC=[0xff6a20,0x4cd964,0x9aa0a8];
 function totemFig(k,rad,tx,tz){const g=totemModel(k).clone();g.position.set(tx,0,tz);if(rad)g.add(flat(geo('Ring',rad-.15,rad,24),fx(TOTC[k],.5),0,.06,0));S.add(g);return g}
 function totem(i){const baseDur=i==0?15:3.6,dConf=[{c:0xff6a20,l:baseDur,r:0},{c:0x4cd964,l:baseDur*um(i),r:5.4*um(i)},{c:0x9aa0a8,l:baseDur*um(i),r:5.4*um(i)}][i],{x:tx,z:tz}=aimPoint(4.5,7),g=totemFig(i,dConf.r,tx,tz);
+ V_('totem',i,tx,tz);
  if(i==0){const nd=P.dmg*WPN[1].dm*1.2;TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd)});fireNova(tx,tz,nd)}
  TO.push({g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,u:um(i),ow:P});burst(V(tx,.5,tz),dConf.c,10)}

@@ -1,7 +1,7 @@
 // Visual effects tick, pause menu and skill tooltip text.
 function vfx(dt){
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt*2.2;f.m.scale.setScalar(.5+f.t*f.r);f.m.material.opacity=Math.max(0,1-f.t);if(f.t>=1){kill(f.m);FX.splice(i,1)}}
- BITS.tick(dt);RAIN.tick(dt);BUBBLES.tick(dt)}
+ BITS.tick(dt);RAIN.tick(dt);BUBBLES.tick(dt);vfxAll(dt)}
 const pmDevLbl=()=>'🛠 Menú dev: '+(devOpen()?'SÍ':'NO'),pmFpsLbl=()=>'📈 FPS / ping: '+(DEV.perf?'SÍ':'NO'),
  pmDevBtns=()=>'<button data-a="dev">'+pmDevLbl()+'</button><button data-a="fps">'+pmFpsLbl()+'</button>';
 function pmShow(c){const b=$('pmb');if(!c){$('pmt').textContent='Pausa';b.innerHTML='<button data-a="r">Continuar<small>o presiona P</small></button><button data-a="n">'+(ONLINE()?'Volver a la sala':'Volver a empezar')+'</button>'+pmDevBtns()}else{$('pmt').textContent=ONLINE()?'¿Volver a la sala?':'¿Volver a empezar?';b.innerHTML='<button data-a="y">'+(ONLINE()?'Sí, volver a la sala':'Sí, volver a empezar')+'<small>Se pierde el progreso actual</small></button><button data-a="c">Cancelar</button>'}}
@@ -16,7 +16,7 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Lluvia de flechas',`Área de radio 4 en el cursor (máx. 12 de distancia). <b>${nr(D*6*rainUp())}</b> (${nr(600*rainUp())}% DA) de daño total por enemigo durante ${rt(3.75*rainUp())} s.`],
 ['Flecha penetrante',`Atraviesa a todos los enemigos en su camino (alcance ${f(24*u)}): <b>${nr(D*3.5*u)}</b> de daño.`],
 ['Flechas envenenadas',`Durante ${rt(30*u)} s tus golpes hacen +<b>${nr(D*.25*u)}</b> y otros +<b>${nr(D*.35*u)}</b> en ${rt(3)} s. Se acumula en el mismo enemigo.`]],[
-['Raíces enredadoras',`Inmoviliza <b>${rt(3*u)} s</b> a los enemigos en radio ${f(6*u)} alrededor del cursor (máx. 14 de distancia) y les hace <b>${nr(D*3*u*sk)}</b> (300% DA) de daño en 10 pulsos durante 6 s.`],
+['Raíces enredadoras',`Inmoviliza <b>${rt(3*u)} s</b> a los enemigos en radio ${f(3*u)} alrededor del cursor (máx. 14 de distancia), que pueden seguir atacando, y les hace <b>${nr(D*3*u*sk)}</b> (300% DA) de daño en 10 pulsos durante 6 s.`],
 ['Rejuvenecer',`Apuntá con el cursor a un aliado para curarlo (si no, te curás a vos). Cura el <b>${f(20*u)}%</b> de la vida faltante del objetivo (vos ahora: <b>${nr((m-P.hp)*.2*u*sk)}</b>) en 60 pulsos (6 por segundo) durante 10 s. Se acumula si lo lanzás varias veces sobre el mismo objetivo.`],
 ['Stoneskin',`Armadura de piedra sobre el aliado bajo el cursor (si no, sobre vos). Durante ${rt(STONESKIN.dur)} s absorbe <b>${f(STONESKIN.shield*Math.max(1,u-.15)*sk)}</b> puntos de daño. Al romperse o terminar explota en radio ${f(STONESKIN.r)}: <b>${nr(D*STONESKIN.dm*u*sk)}</b> (${f(STONESKIN.dm*100*u*sk)}% DA) de daño mágico.`]],[
 ['Sed de sangre',`Grito de batalla en radio 8: vos y los aliados afectados robán el <b>${f(25*u)}%</b> del daño infligido como vida durante ${rt(10*u)} s.`],
@@ -24,5 +24,11 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Golpe punzante',`Mantené apretado para cargar (hasta 0,7 s) y soltá para golpear en línea recta hacia el cursor (alcance de 5 a 10 según la carga; al llegar al máximo se lanza solo): entre <b>${nr(D*u*sk)}</b> y <b>${nr(D*4*u*sk)}</b> (100–400% DA) según la carga.`]],[
 ['Golpe de escudo (Shield Bash)',`Golpea en 180° hacia el cursor (alcance ${f(WPN[5].rng)}): <b>${nr(bashDmg())}</b> de daño (65% de tu vida máxima + 50% DA).`],
 ['Círculo defensivo',`Durante ${rt(GCIR.dur)} s, un círculo de radio ${f(GCIR.r*u)} que te sigue bloquea el <b>${nr(GCIR.block*100)}%</b> del daño que reciben vos y los aliados dentro.`],
-['Posición defensiva',`Durante ${rt(DSTANCE.dur)} s recibís −<b>${nr(DSTANCE.cut.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(DSTANCE.cut.proj*100)}%</b> de proyectiles y −<b>${nr(DSTANCE.cut.skill*100)}%</b> de habilidades, y regenerás <b>${f(DSTANCE.regen*u)}</b> de vida por segundo.`]]][w][i];
- return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (${w==2&&i==0?'+10% daño y duración':'+15% efecto'}, −10% recarga, +35% maná por nivel)`}
+['Posición defensiva',`Durante ${rt(DSTANCE.dur)} s recibís −<b>${nr(DSTANCE.cut.melee*100)}%</b> de daño cuerpo a cuerpo, −<b>${nr(DSTANCE.cut.proj*100)}%</b> de proyectiles y −<b>${nr(DSTANCE.cut.skill*100)}%</b> de habilidades, y regenerás <b>${f(DSTANCE.regen*u)}</b> de vida por segundo.`]],[
+['Esfera de fuego',`Esfera del doble de tamaño hacia el cursor (máx. ${FIRE.big.rng} de distancia). Explota en radio ${FIRE.big.r}: <b>${nr(D*FIRE.big.dm*u*sk)}</b> (${nr(FIRE.big.dm*100*u*sk)}% DA) y deja el piso en llamas ${rt(FIRE.big.burn.dur)} s por <b>${nr(D*FIRE.big.burn.dm*u*sk)}</b> (${nr(FIRE.big.burn.dm*100*u*sk)}% DA) más.`],
+['Nova de fuego',`Canalizás ${rt(FIRE.nova.chan)} s sin moverte (el dash la cancela) y lanzás ${FIRE.nova.n} novas de radio ${FIRE.nova.r} a tu alrededor: <b>${nr(D*FIRE.nova.dm*u*sk)}</b> (${nr(FIRE.nova.dm*100*u*sk)}% DA) cada una.`],
+['Columna de fuego',`Línea de fuego de largo ${FIRE.wall.len} hacia el cursor durante ${rt(FIRE.wall.dur)} s: <b>${nr(D*FIRE.wall.dm*u*sk)}</b> (${nr(FIRE.wall.dm*100*u*sk)}% DA) cada ${rt(FIRE.wall.tick)} s.`]],[
+['Poción de curación',`Lanza una poción al cursor (máx. ${ALC.rng}) que deja humo curativo en radio ${ALC.heal.r} durante ${rt(ALC.heal.dur)} s. Cura <b>${f(ALC.heal.pct*100*u)}%</b> de la vida máx cada ${rt(ALC.heal.tick)} s a vos y a los aliados dentro.`],
+['Poción de stuneo',`Lanza una poción al cursor (máx. ${ALC.rng}) que aturde <b>${rt(ALC.stun.dur)} s</b> a los enemigos en radio ${ALC.stun.r} y les hace <b>${nr(D*ALC.stun.dm*u*sk)}</b> (${nr(ALC.stun.dm*100*u*sk)}% DA) de daño.`],
+['Poción de guerra',`Lanza una poción al cursor (máx. ${ALC.rng}). Vos y los aliados en radio ${ALC.war.r} reciben −<b>${nr(ALC.war.cut*100)}%</b> de daño y +<b>${nr(ALC.war.as*100)}%</b> de velocidad y daño de ataque durante <b>${rt(ALC.war.dur*u)} s</b>.`]]][w][i];
+ return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (${upFx(w,i)}, −10% recarga, +35% maná por nivel)`}

@@ -26,6 +26,11 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
  if(k==8)g.add(TC(.04,.045,.3,0x4a3020,0,y,.15,5,null,ZR),B(.3,.06,.06,0x6a6a6a,0,y,.32),TC(.025,.065,.9,0x9a948a,0,y,.8,4,[.45,1,1],ZR));
  if(k==9){g.add(TC(.04,.05,.78,0x6b4a2a,0,y,.27,6,null,ZR),TC(.062,.062,.14,0x3a2414,0,y,.02,6,null,ZR),TC(.17,.17,.3,0x7a766e,0,y,.7,7),SP(.15,0x8a867c,0,y+.14,.7,[1,.6,1]),SP(.15,0x8a867c,0,y-.14,.7,[1,.6,1]),TC(.185,.185,.07,0xa8743a,0,y,.7,7),TC(.075,.075,.1,0xa8743a,0,y,.5,6,null,ZR));
   for(const[sx,c]of[[1,0xd8402a],[-1,0x2a9ab0]])g.add(TC(.008,.008,.14,0x3a2414,sx*.07,y-.07,.5,4),SP(.07,c,sx*.09,y-.23,.5,[.35,1.6,.8],[0,0,sx*.2]))}
+ if(k==11){g.add(TC(.06,.085,1.25,0x3a2018,0,y,.55,6,null,ZR),TC(.1,.1,.07,0xc9a24a,0,y,.2,6,null,ZR),TC(.11,.09,.12,0xc9a24a,0,y,1.15,6,null,ZR));
+  for(const s of[-1,1])g.add(CN(.05,.3,4,0x8a2e14,s*.15,y,1.28).rotateX(PI/2),CN(.05,.3,4,0x8a2e14,0,y+s*.15,1.28).rotateX(PI/2));
+  const core=mesh(geo('Icosahedron',.19,0),0,0,y,1.36,MB(0xff6a10)),tip=mesh(geo('Cone',.1,.34,5),0,0,y,1.62,MB(0xffc030));tip.rotation.x=PI/2;g.add(core,tip)}
+ if(k==12){g.add(SP(.2,0xd8f0ff,0,y,.3,[1,1,1.05]),TC(.06,.07,.22,0xd8f0ff,0,y,.54,6,null,ZR),TC(.075,.075,.09,0x8a5a2a,0,y,.69,6,null,ZR),TC(.205,.205,.07,0xc9a24a,0,y,.3,8,null,ZR));
+  g.add(mesh(geo('Sphere',.17,8,6),0,0,y+.05,.3,MB(0xb060ff)))}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));

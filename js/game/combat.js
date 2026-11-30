@@ -7,16 +7,16 @@ function solid(p,rad){pushOut(nWL(p.x,p.z),p,rad);pushOut(nOB(p.x,p.z),p,rad);pu
 function clampArena(p,margin){const r=Math.hypot(p.x,p.z),lim=AR-margin;if(r>lim){p.x*=lim/r;p.z*=lim/r}}
 const inPillar=p=>nOB(p.x,p.z).some(o=>Math.hypot(p.x-o.x,p.z-o.z)<o.r);
 const canAct=()=>!paused&&(state=='play'||state=='shop');
-function slash(w){const ar=w.arc*PI/180,mk=(g,c)=>{const grp=new THREE.Group(),m=flat(g,fx(c));grp.add(m);S.add(grp);return{g:grp,m}},f=mk(geo('Circle',w.rng,20,-ar/2,ar),0xff9a50),c=mk(geo('Ring',w.rng-.7,w.rng,16,1,-.3,.6),0xffe2a0);c.m.position.y=.03;SL.push({f,c,t:0,a:P.g.rotation.y,ar,ow:P})}
+function slash(w){const ar=w.arc*PI/180,sc=SWINGC[P.w],mk=(g,c)=>{const grp=new THREE.Group(),m=flat(g,fx(c));grp.add(m);S.add(grp);return{g:grp,m}},f=mk(geo('Circle',w.rng,20,-ar/2,ar),sc),c=mk(geo('Ring',w.rng-.7,w.rng,16,1,-.3,.6),0xffe2a0);crescent(P.p,P.g.rotation.y,w.arc,w.rng*1.04,sc,{y:1,life:.26});{const a=P.g.rotation.y;for(let i=0;i<7;i++){const q=a+rnd(-ar/2,ar/2),v=rnd(3,8);streak(P.p.x+Math.sin(q)*w.rng*.8,rnd(.6,1.4),P.p.z+Math.cos(q)*w.rng*.8,sc,Math.sin(q)*v,rnd(0,3),Math.cos(q)*v,{life:.22})}}c.m.position.y=.03;SL.push({f,c,t:0,a:P.g.rotation.y,ar,ow:P})}
 function arcHit(arc,rng,dmg,spread,kb){for(const e of E){if(e.dead)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z;if(Math.hypot(dx,dz)>=rng+e.cr)continue;const a=Math.atan2(dx,dz)-P.g.rotation.y;
  if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=arc*PI/360){const c=Math.random()<.18;hurt(e,dmg*rnd(1-spread,1+spread)*(c?2:1),c);knock(e,P.p,kb)}}}
 function eachE(x,z,r,fn,withBody){for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+(withBody?e.cr:0))fn(e)}
-function attack(){if(!canAct()||P.atk>0||P.spin>0||P.down)return;const w=WPN[P.w];const atkSpeedBonus=P.w==2&&(P.poisAtkBoost||0)>0?.45:1;P.atk=w.cd*atkSpeedBonus*(P.berserk>0?.7:1)/(1+(P.as||0));if(P.manaHit)P.mp=Math.min(P.mmp,P.mp+P.manaHit);P.sw=w.shield?.16:.3;aimCur(Math.max(.3,P.atk+.1));if(w.bow){parrow(DA(),0,1,1,18,.85);SFX.shoot();return}
+function attack(){if(!canAct()||P.atk>0||P.spin>0||P.down||P.chan)return;const w=WPN[P.w];const atkSpeedBonus=P.w==2&&(P.poisAtkBoost||0)>0?.45:1;P.atk=w.cd*atkSpeedBonus*(P.berserk>0?.7:1)/(1+(P.as||0))/warAs();if(P.manaHit)P.mp=Math.min(P.mmp,P.mp+P.manaHit);P.sw=w.shield?.16:.3;aimCur(Math.max(.3,P.atk+.1));if(w.alc){alcAttack();return}if(w.bow){parrow(atkDmg(),0,1,1,18,.85);SFX.shoot();return}if(w.fire){fireAttack();return}
  slash(w);SFX.swing();
  if(w.druid){
   const a=P.g.rotation.y,m=mesh(geo('Icosahedron',.42,0),0,P.p.x,1.4,P.p.z,M(0x40e060,0x20a030));S.add(m);
-  FB.push({m,v:V(Math.sin(a)*27,0,Math.cos(a)*27),life:.45,d:DA()*.6,nat:1,ow:P})}
- arcHit(w.arc,w.rng,DA(),.15,w.shield?.4:.8)}
+  FB.push({m,v:V(Math.sin(a)*27,0,Math.cos(a)*27),life:.45,d:atkDmg()*.6,nat:1,ow:P})}
+ arcHit(w.arc,w.rng,atkDmg(),.15,w.shield?.4:.8)}
 function blocked(a,b){const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||1;return OB.some(o=>{const t=Math.max(0,Math.min(1,((o.x-a.x)*vx+(o.z-a.z)*vz)/l2));return Math.hypot(a.x+vx*t-o.x,a.z+vz*t-o.z)<o.r})}
 function steer(e,x,z){return steerP(e.g.position,e.cr,e.side,x,z)}
 function steerP(p,rad,side,x,z){let ux=x,uz=z;for(const o of nOBW(p.x,p.z)){const dx=p.x-o.x,dz=p.z-o.z;if(Math.abs(dx)>o.r+rad+1.2||Math.abs(dz)>o.r+rad+1.2)continue;const d=Math.hypot(dx,dz)||.01;if(d<o.r+rad+.6){const nx=dx/d,nz=dz/d,q=ux*nx+uz*nz;if(q<0){ux-=nx*q;uz-=nz*q;const l=Math.hypot(ux,uz);if(l<.35){ux=-nz*side;uz=nx*side}else{ux/=l;uz/=l}}}}return{x:ux,z:uz}}

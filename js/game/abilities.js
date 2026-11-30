@@ -1,20 +1,20 @@
 // Bow skills, per-frame ability ticks and DoT/HoT effects.
 const GD=[],PA=[],ZN=[],RD=[],FLS=[],TS=.6,um=i=>1+.15*P.up[i],cdm=i=>Math.pow(.9,P.up[i]),dec=x=>String(+x.toFixed(1)).replace('.',','),rt=x=>x.toFixed(1).replace('.',','),nr=Math.round;
 // costo de maná base [arma][habilidad]; el real es +25% y suma +35% por cada nivel de la habilidad
-const MC=[[18,16,20],[18,20,20],[20,15,25],[20,16,10.4],[25,15,18],[30,10,40]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w==5?1:1.25)*(1+.35*lv))+(w==2&&i==0?2:0);
+const MC=[[18,16,20],[18,20,20],[20,15,25],[20,16,10.4],[25,15,18],[30,10,40],[22,28,25],[20,20,20]],mcost=(w,i,lv=0)=>Math.round(MC[w][i]*(w>=5?1:1.25)*(1+.35*lv))+(w==2&&i==0?2:0);
 // Lluvia de flechas: range and radius are fixed; each level only adds 10% duration, and so 10% total damage.
 const rainUp=()=>1+.1*P.up[0];
-const SS=[['Torbellino','Trance','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','Stoneskin'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa']],SN=[['Torbellino','Trance de guerra','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Stoneskin'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva']];
+const SS=[['Torbellino','Trance','Grito'],['Tótem fuego','Tótem sanador','Tótem piedra'],['Lluvia','Penetrante','Veneno'],['Raíces','Rejuvenecer','Stoneskin'],['Sed sangre','Rasgar','Punzante'],['G. escudo','Círculo','Defensa'],['Esfera','Nova','Columna'],['Curación','Stuneo','Guerra']],SN=[['Torbellino','Trance de guerra','Grito'],['Tótem de fuego','Tótem sanador','Tótem de garra de piedra'],['Lluvia de flechas','Flecha penetrante','Flechas envenenadas'],['Raíces enredadoras','Rejuvenecer','Stoneskin'],['Sed de sangre','Rasgar','Golpe punzante'],['Golpe de escudo','Círculo defensivo','Posición defensiva'],['Esfera de fuego','Nova de fuego','Columna de fuego'],['Poción de curación','Poción de stuneo','Poción de guerra']];
 let CID=0;
 function drop(p){const m=mesh(geo('Cylinder',.22,.22,.07,8),0,p.x,.4,p.z,M(0xffd23a,0x886600));m.rotation.order='YXZ';m.rotation.x=PI/2;m.ph=rnd(0,6);m.nid=++CID;S.add(m);GD.push(m)}
 function tickPoison(e,dt){e.pt-=dt;let s=0;e.pz=e.pz.filter(p=>{const x=Math.min(dt,p.t);p.t-=x;s+=p.r*x;return p.t>0});e.pa+=s;if(e.pt<=0&&e.pa>0){hurt(e,e.pa,false,1);e.pa=0;e.pt=.5}}
 function parrow(d,pierce,slow,bas,sp,life){aimCur();const a=P.g.rotation.y,m=pierce?mesh(geo('Box',.16,.16,1.5),0,P.p.x,1.4,P.p.z,M(0x7fe8ff,0x2a8aaa)):B(.08,.08,.9,0xe8d8a8,P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);PA.push({m,v:V(Math.sin(a)*sp,0,Math.cos(a)*sp),life,d,pierce,slow,bas,pen:pierce,h:[],ow:P})}
 function rainMark(x,z,sc){const m=marker(x,z,4,.5,0xfff0c0,.85,.15,32);m.position.y=.08;m.scale.setScalar(sc);return m}
 function bowSkill(i){const D=P.dmg*WPN[2].dm,p=P.p;
- if(i==0){const{x,z}=aimPoint(6,12),m=rainMark(x,z,1),du=3.75*TS*rainUp();ZN.push({x,z,r:4,t:du,dur:du,sp:0,rate:D*6/(3.75*TS),m,ow:P})}
+ if(i==0){const{x,z}=aimPoint(6,12);V_('rain',x,z);const m=rainMark(x,z,1),du=3.75*TS*rainUp();ZN.push({x,z,r:4,t:du,dur:du,sp:0,rate:D*6/(3.75*TS),m,ow:P})}
  if(i==1){parrow(D*3.5*um(1),1,0,0,24,um(1));}
  if(i==2){P.pois=30*TS*um(2);P.poisAtkBoost=7;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
-function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);
+function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);fireTick(dt);fireFxTick(dt);alcTick(dt);smokeTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}
  for(let i=PA.length-1;i>=0;i--){const a=PA[i],p=a.m.position;withP(a.ow||LP,()=>{p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(a.pen)trail(p);
   if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;if(Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.25+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*1.35*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}
