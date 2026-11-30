@@ -23,7 +23,7 @@ function chatLine(c){const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d
 // When a slot is vacated, freeze the name on its old messages so a newcomer in that slot doesn't inherit them.
 function chatLeft(p){if(p)for(const c of chat)if(c.s==p.slot&&!c.gone){if(p.name)c.n=p.name;c.gone=1}}
 function chatNames(){if(chatLog&&chatLog.isConnected)for(const b of chatLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c)}
-function chatAdd(c){chat.push(c);if(chat.length>100)chat.shift();if(c.s!=NET.slot&&typeof SFX!='undefined')SFX.chat();
+function chatAdd(c){chat.push(c);if(chat.length>100)chat.shift();if(c.s!=NET.slot&&typeof SFX!='undefined')SFX.chat();gchatAdd(c);
  if(chatLog&&chatLog.isConnected){const atEnd=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<30;chatLog.appendChild(chatLine(c));while(chatLog.children.length>100)chatLog.firstChild.remove();if(atEnd)chatLog.scrollTop=chatLog.scrollHeight}}
 function chatHost(slot,x){x=cleanChat(x);if(!x)return;const now=performance.now();if(now-(chatT[slot]||0)<250)return;chatT[slot]=now;
  const p=players.find(q=>q.slot==slot);const c={t:'chat',s:slot,n:p&&p.name||'Gladiador',x};netBroadcast(c);chatAdd(c)}
@@ -36,6 +36,23 @@ function chatPanel(){chatLog=el('div',null,'chat-log',chat.map(chatLine));chatIn
 // Enter anywhere in the waiting room focuses the chat box.
 addEventListener('keydown',e=>{if(e.key!='Enter'||!roomScreen.draw||!chatIn||!chatIn.isConnected||document.activeElement===chatIn)return;
  const t=e.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA'||root.querySelector('.modal-bg'))return;e.preventDefault();chatIn.focus()});
+// In-game chat overlay (bottom-left): same history as the room chat. Faint by default, bright while typing or for a few seconds after a new message.
+const gch=el('div',null,null),gLog=el('div',null,'gc-log'),gIn=el('input');gch.id='gchat';gIn.maxLength=CHAT_MAX;gIn.placeholder='Escribí y presioná Enter · Esc para cerrar';
+gch.append(gLog,gIn);document.body.appendChild(gch);let gHot=0;
+const gOn=()=>NET.role!='solo'&&NET.started&&state!='menu'&&!root.classList.contains('on');
+function gScroll(){gLog.scrollTop=gLog.scrollHeight}
+function gchatAdd(c){gLog.appendChild(chatLine(c));while(gLog.children.length>50)gLog.firstChild.remove();gScroll();
+ gch.classList.add('hot');clearTimeout(gHot);gHot=setTimeout(()=>gch.classList.remove('hot'),5000)}
+function gOpen(){gch.classList.add('act');for(const b of gLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c);gScroll();gIn.focus()}
+function gClose(){gIn.value='';gch.classList.remove('act');if(document.activeElement===gIn)gIn.blur()}
+gIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){chatSend(gIn.value);gClose()}else if(e.key=='Escape')gClose()});
+gIn.addEventListener('blur',()=>gch.classList.remove('act'));
+gch.addEventListener('pointerdown',e=>e.stopPropagation());
+addEventListener('keydown',e=>{if(e.key!='Enter'||!gOn()||document.activeElement===gIn)return;
+ const t=e.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA')return;e.preventDefault();gOpen()});
+// Visibility follows the match state (start, back to room, disconnect); the history is rebuilt when the overlay appears.
+setInterval(()=>{const on=gOn();if(on==gch.classList.contains('on'))return;gch.classList.toggle('on',on);
+ if(on){gLog.replaceChildren(...chat.slice(-50).map(chatLine));gScroll()}else gClose()},250);
 function nameField(){const i=el('input');i.maxLength=16;i.placeholder='Tu nombre';i.value=me.name;i.addEventListener('input',()=>{me.name=i.value;if(NET.role!='solo'){clearTimeout(sendT);sendT=setTimeout(sendPick,300)}});return i}
 function joinScreen(pre,err){
  const n=nameField(),c=el('input');c.maxLength=5;c.placeholder='Código de sala';c.value=pre||'';c.style.textTransform='uppercase';c.addEventListener('input',()=>{c.value=netCleanCode(c.value)});
