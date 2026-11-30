@@ -8,7 +8,7 @@ function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return'Bot '+(
 function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
  const rows=PL.map((pl,i)=>{const col=tbHex(PCOL[pl.slot!=null?pl.slot:i]),[ic,wn]=TB_WN[pl.w]||['⚔️',''],sh=Math.ceil(pl.sh||0),
    st=pl.gone?'<em class="tb-off">Desconectado</em>':pl.down?'<em class="tb-dn">Caído</em>':'<em class="tb-ok">Vivo</em>',
-   items=inv(pl).map(id=>{const it=ITEM_BY_ID[id];return it?'<b title="'+tbEsc(it.n)+'">'+it.ic+'</b>':''}).join('')||'<small>—</small>';
+   items=inv(pl).map(id=>{const it=ITEM_BY_ID[id];return it?'<b data-id="'+tbEsc(id)+'">'+it.ic+'</b>':''}).join('')||'<small>—</small>';
   return'<tr class="'+(pl===LP?'me':'')+(pl.gone||pl.down?' off':'')+'">'
    +'<td><div class="tb-av" style="border-color:'+col+';box-shadow:0 0 8px '+col+'">'+ic+'<small>'+(pl.fem?'♀':'♂')+'</small></div></td>'
    +'<td class="tb-n"><b style="color:'+col+'">'+tabName(pl,i)+(pl===LP&&pl.name?' <small>(vos)</small>':'')+(pl.bot?' <small>🤖</small>':'')+'</b><small>'+wn+'</small>'+st+'</td>'
@@ -19,7 +19,10 @@ function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
  const h='<div class="tb-h"><b>⚔️ Equipo</b><span>Oleada '+wave+'/16</span><span>'+kills+' bajas totales</span></div>'
   +'<table><thead><tr><th></th><th>Gladiador</th><th>Nv</th><th>Vida · Maná · Experiencia</th><th>Bajas</th><th>Daño</th><th>Caídas</th><th>Oro</th><th>Objetos</th></tr></thead><tbody>'+rows+'</tbody></table>';
  if(box._h!==h){box.innerHTML=h;box._h=h}}
-function setTab(on){on=!!on&&!!LP&&state!='menu';if(on===tabOn)return;tabOn=on;$('tab').classList.toggle('h',!on);if(on){$('tab')._h='';renderTab()}}
+function setTab(on){on=!!on&&!!LP&&state!='menu';if(on===tabOn)return;tabOn=on;$('tab').classList.toggle('h',!on);if(!on)hideTip();if(on){$('tab')._h='';renderTab()}}
 addEventListener('keydown',e=>{if(e.key!='Tab'||e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;e.preventDefault();setTab(true)});
 addEventListener('keyup',e=>{if(e.key=='Tab')setTab(false)});
 addEventListener('blur',()=>setTab(false));
+// Hover an item icon to see what it is (the panel ignores the pointer except on these icons).
+$('tab').addEventListener('pointerover',e=>{const b=e.target.closest('.tb-it b[data-id]'),it=b&&ITEM_BY_ID[b.dataset.id];if(it)showTipAt(b,'<b>'+it.ic+' '+tbEsc(it.n)+'</b><br>'+itemDesc(it))});
+$('tab').addEventListener('pointerout',e=>{if(e.target.closest('.tb-it b[data-id]'))hideTip()});

@@ -4,7 +4,7 @@ function pause(){if(state=='menu'||state=='over'||chooseOn)return;
  paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h');if(NET.role=='host')netBroadcast({t:'pause',on:paused?1:0})}
 function showMenu(keepNet){if(NET.role!='solo'&&!keepNet)netClose();exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}
 document.querySelectorAll('#menu [data-w]').forEach(b=>b.addEventListener('pointerdown',()=>{$('menu').classList.add('h');reset(+b.dataset.w)}));
-$('m-start').addEventListener('pointerdown',()=>{$('main').classList.add('h');$('menu').classList.remove('h')});
+function soloMenu(){$('main').classList.add('h');$('menu').classList.remove('h')}
 $('m-back').addEventListener('pointerdown',()=>{$('menu').classList.add('h');$('main').classList.remove('h')});
 let GENDER='m';
 document.querySelectorAll('#gsel [data-g]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();GENDER=b.dataset.g;document.querySelectorAll('#gsel [data-g]').forEach(x=>x.classList.toggle('on',x===b))}));

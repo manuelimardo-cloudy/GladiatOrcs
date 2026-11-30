@@ -30,7 +30,7 @@ function botShop(me){const all=SHOP_CATS.flatMap(c=>c.items).filter(it=>!it.rep)
   ok.sort((a,b)=>b.p-a.p);buyItem(Math.random()<me.sk?ok[0]:ok[Math.random()*ok.length|0])}}
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.2,.85,sk))return;
- for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||me.cd[i]>0)continue;
+ for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
   if(k=='h'&&me.hp<me.max*botL(.3,.55,sk)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
   if(k=='a'&&nearN(me.p.x,me.p.z,4)>=Math.round(botL(4,2,sk))){skill(i);return}
   if(k=='t'&&tg&&td<(WPN[me.w].bow?14:8)&&nearN(tg.g.position.x,tg.g.position.z,4)>=Math.round(botL(3,1,sk))){skill(i);return}}}

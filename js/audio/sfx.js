@@ -16,6 +16,9 @@ function sTone(t0,a,b,d,ty,v,att=.008,vib=0,lp=0){const t=AC.currentTime+t0,o=AC
 SFX.pdie=(v=1)=>{if(!AC||mute)return;sNoise(0,.16,4000,300,.32*v);sTone(0,95,32,.55,'sine',.4*v);
  sTone(.05,230,62,1.15,'sawtooth',.15*v,.04,7,1500);sTone(.05,150,44,1.15,'square',.06*v,.04,5.5,650);sNoise(.06,.95,1000,180,.09*v,'bandpass',4)};
 SFX.thud=(v=1)=>{if(!AC||mute)return;sNoise(0,.32,700,60,.45*v);sTone(0,72,28,.38,'sine',.45*v);sNoise(.04,.55,2200,500,.05*v,'highpass')};
+// Level-up fanfare: rising arpeggio with a shimmer, distinct from the generic 'lvl' blip.
+SFX.lvlUp=()=>{if(!AC||mute)return;[523,659,784,1047].forEach((f,i)=>sTone(i*.09,f,f,.28,'triangle',.13));sTone(.36,1568,1568,.45,'sine',.07,.01,6)};
+SFX.chat=()=>{if(!AC||mute)return;sTone(0,880,880,.09,'sine',.09);sTone(.08,1320,1320,.16,'sine',.08)};
 SFX.beat=()=>{if(!AC||mute)return;sTone(0,62,40,.13,'sine',.28);sTone(.2,58,38,.15,'sine',.2)};
 SFX.rage=()=>{if(!AC||mute)return;sTone(0,90,190,.5,'sawtooth',.16,.05,11,900);sTone(.04,135,70,.6,'square',.07,.04,8,600);sNoise(0,.55,500,1400,.12,'bandpass',3);
  for(let i=0;i<6;i++)sTone(.1+i*.07,260+i*40,620+i*60,.08,'sine',.09)};

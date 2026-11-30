@@ -2,7 +2,7 @@
 (()=>{
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
-const me={name:'',fem:0,w:0,ready:false};let players=[],root,scr,sendT=0;
+const me={name:'',fem:0,w:0,ready:false};let players=[],root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
@@ -14,7 +14,45 @@ const myName=()=>me.name.trim()||'Gladiador';
 const link=()=>location.href.split(/[?#]/)[0]+'?sala='+NET.code;
 
 function msgScreen(txt,back){show(el('h2','⚔️ Orc Gladiators'),el('p',txt,'err'),btn('Volver',back||toMain))}
-function toMain(){netClose();players=[];me.ready=false;hide()}
+function toMain(){netClose();players=[];chat=[];me.ready=false;hide()}
+// Room chat: guests send {t:'chat',x} to the host, who stamps slot+name and relays to everyone.
+const CHAT_MAX=200,cleanChat=x=>String(x||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,CHAT_MAX);
+// The sender's name is looked up live by slot, so renaming updates past messages too (falls back to the name sent if they left).
+const chatName=c=>{const p=!c.gone&&players.find(q=>q.slot==c.s);return(p&&p.name||c.n)+': '};
+function chatLine(c){const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d58a';nm._c=c;return el('div',null,'chat-l',[nm,el('span',c.x)])}
+// When a slot is vacated, freeze the name on its old messages so a newcomer in that slot doesn't inherit them.
+function chatLeft(p){if(p)for(const c of chat)if(c.s==p.slot&&!c.gone){if(p.name)c.n=p.name;c.gone=1}}
+function chatNames(){if(chatLog&&chatLog.isConnected)for(const b of chatLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c)}
+function chatAdd(c){chat.push(c);if(chat.length>100)chat.shift();if(typeof SFX!='undefined')SFX.chat();gchatAdd(c);
+ if(chatLog&&chatLog.isConnected){const atEnd=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<30;chatLog.appendChild(chatLine(c));while(chatLog.children.length>100)chatLog.firstChild.remove();if(atEnd)chatLog.scrollTop=chatLog.scrollHeight}}
+function chatHost(slot,x){x=cleanChat(x);if(!x)return;const now=performance.now();if(now-(chatT[slot]||0)<250)return;chatT[slot]=now;
+ const p=players.find(q=>q.slot==slot);const c={t:'chat',s:slot,n:p&&p.name||'Gladiador',x};netBroadcast(c);chatAdd(c)}
+function chatSend(x){x=cleanChat(x);if(!x)return;if(NET.role=='host')chatHost(0,x);else if(NET.role=='guest')netSend(NET.conn,{t:'chat',x})}
+function chatPanel(){chatLog=el('div',null,'chat-log',chat.map(chatLine));chatIn=el('input');chatIn.maxLength=CHAT_MAX;chatIn.placeholder='Escribí un mensaje y presioná Enter…';
+ chatIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){chatSend(chatIn.value);chatIn.value=''}else if(e.key=='Escape')chatIn.blur()});
+ chatIn.addEventListener('pointerdown',e=>e.stopPropagation());chatLog.addEventListener('pointerdown',e=>e.stopPropagation());
+ setTimeout(()=>{chatLog.scrollTop=chatLog.scrollHeight});
+ return el('div',null,'chat',[el('h2','Chat'),chatLog,chatIn])}
+// Enter anywhere in the waiting room focuses the chat box.
+addEventListener('keydown',e=>{if(e.key!='Enter'||!roomScreen.draw||!chatIn||!chatIn.isConnected||document.activeElement===chatIn)return;
+ const t=e.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA'||root.querySelector('.modal-bg'))return;e.preventDefault();chatIn.focus()});
+// In-game chat overlay (bottom-left): same history as the room chat. Faint by default, bright while typing or for a few seconds after a new message.
+const gch=el('div',null,null),gLog=el('div',null,'gc-log'),gIn=el('input');gch.id='gchat';gIn.maxLength=CHAT_MAX;gIn.placeholder='Escribí y presioná Enter · Esc para cerrar';
+gch.append(gLog,gIn);document.body.appendChild(gch);let gHot=0;
+const gOn=()=>NET.role!='solo'&&NET.started&&state!='menu'&&!root.classList.contains('on');
+function gScroll(){gLog.scrollTop=gLog.scrollHeight}
+function gchatAdd(c){gLog.appendChild(chatLine(c));while(gLog.children.length>50)gLog.firstChild.remove();gScroll();
+ gch.classList.add('hot');clearTimeout(gHot);gHot=setTimeout(()=>gch.classList.remove('hot'),5000)}
+function gOpen(){gch.classList.add('act');for(const b of gLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c);gScroll();gIn.focus()}
+function gClose(){gIn.value='';gch.classList.remove('act');if(document.activeElement===gIn)gIn.blur()}
+gIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){chatSend(gIn.value);gClose()}else if(e.key=='Escape')gClose()});
+gIn.addEventListener('blur',()=>gch.classList.remove('act'));
+gch.addEventListener('pointerdown',e=>e.stopPropagation());
+addEventListener('keydown',e=>{if(e.key!='Enter'||!gOn()||document.activeElement===gIn)return;
+ const t=e.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA')return;e.preventDefault();gOpen()});
+// Visibility follows the match state (start, back to room, disconnect); the history is rebuilt when the overlay appears.
+setInterval(()=>{const on=gOn();if(on==gch.classList.contains('on'))return;gch.classList.toggle('on',on);
+ if(on){gLog.replaceChildren(...chat.slice(-50).map(chatLine));gScroll()}else gClose()},250);
 function nameField(){const i=el('input');i.maxLength=16;i.placeholder='Tu nombre';i.value=me.name;i.addEventListener('input',()=>{me.name=i.value;if(NET.role!='solo'){clearTimeout(sendT);sendT=setTimeout(sendPick,300)}});return i}
 function joinScreen(pre,err){
  const n=nameField(),c=el('input');c.maxLength=5;c.placeholder='Código de sala';c.value=pre||'';c.style.textTransform='uppercase';c.addEventListener('input',()=>{c.value=netCleanCode(c.value)});
@@ -23,7 +61,7 @@ function joinScreen(pre,err){
   netJoin(code,myName(),(er,slot)=>{if(er){b.disabled=false;e.textContent=WHY[er]||WHY.error;return}roomScreen()})},b=btn('Unirse',go);
  show(el('h2','Unirse a una sala'),el('h3','Tu nombre'),n,el('h3','Código'),c,e,b,btn('Volver',toMain));if(!pre)c.focus();else n.focus()}
 function hostScreen(){msgScreen('Creando sala…');
- netHost((er,code)=>{if(er)return msgScreen(WHY[er]||WHY.error);players=[{slot:0,...clean({...me,name:myName()})}];roomScreen()})}
+ netHost((er,code)=>{if(er)return msgScreen(WHY[er]||WHY.error);players=[{slot:0,...clean({...me,name:myName()}),ready:true}];roomScreen()})}
 
 const notReady=n=>n==1?'1 jugador no está listo':n+' jugadores no están listos';
 // Host confirmation before starting with players who are not ready.
@@ -48,43 +86,47 @@ function roomScreen(){
   const b=list.children[NET.slot].querySelector('b');if(b){b.replaceWith(n);setTimeout(()=>{n.focus();n.select()})}};
  const row=(s,p)=>{if(!p)return el('div','— libre —','pl free');const mine=s==NET.slot;
   const nm=el('b',(s==0?'👑 ':'')+(p.bot?'🤖 ':'')+(p.name||'Gladiador')+(mine?' (vos)':''));
-  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):mine?btn(me.ready?'✓ LISTO':'MARCAR LISTO',togRd,'rdy'+(me.ready?' on':'')):el('span',p.ready?'✓ Listo':'…','pl-st');
+  // The host is always ready: starting the match is their confirmation.
+  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):s==0?el('span','✓ Listo','pl-st'):mine?btn(me.ready?'✓ LISTO':'MARCAR LISTO',togRd,'rdy'+(me.ready?' on':'')):el('span',p.ready?'✓ Listo':'…','pl-st');
   const r=el('div',null,'pl',[el('i'),nm,st,el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0]),...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
   r.firstChild.style.background=COL[s];
-  if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();togRd()})}
+  if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();if(!isH)togRd()})}
   return mine?el('div',null,'plw',[el('div',null,'gsel',gs),r]):r};
  const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));
   while(list.children.length<NET_MAXP)list.appendChild(el('div'));
   // Rows are replaced one by one so the name being edited keeps its focus.
   for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
+  chatNames();
   if(isH){const n=players.filter(p=>!p.ready).length;go.textContent=n?'⚠ Forzar inicio · '+notReady(n):'Iniciar partida';go.classList.toggle('force',n>0)}};
  roomScreen.draw=draw;
  const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),el('span',NET.code)]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
  const left=el('div',null,'col',[el('h2','Jugadores'),list,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
- show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]));scr.classList.add('wide');
+ show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]),chatPanel());scr.classList.add('wide');
  draw()}
 
 function pubLobby(){netBroadcast({t:'lobby',players});if(roomScreen.draw)roomScreen.draw()}
 function sendPick(){const q=clean({...me,name:myName()});
- if(NET.role=='host'){const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
+ if(NET.role=='host'){q.ready=true;const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
 NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);players.push({slot,...q});pubLobby()};
 NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
- players=players.filter(p=>p.slot!=slot);pubLobby()};
+ chatLeft(players.find(p=>p.slot==slot));players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
  if(NET.role=='host'&&(m.t=='in'||m.t=='cmd')){hostRecv(slot,m)}
+ else if(NET.role=='host'&&m.t=='chat'){chatHost(slot,m.x)}
+ else if(NET.role=='guest'&&m.t=='chat'&&Number.isInteger(m.s)&&m.s>=0&&m.s<NET_MAXP){const x=cleanChat(m.x);if(x)chatAdd({s:m.s,n:String(m.n||'Gladiador').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),x})}
  else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
- else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
  else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
-NET.on.closed=why=>{const was=NET.started;netClose();players=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
+NET.on.closed=why=>{const was=NET.started;netClose();players=[];chat=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
 
-function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot||p.slot==0);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
 // Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never connect.
 NET.isBot=s=>players.some(p=>p.slot==s&&p.bot);
 window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)return'Abrí una sala coop como anfitrión';
@@ -93,7 +135,7 @@ window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)
  const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return'No hay IA en la sala';
  players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
-$('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);hostScreen()});
+$('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return soloMenu();hostScreen()});
 $('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});
 const q=netCleanCode(new URLSearchParams(location.search).get('sala'));
 if(q.length==5&&typeof Peer!='undefined')joinScreen(q);

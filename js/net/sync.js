@@ -12,7 +12,7 @@ function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
  const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),String(t).slice(0,24),c])};
  const _slash=slash;slash=w=>{_slash(w);emit('slash',[w.arc,w.rng,P.id])};
  const _msg=showMsg;showMsg=(h,ms)=>{_msg(h,ms);emit('msg',[h,ms])};
- for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
+ for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl'||k=='lvlUp';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
 const safeH=h=>String(h).slice(0,400).split(/(<br>|<small>|<\/small>)/).map((t,i)=>i%2?t:t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join('');
 const okCol=c=>typeof c=='string'&&/^#[0-9a-f]{3,6}$/i.test(c);
 function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArray(ev[1]))return;const k=ev[0],a=ev[1],nums=n=>a.length>=n&&a.slice(0,n).every(fin);
@@ -23,6 +23,8 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
   case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]),fin(a[1])?a[1]:0);break;
+  case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
+  case'rjs':if(nums(1)){const pl=PL[a[0]];if(pl)rjSpiral(pl)}break;
   case'fls':if(nums(6))FLS.push({m:lInd(V(a[0],0,a[1]),a[2],a[3],a[4],a[5],.8),t:0});break;
   case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))rootEnemy(GM.get(id),a[1]);break;
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
@@ -35,9 +37,8 @@ function beginOnline(roster){
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,local:!r.bot&&r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true;
- if(NET.role=='host')setTimeout(()=>localOnly(()=>showMsg('Mantené esta pestaña visible<br><small>Si la minimizás o cambiás de pestaña, la partida se frena para todos</small>',5000)),2500)}
+}
 
-document.addEventListener('visibilitychange',()=>{if(NET.role=='host'&&ONLINE())netBroadcast({t:'pause',on:document.hidden?2:(paused?1:0)})});
 addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
@@ -60,7 +61,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  return 0}
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
- o.sr=pl.shopReady?1:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
+ o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;const s=pl.skin;o.ss=s?[r2(s.hp),r2(s.max),r2(s.t),r2(s.dur)]:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
 
 const RL={};function rl(slot,kind,rate,burst){const k=slot+kind,now=performance.now(),b=RL[k]||(RL[k]={t:burst,at:now});b.t=Math.min(burst,b.t+(now-b.at)*rate/1000);b.at=now;if(b.t<1)return false;b.t--;return true}
@@ -78,6 +79,8 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
   case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
+  case'undo':if(state=='shop')command(pl,'undo');break
+  case'move':if([m.i,m.j].every(v=>Number.isInteger(v)&&v>=0&&v<INV_MAX))command(pl,'move',{a:m.i,b:m.j});break
   case'ready':if(state=='shop')command(pl,'ready');break
   case'use':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'use',{i:m.i,aim});break}}
 
@@ -91,8 +94,9 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='buy'){m.id=d.id}
  else if(type=='lvl'){m.i=d}
  else if(type=='sell'){m.i=d}
+ else if(type=='move'){m.i=d.a;m.j=d.b}
  else if(type=='use'){m.i=d.i;m.a=a}
- else if(type=='ready'){}
+ else if(type=='ready'||type=='undo'){}
  else if(type!='dash')return;
  netSend(NET.conn,m)}
 
@@ -131,6 +135,7 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  for(const k of ME_N)if(fin(o[k]))LP[k]=o[k];
  for(const k of ME_A)if(Array.isArray(o[k])&&o[k].every(fin))LP[k]=o[k];
  CDM=LP.CDM;
+ {const u=o.us,top=LP.sold&&LP.sold[LP.sold.length-1];const ok=u&&typeof u.id=='string'&&ITEM_BY_ID[u.id]&&fin(u.g);if(ok?!top||top.id!=u.id||top.g!=u.g:top){LP.sold=ok?[{id:u.id,g:u.g,i:0}]:null;undoBtn()}}
  if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string')&&o.items.join()!=inv(LP).join()){LP.items=o.items;renderInv()}
  LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
  LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.skin=Array.isArray(o.ss)&&o.ss.every(fin)?{hp:o.ss[0],max:o.ss[1],t:o.ss[2],dur:o.ss[3]}:null;
@@ -158,7 +163,7 @@ function gUpd(dt){
  for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
- gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);SPARKS.tick(dt);
+ gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);rjTick(dt);SPARKS.tick(dt);
  if(state=='shop')marketUI();
  if(GS.cam&&LP){GS.cam=0;camF.copy(LP.p)}
  sendInput();view(dt);hud()}
