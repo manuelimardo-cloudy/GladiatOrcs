@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {SLUG} from './lib.mjs';
+import {writeReportHtml,openInBrowser} from './html.mjs';
 
 const dir=path.resolve(process.argv[2]||'');
 if(!process.argv[2]||!fs.existsSync(path.join(dir,'results.jsonl'))){console.error('Uso: node sim/analyze.mjs sim/out/<carpeta>');process.exit(1)}
@@ -89,4 +90,5 @@ out(`- Los ajustes sugeridos asumen que +1% de \`ARENA_CLS\` mueve ${sens} punto
 out(`- Win% de la matriz y del ranking sale de los mismos datos; con ${run.games||'?'} partidas por cruce el margen de error de una celda es de ±${Math.round(1.96*Math.sqrt(.25/(run.games||20))*100)} puntos, y el del ranking mucho menor.`);
 
 const txt=L.join('\n')+'\n';fs.writeFileSync(path.join(dir,'report.md'),txt);
-console.log(txt);console.log(`\n→ ${path.join(dir,'report.md')}`);
+console.log(txt);const html=writeReportHtml(dir,txt);console.log(`\n→ ${path.join(dir,'report.md')}\n→ ${html}`);
+if(process.argv.includes('--open'))openInBrowser(html);
