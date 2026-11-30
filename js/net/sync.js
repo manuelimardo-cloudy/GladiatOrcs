@@ -56,7 +56,7 @@ function buildSnap(){
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
   r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,14)),...DKN.map(a=>prj(a,17))],
   sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp)]),
-  to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
+  to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total),PL.indexOf(t.ow),r2(Math.max(0,t.hp/t.hpm))]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  if(ARENA.on)m.ar=[ARENA.round,...ARENA.score];
@@ -144,7 +144,7 @@ function applySnap(m){
  syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z)),()=>iceMesh(x,y,z),()=>boneBolt(x,y,z),()=>hookMesh(x,y,z),()=>knifeMesh(x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
   (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
  syncList(GSK,m.sk,7,a=>({g:skelFig(a[6])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100;o.hp=a[7]},o=>skelKill(o.g),0);
- syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
+ syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3],a[7]);return{k,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5];o.hpk=a[8]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:4*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
 function syncList(map,list,len,mk,upd,del,smp){if(!Array.isArray(list))return;const seen=new Set();
@@ -183,7 +183,7 @@ function gUpd(dt){
   const vis=enemyVis(e,p);if(vis)anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
  for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw);skelBar(o.g,o.hp)}
- for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
+ for(const o of GTO.values()){totemAnim(o);totemBar(o.g,o.hpk);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
  gearTick(dt);guardFx();slTick(dt);flsTick(dt);rdTick(dt);rootTick(dt);dzTick(dt);rjTick(dt);fireFxTick(dt);smokeTick(dt);SPARKS.tick(dt);

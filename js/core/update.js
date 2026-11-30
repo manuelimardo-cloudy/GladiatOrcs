@@ -43,7 +43,7 @@ function projTick(dt){
 // Shaman totems: fire shoots the nearest enemy, healing and stone claw buff players inside the radius.
 function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
- for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
+ for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);totemBar(t.g,t.hp/t.hpm);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
  if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*TOTEMS.fuego.dm*um(0),ow:P,src:'s0'})}}}
  else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*TOTEMS.sanador.cura*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=TOTEMS.piedra.escudo*um(2)*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}

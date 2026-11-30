@@ -296,8 +296,8 @@ const FIRE = {
 const ALC = {
   sp: 14, def: 7, rng: 12,
   basic: { r: 2.5 },
-  heal: { r: 5, dur: 6, tick: 0.5, pct: 0.07 },        // pct = vida máx curada en cada pulso
-  stun: { r: 4, dur: 3.5, dm: 2.6 },
+  heal: { r: 5, dur: 6, tick: 0.5, pct: 0.08 },        // pct = vida máx curada en cada pulso
+  stun: { r: 4, dur: 3.0, dm: 2.4 },
   war: { r: 4, dur: 6, cut: 0.4, as: 0.25, dmg: 0.25 },
 };
 
