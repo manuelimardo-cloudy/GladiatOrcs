@@ -93,8 +93,21 @@ const manaRegen=pl=>1.5*(1+(pl.mpRp||0))+(pl.mpR||0);
 function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act.max,(P.chrg||0)+1)}
 
 // --- Inventario ---
+// Mueve el objeto de la casilla a a la b: si b tiene un objeto se intercambian, si está vacía va al final.
+function moveItem(a,b){const L=inv();if(a==b||a<0||a>=L.length||b<0||b>=INV_MAX)return;
+ if(b<L.length)[L[a],L[b]]=[L[b],L[a]];else L.push(L.splice(a,1)[0]);
+ if(P===LP)renderInv()}
+// Teclas extra (Q/E) asignadas a objetos activos: pasá el mouse sobre el objeto y tocá la tecla. Se guardan por id en este navegador.
+const BIND_K=['q','e'];let invHover=-1,BIND={};try{BIND=JSON.parse(localStorage.getItem('gcsBind')||'{}')||{}}catch(_){}
+const bindOf=id=>BIND_K.find(k=>BIND[k]==id);
+function bindKey(k){if(invHover<0||!LP)return false;const id=inv(LP)[invHover],it=ITEM_BY_ID[id];if(!it||!it.act)return false;
+ const had=BIND[k]==id;for(const q of BIND_K)if(BIND[q]==id)delete BIND[q];if(!had)BIND[k]=id;
+ try{localStorage.setItem('gcsBind',JSON.stringify(BIND))}catch(_){}
+ renderInv();const el=$('inv-slots').children[invHover];if(el)showTipAt(el,itemTip(it,false));SFX.coin();return true}
+// Índice en el inventario del objeto asignado a la tecla k, o -1.
+const boundIdx=k=>BIND[k]&&LP?inv(LP).indexOf(BIND[k]):-1;
 function renderInv(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(LP);let h='';
- for(let i=0;i<INV_MAX;i++){const it=L[i]&&ITEM_BY_ID[L[i]];h+=it?'<div class="isl on'+(it.act?' act':'')+'" data-i="'+i+'">'+it.ic+(it.act?'<small>'+(i+4)+'</small><em></em><u></u>':'')+'</div>':'<div class="isl"></div>'}
+ for(let i=0;i<INV_MAX;i++){const it=L[i]&&ITEM_BY_ID[L[i]],bk=it&&bindOf(it.id);h+=it?'<div class="isl on'+(it.act?' act':'')+'" data-i="'+i+'">'+it.ic+(it.act?'<small>'+(i+4)+(bk?' <b>'+bk.toUpperCase()+'</b>':'')+'</small><em></em><u></u>':'')+'</div>':'<div class="isl"></div>'}
  if(box._h!==h){box.innerHTML=h;box._h=h}$('inv-cnt').textContent=L.length+'/'+INV_MAX;invTick()}
 // Actualiza recarga y cargas sin reconstruir las casillas.
 function invTick(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(LP);
@@ -128,15 +141,30 @@ function itemDesc(it){const L=statText(it.m),dm=LP?WPN[LP.w].dm:1,b=it.m&&it.m.d
  if(it.act)h+=(h?'. ':'')+'<b class="act-tag">Activa:</b> '+it.act.d+(it.rep?'':' (recarga '+it.act.cd+' s)');
  return h}
 function itemTip(it,shop){const i=shop?-1:inv(LP).indexOf(it.id);
- return '<b>'+it.ic+' '+it.n+'</b><br>'+itemDesc(it)+(shop?'<br>Precio: <b style="color:#f5d58a">🪙'+it.p+'</b>':'')+(it.rep?'<br><i style="color:#b0a090">Consumible: se gasta al usarlo</i>':'')+(it.act&&!shop?'<br><i style="color:#8fc0ff">Usar: tecla '+(i+4)+' o clic</i>':'')+'<br>Se vende por: <b style="color:#8fe08a">🪙'+sellPrice(it)+'</b>'+(shop?'':'<br><i style="color:#b0a090">Clic derecho para vender (en el mercado)</i>')}
+ return '<b>'+it.ic+' '+it.n+'</b><br>'+itemDesc(it)+(shop?'<br>Precio: <b style="color:#f5d58a">🪙'+it.p+'</b>':'')+(it.rep?'<br><i style="color:#b0a090">Consumible: se gasta al usarlo</i>':'')+(it.act&&!shop?'<br><i style="color:#8fc0ff">Usar: tecla '+(i+4)+(bindOf(it.id)?', '+bindOf(it.id).toUpperCase():'')+' o clic</i><br><i style="color:#b0a090">Tocá Q o E con el mouse encima para asignar esa tecla</i>':'')+'<br>Se vende por: <b style="color:#8fe08a">🪙'+sellPrice(it)+'</b>'+(shop?'':'<br><i style="color:#b0a090">Clic derecho para vender (en el mercado)</i>')}
 function showTipAt(el,html,side){const T2=$('tip');T2.innerHTML=html;T2.style.display='block';const r=el.getBoundingClientRect();
  if(side=='right'){T2.style.transform='none';T2.style.left=Math.min(r.right+8,innerWidth-270)+'px';T2.style.top=Math.max(8,r.top)+'px';T2.style.bottom='auto'}
  else{T2.style.transform='';T2.style.left=Math.min(Math.max(r.left+r.width/2,135),innerWidth-135)+'px';T2.style.top='auto';T2.style.bottom=(innerHeight-r.top+8)+'px'}}
 function invOut(){hideTip();if(statPv&&statPv.k<0)setStatPv(null)}
 function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=''}
 {const box=$('inv-slots');
- box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');if(!s2||!LP)return;const it=ITEM_BY_ID[inv(LP)[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
- box.addEventListener('pointerleave',invOut);
+ box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');invHover=s2?+s2.dataset.i:-1;if(drag&&drag.gh)return;if(!s2||!LP)return;const it=ITEM_BY_ID[inv(LP)[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
+ box.addEventListener('pointerleave',()=>{invHover=-1;invOut()});
  box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))invOut()});
- box.addEventListener('pointerdown',e=>{e.stopPropagation();const s2=e.target.closest('.isl.on.act');if(s2&&e.button==0&&!paused&&LP)command(LP,'use',{i:+s2.dataset.i})});
+ // Clic en un objeto activo lo usa; arrastrarlo a otra casilla lo mueve (intercambia si está ocupada).
+ let drag=null;
+ const dragEnd=()=>{if(!drag)return;if(drag.gh)drag.gh.remove();drag.el.classList.remove('drag');box.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));drag=null};
+ const slotAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest&&t.closest('#inv-slots .isl')};
+ box.addEventListener('pointerdown',e=>{e.stopPropagation();const s2=e.target.closest('.isl.on');if(!s2||e.button!=0||paused||!LP)return;dragEnd();
+  drag={el:s2,i:+s2.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,gh:null};try{box.setPointerCapture(e.pointerId)}catch(_){}});
+ box.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
+  if(!drag.gh){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+   const g=drag.gh=document.createElement('div');g.className='isl on inv-ghost';g.textContent=drag.el.firstChild.textContent;document.body.appendChild(g);drag.el.classList.add('drag');hideTip();setStatPv(null)}
+  css(drag.gh,'left',e.clientX+'px');css(drag.gh,'top',e.clientY+'px');
+  const t=slotAt(e);box.querySelectorAll('.drop').forEach(x=>{if(x!==t)x.classList.remove('drop')});if(t&&t!==drag.el)t.classList.add('drop')});
+ box.addEventListener('pointerup',e=>{if(!drag||e.pointerId!=drag.id)return;const d=drag;
+  if(d.gh){const t=slotAt(e),b=t?[...box.children].indexOf(t):-1;if(b>=0&&b!=d.i&&!paused)command(LP,'move',{a:d.i,b})}
+  else if(d.el.classList.contains('act')&&!paused)command(LP,'use',{i:d.i});
+  dragEnd()});
+ box.addEventListener('pointercancel',dragEnd);
  $('inv').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s2=e.target.closest('.isl.on');if(s2&&!paused&&LP)command(LP,'sell',+s2.dataset.i)})}

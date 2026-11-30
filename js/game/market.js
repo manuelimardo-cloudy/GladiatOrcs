@@ -14,7 +14,7 @@ function enterMarket(){
  for(const pl of PL)addGold(GD.length,pl);wipe(GD);
  wipe(AW,a=>a.m);LS.length=0;
  PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down&&!pl.gone){pl.down=false;pl.rev=0;pl.hp=pl.max*.3;withP(pl,unDown);pl.g.userData.sel.material.color.setHex(pl.col)}});camF.copy(LP.p);nearVendor=vDismiss=-1}
-function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
+function exitMarket(){for(const pl of PL)pl.sold=null;undoBtn();$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
 function hideVendor(){$('vendor').classList.add('h');hideTip();setStatPv(null)}
 function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
  const L=inv(LP),full=L.length>=INV_MAX;
@@ -28,8 +28,16 @@ function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box')
  const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');goldHud()}
 function sellItem(idx){if(NET.role=='guest')return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
- applyMods(it.m,-1);L.splice(idx,1);if(id=='amuleto_mana')P.chrg=0;const g=sellPrice(it);addGold(g);
- pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();setStatPv(null);renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
+ applyMods(it.m,-1);L.splice(idx,1);if(id=='amuleto_mana')P.chrg=0;const g=sellPrice(it);addGold(g);(P.sold||(P.sold=[])).push({id,g,i:idx});
+ pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();setStatPv(null);if(P===LP)afterInvChange()}
+// Recompra lo último vendido en esta visita al mercado, por el mismo oro que se cobró.
+function undoSell(){if(NET.role=='guest'||state!='shop')return;const s=P.sold&&P.sold[P.sold.length-1],it=s&&ITEM_BY_ID[s.id];if(!it)return;const L=inv();
+ if(P.gold<s.g){pop(P.p,'No tenés oro suficiente','#e07050');return}
+ if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
+ P.sold.pop();addGold(-s.g);applyMods(it.m,1);L.splice(Math.min(s.i,L.length),0,s.id);
+ pop(P.p,'↩ '+it.ic+' '+it.n,'#8fc0ff');SFX.coin();if(P===LP)afterInvChange()}
+function afterInvChange(){hideTip();setStatPv(null);renderInv();undoBtn();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
+function undoBtn(){const b=$('shop-undo'),s=LP&&LP.sold&&LP.sold[LP.sold.length-1],it=s&&ITEM_BY_ID[s.id];css(b,'display',it&&state=='shop'?'':'none');if(it){const h='↩ Deshacer '+it.ic+' (🪙'+s.g+')';if(b._h!==h){b.innerHTML=h;b._h=h;b.title='Recuperar '+it.n+' por 🪙'+s.g}}}
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];
  for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){kill(TO[ti].g);TO.splice(ti,1)}}
@@ -42,7 +50,7 @@ function buyItem(it){if(P.gold<it.p)return;const L=inv();if(!it.rep&&L.includes(
  if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
  addGold(-it.p);
  applyMods(it.m,1);L.push(it.id);
- if(P===LP){renderInv();if(nearVendor>=0)showVendorItems(nearVendor);SFX.lvl()}
+ if(P===LP){renderInv();undoBtn();if(nearVendor>=0)showVendorItems(nearVendor);SFX.lvl()}
 }
 function marketTick(){marketSim();marketUI()}
 function marketSim(){
@@ -57,6 +65,7 @@ function marketUI(){
 let RDY=[0,1];
 function checkShopGo(){if(state=='shop'&&PL.every(p=>p.bot||p.gone||p.shopReady))closeShop()}
 function closeShop(){if(state!='shop'||NET.role=='guest')return;exitMarket();PL.forEach((pl,i)=>{pl.p.set(i*1.8,0,0);pl.dest=null});camF.copy(LP.p);state='play';nextWave()}
+$('shop-undo').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'undo')});
 $('shop-go').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'ready')});
 $('vendor-close').addEventListener('pointerdown',e=>{e.stopPropagation();vDismiss=nearVendor;hideVendor()});
 MKT_POS.forEach((_,i)=>$('vl'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(state=='shop'&&nearVendor==i){vDismiss=-1;showVendorItems(i)}}));

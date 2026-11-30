@@ -61,7 +61,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  return 0}
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','mpR','mpRp','xpB','block','manaHit','chrg','unt'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
- o.sr=pl.shopReady?1:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
+ o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
 
 const RL={};function rl(slot,kind,rate,burst){const k=slot+kind,now=performance.now(),b=RL[k]||(RL[k]={t:burst,at:now});b.t=Math.min(burst,b.t+(now-b.at)*rate/1000);b.at=now;if(b.t<1)return false;b.t--;return true}
@@ -79,6 +79,8 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
   case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
+  case'undo':if(state=='shop')command(pl,'undo');break
+  case'move':if([m.i,m.j].every(v=>Number.isInteger(v)&&v>=0&&v<INV_MAX))command(pl,'move',{a:m.i,b:m.j});break
   case'ready':if(state=='shop')command(pl,'ready');break
   case'use':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'use',{i:m.i,aim});break}}
 
@@ -92,8 +94,9 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='buy'){m.id=d.id}
  else if(type=='lvl'){m.i=d}
  else if(type=='sell'){m.i=d}
+ else if(type=='move'){m.i=d.a;m.j=d.b}
  else if(type=='use'){m.i=d.i;m.a=a}
- else if(type=='ready'){}
+ else if(type=='ready'||type=='undo'){}
  else if(type!='dash')return;
  netSend(NET.conn,m)}
 
@@ -132,6 +135,7 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  for(const k of ME_N)if(fin(o[k]))LP[k]=o[k];
  for(const k of ME_A)if(Array.isArray(o[k])&&o[k].every(fin))LP[k]=o[k];
  CDM=LP.CDM;
+ {const u=o.us,top=LP.sold&&LP.sold[LP.sold.length-1];const ok=u&&typeof u.id=='string'&&ITEM_BY_ID[u.id]&&fin(u.g);if(ok?!top||top.id!=u.id||top.g!=u.g:top){LP.sold=ok?[{id:u.id,g:u.g,i:0}]:null;undoBtn()}}
  if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string')&&o.items.join()!=inv(LP).join()){LP.items=o.items;renderInv()}
  LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
  LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;
