@@ -301,9 +301,9 @@ const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 
 // ===== MAGO DE FUEGO =====
 const FIRE = {
   ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo
-  big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, burn: { dur: 3, dm: 2, tick: 0.5 } },
+  big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, burn: { dur: 3, dm: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
   nova: { r: 10, n: 4, chan: 1.5, dm: 1.7 },                              // n novas en chan segundos; dm cada una
-  feet: { ms: 0.4, drain: 0.075, ramp: 0.02, max: 0.15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
+  feet: { ms: 0.4, drain: 0.0375, ramp: 0.01, max: 0.075, dur: 5, cd: 15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
 };
 
 // ===== ALQUIMIA =====

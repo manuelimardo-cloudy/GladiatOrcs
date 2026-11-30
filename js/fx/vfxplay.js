@@ -176,7 +176,12 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
  if(has('rmp')){mote(0x60b0ff,12);orbit(p,0x60b0ff,2,.9,.5+(o.t%1)*1.4,5,.3)}
  if(has('unt')&&often(30,dt))glow(p.x+rnd(-.5,.5),rnd(.3,1.8),p.z+rnd(-.5,.5),0xd8d0c0,{size:rnd(.5,1),life:.4,alpha:.3});
  if(has('sh')&&often(6,dt))glow(p.x+rnd(-.7,.7),rnd(.4,1.9),p.z+rnd(-.7,.7),0x6ab0ff,{size:.3,life:.4});
- if(has('feet')){for(let k=0;k<2;k++)if(often(22,dt)){const hot=Math.random();glow(p.x+rnd(-.4,.4),rnd(.05,.3),p.z+rnd(-.4,.4),hot<.25?0xffd840:hot<.7?0xff7a10:0xe83008,{vy:rnd(1.5,3),size:rnd(.35,.7),life:rnd(.25,.45),alpha:.85})}if(sp>3&&sp<60&&often(14,dt))decal('glow',p.x,p.z,.7,0xff5a10,{life:.6,alpha:.5});every('ff',.5,()=>decal('glow',p.x,p.z,1.1,0xff6a10,{life:.6,follow:p,alpha:.45}))}
+ if(has('feet')){const fl=()=>{const hot=Math.random();return hot<.25?0xffd840:hot<.7?0xff7a10:0xe83008};
+  for(let k=0;k<4;k++)if(often(34,dt))glow(p.x+rnd(-.5,.5),rnd(.05,.4),p.z+rnd(-.5,.5),fl(),{vy:rnd(2,4),size:rnd(.6,1.1),life:rnd(.3,.55),alpha:.9}); // flames around the feet
+  for(let k=0;k<3;k++)if(often(26,dt))glow(p.x+rnd(-.35,.35),rnd(.4,1.7),p.z+rnd(-.35,.35),fl(),{vy:rnd(1.5,3),size:rnd(.45,.8),life:rnd(.25,.45),alpha:.75}); // body engulfed
+  if(often(18,dt))glow(p.x,rnd(.05,.2),p.z,0xff4010,{size:1.6,life:.3,alpha:.5});
+  if(sp>1&&often(16,dt)){const x=p.x+rnd(-.2,.2),z=p.z+rnd(-.2,.2);decal('glow',x,z,.8,0xff5a10,{life:1.3,alpha:.55});glow(x,.15,z,fl(),{vy:rnd(.8,1.6),size:rnd(.5,.8),life:rnd(.7,1.1),alpha:.8})} // short fire trail
+  every('ff',.5,()=>decal('glow',p.x,p.z,1.4,0xff6a10,{life:.6,follow:p,alpha:.5}))}
  if(has('chill'))mote(0xb8f0ff,9);
  if(has('bone'))orbit(p,0xd8cca8,3,.95,.3,-4,.26);
  if(has('cube')&&often(18,dt))glow(p.x+rnd(-1,1),rnd(.2,3),p.z+rnd(-1,1),0xd8f8ff,{size:.35,life:.4});

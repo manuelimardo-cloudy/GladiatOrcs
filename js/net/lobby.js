@@ -35,7 +35,7 @@ window.lobbyClose=()=>{hideClassTip();roomScreen.draw=null;root.classList.remove
 function hide(){hideClassTip();roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
 const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<WN.length?o.w:0,ready:!!(o&&o.ready),team:o&&o.team?1:0}};
 // Game mode chosen by the host: 0 co-op waves, 1 arena free-for-all, 2 arena red vs blue teams.
-const MODES=[['🛡️ Cooperativo','Oleadas de monstruos'],['⚔️ Todos vs todos','Arena'],['⚔️ Por equipos','Arena']],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7],MAPS=[['🏟️ Clásica','Anillo abierto'],['🏰 Fuerte','Fuerte central con 4 salidas']];
+const MODES=[['🛡️ Cooperativo','Oleadas de monstruos'],['⚔️ Arena','Combate entre gladiadores']],FMTS=[['⚔️ Todos contra todos','Cada uno por su cuenta'],['🚩 Por equipos','Dos equipos']],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7],MAPS=[['🏟️ Clásica','Anillo abierto'],['🏰 Fuerte','Fuerte central con 4 salidas']];
 const teamN=t=>players.filter(p=>p.team===t).length,lessTeam=()=>teamN(1)<teamN(0)?1:0;
 // Why the arena can't start yet ('' when it can).
 function arenaErr(){if(!mode)return'';if(players.length<2)return'Se necesitan al menos 2 jugadores';if(mode==2&&(!teamN(0)||!teamN(1)))return'Cada equipo necesita al menos 1 jugador';return''}
@@ -157,17 +157,17 @@ function roomScreen(){setUrl(NET.code);
   for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
   chatNames();
   wn.textContent=!isH&&live&&!NET.started?'⏳ La partida ya empezó. Esperá acá: entrás en la próxima partida (arena) o cuando lleguen a la tienda (cooperativo).':'';wn.style.display=wn.textContent?'':'none';
-  ms.forEach((b,i)=>{b.classList.toggle('on',mode==i);b.disabled=!isH&&mode!=i});wrow.style.display=wh.style.display=mmh.style.display=mmrow.style.display=mode?'':'none';mpb.forEach((b,i)=>{b.classList.toggle('on',map==i);b.disabled=!isH&&map!=i});wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);b.disabled=!isH&&win!=WINS[i]});addB.style.display=isH&&mode&&players.length<NET_MAXP?'':'none';
+  ms.forEach((b,i)=>{b.classList.toggle('on',(mode?1:0)==i);b.disabled=!isH&&(mode?1:0)!=i});fb.forEach((b,i)=>{b.classList.toggle('on',mode==i+1);b.disabled=!isH&&mode!=i+1});fmrow.style.display=fmh.style.display=wrow.style.display=wh.style.display=mmh.style.display=mmrow.style.display=mode?'':'none';mpb.forEach((b,i)=>{b.classList.toggle('on',map==i);b.disabled=!isH&&map!=i});wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);b.disabled=!isH&&win!=WINS[i]});addB.style.display=isH&&mode&&players.length<NET_MAXP?'':'none';
   if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?'⚠ Forzar inicio · '+notReady(n):'Iniciar '+(mode?'arena':'partida');go.classList.toggle('force',n>0&&!ae)}};
  roomScreen.draw=draw;
- const ms=MODES.map(([t,d],i)=>{const b=btn(t,()=>setMode(i));b.appendChild(el('small',d));return b}),addB=btn('🤖 Agregar IA',()=>toast(lobbyBot(true)));
+ const ms=MODES.map(([t,d],i)=>{const b=btn(t,()=>{if(i!=(mode?1:0))setMode(i)});b.appendChild(el('small',d));return b}),fb=FMTS.map(([t,d],i)=>{const b=btn(t,()=>{if(mode&&i+1!=mode)setMode(i+1)});b.appendChild(el('small',d));return b}),fmh=el('h2','Formato de arena'),fmrow=el('div',null,'modes',fb),addB=btn('🤖 Agregar IA',()=>toast(lobbyBot(true)));
  const wb=WINS.map(n=>btn(n+(n>1?' rondas':' ronda'),()=>{if(isH&&!NET.started){win=n;pubLobby()}})),wrow=el('div',null,'modes wins',wb),wh=el('h2','Rondas para ganar');
  const mpb=MAPS.map(([t,d],i)=>{const b=btn(t,()=>{if(isH&&!NET.started){map=i;pubLobby()}});b.appendChild(el('small',d));return b}),mmrow=el('div',null,'modes',mpb),mmh=el('h2','Mapa');
  const cv=el('span',NET.code,'code-v');cv.title='Clic para copiar el código';
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast('Código copiado');try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),cv]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
- const wn=el('div','','mut');const top=el('div',null,'gmode',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow]);
+ const wn=el('div','','mut');const top=el('div',null,'gmode',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),fmh,fmrow,mmh,mmrow,wh,wrow]);
  const left=el('div',null,'col',[el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[chatPanel()]);
  const classes=el('div',null,'classes',[el('h2','Elige tu orco'),el('div',null,'gpick',gs),el('div',null,'cls-grid',ws)]);

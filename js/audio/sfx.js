@@ -65,7 +65,7 @@ Object.entries({
  // Fire mage: great fireball, nova channel (and each nova), fire column.
  w6_0:(T,N)=>{N(0,.45,600,2600,.2,'bandpass',2);T(0,140,320,.35,'sawtooth',.1,.05,0,1200)},
  w6_1:(T,N)=>{T(0,80,320,1.2,'sawtooth',.1,.3,9,900);N(0,1.2,300,1800,.08,'bandpass',2)},
- w6_2:(T,N)=>{N(0,1,2800,300,.24);T(0,110,50,.6,'sawtooth',.12,.02,0,900)},
+ w6_2:(T,N)=>{if(P.ffOn)return;N(0,.9,500,2200,.22,'bandpass',1.2);N(.05,.7,3000,400,.14);T(0,90,45,.8,'sawtooth',.12,.02,0,700);for(let i=0;i<7;i++)N(.1+i*.09+Math.random()*.05,.05,2500+Math.random()*2500,900,.12,'highpass')},
  nova:(T,N)=>{N(0,.3,2200,200,.3);T(0,160,50,.25,'sine',.22)},
  // Alchemy: healing, stun and war potions, plus the throw and the shattering flask.
  w7_0:(T,N)=>{[523,659,880].forEach((f,i)=>T(i*.07,f,f*1.02,.3,'sine',.08,.02,6));N(0,.2,1200,3000,.06,'bandpass',3)},
