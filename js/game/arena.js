@@ -86,9 +86,18 @@ function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){ar
 
 // Map 0, "Coliseo": purely visual Roman amphitheatre around the ring (sand floor, stepped seating, arched outer wall). The player is clamped to ARENA.R so it needs no collision.
 let coli=null;
+// Spectators standing on the stepped seating: two instanced meshes (body + head) with per-instance colours.
+function crowd(add,R){const spots=[];
+ for(let i=0;i<5;i++){const r=R+.5+i*3+1.5,h=2.2+i*1.6,n=Math.floor(PI*2*r/1.15);for(let k=0;k<n;k++){if(Math.random()<.22)continue;const a=(k+Math.random()*.5)/n*PI*2,rr=r+rnd(-.6,.6);spots.push([Math.cos(a)*rr,h,Math.sin(a)*rr])}}
+ const cl=[0xa03030,0x3a5fa0,0x4a8a48,0xc8a040,0x7a4a8a,0xd8d0c0,0x8a5a30,0x2e6a6a],sk=[0xe0b890,0xc89468,0x9a6a44,0x6e4a30],mat=()=>new THREE.MeshLambertMaterial({color:0xffffff});
+ const bo=new THREE.InstancedMesh(geo('Cylinder',.26,.32,.95,6),mat(),spots.length),hd=new THREE.InstancedMesh(geo('Sphere',.21,8,6),mat(),spots.length),m=new THREE.Matrix4(),c=new THREE.Color();
+ spots.forEach(([x,y,z],j)=>{const up=Math.random()<.25?.12:0;m.makeTranslation(x,y+.48+up,z);bo.setMatrixAt(j,m);bo.setColorAt(j,c.setHex(cl[Math.random()*cl.length|0]).multiplyScalar(.75+Math.random()*.4));
+  m.makeTranslation(x,y+1.17+up,z);hd.setMatrixAt(j,m);hd.setColorAt(j,c.setHex(sk[Math.random()*sk.length|0]))});
+ bo.frustumCulled=hd.frustumCulled=false;add(bo);add(hd)}
 function coliSet(on){if(coli){kill(coli);coli=null}if(!on)return;
  coli=new THREE.Group();S.add(coli);const R=ARENA.R,add=m=>{coli.add(m);return m},open=(r1,r2,h,c,y)=>{const m=add(mesh(geo('Cylinder',r1,r2,h,48,1,true),c,0,y,0));m.material=memo('Lo'+c,()=>new THREE.MeshLambertMaterial({color:c,side:2}));return m};
- add(flat(geo('Circle',R+.5,64),M(0xc8a868),0,.04,0));
+ add(flat(geo('Circle',R+.5,64),M(0x8a6038),0,.04,0));
+ crowd(add,R);
  for(let i=0;i<5;i++){const r=R+.5+i*3,h=2.2+i*1.6,c=i%2?0xb8a688:0xcdbb98;open(r,r,h,c,h/2);add(flat(geo('Ring',r,r+3,48),M(i%2?0x9a8a6c:0xaa9a7a),0,h,0))}
  const Ro=R+.5+5*3,H=2.2+5*1.6+1.5;open(Ro,Ro,H,0xd8c8a4,H/2);add(flat(geo('Ring',Ro-.2,Ro+.8,48),M(0xb0a080),0,H,0));
  for(let i=0;i<24;i++){const a=i/24*PI*2,x=Math.cos(a)*(Ro+.05),z=Math.sin(a)*(Ro+.05);
