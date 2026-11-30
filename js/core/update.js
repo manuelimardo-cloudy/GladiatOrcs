@@ -14,6 +14,7 @@ function upd(dt){
  if(state=='over'){for(const pl of PL)if(pl.down)withP(pl,()=>downAnim(dt));return}
  localInput();
  for(const pl of PL)withP(pl,()=>updPlayer(dt));
+ gearTick(dt);
  for(const o of ORBS){const oa=T*7;o.position.set(Math.cos(oa)*.32,-.65+Math.sin(oa)*.32,1.25)}
  SPARKS.tick(dt);
  slTick(dt);
