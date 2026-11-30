@@ -2,18 +2,27 @@
 const spark=(x,y,z,c,vy,life)=>SPARKS.add(particle(x,y,z,c,{vy:vy/TS,grav:0,spin:4/TS,fade:1.2/TS,life,life0:1}));
 function trail(p){for(let j=0;j<2;j++)spark(p.x+rnd(-.15,.15),p.y+rnd(-.15,.15),p.z+rnd(-.15,.15),j?0xffffff:0x7fe8ff,.1,.7)}
 // Rejuvenecer: a glowing seed of light flies in an arc to the ally, wrapped by two spiralling leaf motes and a sparkle trail;
-// on arrival a twin helix of green light climbs around the target (cosmetic; guests replay it from the 'rjb'/'rjs' events).
+// on arrival three glowing motes orbit the target for the HoT's duration, leaving short sparkle trails (cosmetic; guests replay it from the 'rjb'/'rjs' events).
 const RJB=[],RJS=[],RJM=[new THREE.MeshBasicMaterial({color:0xeaffc8}),new THREE.MeshBasicMaterial({color:0x9cff7a,transparent:true,opacity:.35,depthWrite:false})],RJG=[new THREE.OctahedronGeometry(.17,0),new THREE.SphereGeometry(.36,10,8)];
 function rjBolt(from,tg){const g=new THREE.Group();g.add(new THREE.Mesh(RJG[0],RJM[0]),new THREE.Mesh(RJG[1],RJM[1]));g.position.set(from.x,1.3,from.z);S.add(g);RJB.push({g,fx:from.x,fz:from.z,tg,t:0,d:Math.max(.28,Math.hypot(tg.p.x-from.x,tg.p.z-from.z)/20),ph:rnd(0,PI*2)})}
-function rjSpiral(tg){RJS.push({tg,t:0,acc:0})}
+const RJD=10,RJN=3;
+function rjSpiral(tg){const o=RJS.find(r=>r.tg===tg);if(o){o.t=Math.min(o.t,.4);return}
+ const ms=[];for(let k=0;k<RJN;k++){const g=new THREE.Group();g.add(new THREE.Mesh(RJG[0],RJM[0]),new THREE.Mesh(RJG[1],RJM[1]));g.scale.setScalar(.01);S.add(g);ms.push(g)}
+ RJS.push({tg,t:0,acc:0,ms,ph:rnd(0,PI*2)})}
 function rjTick(dt){const s=dt/TS;
  for(let i=RJB.length-1;i>=0;i--){const b=RJB[i],tp=b.tg.p;b.t+=s;const u=Math.min(1,b.t/b.d),x=b.fx+(tp.x-b.fx)*u,z=b.fz+(tp.z-b.fz)*u,y=1.3+Math.sin(u*PI)*1.6;
   b.g.position.set(x,y,z);b.g.rotation.y+=s*9;b.g.rotation.x+=s*6;b.g.children[1].scale.setScalar(1+Math.sin(b.t*30)*.15);
   const a=b.ph+b.t*22;for(let k=0;k<2;k++){const q=a+k*PI;spark(x+Math.cos(q)*.42,y+Math.sin(q)*.42,z+Math.sin(q)*.3,k?0xe0ff90:0x6fe04a,.15,.55)}
   if(Math.random()<.8)spark(x+rnd(-.12,.12),y+rnd(-.12,.12),z+rnd(-.12,.12),Math.random()<.4?0xffffff:0x9cff7a,-.3,.7);
   if(u>=1){kill(b.g);RJB.splice(i,1);const go=()=>{burst(tp,0x9cff7a,14);ring(tp.x,tp.z,2.5,0x9cff7a)};typeof localOnly=='function'?localOnly(go):go();rjSpiral(b.tg)}}
- for(let i=RJS.length-1;i>=0;i--){const r=RJS[i],tp=r.tg.p;r.t+=s;r.acc+=s*90;while(r.acc>=1){r.acc--;const h=Math.min(1,r.t/.7),a=r.t*13;for(let k=0;k<2;k++){const q=a+k*PI,rad=.85-h*.35;spark(tp.x+Math.cos(q)*rad,.15+h*2.3,tp.z+Math.sin(q)*rad,k?0xe0ff90:0x5fd84a,.4,.8)}}
-  if(r.t>=.75)RJS.splice(i,1)}}
+ for(let i=RJS.length-1;i>=0;i--){const r=RJS[i],tp=r.tg.p;r.t+=s;
+  if(r.t>=RJD||r.tg.down){for(const g of r.ms)kill(g);RJS.splice(i,1);continue}
+  // grow in over .3s, shrink out over the last .5s; the orbit starts wide/fast and settles into a calm loop
+  const sc=Math.min(1,r.t/.3,(RJD-r.t)/.5)*.55,e=Math.min(1,r.t/.6),rad=1.35-e*.6,base=r.ph+r.t*(3.2+(1-e)*6);
+  r.acc+=s*22;const em=r.acc>=1;if(em)r.acc-=Math.floor(r.acc);
+  r.ms.forEach((g,k)=>{const q=base+k*PI*2/RJN,y=1+Math.sin(r.t*2.4+k*2.1)*.28;
+   g.position.set(tp.x+Math.cos(q)*rad,y,tp.z+Math.sin(q)*rad);g.scale.setScalar(sc);g.rotation.y+=s*7;g.rotation.x+=s*5;
+   if(em&&sc>.2)spark(g.position.x,y,g.position.z,k?0xe0ff90:0x6fe04a,0,.35)})}}
 function druidSkill(i){const p=P.p,sm=skillDmgMult();
  if(i==0){const r=6*um(0),per=P.dmg*WPN[3].dm*3*um(0)*sm/10,{x:tx,z:tz}=aimPoint(7,14),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);burst(tp,0x7a5a2a,14);const hit=[];
   for(const e of E){if(e.dead||tp.distanceTo(e.g.position)>=r)continue;e.stun=Math.max(e.stun,6*TS*um(0));e.dots.push({n:10,iv:.6*TS,t:.6*TS,per});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,6*TS*um(0));hit.push(e.id)}
