@@ -9,9 +9,10 @@ function clawSkill(i){const p=P.p,sm=skillDmgMult();
 function rendTick(dt){const r=P.rg;r.t-=dt;while(r.t<=0&&r.n>0){r.n--;r.t+=r.iv;aimCur(r.n>0?r.iv+.05:.3);P.rgSw=.3;slash({arc:120,rng:4});V_('swipes',pid());SFX.rend();arcHit(120,4,r.d,.1,.5)}if(r.n<=0)P.rg=null}
 function clawCharge(){aimCur();const g=lInd(P.p,Math.sin(P.g.rotation.y),Math.cos(P.g.rotation.y),1,0xff3030);g.scale.z=5;P.chg={t:0,ind:g}}
 function chgTick(dt){const c=P.chg;c.t+=dt;const k=Math.min(1,c.t/(.7*TS));aimCur();c.ind.position.set(P.p.x,.1,P.p.z);c.ind.rotation.y=P.g.rotation.y;c.ind.children[0].material.opacity=.15+.5*k;c.ind.scale.z=5*(1+k);if(k>=1){ring(P.p.x,P.p.z,1.5,0xff3030);SFX.charged();clawRelease()}}
-function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;kill(c.ind);const k=Math.min(1,c.t/(.7*TS)),dmg=DA()*(1+3*k)*um(2)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=5*(1+k);
+function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;kill(c.ind);const k=Math.min(1,c.t/(.7*TS)),dmg=DA()*(1+3*k)*um(2)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=5*(1+k);let first=null;
  P.cd[2]=P.cmx[2]=CDM[2]*cdm(2);P.sw=.3;SFX.pierce();
- for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz,pp=Math.abs(rx*sz-rz*sx);if(al>-.3&&al<L+e.cr&&pp<.6+e.cr){hurt(e,dmg*rnd(.95,1.05),k>.95);knock(e,P.p,.6+k)}}
+ for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz,pp=Math.abs(rx*sz-rz*sx);if(al>-.3&&al<L+e.cr&&pp<.6+e.cr){hurt(e,dmg*rnd(.95,1.05),k>.95);knock(e,P.p,.6+k);if(e.pvp)e.slow=Math.max(e.slow||0,2);if(!first||al<first.al)first={e,al}}}
+ if(first){const e=first.e,gap=e.cr+PCR+.2,go=first.al-gap;if(go>0){const nx=P.p.x+sx*go,nz=P.p.z+sz*go;if(!inPillar({x:nx,z:nz}))P.p.set(nx,P.p.y,nz)}}
  FLS.push({m:lInd(P.p,sx,sz,L,k>=1?0xffffff:0xff6060,.8),t:0});emit('fls',[P.p.x,P.p.z,sx,sz,L,k>=1?0xffffff:0xff6060]);
  V_('pierce',P.p.x,P.p.z,sx,sz,L,k>=1?1:0);
  for(let j=0;j<10;j++)burst(V(P.p.x+sx*L*j/10,0,P.p.z+sz*L*j/10),0xff3030,1)}
