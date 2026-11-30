@@ -24,7 +24,8 @@ function chatLine(c){const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d
 function chatLeft(p){if(p)for(const c of chat)if(c.s==p.slot&&!c.gone){if(p.name)c.n=p.name;c.gone=1}}
 function chatNames(){if(chatLog&&chatLog.isConnected)for(const b of chatLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c)}
 // Last message per slot, shown as a small bubble over that player's head in game (see nameTags).
-const chatHead={};
+// Exposed on window: this file is an IIFE and update.js reads it from outside.
+const chatHead=window.chatHead={};
 function chatAdd(c){chat.push(c);chatHead[c.s]={x:c.x,t:performance.now()};if(chat.length>100)chat.shift();if(typeof SFX!='undefined')SFX.chat();gchatAdd(c);
  if(chatLog&&chatLog.isConnected){const atEnd=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<30;chatLog.appendChild(chatLine(c));while(chatLog.children.length>100)chatLog.firstChild.remove();if(atEnd)chatLog.scrollTop=chatLog.scrollHeight}}
 function chatHost(slot,x){x=cleanChat(x);if(!x)return;const now=performance.now();if(now-(chatT[slot]||0)<250)return;chatT[slot]=now;
