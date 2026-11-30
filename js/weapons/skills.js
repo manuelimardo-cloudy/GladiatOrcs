@@ -12,6 +12,6 @@ function skill(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||P.cd
  if(i==0){P.spin=.55*um(0);P.spinA=P.g.rotation.y;P.wh={n:3,iv:P.spin/3,t:.001,r:4,d:P.dmg*WPN[0].dm*um(0)*sm}}
  if(i==1){const h=Math.round(P.max*.4*um(1)*sm);P.hp=Math.min(P.max,P.hp+h);pop(p,'+'+h,'#6fe07a');ring(p.x,p.z,2,0x6fe07a)}
  if(i==2){ring(p.x,p.z,7*um(2),0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<7*um(2)&&!e.dead){e.stun=2.2*TS*um(2)*sm;const k=e.g.position.clone().sub(p).setY(0).normalize().multiplyScalar(2);e.g.position.add(k)}}}}
-const TO=[],FB=[],WPN=[{arc:140,rng:2.6,dm:1,cd:.333},{arc:90,rng:3.12,dm:1.6,cd:.55},{arc:0,rng:15,dm:.9,cd:1/3,bow:1},{arc:100,rng:2.8,dm:.8,cd:.45,druid:1},{arc:120,rng:2.6,dm:.9,cd:.3,claw:1}];let paused=false,chooseOn=false,lvlWait=0;
+const TO=[],FB=[],WPN=[{arc:140,rng:2.6,dm:1.35,cd:.333},{arc:90,rng:3.12,dm:2.16,cd:.55},{arc:0,rng:15,dm:1.215,cd:1/3,bow:1},{arc:100,rng:2.8,dm:1.08,cd:.45,druid:1},{arc:120,rng:2.6,dm:1.215,cd:.3,claw:1}];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){const n=SS[w];CDM=CDM_BASE[w].slice();n.forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mcost(w,i)+'</em><u></u>')}
 function fireNova(tx,tz,dmg){eachE(tx,tz,9,e=>hurt(e,dmg,false));ring(tx,tz,9,0xff6a20);burst(V(tx,1,tz),0xff6a20,16);SFX.fire()}
