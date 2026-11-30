@@ -17,7 +17,7 @@ function chatBubble(pl,el){const h=typeof chatHead!='undefined'&&chatHead[pl.slo
  if(age>6000){if(b)b.style.display='none';return}
  if(!b){b=el.cb=document.createElement('span');b.className='cb';el.appendChild(b)}
  if(b._h!==h){b.textContent=h.x;b._h=h}b.style.display='';b.style.opacity=age>5400?((6000-age)/600).toFixed(2):'1'}
-function view(dt){nameTags();lvlSync();const FP=camFocus();
+function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  if(EM.visible)for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-FP.x)>20||Math.abs(EP[i*3+2]-FP.z)>20){EP[i*3+1]=0;EP[i*3]=FP.x+rnd(-18,18);EP[i*3+2]=FP.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
  WMAT.emissive.setRGB(.02,.1+Math.sin(T*2)*.03,.16+Math.sin(T*2)*.04);wtex.offset.set(T*.035,Math.sin(T*.4)*.06);
  vfx(dt);

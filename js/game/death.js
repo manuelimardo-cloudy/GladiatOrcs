@@ -3,6 +3,9 @@ const DVG=document.createElement('div');DVG.style.cssText='position:fixed;inset:
 let slowT=0,shk=0,camZ=1;
 function deathView(on){DVG.style.transition=on?'opacity .12s':'opacity .7s';DVG.style.opacity=on?1:0;if(on)setTimeout(()=>{if(LP&&LP.down)DVG.style.transition='opacity 1.2s',DVG.style.opacity=.7},350);
  R.domElement.style.transition='filter 1.4s';R.domElement.style.filter=on?'grayscale(.8) contrast(1.1) brightness(.72)':''}
+// Red corner warning while your own hero is alive under 15% health.
+const LOWHP=.15;
+function lowHpFx(){$('lowhp').classList.toggle('on',!!LP&&!LP.down&&state!='menu'&&state!='over'&&LP.hp<LP.max*LOWHP)}
 function pDeath(){const g=P.g,me=P===LP;if(g.userData.lanza)spearDrop(g.userData);P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
  P.dMat=own(VL.clone());g.traverse(m=>{if(m.material===VL)m.material=P.dMat});
  burst(P.p,0xa01010,16);burst(P.p,0x5a0808,8);burst(P.p,0xffd070,5);ring(P.p.x,P.p.z,2.6,0xff2020);

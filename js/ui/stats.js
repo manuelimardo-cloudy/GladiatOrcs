@@ -1,6 +1,6 @@
-// Compact character stats grid (icon + value, tooltip on hover); previews an item's effect while hovering it
-// in the shop (k=1, buying) or in the inventory while at the market (k=-1, selling): "22 (+8)" / "22 (-8)".
-let statPv=null,statVals=[];
+// Compact character stats grid (icon + value, tooltip on hover) plus a separate attributes window; both preview an item's
+// effect while hovering it in the shop (k=1, buying) or in the inventory while at the market (k=-1, selling): "22 (+8)" / "22 (-8)".
+let statPv=null;
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
 function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0,emb:pl.emb>0}}
@@ -11,10 +11,12 @@ const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
 function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>0)!==lowerBetter;
  return' <em class="'+(good?'dp':'dn')+'">('+(d>0?'+':'-')+numFmt(Math.abs(d),p)+unit+')</em>'}
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
-const STAT_ROWS=[
+const ATTR_ROWS=[
  ['💪','Fuerza','Cada punto: +5 de vida máxima y +0,3 de vida por segundo.',s=>s.str,0,''],
  ['🤸','Agilidad','Cada punto: +1 de defensa y +3% de velocidad de ataque.',s=>s.agi,0,''],
- ['🧠','Inteligencia','Cada punto: +10 de maná máximo y +0,3 de maná por segundo.',s=>s.int,0,''],
+ ['🧠','Inteligencia','Cada punto: +10 de maná máximo y +0,3 de maná por segundo.',s=>s.int,0,'']
+];
+const STAT_ROWS=[
  ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
  ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
@@ -22,13 +24,16 @@ const STAT_ROWS=[
  ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,1,''],
  ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
-function renderStats(){const box=$('stats');if(!box||!LP)return;
+// One entry per window: container id, its rows, whether the name is shown next to the value, fixed header.
+const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:true,head:'<div class="inv-h">Atributos</div>'}];
+function renderStats(){if(!LP)return;
  const who=viewPl(),cur=statSnap(who),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
- let h='';statVals=STAT_ROWS.map(([ic,,,f,p,u,lb],i)=>{const r=x=>+x.toFixed(p),a=r(f(cur,who.w)),b=nx?r(f(nx,who.w)):a,d=+(b-a).toFixed(p);
-  h+='<div class="st-c'+(d?' ch':'')+'" data-i="'+i+'"><b>'+ic+'</b><span>'+numFmt(a,p)+u+deltaTag(d,p,u,lb)+'</span></div>';return[a,b,d]});
- box.classList.toggle('pv',!!m);if(box._h!==h){box.innerHTML=h;box._h=h}}
-{const box=$('stats');
- box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const c=e.target.closest('.st-c');if(!c)return;const i=+c.dataset.i,[ic,n,d,,p,u,lb]=STAT_ROWS[i],[a,b,dd]=statVals[i]||[];
+ for(const bx of STAT_BOXES){const box=$(bx.id);if(!box)continue;
+  let h=bx.head;bx.vals=bx.rows.map(([ic,n,,f,p,u,lb],i)=>{const r=x=>+x.toFixed(p),a=r(f(cur,who.w)),b=nx?r(f(nx,who.w)):a,d=+(b-a).toFixed(p);
+   h+='<div class="st-c'+(d?' ch':'')+'" data-i="'+i+'"><b>'+ic+'</b>'+(bx.names?'<i>'+n+'</i>':'')+'<span>'+numFmt(a,p)+u+deltaTag(d,p,u,lb)+'</span></div>';return[a,b,d]});
+  box.classList.toggle('pv',!!m);if(box._h!==h){box.innerHTML=h;box._h=h}}}
+for(const bx of STAT_BOXES){const box=$(bx.id);
+ box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const c=e.target.closest('.st-c');if(!c)return;const i=+c.dataset.i,[ic,n,d,,p,u,lb]=bx.rows[i],[a,b,dd]=(bx.vals||[])[i]||[];
   showTipAt(c,'<b>'+ic+' '+n+'</b><br>'+d+'<br>Actual: <b>'+numFmt(a,p)+u+'</b>'+(dd?' → <b>'+numFmt(b,p)+u+'</b>'+deltaTag(dd,p,u,lb):''))});
  box.addEventListener('pointerleave',hideTip)}
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
