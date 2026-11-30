@@ -3,11 +3,11 @@ function slTick(dt){
  for(let i=SL.length-1;i>=0;i--){const s=SL[i];s.t+=dt/.22;const op=(s.ow||LP).p;for(const o of[s.f,s.c]){o.g.position.copy(op);o.g.position.y=.12}s.f.g.rotation.y=s.a-PI/2;s.c.g.rotation.y=s.a-PI/2+(s.t-.5)*s.ar;s.c.m.material.opacity=.8*(1-s.t);s.f.m.material.opacity=.25*(1-s.t);if(s.t>=1){kill(s.f.g);kill(s.c.g);SL.splice(i,1)}}}
 function nameTags(){for(const pl of PL){if(!pl.name){continue}let el=pl.nt;if(!el){el=pl.nt=document.createElement('div');el.className='nt';el.textContent=pl.name;el.style.color='#'+(PCOL[pl.slot]||0xffffff).toString(16).padStart(6,'0');document.body.appendChild(el)}
   const v=V(pl.p.x,3.5,pl.p.z).project(cam);el.style.display=state=='menu'||v.z>1||pl.gone?'none':'block';el.style.left=((v.x+1)/2*innerWidth).toFixed(0)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(0)+'px'}}
-function view(dt){nameTags();lvlSync();
- for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-LP.p.x)>20||Math.abs(EP[i*3+2]-LP.p.z)>20){EP[i*3+1]=0;EP[i*3]=LP.p.x+rnd(-18,18);EP[i*3+2]=LP.p.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
+function view(dt){nameTags();lvlSync();const FP=camFocus();
+ for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-FP.x)>20||Math.abs(EP[i*3+2]-FP.z)>20){EP[i*3+1]=0;EP[i*3]=FP.x+rnd(-18,18);EP[i*3+2]=FP.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
  WMAT.emissive.setRGB(.02,.1+Math.sin(T*2)*.03,.16+Math.sin(T*2)*.04);wtex.offset.set(T*.035,Math.sin(T*.4)*.06);
  vfx(dt);
- camF.lerp(LP.p,1-Math.pow(.0005,dt));camZ+=((LP.down?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
+ camF.lerp(FP,1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}}
 function upd(dt){
  tick(dt);view(dt);if(NET.role=='host')syncHost();

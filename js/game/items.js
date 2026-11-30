@@ -67,7 +67,7 @@ const ACTIVES={
  heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone)continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
   if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);SFX.skill();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
-  P.dd=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
+  P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
   P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);SFX.dash();return true},
  flash(a){if(noMove())return false;aimCur(.2);const t=aimPoint(a.dist,a.dist),dx=t.x-P.p.x,dz=t.z-P.p.z,d=Math.hypot(dx,dz);if(d<.5)return false;
   // si el destino está ocupado, retrocede por la línea hasta el primer punto libre

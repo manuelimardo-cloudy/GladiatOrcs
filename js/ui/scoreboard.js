@@ -1,0 +1,25 @@
+// Team scoreboard: hold Tab to see every player's avatar, level, XP, HP, mana, kills, damage, downs, gold and items.
+const tbEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const tbHex=c=>'#'+(c||0xffffff).toString(16).padStart(6,'0');
+let tabOn=false;
+const TB_WN=[['🪓','Hacha guerrera'],['🔨','Mazo de chamán'],['🏹','Arco de cazador'],['🌿','Báculo de druida'],['🐾','Garras']];
+function tabBar(k,cls,label){return'<div class="tb-bar '+cls+'"><i style="width:'+(Math.max(0,Math.min(1,k))*100).toFixed(1)+'%"></i><span>'+label+'</span></div>'}
+function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return'Bot '+(i+1);return pl===LP?'Vos':'Gladiador '+(i+1)}
+function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
+ const rows=PL.map((pl,i)=>{const col=tbHex(PCOL[pl.slot!=null?pl.slot:i]),[ic,wn]=TB_WN[pl.w]||['⚔️',''],sh=Math.ceil(pl.sh||0),
+   st=pl.gone?'<em class="tb-off">Desconectado</em>':pl.down?'<em class="tb-dn">Caído</em>':'<em class="tb-ok">Vivo</em>',
+   items=inv(pl).map(id=>{const it=ITEM_BY_ID[id];return it?'<b title="'+tbEsc(it.n)+'">'+it.ic+'</b>':''}).join('')||'<small>—</small>';
+  return'<tr class="'+(pl===LP?'me':'')+(pl.gone||pl.down?' off':'')+'">'
+   +'<td><div class="tb-av" style="border-color:'+col+';box-shadow:0 0 8px '+col+'">'+ic+'<small>'+(pl.fem?'♀':'♂')+'</small></div></td>'
+   +'<td class="tb-n"><b style="color:'+col+'">'+tabName(pl,i)+(pl===LP&&pl.name?' <small>(vos)</small>':'')+(pl.bot?' <small>🤖</small>':'')+'</b><small>'+wn+'</small>'+st+'</td>'
+   +'<td class="tb-lv">'+pl.lvl+'</td>'
+   +'<td>'+tabBar(pl.hp/pl.max,'hp',Math.ceil(pl.hp)+' / '+pl.max+(sh>0?' 🛡'+sh:''))+tabBar(pl.mp/pl.mmp,'mp',Math.floor(pl.mp)+' / '+pl.mmp)+tabBar(pl.xp/pl.nx,'xp',Math.floor(pl.xp)+' / '+pl.nx+' XP')+'</td>'
+   +'<td class="tb-k">'+(pl.kills||0)+'</td><td>'+Math.round(pl.dd||0)+'</td><td>'+(pl.downs||0)+'</td><td>🪙 '+(pl.gold||0)+'</td>'
+   +'<td class="tb-it">'+items+'</td></tr>'}).join('');
+ const h='<div class="tb-h"><b>⚔️ Equipo</b><span>Oleada '+wave+'/16</span><span>'+kills+' bajas totales</span></div>'
+  +'<table><thead><tr><th></th><th>Gladiador</th><th>Nv</th><th>Vida · Maná · Experiencia</th><th>Bajas</th><th>Daño</th><th>Caídas</th><th>Oro</th><th>Objetos</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ if(box._h!==h){box.innerHTML=h;box._h=h}}
+function setTab(on){on=!!on&&!!LP&&state!='menu';if(on===tabOn)return;tabOn=on;$('tab').classList.toggle('h',!on);if(on){$('tab')._h='';renderTab()}}
+addEventListener('keydown',e=>{if(e.key!='Tab'||e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;e.preventDefault();setTab(true)});
+addEventListener('keyup',e=>{if(e.key=='Tab')setTab(false)});
+addEventListener('blur',()=>setTab(false));

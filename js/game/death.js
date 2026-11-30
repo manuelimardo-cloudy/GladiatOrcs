@@ -32,4 +32,17 @@ function unDown(){const g=P.g,u=g.userData;g.rotation.set(0,g.rotation.y,0);g.po
 function endDeathFlash(){const m=P.dMat;if(!m)return;P.g.traverse(o=>{if(o.material===m)o.material=VL});m.dispose();P.dMat=null}
 function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff3030);
  const al=PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
- if(al){P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Revivido!','#ffd24a')}}else P.rev=Math.max(0,P.rev-dt*.5)}
+ if(al){P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=Math.max(0,P.rev-dt*.5)}
+// Spectate: while downed, click cycles the camera through living teammates.
+let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);pointer-events:none;font:bold 15px Georgia,serif;color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
+const specOk=o=>o&&o!==LP&&!o.down&&!o.gone;
+function specCycle(){const al=PL.filter(specOk);if(!al.length){SPEC=null;return}const i=al.indexOf(SPEC);SPEC=al[(i+1)%al.length]}
+function camFocus(){
+ if(!LP||!LP.down||state=='over'||state=='menu'){SPEC=null}else if(SPEC&&!specOk(SPEC))specCycle();
+ const n=LP&&LP.down&&state!='over'&&state!='menu'?PL.filter(specOk).length:0;
+ if(SPEC){SPL.innerHTML='Espectando <span style="color:#'+(PCOL[SPEC.slot]||0xffffff).toString(16).padStart(6,'0')+'">'+(SPEC.name||'Aliado')+'</span>'+(n>1?'<br><small style="opacity:.7">Click para cambiar</small>':'');SPL.style.display='block'}
+ else if(n){SPL.innerHTML='<small style="opacity:.8">Click para seguir a un aliado</small>';SPL.style.display='block'}
+ else SPL.style.display='none';
+ R.domElement.style.filter=LP&&LP.down&&state!='menu'?(SPEC?'grayscale(.35) brightness(.9)':'grayscale(.8) contrast(1.1) brightness(.72)'):R.domElement.style.filter;
+ if(LP&&LP.down)DVG.style.opacity=SPEC?.25:(LP.dT>.35?.7:DVG.style.opacity);
+ return SPEC?SPEC.p:LP.p}
