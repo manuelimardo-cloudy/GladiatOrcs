@@ -26,6 +26,6 @@ function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Mat
   if(e.wt<=0){burst(V(ep.x,1,ep.z),0x8060e0,8);V_('warp',ep.x,ep.z,e.tx,e.tz);if(!(e.root>0)){ep.x=e.tx;ep.z=e.tz}ring(e.tx,e.tz,2.4,0xa080ff);burst(V(e.tx,1,e.tz),0xa080ff,14);SFX.blink();hitPlayers(e.tx,e.tz,2.4,e.dmg*3.2);cancelW(e);e.wc=4.5*TS/e.cdk}
   return true}
  if(e.t.scorp){e.g.rotation.y=Math.atan2(e.ax,e.az);e.ind.children[0].material.opacity=.15+.45*k;
-  if(e.wt<=0){SFX.sting();V_('sting',ep.x,ep.z,e.ax,e.az);const m=B(.12,.12,.8,0xffe000,ep.x,1.2,ep.z);m.rotation.y=Math.atan2(e.ax,e.az);S.add(m);AW.push({m,v:V(e.ax,0,e.az).multiplyScalar(32),d:e.dmg*3.2,life:.55,k:1});cancelW(e);e.wc=3.2*TS/e.cdk}
+  if(e.wt<=0){SFX.sting();V_('sting',ep.x,ep.z,e.ax,e.az);const m=B(.12,.12,.8,0xffe000,ep.x,1.2,ep.z);m.rotation.y=Math.atan2(e.ax,e.az);S.add(m);AW.push({m,v:V(e.ax,0,e.az).multiplyScalar(32),d:e.dmg*3.2,life:.55,k:1,src:e});cancelW(e);e.wc=3.2*TS/e.cdk}
   return true}
  return false}

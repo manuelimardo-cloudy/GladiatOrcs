@@ -1,7 +1,7 @@
 // Host builds 20 Hz snapshots; guests apply and interpolate them without simulating.
 // Players: [slot,x,z,rot,hp,max,swing*100,flags]; enemies: [id,type,x,z,rot,hp,max,swing*100].
 const SYNC_HZ=20,INTERP_MS=100,STC=['play','rest','shop','over'];
-let snapSeq=0,snapT=0;const GM=new Map(),GS={q:0,wave:0},GPR=new Map(),GTO=new Map(),GZN=new Map(),GGD=new Map();
+let snapSeq=0,snapT=0;const GSK=new Map(),GM=new Map(),GS={q:0,wave:0},GPR=new Map(),GTO=new Map(),GZN=new Map(),GGD=new Map();
 // Cosmetic events queued by the host and flushed with each snapshot. emit(kind,args,slot?): slot targets one guest.
 const EVQ=[];let evLocal=0,PID=0;
 function emit(k,a,to){if(NET.role=='host'&&!evLocal&&EVQ.length<80)EVQ.push([k,a,to==null?-1:to])}
@@ -36,8 +36,8 @@ const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
 function beginOnline(roster,mode=0,win=3,map=0){
  if(typeof lobbyClose=='function')lobbyClose();
- for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
- GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
+ for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);for(const o of GSK.values())kill(o.g);
+ GSK.clear();GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
  ARENA.on=mode>0;ARENA.mode=mode;ARENA.WIN=win;ARENA.map=mode>0&&map==1?1:0;
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,team:r.team|0,local:!r.bot&&r.slot==NET.slot})));
@@ -49,7 +49,8 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p))),
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
-  r:[...PA.map(a=>prj(a,a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k))],
+  r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,14))],
+  sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi]),
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
@@ -67,7 +68,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','ffOn'],ME_A=['cd','cmx','CDM','up'];
+const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','ffOn','emb','cube','bone'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.us=pl.sold&&pl.sold.length?pl.sold[pl.sold.length-1]:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;const s=pl.skin;o.ss=s?[r2(s.hp),r2(s.max),r2(s.t),r2(s.dur)]:0;o.icd={...pl.icd};o.rg2=(pl.regs||[]).map(r=>[r.id,r2(r.t),r.hp,r.mp]);o.au=[auraVal(pl,'banner'),auraVal(pl,'vamp')];return o}
@@ -132,8 +133,9 @@ function applySnap(m){
   addSmp(e,a[2],a[3],a[4]);e.hp=a[5];e.max=a[6]||1;e.sw=a[7]/100;e.y=a[8];e.vst=a[10]|0;e.tel=Array.isArray(a[9])&&a[9].length==4&&a[9].every(fin)?a[9]:0;e.dz=a[11]===1?1:0;seen.add(a[0])}
  for(const [id,e] of GM)if(!seen.has(id)){GM.delete(id);e.dead=1;removeEnemy(e)}
  E=E.filter(e=>!e.dead);
- syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z))][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
+ syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z)),()=>iceMesh(x,y,z),()=>boneBolt(x,y,z),()=>hookMesh(x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
   (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
+ syncList(GSK,m.sk,7,a=>({g:skelFig(a[6])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100},o=>kill(o.g),0);
  syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:4*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
@@ -172,6 +174,7 @@ function gUpd(dt){
  for(const e of E){const sm=smpAt(e,rt);if(!sm)continue;const p=e.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.x=sm.x;p.z=sm.z;p.y=e.y||0;e.g.rotation.y=sm.ry;
   const vis=enemyVis(e,p);if(vis)anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
+ for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw)}
  for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}

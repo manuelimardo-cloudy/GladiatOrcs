@@ -73,6 +73,26 @@ Object.entries({
  w7_2:(T,N)=>{T(0,150,300,.35,'sawtooth',.1,.05,9,1200);T(.05,220,440,.3,'triangle',.08)},
  flask:(T,N)=>{N(0,.18,700,2200,.09,'bandpass',3);T(0,500,800,.1,'sine',.06)},
  shatter:(T,N)=>{N(0,.14,6000,2500,.2,'highpass');N(.03,.3,900,200,.14);T(0,2200,1400,.08,'triangle',.07)},
+ // Two-handed hammer: electric stomp, mace blow, rupture.
+ w8_0:(T,N)=>{T(0,90,30,.45,'sine',.4);N(0,.4,6000,900,.2,'bandpass',3);T(0,1200,200,.2,'square',.07,.008,40)},
+ w8_1:(T,N)=>{N(0,.2,500,2200,.14,'bandpass',2);T(.08,120,35,.4,'sine',.4);N(.08,.3,1400,120,.28)},
+ w8_2:(T,N)=>{N(0,.8,1800,70,.4);T(0,80,26,.7,'sine',.4);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.12,'bandpass',5)},
+ // Two-handed spear: lunge, multi thrust, lancer's charge.
+ w9_0:(T,N)=>{N(0,.2,900,3500,.16,'bandpass',2);T(0,220,520,.18,'sawtooth',.08)},
+ w9_1:(T,N)=>{for(let i=0;i<4;i++)N(i*.07,.08,2200,4200,.1,'bandpass',4)},
+ w9_2:(T,N)=>{T(0,150,330,.5,'sawtooth',.14,.05,12,1400);N(0,.45,400,2600,.1,'bandpass',2)},
+ // Ice mage staff: ice cone, blizzard, ice cube, plus the basic ice ball and its explosion.
+ w10_0:(T,N)=>{N(0,.45,5000,1200,.18,'bandpass',2);T(0,1300,500,.3,'triangle',.09)},
+ w10_1:(T,N)=>{N(0,1.4,700,3200,.14,'bandpass',2);N(.1,1.2,5000,7000,.05,'highpass');T(0,520,300,.9,'sine',.07,.2,7)},
+ w10_2:(T,N)=>{[880,1175,1568].forEach((f,i)=>T(i*.05,f,f*.99,.5,'triangle',.08));N(0,.25,6000,2000,.14,'highpass')},
+ iceshot:(T,N)=>{N(0,.16,3000,6000,.08,'bandpass',4);T(0,900,1400,.1,'sine',.05)},
+ iceboom:(T,N)=>{N(0,.3,7000,1500,.18,'highpass');T(0,1800,700,.18,'triangle',.08);T(0,120,50,.22,'sine',.22)},
+ // Necromancer staff: bone shield, skeletons, spectral hook, plus the bone bolt and the hook's catch.
+ w11_0:(T,N)=>{for(let i=0;i<5;i++)N(i*.05,.06,rnd(1200,2600),500,.16,'bandpass',6);T(0,180,120,.4,'triangle',.12)},
+ w11_1:(T,N)=>{T(0,70,160,.7,'sawtooth',.12,.15,7,700);for(let i=0;i<7;i++)N(.1+i*.07,.05,rnd(900,2400),600,.13,'bandpass',7)},
+ w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
+ boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
+ hookhit:(T,N)=>{N(0,.2,1800,300,.22);T(0,120,50,.25,'sine',.25);T(.03,900,300,.25,'sine',.07,.01,18)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},

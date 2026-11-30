@@ -3,7 +3,7 @@ const DVG=document.createElement('div');DVG.style.cssText='position:fixed;inset:
 let slowT=0,shk=0,camZ=1;
 function deathView(on){DVG.style.transition=on?'opacity .12s':'opacity .7s';DVG.style.opacity=on?1:0;if(on)setTimeout(()=>{if(LP&&LP.down)DVG.style.transition='opacity 1.2s',DVG.style.opacity=.7},350);
  R.domElement.style.transition='filter 1.4s';R.domElement.style.filter=on?'grayscale(.8) contrast(1.1) brightness(.72)':''}
-function pDeath(){const g=P.g,me=P===LP;P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
+function pDeath(){const g=P.g,me=P===LP;if(g.userData.lanza)spearDrop(g.userData);P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
  P.dMat=own(VL.clone());g.traverse(m=>{if(m.material===VL)m.material=P.dMat});
  burst(P.p,0xa01010,16);burst(P.p,0x5a0808,8);burst(P.p,0xffd070,5);ring(P.p.x,P.p.z,2.6,0xff2020);
  SFX.pdie(me?1:.55);if(me){slowT=.9;shk=.6;deathView(true)}}
@@ -31,7 +31,7 @@ function unDown(){const g=P.g,u=g.userData;g.rotation.set(0,g.rotation.y,0);g.po
  endDeathFlash();if(P===LP)deathView(false)}
 function endDeathFlash(){const m=P.dMat;if(!m)return;P.g.traverse(o=>{if(o.material===m)o.material=VL});m.dispose();P.dMat=null}
 function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff3030);
- const al=!ARENA.on&&PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
+ const al=!ARENA.on&&PL.find(o=>o!==P&&!o.down&&!(o.cube>0)&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
  if(al){al.rvT=.2*TS;al.rvTo=P;P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);V_('revive',pid());ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=0;P.revK=P.rev/(3*TS)}
 // Revive feedback: gold progress bar over the downed ally, light stream from the reviver, and a HUD cast bar.
 const RVB=document.createElement('div');RVB.style.cssText='position:fixed;left:50%;bottom:200px;transform:translateX(-50%);width:240px;pointer-events:none;z-index:3;display:none;font:bold 14px var(--fb);color:#ffe9b0;text-shadow:0 1px 4px #000;text-align:center';

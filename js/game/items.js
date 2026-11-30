@@ -74,7 +74,7 @@ const ACTIVES={
   return false}
 };
 const itemCd=(pl,id)=>pl.icd&&pl.icd[id]||0;
-function useItem(idx){if(NET.role=='guest'||!canAct()||P.down)return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it||!it.act||itemCd(P,id)>0)return;
+function useItem(idx){if(NET.role=='guest'||!canAct()||P.down||P.cube>0)return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it||!it.act||itemCd(P,id)>0)return;
  if(!ACTIVES[it.act.k](it.act,it))return;
  (P.icd||(P.icd={}))[id]=it.act.cd*TS;if(it.rep)L.splice(idx,1);
  if(P===LP){hideTip();renderInv()}}

@@ -21,4 +21,4 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  let dz=null;if(o&&o.dz){const a=T*5+(o.ph||0);dz=a;lean=.2+Math.sin(a)*.12;sway=Math.cos(a)*.2;twist=Math.sin(a*.5)*.25;bob=-.05+Math.abs(Math.sin(a))*.03;
   aLx=.35+Math.sin(a+1)*.15;aLz=-.4+Math.cos(a)*.12;wpx=.45+Math.sin(a+2)*.15;wpz=.4-Math.cos(a)*.12;u.lL.rotation.x=Math.sin(a)*.18;u.lR.rotation.x=-Math.sin(a)*.18}
  u.aL.rotation.x=aLx;u.aL.rotation.z=aLz;u.wp.rotation.x=wpx;u.wp.rotation.z=wpz;
- u.up.position.y=.75+bob;u.up.rotation.set(lean,twist,sway);if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,Math.cos(dz)*.25,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35,twist*.4,0)}
+ u.up.position.y=.75+bob;u.up.rotation.set(lean,twist,sway);if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,Math.cos(dz)*.25,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}

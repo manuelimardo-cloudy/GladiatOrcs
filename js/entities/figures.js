@@ -31,6 +31,15 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   const core=mesh(geo('Icosahedron',.19,0),0,0,y,1.36,MB(0xff6a10)),tip=mesh(geo('Cone',.1,.34,5),0,0,y,1.62,MB(0xffc030));tip.rotation.x=PI/2;g.add(core,tip)}
  if(k==12){g.add(SP(.2,0xd8f0ff,0,y,.3,[1,1,1.05]),TC(.06,.07,.22,0xd8f0ff,0,y,.54,6,null,ZR),TC(.075,.075,.09,0x8a5a2a,0,y,.69,6,null,ZR),TC(.205,.205,.07,0xc9a24a,0,y,.3,8,null,ZR));
   g.add(mesh(geo('Sphere',.17,8,6),0,0,y+.05,.3,MB(0xb060ff)))}
+ if(k==13)g.add(TC(.055,.065,1.5,0x4a3020,0,y,.55,6,null,ZR),TC(.085,.085,.3,0x2e1e12,0,y,.05,6,null,ZR),B(.4,.78,.44,0x6a6e78,0,y,1.35),B(.46,.1,.5,0xc9a24a,0,y+.3,1.35),B(.46,.1,.5,0xc9a24a,0,y-.3,1.35),TC(.09,.09,.12,0xc9a24a,0,y,1.05,6,null,ZR));
+ if(k==14){g.add(TC(.045,.05,2.5,0x6b4a2a,0,y,.75,6,null,ZR),TC(.07,.07,.2,0x3a2414,0,y,.05,6,null,ZR),TC(.08,.08,.12,0xc9a24a,0,y,1.95,6,null,ZR),B(.34,.05,.07,0xc9a24a,0,y,2.04),B(.05,.2,.4,0xd8402a,0,y-.12,1.7));const tp=mesh(geo('Cone',.13,.55,4),0xd8dce4,0,y,2.33);tp.rotation.x=PI/2;g.add(tp)}
+ if(k==15){g.add(TC(.05,.075,1.3,0xd8e4f0,0,y,.55,6,null,ZR),TC(.095,.095,.07,0x5a8ac0,0,y,.2,6,null,ZR),TC(.11,.08,.14,0x5a8ac0,0,y,1.16,6,null,ZR));
+  for(const s of[-1,1])g.add(CN(.055,.42,4,0xb8f0ff,s*.17,y,1.34).rotateX(PI/2).rotateZ(-s*.35),CN(.04,.26,4,0xb8f0ff,0,y+s*.15,1.28).rotateX(PI/2));
+  const core=mesh(geo('Icosahedron',.2,0),0,0,y,1.4,MB(0x70d0ff)),tip=mesh(geo('Cone',.09,.4,4),0,0,y,1.7,MB(0xe8fcff));tip.rotation.x=PI/2;g.add(core,tip)}
+ if(k==16){const BN=0xe8dcc0,DK=0xb8a888,EY=0x60ff90;g.add(TC(.045,.055,1.3,DK,0,y,.5,6,null,ZR),TC(.085,.085,.22,0x2a1c28,0,y,.06,6,null,ZR));
+  for(const z of[.3,.55,.8])g.add(SP(.08,BN,0,y,z,[1,1,.7]));
+  g.add(SP(.19,BN,0,y,1.24,[1,.95,1.05]),B(.2,.12,.12,BN,0,y-.14,1.28));
+  for(const s of[-1,1]){const e=mesh(geo('Sphere',.045,6,4),0,s*.075,y+.02,1.41,MB(EY));g.add(e,CN(.05,.36,5,DK,s*.2,y+.1,1.2).rotateZ(-s*1.1))}}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));
@@ -59,7 +68,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
   p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?.56:.62,lL=leg(-.22),lR=leg(.22),aL=arm(-ax),wp=arm(ax);
- const arma=weapon(o.w);wp.add(arma);if(o.w==6)aL.add(weapon(6));
+ const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6)aL.add(weapon(6));
  if(o.w==4&&o.bowS)arma.children[0].scale.setScalar(o.bowS);
  up.add(TC(.47,.45,.15,LE,0,.05,0,8,[1,1,.62]),B(.42,.42,.06,CL,0,-.18,.28),B(.42,.36,.06,CL,0,-.16,-.28));
  if(o.skel){up.add(TC(.09,.11,.6,SK,0,.45,0,5),SP(.3,SK,0,.8,0,[1.05,.75,.65]));for(let r=0;r<3;r++)up.add(TC(.36-r*.03,.36-r*.03,.05,DS,0,.6+r*.13,0,8,[1,1,.6]))}
@@ -80,4 +89,4 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.fem){const hc=0x1a1410;hd.add(HS(.29,hc,0,.12,-.03,[1,.9,1.05]),SP(.1,hc,0,.12,-.3),TC(.06,.05,.45,hc,0,-.15,-.34,5),TC(.05,.04,.35,hc,0,-.5,-.36,5),I(.06,0xc9a24a,0,-.72,-.36));for(const sx of[-1,1])hd.add(I(.045,0xc9a24a,sx*.29,-.05,0))}
  if(o.shaman)shamanGear(o,up,hd);
  if(o.w==12)alchemyBag(up);
- g.scale.setScalar(o.s);bake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd};return g}
+ g.scale.setScalar(o.s);bake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd,lanza,ax};return g}

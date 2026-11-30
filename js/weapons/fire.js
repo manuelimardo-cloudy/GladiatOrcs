@@ -25,7 +25,7 @@ function fireSkill(i){const p=P.p,mult=um(i)*skillDmgMult();
 const feetRate=()=>Math.min(FIRE.feet.max,FIRE.feet.drain+FIRE.feet.ramp*Math.floor(P.ffT||0));
 function feetTick(dt){P.ffT=(P.ffT||0)+dt/TS;P.mp-=P.mmp*feetRate()*dt/TS;if(P.mp<=0){P.mp=0;P.ffOn=false;if(P===LP)pop(P.p,'Sin maná','#7fb0ff')}}
 // Nova channel: the caster can't move, attack or cast; dashing cancels it.
-function chanTick(dt){const c=P.chan;c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.iv};
+function chanTick(dt){const c=P.chan;if(c.k=='lunge'){lungeTick(dt);return}c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.iv};
  while(c.t<=0&&c.n>0){c.n--;c.t+=c.iv;const{x,z}=P.p,r=FIRE.nova.r;ring(x,z,r,0xff6a20);V_('nova',x,z,r);burst(P.p,0xff7a20,16);SFX.nova();eachE(x,z,r,e=>{hurt(e,c.d*rnd(.95,1.05),false);knock(e,P.p,.4)},true)}
  if(c.n<=0){P.chan=null;P.cast=null}}
 // Enemies inside a burning ground circle.

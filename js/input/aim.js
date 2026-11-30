@@ -14,11 +14,18 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==5&&i==0)return{cone:180,r:WPN[5].rng,c:0x6ab0ff};
  if(w==6&&i==0)return{def:8,max:FIRE.big.rng,r:FIRE.big.r,c:0xff6a20};
  if(w==7)return{def:ALC.def,max:ALC.rng,r:[ALC.heal,ALC.stun,ALC.war][i].r,c:POTC[i+1]};
+ if(w==8&&i==1)return{cone:HAMMER.mace.arc,r:HAMMER.mace.r,c:0xffb050};
+ if(w==8&&i==2)return{line:HAMMER.rupture.len,wide:HAMMER.rupture.r*2,c:0xc8b890};
+ if(w==9&&i==0)return{line:SPEAR.lunge.len,dash:SPEAR.lunge.dash,wide:SPEAR.lunge.w*2,c:0x60e0ff};
+ if(w==9&&i==1)return{cone:SPEAR.multi.arc,r:SPEAR.multi.r,c:0x60e0ff};
+ if(w==10&&i==0)return{cone:ICE.cone.arc,r:ICE.cone.r,c:0x90d8ff};
+ if(w==10&&i==1)return{def:ICE.blizzard.def,max:ICE.blizzard.rng,r:ICE.blizzard.r,c:0x90d8ff};
+ if(w==11&&i==2)return{line:NECRO.hook.rng,wide:NECRO.hook.w*2,c:0x60ffb0};
  return null});if(o)o.hold=1;return o}
 // Cone preview: a sector of unit radius facing +z, scaled to the skill's reach.
 const CONEG={};
 function coneMesh(arc,c){const g=CONEG[arc]||(CONEG[arc]=new THREE.CircleGeometry(1,24,-PI/2-arc*PI/360,arc*PI/180)),o=new THREE.Group(),m=flat(g,fx(c,.3));o.add(m);o.position.y=.1;S.add(o);return o}
-const aimOk=()=>LP&&!SPEC&&!LP.down&&!LP.chan&&!paused&&ptype=='mouse'&&(state=='play'||state=='rest'||state=='shop');
+const aimOk=()=>LP&&!SPEC&&!LP.down&&!LP.chan&&!(LP.cube>0)&&!paused&&ptype=='mouse'&&(state=='play'||state=='rest'||state=='shop');
 // true when the press was taken by targeting; false lets the skill cast right away (also shows "Sin maná", cooldown...).
 function aimKey(i,src){if(!aimOk())return false;const s=aimSpec(i);if(!s)return false;
  if(AIM&&AIM.i==i)return true
@@ -35,7 +42,7 @@ function clawAimUpdate(){const p=LP&&LP.p,on=LP&&LP.w==4&&!SPEC&&(LP.chg||LP.chg
  CAIM.position.set(p.x,.1,p.z);CAIM.rotation.y=a;CAIM.scale.z=5*(1+k);CAIM.children[0].material.opacity=.15+.5*k}
 function aimUpdate(){clawAimUpdate();if(!AIM)return;const i=AIM.i;if(!aimOk()||LP.cd[i]>0){aimOff();return}
  const s=AIM.s,p=LP.p,dx=CUR.x-p.x,dz=CUR.z-p.z,l=Math.hypot(dx,dz)||1;
- if(s.line){if(!AIM.m)AIM.m=lInd(p,0,1,1,s.c,.25);const g=AIM.m;g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(dx,dz);g.scale.z=s.line;return}
+ if(s.line){if(!AIM.m)AIM.m=lInd(p,0,1,1,s.c,.25);const g=AIM.m;g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(dx,dz);g.scale.z=s.line+(s.dash?Math.min(s.dash,l):0);g.scale.x=s.wide||1;return}
  if(s.cone){if(!AIM.m)AIM.m=coneMesh(s.cone,s.c);AIM.m.position.set(p.x,.1,p.z);AIM.m.rotation.y=Math.atan2(dx,dz);AIM.m.scale.setScalar(s.r);return}
  if(s.ally){if(!AIM.m)AIM.m=marker(0,0,1,.12,s.c,.9,.25);const t=withP(LP,allyAim).p;AIM.m.position.set(t.x,.1,t.z);AIM.m.scale.setScalar(1.4);return}
  if(!AIM.m){AIM.rg=marker(0,0,1,.03,0xffffff,.4,.03);AIM.m=marker(0,0,1,.1,s.c,.9,.25)}

@@ -8,7 +8,11 @@ const CLASS_ATTRS=[
  {str:0,agi:0,int:0}, // 4 Garras
  {str:0,agi:0,int:0}, // 5 Escudo de guardián
  {str:0,agi:0,int:0}, // 6 Báculo de mago de fuego
- {str:0,agi:0,int:0}  // 7 Pociones de alquimia
+ {str:0,agi:0,int:0}, // 7 Pociones de alquimia
+ {str:0,agi:0,int:0}, // 8 Martillo a dos manos
+ {str:0,agi:0,int:0}, // 9 Lanza a dos manos
+ {str:0,agi:0,int:0}, // 10 Báculo de mago de hielo
+ {str:0,agi:0,int:0}  // 11 Vara de nigromante
 ];
 // Lo que suma cada punto. max/hpR: vida y vida por segundo; def/as: defensa y velocidad de ataque (.03 = 3%);
 // mmp/mpR: maná máximo y maná por segundo.

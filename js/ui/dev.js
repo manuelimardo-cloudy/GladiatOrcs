@@ -10,7 +10,7 @@ function devTick(){if(!devCan())return;
  if(DEV.mana)LP.mp=LP.mmp}
 
 // Puts a player down through the normal damage path (bypasses god/dash/shield).
-function devDown(pl){if(state!='play'&&state!='shop')return devNote('Solo en partida');if(pl.down)return devNote('Ya está caído');withP(pl,()=>{P.inv=0;P.dash=0;P.sh=0;const def=P.def,block=P.block;P.def=0;P.block=0;const g=DEV.god;DEV.god=false;hurtP(P.hp/(1-(P.dmgReduce||0))+1);DEV.god=g;P.def=def;P.block=block})}
+function devDown(pl){if(state!='play'&&state!='shop')return devNote('Solo en partida');if(pl.down)return devNote('Ya está caído');withP(pl,()=>{P.inv=0;P.dash=0;P.cube=0;P.sh=0;const def=P.def,block=P.block;P.def=0;P.block=0;const g=DEV.god;DEV.god=false;hurtP(P.hp/(1-(P.dmgReduce||0))+1);DEV.god=g;P.def=def;P.block=block})}
 function devNote(t){showMsg('🛠 '+t,1100)}
 function devKillAll(){for(const e of E.slice())if(!e.dead&&!e.t.crate)withP(LP,()=>hurt(e,e.hp+1,false,true))}
 function devClearField(){for(const e of E)removeEnemy(e);E=[];Q=[]}
