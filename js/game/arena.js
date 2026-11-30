@@ -4,7 +4,7 @@
 // Each player gets a proxy in E (the enemy list) so every weapon, skill, projectile and zone hits opponents without
 // per-weapon code. A proxy reads as dead to its own team (P is the acting player), so only opponents can target it,
 // and hurt() hands its damage to pvpHurt, which applies it to the real player through hurtP (dash, armor, shields...).
-// The ARENA_* numbers come from balance.js (AJUSTES_ARENA and the "arena" column of CLASES) through game/classes.js.
+// The ARENA_* numbers come from balance.js (AJUSTES_ARENA and the "arena" / "arena hab" columns of CLASES) through game/classes.js.
 // PvP balance patch. The arena scales damage by ARENA_DMG but heals and shields are fractions of max health, so they would be
 // worth ~3x more than in the waves: ARENA_HEAL scales every heal/shield applied in the arena (arHeal()).
 // ARENA_CLS: outgoing damage multiplier per class (spear, ice and necromancer: not tuned yet), tuned with the 1v1 duel
@@ -12,7 +12,7 @@
 // ARENA_POIS_AS / ARENA_POIS_T: the poisoned-arrows frenzy (attack interval multiplier, seconds in game time units, i.e. x TS).
 // ARENA_FIRE_MAX: fire totems alive per shaman (placing a new one past the cap replaces the oldest).
 // ARENA_SKL: extra multiplier for skill damage only (hits tagged s0..s2 in the telemetry source), so basic attacks and powers can be tuned apart.
-const ARENA_SKL=[1.3,1.7,.32,2.1,1.7,1.5,.55,.7,.6,1.55,.6,1.6],arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
+const arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
 const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // Crowd control lands at ARENA_CC strength: a 2 s stun on a monster is 1 s on a player.
 const ccSet=(o,k,v)=>{o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
