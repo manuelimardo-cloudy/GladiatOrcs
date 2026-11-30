@@ -25,7 +25,7 @@ function view(dt){nameTags();lvlSync();const FP=camFocus();
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
  camCull()}
 function upd(dt){
- tick(dt);view(dt);if(NET.role=='host')syncHost();
+ tick(dt);view(dt);if(NET.role=='host')syncHost();else recSolo();
  if(state=='over'){for(const pl of PL){if(pl.down)withP(pl,()=>downAnim(dt));withP(pl,()=>{revFx(dt);itemFx(dt)})}return}
  localInput();
  for(const pl of PL)withP(pl,()=>updPlayer(dt));

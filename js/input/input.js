@@ -1,6 +1,6 @@
 // Command layer, pointer and keyboard input.
 let down=false;const pl=new THREE.Plane(V(0,1,0),0),rc=new THREE.Raycaster(),mv=new THREE.Vector2();
-function command(pl,type,d){
+function command(pl,type,d){if(REPLAY.on)return;
  // The inventory on screen is the spectated player's: don't act on your own with its slots.
  if(SPEC&&pl===LP&&(type=='use'||type=='move'||type=='sell'))return;
  if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return}

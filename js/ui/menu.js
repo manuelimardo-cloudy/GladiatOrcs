@@ -8,4 +8,3 @@ function soloMenu(){$('main').classList.add('h');$('menu').classList.remove('h')
 $('m-back').addEventListener('pointerdown',()=>{$('menu').classList.add('h');$('main').classList.remove('h')});
 let GENDER='m';
 document.querySelectorAll('#gsel [data-g]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();GENDER=b.dataset.g;document.querySelectorAll('#gsel [data-g]').forEach(x=>x.classList.toggle('on',x===b))}));
-$('m-exit').addEventListener('pointerdown',()=>{try{window.close()}catch(e){}$('main').firstElementChild.innerHTML='<h1>¡Gracias por jugar!</h1><button onclick="location.reload()">Volver al menú</button>'});

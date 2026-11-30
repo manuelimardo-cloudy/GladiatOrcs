@@ -4,7 +4,7 @@ const SYNC_HZ=20,INTERP_MS=100,STC=['play','rest','shop','over'];
 let snapSeq=0,snapT=0;const GSK=new Map(),GM=new Map(),GS={q:0,wave:0},GPR=new Map(),GTO=new Map(),GZN=new Map(),GGD=new Map();
 // Cosmetic events queued by the host and flushed with each snapshot. emit(kind,args,slot?): slot targets one guest.
 const EVQ=[];let evLocal=0,PID=0;
-function emit(k,a,to){if(NET.role=='host'&&!evLocal&&EVQ.length<80)EVQ.push([k,a,to==null?-1:to])}
+function emit(k,a,to){if(evLocal)return;if(NET.role=='host'&&EVQ.length<80)EVQ.push([k,a,to==null?-1:to]);if(REC.on&&NET.role!='guest'&&REC.ev.length<160&&(to==null||(LP&&to==LP.slot)))REC.ev.push([k,a])}
 function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
 (()=>{const v=p=>[r2(p.x),r2(p.y||0),r2(p.z)];
  const _ring=ring;ring=(x,z,r,c)=>{_ring(x,z,r,c);emit('ring',[r2(x),r2(z),r2(r),c])};
@@ -22,7 +22,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'pop':if(nums(3)&&typeof a[3]=='string'&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
-  case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]).replace('Toca para continuar','Esperando al anfitrión'),fin(a[1])?a[1]:0,a[2]===1);break;
+  case'msg':if(typeof a[0]=='string')showMsg((REPLAY.on?safeH(a[0]).replace(/(<br>)?Toca para [^<]*/g,''):safeH(a[0])).replace('Toca para continuar','Esperando al anfitrión'),fin(a[1])?a[1]:0,a[2]===1);break;
   case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
   case'ifx':if(typeof a[0]=='string'&&Object.hasOwn(IFXK,a[0])&&a.slice(1,5).every(fin))IFXK[a[0]](a[1],a[2],a[3],a[4]);break;
   case'rjs':if(nums(1)){const pl=PL[a[0]];if(pl)rjSpiral(pl)}break;
@@ -46,6 +46,11 @@ function beginOnline(roster,mode=0,win=3,map=0){
 
 addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
+ const m=buildSnap();recSnap(m);
+ for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
+ syncSend(m)}
+// Shared part of a snapshot (no per-guest fields). Also used by the replay recorder in solo.
+function buildSnap(){
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p))),
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
@@ -56,7 +61,8 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  if(ARENA.on)m.ar=[ARENA.round,...ARENA.score];
  if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(','),(p.up||[]).join('')]);
- for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
+ return m}
+function syncSend(m){
  // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
  const al=snapSeq%2?null:PL.filter(o=>!o.down&&!o.gone).map(o=>[o.id,meBlock(o)]);
  for(const c of NET.conns.values()){const dc=c.dataChannel;if(dc&&dc.bufferedAmount>65536)continue;
@@ -109,7 +115,9 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type!='dash')return;
  netSend(NET.conn,m)}
 
-const addSmp=(o,x,z,ry)=>{(o.smp||(o.smp=[])).push({t:performance.now(),x,z,ry});if(o.smp.length>6)o.smp.shift()};
+// Replays drive the guest renderer off their own clock (frame time while applying, playback time while drawing).
+const gNow=()=>REPLAY.on?REPLAY.now:performance.now();
+const addSmp=(o,x,z,ry)=>{(o.smp||(o.smp=[])).push({t:gNow(),x,z,ry});if(o.smp.length>6)o.smp.shift()};
 function applySnap(m){
  if(!Number.isInteger(m.q)||m.q<=GS.q||!Array.isArray(m.p)||!Array.isArray(m.e))return;
  GS.q=m.q;
@@ -164,7 +172,7 @@ function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)re
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
  return l}
 function gUpd(dt){
- const rt=performance.now()-INTERP_MS;
+ const rt=gNow()-(REPLAY.on?150:INTERP_MS);
  for(const pl of PL){const sm=smpAt(pl,rt);if(!sm)continue;const p=pl.p,dj=Math.hypot(sm.x-p.x,sm.z-p.z),mov=dj>.004;if(pl===LP&&dj>8)GS.cam=1;p.x=sm.x;p.z=sm.z;pl.g.rotation.y=sm.ry;const f=pl.fl|0;
   if(f&64){pl.gone=true;pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display="none";continue}
   withP(pl,()=>{

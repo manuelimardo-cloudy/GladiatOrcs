@@ -2,7 +2,7 @@
 (()=>{
 function loadName(){try{return String(localStorage.getItem('gcsName')||'').slice(0,16)}catch(_){return''}}
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia','⚒️ Martillo a dos manos','🔱 Lanza a dos manos','❄️ Báculo de hielo','💀 Vara de nigromante'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
-const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
+const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.',name:'Nombre ya en uso en la sala.'};
 const me={name:loadName(),fem:0,w:0,ready:false,team:0};let live=false,players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
@@ -48,7 +48,11 @@ function setName(v){me.name=String(v||'').slice(0,16);if(mIn.value!==me.name)mIn
 mIn.addEventListener('input',()=>setName(mIn.value));
 mIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')mIn.blur()});
 mIn.addEventListener('pointerdown',e=>e.stopPropagation());
-const link=()=>location.href.split(/[?#]/)[0]+'?sala='+NET.code;
+// Play/Join need a name: if it's empty, shake the field and focus it instead.
+function needName(){if(me.name.trim())return false;mIn.focus();mIn.classList.remove('bad');void mIn.offsetWidth;mIn.classList.add('bad');setTimeout(()=>mIn.classList.remove('bad'),600);return true}
+const link=()=>location.href.split(/[?#]/)[0]+'?room='+NET.code;
+// The address bar mirrors the room: ?room=CODE while in one; netClose() puts the plain URL back.
+function setUrl(code){try{const u=location.pathname+(code?'?room='+code:'');if(location.pathname+location.search!==u)history.replaceState(null,'',u)}catch(_){}}
 
 function msgScreen(txt,back){show(el('h2','⚔️ Orc Gladiators'),el('p',txt,'err'),btn('Volver',back||toMain))}
 function toMain(){netClose();players=[];chat=[];mode=0;me.ready=false;hide()}
@@ -95,12 +99,14 @@ addEventListener('keydown',e=>{if(e.key!='Enter'||!gOn()||document.activeElement
 setInterval(()=>{const on=gOn();if(on==gch.classList.contains('on'))return;gch.classList.toggle('on',on);
  if(on){gLog.replaceChildren(...chat.slice(-50).map(chatLine));gScroll()}else gClose()},250);
 function nameField(){const i=el('input');i.maxLength=16;i.placeholder='Tu nombre';i.value=me.name;i.addEventListener('input',()=>{setName(i.value);if(NET.role!='solo'){clearTimeout(sendT);sendT=setTimeout(sendPick,300)}});return i}
-function joinScreen(pre,err){
- const n=nameField(),c=el('input');c.maxLength=5;c.placeholder='Código de sala';c.value=pre||'';c.style.textTransform='uppercase';c.addEventListener('input',()=>{c.value=netCleanCode(c.value)});
- const e=el('p',err||'','err'),go=()=>{const code=netCleanCode(c.value);if(code.length!=5){e.textContent='El código tiene 5 caracteres.';return}
-  e.textContent='Conectando…';b.disabled=true;setName(n.value);
-  netJoin(code,myName(),(er,slot)=>{if(er){b.disabled=false;e.textContent=WHY[er]||WHY.error;return}roomScreen()})},b=btn('Unirse',go);
- show(el('h2','Unirse a una sala'),el('h3','Tu nombre'),n,el('h3','Código'),c,e,b,btn('Volver',toMain));if(!pre)c.focus();else n.focus()}
+// Joining from a shared link: the code is fixed (read only); only the name is asked, with an arrow to go in.
+function joinScreen(code,err){
+ const n=nameField(),e=el('p',err||'','err'),b=el('button','➜'),box=el('div',null,'nmjoin',[n,b]);b.setAttribute('aria-label','Unirse');
+ let busy=false;const go=()=>{if(busy)return;setName(n.value);if(!me.name.trim()){e.textContent='Escribí tu nombre.';n.focus();box.classList.remove('bad');void box.offsetWidth;box.classList.add('bad');setTimeout(()=>box.classList.remove('bad'),600);return}
+  busy=true;e.textContent='Conectando…';netJoin(code,myName(),er=>{busy=false;if(er){e.textContent=WHY[er]||WHY.error;return}roomScreen()})};
+ b.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();go()});
+ n.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key=='Enter'){ev.preventDefault();go()}});
+ show(el('h2','Unirse a sala'),el('div',null,'code',[el('span',code,'code-r')]),el('h3','Tu nombre'),box,e,btn('Menú principal',toMain));n.focus()}
 function hostScreen(){msgScreen('Creando sala…');
  netHost((er,code)=>{if(er)return msgScreen(WHY[er]||WHY.error);mode=0;me.team=0;players=[{slot:0,...clean({...me,name:myName()}),ready:true}];roomScreen()})}
 
@@ -117,7 +123,7 @@ function forceModal(nr,ok){const bg=el('div',null,'modal-bg'),close=()=>{bg.remo
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}
  t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1600)}
 
-function roomScreen(){
+function roomScreen(){setUrl(NET.code);
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
  const gs=['♂️','♀️'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
@@ -165,6 +171,8 @@ function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map,live:NET.starte
 function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){q.ready=true;const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
+// Host side: a newcomer can't take a name already in the room (case-insensitive); they're sent back to pick another.
+NET.nameTaken=n=>{const k=clean({name:n}).name.toLowerCase();return!!k&&players.some(p=>String(p.name||'').trim().toLowerCase()==k)};
 NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);q.team=lessTeam();players.push({slot,...q,wait:NET.started?1:0});pubLobby();if(NET.started&&state!='menu')showMsg(q.name.replace(/[<>&"']/g,'')+' está esperando en el lobby',2500)};
 NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
  chatLeft(players.find(p=>p.slot==slot));players=players.filter(p=>p.slot!=slot);pubLobby()};
@@ -176,7 +184,7 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));live=!!m.live;mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3,m.map==1?1:0)}
  else if(NET.role=='guest'&&m.t=='addp'){addLate(m.p)}
- else if(NET.role=='guest'&&m.t=='snap'){if(NET.started)applySnap(m)}
+ else if(NET.role=='guest'&&m.t=='snap'){if(NET.started){applySnap(m);recSnap(m)}}
  else if(NET.role=='guest'&&m.t=='pause'){if(NET.started)onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
@@ -204,11 +212,20 @@ window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)
  const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return'No hay IA en la sala';
  players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
-$('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return soloMenu();hostScreen()});
-$('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});
-const q=netCleanCode(new URLSearchParams(location.search).get('sala'));
+$('m-host').addEventListener('pointerdown',e=>{if(needName())return e.preventDefault();if(typeof Peer=='undefined')return soloMenu();hostScreen()});
+// Main-menu join field: 5-char room code only (links are opened in the browser); Enter or the arrow joins.
+const mCode=$('m-code');
+function mJoin(){if(needName())return;const code=netCleanCode(mCode.value);if(code.length!=5){mCode.focus();mCode.classList.add('bad');setTimeout(()=>mCode.classList.remove('bad'),600);return}
+ if(typeof Peer=='undefined')return msgScreen(WHY.offline);mCode.blur();msgScreen('Conectando…');
+ netJoin(code,myName(),(er)=>{if(er=='name')joinScreen(code,WHY.name);else if(er)msgScreen(WHY[er]||WHY.error);else{mCode.value='';roomScreen()}})}
+mCode.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();mJoin()}else if(e.key=='Escape')mCode.blur()});
+mCode.addEventListener('input',()=>{const c=netCleanCode(mCode.value);if(mCode.value!==c)mCode.value=c});
+mCode.addEventListener('pointerdown',e=>e.stopPropagation());
+$('m-go').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mJoin()});
+const q=netCleanCode(new URLSearchParams(location.search).get('room'));
 if(q.length==5&&typeof Peer!='undefined'){
  // Opened from a shared link: join straight into the lobby; the form only shows up if it fails.
- msgScreen('Conectando…');
- netJoin(q,myName(),(er)=>{if(er)joinScreen(q,WHY[er]||WHY.error);else roomScreen()})}
+ // Without a saved name, ask for it first (the code comes prefilled).
+ if(!me.name.trim())joinScreen(q);else{msgScreen('Conectando…');
+ netJoin(q,myName(),(er)=>{if(er)joinScreen(q,WHY[er]||WHY.error);else roomScreen()})}}
 })();

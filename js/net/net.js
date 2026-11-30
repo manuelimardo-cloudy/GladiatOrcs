@@ -38,6 +38,7 @@ function hostAccept(conn){
    // Joining mid-match is allowed: the newcomer waits in the lobby (see lobby.js). Slots of players already in the match stay reserved.
    for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))&&!(NET.started&&PL.some(p=>p.slot==s))){slot=s;break}
    if(!slot)return reject('full');
+   if(NET.nameTaken&&NET.nameTaken(m.name))return reject('name');
    NET.conns.set(slot,conn);conn._slot=slot;netSend(conn,{t:'welcome',slot,code:NET.code});NET.on.join(slot,m);return}
   if(netCommon(m,slot,conn))return;
   if(m.t=='bye'){if(NET.conns.get(slot)===conn){NET.conns.delete(slot);NET.on.leave(slot)}setTimeout(()=>{try{conn.close()}catch(e){}},50);return}
@@ -66,7 +67,7 @@ let netWatchT=0;
 function netStartWatch(){clearInterval(netWatchT);netWatchT=setInterval(()=>{const now=performance.now();
  if(NET.role=='host'){for(const [slot,c] of [...NET.conns]){if(now-(c._seen||now)>NET_TIMEOUT){NET.conns.delete(slot);try{c.close()}catch(e){}NET.on.leave(slot)}}}
  else if(NET.role=='guest'&&NET.conn&&now-(NET.conn._seen||now)>NET_TIMEOUT)NET.on.closed('timeout')},2000)}
-function netClose(){clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
+function netClose(){try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
  for(const k of NET.conns.values())try{netSend(k,{t:'bye'});setTimeout(()=>{try{k.close()}catch(e){}},50)}catch(e){}
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0}

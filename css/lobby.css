@@ -46,3 +46,8 @@
 .cls-tip{position:fixed;z-index:50;width:300px;pointer-events:none;background:rgba(32,24,16,.97);border:1px solid #9a7e4c;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.4;color:#eadbb8;box-shadow:0 4px 18px rgba(0,0,0,.6)}
 .cls-tip>b{display:block;color:#f5d58a;font-size:17px;margin-bottom:4px}.cls-tip p{margin:0 0 8px}
 .cls-sk{margin-top:5px}.cls-sk b{display:block;color:#f5d58a;font-size:14px}.cls-sk span{opacity:.85;font-size:13px}
+#lobby .code-r{font-family:var(--fb)}
+#lobby .nmjoin{display:flex;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;overflow:hidden}#lobby .nmjoin:focus-within{border-color:#f5d58a}
+#lobby .nmjoin input{flex:1;min-width:0;border:0;background:none;padding:12px 10px 12px 66px;font-size:18px;text-align:center}#lobby .nmjoin input:focus{outline:none}
+#lobby .nmjoin button{flex:none;width:54px;padding:0;font-size:22px;border:0;border-left:2px solid #9a7e4c;border-radius:0;color:#f5d58a}
+#lobby .nmjoin.bad{border-color:#d9534f;animation:mshake .3s 2}
