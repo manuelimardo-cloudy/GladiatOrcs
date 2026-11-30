@@ -1,7 +1,7 @@
 // Visual effects tick, pause menu and skill tooltip text.
 function vfx(dt){
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt*2.2;f.m.scale.setScalar(.5+f.t*f.r);f.m.material.opacity=Math.max(0,1-f.t);if(f.t>=1){kill(f.m);FX.splice(i,1)}}
- BITS.tick(dt);RAIN.tick(dt)}
+ BITS.tick(dt);RAIN.tick(dt);BUBBLES.tick(dt)}
 function pmShow(c){const b=$('pmb');if(!c){$('pmt').textContent='Pausa';b.innerHTML='<button data-a="r">Continuar<small>o presiona P</small></button><button data-a="n">'+(ONLINE()?'Volver a la sala':'Volver a empezar')+'</button>'}else{$('pmt').textContent=ONLINE()?'¿Volver a la sala?':'¿Volver a empezar?';b.innerHTML='<button data-a="y">'+(ONLINE()?'Sí, volver a la sala':'Sí, volver a empezar')+'<small>Se pierde el progreso actual</small></button><button data-a="c">Cancelar</button>'}}
 $('pmb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='r')pause();else if(a=='n')pmShow(1);else if(a=='c')pmShow(0);else if(a=='y'){if(ONLINE()&&NET.role=='host'){paused=false;$('pm').classList.add('h');netBroadcast({t:'pause',on:0});backToRoom()}else showMenu()}});
 function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(),f=x=>String(+x.toFixed(1)).replace('.',','),A=[[

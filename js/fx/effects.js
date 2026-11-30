@@ -11,5 +11,7 @@ function particles(g,mat,max){const im=new THREE.InstancedMesh(g,mat,max),col=ne
    L.length=n;im.count=n;if(n){im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}}}}
 const BITS=particles(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial(),400),RAIN=particles(geo('Box',.11,1.3,.11),new THREE.MeshLambertMaterial(),160),SPARKS=particles(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({transparent:true,opacity:.85}),300);
 const particle=(x,y,z,c,o)=>({x,y,z,c,vx:0,vy:0,vz:0,grav:14,spin:0,rot:0,size:1,fade:1,life:.8,life0:.8,...o});
+const BUBBLES=particles(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false}),240);
+function bubble(p,r){const a=rnd(0,PI*2),d=rnd(r*.3,r);BUBBLES.add(particle(p.x+Math.cos(a)*d,rnd(.3,2.2),p.z+Math.sin(a)*d,Math.random()<.5?0xff3a2a:0xff8a6a,{size:rnd(.09,.2),vy:rnd(1,2.2)/TS,grav:0,fade:1/TS}))}
 function burst(p,c,n=7){for(let i=0;i<n;i++)BITS.add(particle(p.x,1,p.z,c,{size:rnd(.08,.18),vx:rnd(-3,3),vy:rnd(3,6),vz:rnd(-3,3)}))}
 const PCOL=[0x40ff60,0x40a0ff,0xffc040,0xff60e0],PCLOTH=[0x8a3b2a,0x2a4a8a,0x8a7a2a,0x7a2a7a];

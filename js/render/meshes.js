@@ -25,6 +25,7 @@ function marker(x,z,r,w,c,ringOp,fillOp,seg=36){const m=flat(geo('Ring',r-w,r,se
 function lInd(p,ax,az,L,c=0xffe040,op=.2){const g=new THREE.Group(),m=flat(geo('Plane',1,1),fx(c,op),0,0,L/2);m.scale.y=L;g.add(m);g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(ax,az);S.add(g);return g}
 const VL=new THREE.MeshLambertMaterial({vertexColors:true}),VB=new THREE.MeshBasicMaterial({vertexColors:true}),VF=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322});
 const VC=rimMat(new THREE.MeshLambertMaterial({vertexColors:true})),VCF=rimMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322}));
+const VCR=rimMat(new THREE.MeshLambertMaterial({vertexColors:true,color:0xff6a5a,emissive:0x550800}));
 const figTint=(v,n,c)=>{sat(c,1.3);c.multiplyScalar((.9+hsh(v.x*97|0,(v.y*131+v.z*71)|0)*.2)*(n.y<-.5?.72:1))};
 function merge(parts,tint,uvFn){const pos=[],nor=[],col=[],idx=[],uv=[],t2={x:0,y:0},v=V(),n=V(),nm=new THREE.Matrix3(),c=new THREE.Color();
  for(const[m,mx]of parts){const g=m.geometry,p=g.attributes.position,q=g.attributes.normal,base=pos.length/3;nm.getNormalMatrix(mx);

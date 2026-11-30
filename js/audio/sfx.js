@@ -17,4 +17,6 @@ SFX.pdie=(v=1)=>{if(!AC||mute)return;sNoise(0,.16,4000,300,.32*v);sTone(0,95,32,
  sTone(.05,230,62,1.15,'sawtooth',.15*v,.04,7,1500);sTone(.05,150,44,1.15,'square',.06*v,.04,5.5,650);sNoise(.06,.95,1000,180,.09*v,'bandpass',4)};
 SFX.thud=(v=1)=>{if(!AC||mute)return;sNoise(0,.32,700,60,.45*v);sTone(0,72,28,.38,'sine',.45*v);sNoise(.04,.55,2200,500,.05*v,'highpass')};
 SFX.beat=()=>{if(!AC||mute)return;sTone(0,62,40,.13,'sine',.28);sTone(.2,58,38,.15,'sine',.2)};
+SFX.rage=()=>{if(!AC||mute)return;sTone(0,90,190,.5,'sawtooth',.16,.05,11,900);sTone(.04,135,70,.6,'square',.07,.04,8,600);sNoise(0,.55,500,1400,.12,'bandpass',3);
+ for(let i=0;i<6;i++)sTone(.1+i*.07,260+i*40,620+i*60,.08,'sine',.09)};
 SFX.over=()=>{if(!AC||mute)return;[[220,0],[174.6,.5],[146.8,1]].forEach(([f,t])=>{sTone(.7+t,f,f*.985,1.5,'triangle',.1,.06);sTone(.7+t,f*1.5,f*1.48,1.5,'sine',.03,.06)});sTone(1.7,73.4,71,3.2,'sawtooth',.06,.5,0,450)};
