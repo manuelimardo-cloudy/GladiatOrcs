@@ -1,6 +1,6 @@
 // Druid skills and skill dispatch.
-// STONESKIN: seconds, shield as a fraction of the target's max HP, explosion radius and damage (x druid weapon damage).
-const STONESKIN={dur:3.5,shield:.35,r:5,dm:2.5};
+// STONESKIN: seconds, shield points at level 1 (+15% per extra level), explosion radius and damage (x druid weapon damage).
+const STONESKIN={dur:3.5,shield:30,r:5,dm:2.5};
 // TRANCE (war axe): seconds, fraction of damage taken healed back, extra damage taken and extra damage dealt.
 const TRANCE={dur:7,heal:.4,taken:.2,dealt:.35};
 // Ally under the druid's cursor (within 16), otherwise the druid.
@@ -41,7 +41,7 @@ function druidSkill(i){const p=P.p,sm=skillDmgMult();
  if(i==1){const tg=allyAim();
   const tot=(tg.max-tg.hp)*.2*um(1)*sm;(tg.rjs||(tg.rjs=[])).push({n:60,iv:10*TS/60,t:10*TS/60,per:tot/60});
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{burst(tg.p,0x9cff7a,14);ring(tg.p.x,tg.p.z,2.5,0x9cff7a);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
- if(i==2){const tg=allyAim(),hp=tg.max*STONESKIN.shield*um(2)*sm,du=STONESKIN.dur*TS;
+ if(i==2){const tg=allyAim(),hp=STONESKIN.shield*Math.max(1,um(2)-.15)*sm,du=STONESKIN.dur*TS;
   tg.skin={hp,max:hp,t:du,dur:du,r:STONESKIN.r,d:P.dmg*WPN[3].dm*STONESKIN.dm*um(2)*sm,ow:P};tg.skinOn=true;burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||P.cd[i]>0||P.down)return;if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;{const mc=mcost(P.w,i,P.up[i]);if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout']][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}
