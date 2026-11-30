@@ -24,7 +24,7 @@ function upd(dt){
  for(const pl of PL)withP(pl,()=>updPlayer(dt));
  gearTick(dt);guardFx();
  for(const o of ORBS){const oa=T*7;o.position.set(Math.cos(oa)*.32,-.65+Math.sin(oa)*.32,1.25)}
- SPARKS.tick(dt);
+ rjTick(dt);SPARKS.tick(dt);
  slTick(dt);
  for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>hurtP(a.d,'proj'));x=true;break}}if(x){kill(a.m);AW.splice(i,1)}}
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
