@@ -47,6 +47,7 @@ button u{position:absolute;left:0;bottom:0;width:100%;height:0;background:rgba(0
 #main div{display:flex;flex-direction:column;gap:12px;align-items:center}
 #main h1{font-size:40px;color:#f5d58a;text-shadow:0 3px 10px #000;margin:0 0 18px;letter-spacing:2px}
 #main button{width:min(300px,82vw);height:auto;padding:14px 10px;font-size:19px}#main small{font-size:11px;font-weight:normal;opacity:.7}
+#m-name{width:min(300px,82vw);box-sizing:border-box;padding:10px;font:18px var(--fb);text-align:center;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;color:#f2e8d5;pointer-events:auto;user-select:text;-webkit-user-select:text;margin:-6px 0 6px}#m-name:focus{outline:none;border-color:#f5d58a}
 #msg{z-index:7}
 #msg.big{top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:clamp(56px,11vw,128px);line-height:1.05;background:radial-gradient(ellipse at center,rgba(8,5,3,.72) 0%,rgba(4,2,1,.9) 75%);text-shadow:0 4px 18px #000,0 0 40px rgba(0,0,0,.8)}
 #msg.big small{display:block;margin-top:.6em;font-size:clamp(18px,2.4vw,26px);line-height:1.7}

@@ -1,8 +1,9 @@
 // Online menu (host/join) and waiting room. Player-provided text is always set via textContent.
 (()=>{
+function loadName(){try{return String(localStorage.getItem('gcsName')||'').slice(0,16)}catch(_){return''}}
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
-const me={name:'',fem:0,w:0,ready:false};let players=[],root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
+const me={name:loadName(),fem:0,w:0,ready:false};let players=[],root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
@@ -11,6 +12,12 @@ window.lobbyClose=()=>{roomScreen.draw=null;root.classList.remove('on');root.rep
 function hide(){roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
 const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<6?o.w:0,ready:!!(o&&o.ready)}};
 const myName=()=>me.name.trim()||'Gladiador';
+// The name is chosen on the main menu and kept in localStorage; every name field writes back to it.
+const mIn=document.getElementById('m-name');mIn.value=me.name;
+function setName(v){me.name=String(v||'').slice(0,16);if(mIn.value!==me.name)mIn.value=me.name;try{localStorage.setItem('gcsName',me.name)}catch(_){}}
+mIn.addEventListener('input',()=>setName(mIn.value));
+mIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')mIn.blur()});
+mIn.addEventListener('pointerdown',e=>e.stopPropagation());
 const link=()=>location.href.split(/[?#]/)[0]+'?sala='+NET.code;
 
 function msgScreen(txt,back){show(el('h2','⚔️ Orc Gladiators'),el('p',txt,'err'),btn('Volver',back||toMain))}
@@ -57,11 +64,11 @@ addEventListener('keydown',e=>{if(e.key!='Enter'||!gOn()||document.activeElement
 // Visibility follows the match state (start, back to room, disconnect); the history is rebuilt when the overlay appears.
 setInterval(()=>{const on=gOn();if(on==gch.classList.contains('on'))return;gch.classList.toggle('on',on);
  if(on){gLog.replaceChildren(...chat.slice(-50).map(chatLine));gScroll()}else gClose()},250);
-function nameField(){const i=el('input');i.maxLength=16;i.placeholder='Tu nombre';i.value=me.name;i.addEventListener('input',()=>{me.name=i.value;if(NET.role!='solo'){clearTimeout(sendT);sendT=setTimeout(sendPick,300)}});return i}
+function nameField(){const i=el('input');i.maxLength=16;i.placeholder='Tu nombre';i.value=me.name;i.addEventListener('input',()=>{setName(i.value);if(NET.role!='solo'){clearTimeout(sendT);sendT=setTimeout(sendPick,300)}});return i}
 function joinScreen(pre,err){
  const n=nameField(),c=el('input');c.maxLength=5;c.placeholder='Código de sala';c.value=pre||'';c.style.textTransform='uppercase';c.addEventListener('input',()=>{c.value=netCleanCode(c.value)});
  const e=el('p',err||'','err'),go=()=>{const code=netCleanCode(c.value);if(code.length!=5){e.textContent='El código tiene 5 caracteres.';return}
-  e.textContent='Conectando…';b.disabled=true;me.name=n.value;
+  e.textContent='Conectando…';b.disabled=true;setName(n.value);
   netJoin(code,myName(),(er,slot)=>{if(er){b.disabled=false;e.textContent=WHY[er]||WHY.error;return}roomScreen()})},b=btn('Unirse',go);
  show(el('h2','Unirse a una sala'),el('h3','Tu nombre'),n,el('h3','Código'),c,e,b,btn('Volver',toMain));if(!pre)c.focus();else n.focus()}
 function hostScreen(){msgScreen('Creando sala…');
@@ -85,7 +92,7 @@ function roomScreen(){
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
  // Own name is edited in place: click it, type, Enter or click away to save.
  const editName=()=>{editing=true;draw();const n=nameField();n.className='pl-name';
-  const done=()=>{if(!editing)return;editing=false;me.name=n.value;sendPick();draw()};
+  const done=()=>{if(!editing)return;editing=false;setName(n.value);sendPick();draw()};
   n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')n.blur()});n.addEventListener('blur',done);n.addEventListener('pointerdown',e=>e.stopPropagation());
   const b=list.children[NET.slot].querySelector('b');if(b){b.replaceWith(n);setTimeout(()=>{n.focus();n.select()})}};
  const row=(s,p)=>{if(!p)return el('div','— libre —','pl free');const mine=s==NET.slot;
