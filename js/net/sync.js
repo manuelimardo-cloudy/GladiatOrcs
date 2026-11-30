@@ -35,9 +35,8 @@ function beginOnline(roster){
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,local:!r.bot&&r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true;
- if(NET.role=='host')setTimeout(()=>localOnly(()=>showMsg('Mantené esta pestaña visible<br><small>Si la minimizás o cambiás de pestaña, la partida se frena para todos</small>',5000)),2500)}
+}
 
-document.addEventListener('visibilitychange',()=>{if(NET.role=='host'&&ONLINE())netBroadcast({t:'pause',on:document.hidden?2:(paused?1:0)})});
 addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
