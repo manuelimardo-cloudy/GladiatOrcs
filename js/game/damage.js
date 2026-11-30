@@ -13,4 +13,4 @@ function dropPlayer(slot){const pl=PL.find(o=>o.slot==slot&&!o.bot);if(!pl||pl.g
  if(!pl.down){pl.down=true;pl.hp=0}pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display='none';pl.chg=null
  showMsg(String(pl.name||'Un jugador').replace(/[<>&]/g,'')+' se desconectó',2500);defeatCheck();checkShopGo()}
 function natBoom(p,d){const r=DRUIDA.orbe.radio;ring(p.x,p.z,r,0x40e060);burst(p,0x40e060,10);eachE(p.x,p.z,r,e=>{hurt(e,d*rnd(.85,1.15),false);e.slow2=DRUIDA.orbe.frenaDur*TS},true)}
-function whirlTick(dt){const w=P.wh;if(!w)return;w.t-=dt;while(w.t<=0&&w.n>0){w.n--;w.t+=w.iv;V_('whirl',pid(),Math.min(w.r,8));ring(P.p.x,P.p.z,Math.min(w.r,22),0xff8a30);SFX.whirl();for(const e of E)if(!e.dead&&P.p.distanceTo(e.g.position)<w.r)hurt(e,w.d,1)}if(w.n<=0)P.wh=null}
+function whirlTick(dt){const w=P.wh;if(!w)return;w.t-=dt;while(w.t<=0&&w.n>0){w.n--;w.t+=w.iv;V_('whirl',pid(),Math.min(w.r,8));ring(P.p.x,P.p.z,Math.min(w.r,22),0xff8a30);SFX.axewhirl();for(const e of E)if(!e.dead&&P.p.distanceTo(e.g.position)<w.r)hurt(e,w.d,1)}if(w.n<=0)P.wh=null}

@@ -12,7 +12,7 @@ function arcHit(arc,rng,dmg,spread,kb){for(const e of E){if(e.dead)continue;cons
  if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=arc*PI/360){const c=Math.random()<PERSONAJE.critico;hurt(e,dmg*rnd(1-spread,1+spread)*(c?PERSONAJE.criticoMult:1),c);knock(e,P.p,kb)}}}
 function eachE(x,z,r,fn,withBody){for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+(withBody?e.cr:0))fn(e)}
 function attack(){if(!canAct()||P.atk>0||P.spin>0||P.down||P.chan||P.flur||P.cube>0)return;const w=WPN[P.w];if(w.fire&&P.mp<fireCost()||w.ice&&P.mp<iceCost()){const now=performance.now();if(P===LP&&!(now<P.nmT)){P.nmT=now+800;pop(P.p,'Sin maná','#7fb0ff')}return}const atkSpeedBonus=P.w==2&&(P.poisAtkBoost||0)>0?(ARENA.on?ARENA_POIS_AS:ARCO.veneno.frenesiIntervalo):1;P.atk=w.cd*atkSpeedBonus*(P.berserk>0?.7:1)/(1+(P.as||0))/warAs()/(1+(w.as||0))/(P.trT>0?1+TRANCE.as:1);tmOf(P).atk++;if(P.manaHit)P.mp=Math.min(P.mmp,P.mp+P.manaHit);P.sw=w.shield?.16:.3;aimCur(Math.max(.3,P.atk+.1));if(w.dagger){dagAttack();return}if(w.alc){alcAttack();return}if(w.ice){iceAttack();return}if(w.necro){necroAttack();return}if(w.spear){spearAttack();return}if(w.bow){parrow(atkDmg(),0,1,1,ARCO.flecha.vel,ARCO.flecha.alcance/ARCO.flecha.vel);SFX.shoot();return}if(w.fire){fireAttack();return}
- slash(w);SFX.swing();
+ slash(w);P.w==0?SFX.axeswing():SFX.swing();
  if(w.druid){
   const c=DRUIDA.orbe,a=P.g.rotation.y,m=mesh(geo('Icosahedron',.42,0),0,P.p.x,1.4,P.p.z,M(0x40e060,0x20a030));S.add(m);
   FB.push({m,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.alcance/c.vel,d:atkDmg()*c.dm,nat:1,ow:P})}

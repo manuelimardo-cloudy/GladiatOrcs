@@ -1,7 +1,7 @@
 // Synthesized sound effects.
 let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
-let WARB=null,DASHB=null,SHOUTB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.wav',d=>WARB=d);ld('audio/dash.wav',d=>DASHB=d);ld('audio/axeshout.wav',d=>SHOUTB=d)};
+let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d)};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
@@ -39,6 +39,10 @@ Object.entries({
  w0_2:(T,N)=>{if(SHOUTB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SHOUTB;g.gain.value=.7;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}
  T(0,240,150,.55,'sawtooth',.16,.03,14,1800);T(0,180,110,.55,'square',.07,.03,11,900);N(0,.5,1600,500,.14,'bandpass',2)},
  whirl:(T,N)=>{N(0,.18,700,3000,.14,'bandpass',3);T(0,260,110,.14,'sawtooth',.04)},
+ // Axe spin: recorded whoosh, replayed on every spin hit so it covers the whole whirlwind.
+ axewhirl:(T,N)=>{if(!WHOOB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=WHOOB;g.gain.value=.6;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
+ // Axe basic attack: recorded sword whoosh, falls back to the synth swing until loaded.
+ axeswing:(T,N)=>{if(!SWGB){T(0,420,120,.14,'sawtooth',.05);return}if(AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SWGB;g.gain.value=.6;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
  // Totems: fire, healing, stone claw.
  w1_0:(T,N)=>{N(0,.6,2400,200,.28);T(0,200,55,.45,'sawtooth',.12,.02,0,1200);T(0,75,35,.3,'sine',.25)},
  w1_1:(T,N)=>{[523,659,784,1047].forEach((f,i)=>T(i*.07,f,f,.4,'sine',.07,.03,5))},
@@ -107,7 +111,7 @@ Object.entries({
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},
  charges:(T,N)=>{[700,900,1150,1500].forEach((f,i)=>T(i*.05,f,f*1.2,.1,'triangle',.07))},
  heal:(T,N)=>{[660,880,1320].forEach((f,i)=>T(i*.08,f,f,.45,'sine',.09,.03))},
- // Dash: recorded whoosh (audio/dash.wav), silent until it has loaded.
+ // Dash: recorded whoosh (audio/dash.m4a), silent until it has loaded.
  dash:(T,N)=>{if(!DASHB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=DASHB;g.gain.value=.5;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
  roll:(T,N)=>{N(0,.3,1400,250,.18);N(.18,.16,900,200,.12)},
  flash:(T,N)=>{T(0,200,2400,.12,'square',.05);T(.1,2400,600,.18,'sine',.1);N(0,.15,7000,2000,.1,'highpass')},
