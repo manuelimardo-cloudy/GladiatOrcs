@@ -9,6 +9,7 @@ function auraTick(dt){const rs=dt/TS,em=(c,n)=>{n*=2.5;if(Math.random()<rs*n)aur
  if(P.dstT>0){em(0x6ab0ff,6);em(0xffd860,4)}
  if(P.tempDmgT>0){em(0xff8a50,10);em(0xffd070,4)}
  if(P.berserk>0){em(0xff5a4a,12);em(0xffa040,6)}
+ if(P.trT>0){em(0xff5030,12);em(0xffb040,6)}
  if(P.ls>0){em(0xff2020,12);em(0x800000,6)}
  if(P.chg){const q=Math.min(1,P.chg.t/(.7*TS));em(0xff3030,6+24*q)}
 }

@@ -61,18 +61,18 @@ const noMove=()=>{if(state=='play'||state=='rest')return false;if(P===LP)pop(P.p
 const ACTIVES={
  potion(a){if(a.hp){if(P.hp>=P.max)return false;P.hp=Math.min(P.max,P.hp+a.hp);pop(P.p,'+'+a.hp,'#6fe07a')}
   if(a.mp){if(P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+a.mp);pop(P.p,'+'+a.mp+' maná','#7fb0ff')}
-  burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);SFX.skill();return true},
- regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);SFX.skill();return true},
- charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);SFX.skill();return true},
+  burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);SFX.potion();return true},
+ regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);SFX.regen();return true},
+ charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);SFX.charges();return true},
  heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone)continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
-  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);SFX.skill();return true},
+  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);SFX.heal();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
-  P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);SFX.dash();return true},
+  P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);SFX.roll();return true},
  flash(a){if(noMove())return false;aimCur(.2);const t=aimPoint(a.dist,a.dist),dx=t.x-P.p.x,dz=t.z-P.p.z,d=Math.hypot(dx,dz);if(d<.5)return false;
   // si el destino está ocupado, retrocede por la línea hasta el primer punto libre
   for(let k=d;k>.5;k-=.5){const x=P.p.x+dx/d*k,z=P.p.z+dz/d*k;if(Math.hypot(x,z)>AR-1||!ptFree(x,z,PCR))continue;
-   burst(P.p,0xffe040,14);ring(P.p.x,P.p.z,1.5,0xffe040);P.p.x=x;P.p.z=z;P.dest=null;burst(P.p,0xffe040,14);ring(x,z,1.5,0xffe040);SFX.dash();return true}
+   burst(P.p,0xffe040,14);ring(P.p.x,P.p.z,1.5,0xffe040);P.p.x=x;P.p.z=z;P.dest=null;burst(P.p,0xffe040,14);ring(x,z,1.5,0xffe040);SFX.flash();return true}
   return false}
 };
 const itemCd=(pl,id)=>pl.icd&&pl.icd[id]||0;

@@ -12,7 +12,7 @@ function buildMarketRoom(){
   const rg=flat(geo('Ring',3,3.4,32),fx(c,.45),MX+p.x,.04,p.z);S.add(rg);VND.push({rg})})}
 function enterMarket(){
  for(const pl of PL)addGold(GD.length,pl);wipe(GD);
- wipe(AW,a=>a.m);LS.length=0;
+ wipe(AW,a=>a.m);
  PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down&&!pl.gone){pl.down=false;pl.hp=pl.max*.3;pl.g.rotation.x=0}});camF.copy(LP.p);nearVendor=vDismiss=-1}
 function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
 function hideVendor(){$('vendor').classList.add('h');hideTip();setStatPv(null)}
