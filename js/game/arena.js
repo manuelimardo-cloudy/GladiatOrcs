@@ -76,9 +76,9 @@ function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){ar
 (()=>{
  const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
-  // Everyone starts at level 1+ARENA_LV with the matching skill points; bots spend theirs at once.
-  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.lvl++;pl.max+=15;pl.dmg+=3;pl.mmp+=10;pl.pend++}pl.hp=pl.max;pl.mp=pl.mmp;
-   if(pl.bot){while(pl.pend>0){pl.up[Math.random()*3|0]++;pl.pend--}pl.sk=.6}
+  // Everyone starts with all 3 skills learned (level 1 each) and the stat bonus of ARENA_LV levels; no leveling in the arena.
+  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=15;pl.dmg+=3;pl.mmp+=10}pl.hp=pl.max;pl.mp=pl.mmp;
+   pl.up=[1,1,1];pl.pend=0;if(pl.bot)pl.sk=.6
    pl.pvpE=pvpProxy(pl);E.push(pl.pvpE)}
   arenaRound()};
  const held=()=>ARENA.on&&(ARENA.frz>0||!!(P.pvpE&&P.pvpE._st>0));
