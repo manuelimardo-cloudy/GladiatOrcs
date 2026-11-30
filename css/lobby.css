@@ -55,6 +55,7 @@
 #lobby .classes.flash{animation:clsFlash 1.8s ease-out}@keyframes clsFlash{0%,10%{border-color:transparent;box-shadow:none;background:transparent}25%,55%{border-color:#ffd24a;box-shadow:0 0 28px 6px rgba(255,210,74,.45),inset 0 0 22px rgba(255,210,74,.15);background:rgba(255,210,74,.06)}100%{border-color:transparent;box-shadow:none;background:transparent}}
 #lobby .cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#lobby .cls-grid button{font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;padding-left:14px}#lobby .cls-grid .cls-ico{flex:0 0 26px;text-align:center}#lobby .cls-grid .cls-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #lobby .gmode{display:flex;flex-direction:column;gap:10px;align-self:center;width:min(440px,100%);margin-bottom:24px}
+#lobby .gmode h2{margin-top:14px}#lobby .gmode h2:first-of-type{margin-top:0}
 #lobby .cols.room{align-items:stretch}#lobby .cols.room .chat-log{flex:1 1 0;height:auto;min-height:160px}
 #lobby .gpick{display:flex;gap:8px;justify-content:center}#lobby .gpick button{min-width:140px;font-size:17px}
 #lobby .pl .rd{font-family:var(--fb);flex:none;margin:0 0 0 auto;padding:3px 10px;font-size:13px;letter-spacing:.5px;font-weight:bold;line-height:1.4;border:2px solid;border-radius:8px;white-space:nowrap}
