@@ -28,7 +28,7 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  Vt.lastBy=A;withP(Vt,()=>hurtP(d,dist(A.p,Vt.p)<4?'melee':'proj'));
  const dealt=Math.max(0,b-pool());if(!dealt)return;
  A.dd=(A.dd||0)+dealt;if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
- if(!A.down){const h=dealt*(auraVal(A,'vamp')+(A.ls>0?A.lsr||0:0));if(h>0)A.hp=Math.min(A.max,A.hp+h)}
+ if(!A.down){const h=dealt*(auraVal(A,'vamp')+(A.ls>0?A.lsr||0:0)+(WPN[A.w].vamp||0));if(h>0)A.hp=Math.min(A.max,A.hp+h)}
  if(Vt.down){A.kills=(A.kills||0)+1;if(A.killHeal)A.hp=Math.min(A.max,A.hp+A.killHeal)}}
 
 const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');
@@ -81,6 +81,20 @@ function arenaTick(dt){const rs=dt/TS;
 let arenaRing=null;
 function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){arenaRing=flat(geo('Ring',ARENA.R-.3,ARENA.R,96),fx(0xffc040,.6,{depthWrite:false}),0,.06,0);S.add(arenaRing)}}
 
+// Map 0, "Coliseo": purely visual Roman amphitheatre around the ring (sand floor, stepped seating, arched outer wall). The player is clamped to ARENA.R so it needs no collision.
+let coli=null;
+function coliSet(on){if(coli){kill(coli);coli=null}if(!on)return;
+ coli=new THREE.Group();S.add(coli);const R=ARENA.R,add=m=>{coli.add(m);return m},open=(r1,r2,h,c,y)=>{const m=add(mesh(geo('Cylinder',r1,r2,h,48,1,true),c,0,y,0));m.material=memo('Lo'+c,()=>new THREE.MeshLambertMaterial({color:c,side:2}));return m};
+ add(flat(geo('Circle',R+.5,64),M(0xc8a868),0,.04,0));
+ for(let i=0;i<5;i++){const r=R+.5+i*3,h=2.2+i*1.6,c=i%2?0xb8a688:0xcdbb98;open(r,r,h,c,h/2);add(flat(geo('Ring',r,r+3,48),M(i%2?0x9a8a6c:0xaa9a7a),0,h,0))}
+ const Ro=R+.5+5*3,H=2.2+5*1.6+1.5;open(Ro,Ro,H,0xd8c8a4,H/2);add(flat(geo('Ring',Ro-.2,Ro+.8,48),M(0xb0a080),0,H,0));
+ for(let i=0;i<24;i++){const a=i/24*PI*2,x=Math.cos(a)*(Ro+.05),z=Math.sin(a)*(Ro+.05);
+  const ar=add(B(2.2,3.6,.6,0x2a2018,x,1.8,z));ar.rotation.y=-a+PI/2;
+  const b=a+PI/24,px=Math.cos(b)*(Ro+.2),pz=Math.sin(b)*(Ro+.2);add(CY(.7,.8,H+1,8,0xe0d2b0,px,(H+1)/2,pz))}
+ // Gladiator gates and torches at the four cardinal points of the sand.
+ for(let i=0;i<4;i++){const a=i*PI/2,x=Math.cos(a)*(R+.4),z=Math.sin(a)*(R+.4),g=add(B(3.4,3,.8,0x1a1410,x,1.5,z));g.rotation.y=-a+PI/2;
+  const t=a+.18;add(B(.2,1.8,.2,0x4a3020,Math.cos(t)*(R-.3),.9,Math.sin(t)*(R-.3)));add(I(.28,0xffa030,Math.cos(t)*(R-.3),1.95,Math.sin(t)*(R-.3))).material=MB(0xffa030)}}
+
 // Map 1, "Fuerte": a walled keep in the middle of the ring (the co-op wall/gate builders), 4 gates and 4 cover blocks inside.
 // It is built per match (not baked into the world), so collision, nav grid and minimap are refreshed when it appears or goes.
 const FORT_R=8.5,FORT_SPAWN=16;let fort=null,fortWL=[];
@@ -93,7 +107,7 @@ function fortSet(on){if(!fort&&!on)return;
  OBW=OB.concat(WT,WL);[nOB,nWL,nWT,nOBW]=[OB,WL,WT,OBW].map(spatial);buildGrid();mmBuild();flowKey=null}
 
 (()=>{
- const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);if(!ARENA.on)return;
+ const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no leveling in the arena.
   for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=15;pl.dmg+=3;pl.mmp+=10}pl.hp=pl.max;pl.mp=pl.mmp;

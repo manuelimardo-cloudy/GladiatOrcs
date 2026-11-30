@@ -47,6 +47,7 @@ function openShop(){
  state='shop';shopT=45*TS;PL.forEach(p=>p.shopReady=false);
  enterMarket();
  $('shopbar').classList.remove('h');
+ if(typeof lateJoin=='function')lateJoin();
  showMsg('🏪 Mercado<br><small>Caminá hacia un vendedor para comprar</small>',2200)}
 function buyItem(it){if(P.gold<it.p)return;const L=inv();if(!it.rep&&L.includes(it.id))return;
  if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}

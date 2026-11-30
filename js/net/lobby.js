@@ -3,7 +3,7 @@
 function loadName(){try{return String(localStorage.getItem('gcsName')||'').slice(0,16)}catch(_){return''}}
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
-const me={name:loadName(),fem:0,w:0,ready:false,team:0};let players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
+const me={name:loadName(),fem:0,w:0,ready:false,team:0};let live=false,players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
@@ -119,7 +119,7 @@ function roomScreen(){
  const gs=['♂️','♀️'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
  const ws=WN.map((t,i)=>{const b=btn(t,()=>{me.w=i;sendPick();draw()});
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
- const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
+ const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
  // Own name is edited in place: click it, type, Enter or click away to save.
  const editName=()=>{editing=true;draw();const n=nameField();n.className='pl-name';
@@ -141,6 +141,7 @@ function roomScreen(){
   // Rows are replaced one by one so the name being edited keeps its focus.
   for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
   chatNames();
+  wn.textContent=!isH&&live&&!NET.started?'⏳ La partida ya empezó. Esperá acá: entrás en la próxima partida (arena) o cuando lleguen a la tienda (cooperativo).':'';wn.style.display=wn.textContent?'':'none';
   ms.forEach((b,i)=>{b.classList.toggle('on',mode==i);b.disabled=!isH&&mode!=i});wrow.style.display=wh.style.display=mmh.style.display=mmrow.style.display=mode?'':'none';mpb.forEach((b,i)=>{b.classList.toggle('on',map==i);b.disabled=!isH&&map!=i});wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);b.disabled=!isH&&win!=WINS[i]});addB.style.display=isH&&mode&&players.length<NET_MAXP?'':'none';
   if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?'⚠ Forzar inicio · '+notReady(n):'Iniciar '+(mode?'arena':'partida');go.classList.toggle('force',n>0&&!ae)}};
  roomScreen.draw=draw;
@@ -151,16 +152,16 @@ function roomScreen(){
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast('Código copiado');try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),cv]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
- const left=el('div',null,'col',[el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow,el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
+ const wn=el('div','','mut');const left=el('div',null,'col',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow,el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
  show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]),chatPanel());scr.classList.add('wide');
  draw()}
 
-function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map});if(roomScreen.draw)roomScreen.draw()}
+function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map,live:NET.started});if(roomScreen.draw)roomScreen.draw()}
 function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){q.ready=true;const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
-NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);q.team=lessTeam();players.push({slot,...q});pubLobby()};
+NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);q.team=lessTeam();players.push({slot,...q,wait:NET.started?1:0});pubLobby();if(NET.started&&state!='menu')showMsg(q.name.replace(/[<>&"']/g,'')+' está esperando en el lobby',2500)};
 NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
  chatLeft(players.find(p=>p.slot==slot));players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
@@ -168,15 +169,29 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='host'&&m.t=='chat'){chatHost(slot,m.x)}
  else if(NET.role=='guest'&&m.t=='chat'&&Number.isInteger(m.s)&&m.s>=0&&m.s<NET_MAXP){const x=cleanChat(m.x);if(x)chatAdd({s:m.s,n:String(m.n||'Gladiador').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),x})}
  else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
- else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));live=!!m.live;mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3,m.map==1?1:0)}
- else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
- else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on|0)}
+ else if(NET.role=='guest'&&m.t=='addp'){addLate(m.p)}
+ else if(NET.role=='guest'&&m.t=='snap'){if(NET.started)applySnap(m)}
+ else if(NET.role=='guest'&&m.t=='pause'){if(NET.started)onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
-NET.on.closed=why=>{const was=NET.started;netClose();players=[];chat=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
+NET.on.closed=why=>{const was=NET.started;live=false;netClose();players=[];chat=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
 
-function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot||p.slot==0);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+function toRoom(){live=false;NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot||p.slot==0);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+// Late joiners: a player who connects while a match runs waits in the lobby. Arena: they play from the next match. Co-op: the host adds
+// them when the market opens (lateJoin), sending the newcomer the full roster and everyone else an 'addp'.
+window.lateJoin=()=>{if(NET.role!='host'||!NET.started||ARENA.on)return;
+ for(const p of players.filter(q=>q.wait&&!q.bot)){const c=NET.conns.get(p.slot);if(!c||PL.length>=NET_MAXP||PL.some(o=>o.slot==p.slot))continue;
+  p.wait=0;const hs=PL.filter(o=>!o.bot&&!o.gone),o={slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:0,team:0},pl=addPlayer(o,PL.length);
+  pl.gold=hs.length?Math.round(hs.reduce((s,x)=>s+(x.gold||0),0)/hs.length):0;pl.p.set(MX+(PL.length-1)*1.6,0,3);
+  const roster=PL.map(x=>({slot:x.slot,name:x.name,fem:x.fem?1:0,w:x.w,bot:x.bot?1:0,team:0}));
+  for(const [s,k] of NET.conns)netSend(k,s==p.slot?{t:'start',roster,mode:0,win,map}:{t:'addp',p:o});
+  showMsg(String(p.name||'Un jugador').replace(/[<>&"']/g,'')+' se unió a la partida',2500)}
+ pubLobby()};
+// Guest: another player joined mid-match (same append order as the host, so ids match).
+function addLate(p){if(!NET.started||!p||state=='menu'||!Number.isInteger(p.slot)||p.slot<0||p.slot>=NET_MAXP||PL.length>=NET_MAXP||PL.some(o=>o.slot==p.slot))return;
+ const q=clean(p);addPlayer({slot:p.slot,name:q.name||'Gladiador '+(p.slot+1),fem:q.fem,w:q.w,bot:0,team:0},PL.length)}
 // Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never connect.
 NET.isBot=s=>players.some(p=>p.slot==s&&p.bot);
 window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)return'Abrí una sala como anfitrión';
@@ -188,5 +203,8 @@ window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});
 $('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return soloMenu();hostScreen()});
 $('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});
 const q=netCleanCode(new URLSearchParams(location.search).get('sala'));
-if(q.length==5&&typeof Peer!='undefined')joinScreen(q);
+if(q.length==5&&typeof Peer!='undefined'){
+ // Opened from a shared link: join straight into the lobby; the form only shows up if it fails.
+ msgScreen('Conectando…');
+ netJoin(q,myName(),(er)=>{if(er)joinScreen(q,WHY[er]||WHY.error);else roomScreen()})}
 })();
