@@ -20,4 +20,4 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Sed de sangre',`Grito de batalla en radio 8: vos y los aliados afectados robán el <b>${f(25*u)}%</b> del daño infligido como vida durante ${rt(10*u)} s.`],
 ['Rasgar',`3 zarpazos hacia el cursor (arco 120°, alcance 4) durante 1 s, sin frenarte: <b>${nr(D*1.5*u*sk)}</b> (150% DA) cada uno.`],
 ['Golpe punzante',`Mantené apretado para cargar (hasta 0,7 s) y soltá para golpear en línea recta hacia el cursor (alcance de 5 a 10 según la carga; al llegar al máximo se lanza solo): entre <b>${nr(D*u*sk)}</b> y <b>${nr(D*4*u*sk)}</b> (100–400% DA) según la carga.`]]][w][i];
- return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${MC[w][i]}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (+15% efecto, −10% recarga por nivel)`}
+ return `<b>${A[0]}</b><br>${A[1]}<br>Maná: <b style="color:#8fc0ff">${mcost(w,i,P.up[i])}</b> · Recarga: ${rt(CDM[i]*cdm(i)/TS)} s · Nivel ${P.up[i]} (+15% efecto, −10% recarga, +10% maná por nivel)`}
