@@ -98,3 +98,8 @@ em.dp,em.dn{font-style:normal;font-weight:bold}em.dp{color:#8fe08a}.cls-dmg{colo
 @media(max-width:700px){#tab{font-size:11px;padding:8px}.tb-bar{width:110px}#tab .tb-it{font-size:14px}}
 #dev-bots{width:100%;white-space:pre-line;opacity:.75;font-size:11px}
 #dev-bn{width:100%;color:#9cd0ff;font-size:11px}#dev-bn:empty{display:none}
+/* Pending level-up panel pulses to draw attention while the match keeps running. */
+@keyframes upPulse{0%,100%{border-color:#9a7e4c;box-shadow:0 0 0 rgba(255,210,74,0)}50%{border-color:#ffd24a;box-shadow:0 0 22px 4px rgba(255,210,74,.55)}}
+@keyframes upTitle{0%,100%{color:#f5e6c8}50%{color:#ffd24a;text-shadow:0 0 10px rgba(255,210,74,.8)}}
+@keyframes upBtn{0%,100%{border-color:#9a7e4c}50%{border-color:#ffd24a}}
+#up.np{animation:upPulse 1s ease-in-out infinite}#up.np h2{animation:upTitle 1s ease-in-out infinite}#up.np button{animation:upBtn 1s ease-in-out infinite}

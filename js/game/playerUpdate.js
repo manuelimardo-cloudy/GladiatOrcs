@@ -24,4 +24,4 @@ function updPlayer(dt){if(P.gone)return;
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
  anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
-function pbar(){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp))}
+function pbar(){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp));if(P===LP)stPips(b,P)}

@@ -23,7 +23,7 @@ function chatLine(c){const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d
 // When a slot is vacated, freeze the name on its old messages so a newcomer in that slot doesn't inherit them.
 function chatLeft(p){if(p)for(const c of chat)if(c.s==p.slot&&!c.gone){if(p.name)c.n=p.name;c.gone=1}}
 function chatNames(){if(chatLog&&chatLog.isConnected)for(const b of chatLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c)}
-function chatAdd(c){chat.push(c);if(chat.length>100)chat.shift();if(c.s!=NET.slot&&typeof SFX!='undefined')SFX.chat();gchatAdd(c);
+function chatAdd(c){chat.push(c);if(chat.length>100)chat.shift();if(typeof SFX!='undefined')SFX.chat();gchatAdd(c);
  if(chatLog&&chatLog.isConnected){const atEnd=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<30;chatLog.appendChild(chatLine(c));while(chatLog.children.length>100)chatLog.firstChild.remove();if(atEnd)chatLog.scrollTop=chatLog.scrollHeight}}
 function chatHost(slot,x){x=cleanChat(x);if(!x)return;const now=performance.now();if(now-(chatT[slot]||0)<250)return;chatT[slot]=now;
  const p=players.find(q=>q.slot==slot);const c={t:'chat',s:slot,n:p&&p.name||'Gladiador',x};netBroadcast(c);chatAdd(c)}
@@ -135,7 +135,7 @@ window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)
  const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return'No hay IA en la sala';
  players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
-$('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);hostScreen()});
+$('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return soloMenu();hostScreen()});
 $('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});
 const q=netCleanCode(new URLSearchParams(location.search).get('sala'));
 if(q.length==5&&typeof Peer!='undefined')joinScreen(q);

@@ -12,7 +12,7 @@ function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
  const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),String(t).slice(0,24),c])};
  const _slash=slash;slash=w=>{_slash(w);emit('slash',[w.arc,w.rng,P.id])};
  const _msg=showMsg;showMsg=(h,ms)=>{_msg(h,ms);emit('msg',[h,ms])};
- for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
+ for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl'||k=='lvlUp';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
 const safeH=h=>String(h).slice(0,400).split(/(<br>|<small>|<\/small>)/).map((t,i)=>i%2?t:t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join('');
 const okCol=c=>typeof c=='string'&&/^#[0-9a-f]{3,6}$/i.test(c);
 function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArray(ev[1]))return;const k=ev[0],a=ev[1],nums=n=>a.length>=n&&a.slice(0,n).every(fin);
