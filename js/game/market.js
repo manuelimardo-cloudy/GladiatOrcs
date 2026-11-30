@@ -22,14 +22,14 @@ function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box')
   const isBought=!it.rep&&L.includes(it.id),noRoom=!it.rep&&!isBought&&full;
   const d=document.createElement('div');d.className='shop-item'+(isBought?' bought':'');
   d.dataset.id=it.id;d.addEventListener('pointerenter',e=>{if(e.pointerType!='mouse')return;showTipAt(d,itemTip(it,true),'right');if(!isBought)setStatPv(it)});d.addEventListener('pointerleave',()=>{hideTip();setStatPv(null)});
-  d.innerHTML='<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><span>'+it.d+'</span><div class="price'+(LP.gold>=it.p&&!noRoom?'':' cant')+'">'+(isBought?'✓ En tu inventario':noRoom?'🎒 Inventario lleno · 🪙'+it.p:'🪙'+it.p)+'</div>';
+  d.innerHTML='<b>'+(it.ic?it.ic+' ':'')+it.n+'</b><span>'+itemDesc(it)+'</span><div class="price'+(LP.gold>=it.p&&!noRoom?'':' cant')+'">'+(isBought?'✓ En tu inventario':noRoom?'🎒 Inventario lleno · 🪙'+it.p:'🪙'+it.p)+'</div>';
   if(!isBought)d.addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'buy',it)});
   box.appendChild(d)});
  const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');goldHud()}
 function sellItem(idx){if(NET.role=='guest')return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
  applyMods(it.m,-1);L.splice(idx,1);const g=sellPrice(it);addGold(g);
- pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
+ pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();setStatPv(null);renderInv();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];
  for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){kill(TO[ti].g);TO.splice(ti,1)}}

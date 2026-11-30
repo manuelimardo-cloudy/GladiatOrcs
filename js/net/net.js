@@ -9,7 +9,7 @@ const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),starte
  on:{msg(){},join(){},leave(){},closed(){}}};
 const netCode=()=>Array.from({length:5},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
 const netCleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-const netDbg=()=>typeof DBG!='undefined'&&DBG;
+const netDbg=()=>typeof DEV!='undefined'&&DEV.perf;
 function netSize(m){return netDbg()?JSON.stringify(m).length:0}
 function netSend(c,m){if(!c)return;const go=()=>{try{if(c.open){c.send(m);NET.bOut+=netSize(m)}}catch(e){}};NET.lag?setTimeout(go,NET.lag):go()}
 function netBroadcast(m){for(const c of NET.conns.values())netSend(c,m)}
