@@ -90,8 +90,16 @@ const GHOSTM=new Map();
 const ghostOf=m=>{let g=GHOSTM.get(m);if(!g){g=m.clone();g.transparent=true;g.opacity=m.opacity*.35;g.depthWrite=false;GHOSTM.set(m,g)}return g};
 function ghostSet(pl,on){pl.g.traverse(m=>{if(!m.isMesh)return;const u=m.userData;
   if(on){if(!u.solidMat){u.solidMat=m.material;m.material=ghostOf(m.material)}}else if(u.solidMat){m.material=u.solidMat;delete u.solidMat}});pl.ghosted=on}
+// Trance de guerra: whole body glows red (Kyuubi-style aura), pulsing. Cloned materials are cached per original.
+const REDM=new Map(),REDC=new THREE.Color(1,.28,.2);
+const redOf=m=>{let r=REDM.get(m);if(!r){r=m.clone();if(r.color)r.color.multiply(REDC);r.userData={};REDM.set(m,r)}return r};
+function tranceTint(pl,on){let sel=pl.g.userData.sel;
+ if(on){const k=.45+.25*Math.sin(T*9);for(const r of REDM.values())if(r.emissive)r.emissive.setRGB(.9*k,.06*k,.02*k)}
+ pl.g.traverse(m=>{if(!m.isMesh||m===sel||m.material.transparent&&!m.userData.redSrc)return;const u=m.userData;
+  if(on){if(!u.redSrc){u.redSrc=m.material;m.material=redOf(m.material)}}else if(u.redSrc){m.material=u.redSrc;delete u.redSrc}});pl.tinted=on}
 function stealthView(){if(!LP)return;
  for(const pl of PL){const s=!pl.down&&!pl.gone&&state!='menu'&&isStl(pl),mine=pl===viewPl();
+  const tr=!s&&!pl.down&&!pl.gone&&state!='menu'&&(pl.fxb&FXB.trance);if(tr||pl.tinted)tranceTint(pl,!!tr);
   if(s&&mine)ghostSet(pl,true);else if(pl.ghosted)ghostSet(pl,false);
   if(s&&!mine){pl.hid=1;pl.g.visible=pl.bar.visible=false;for(const o of[pl.shd,pl.bsk,pl.irune,pl.rvBar])if(o)o.visible=false;if(pl.nt)css(pl.nt,'display','none')}
   else if(pl.hid){pl.hid=0;if(!pl.gone)pl.g.visible=pl.bar.visible=true}}}
