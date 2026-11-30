@@ -1,10 +1,8 @@
-// sync.js: el anfitrión arma snapshots a 20 Hz; el invitado los aplica e interpola (sin simular nada).
-// Formato: números redondeados en arrays. Jugadores [puesto,x,z,rot,hp,max,sw*100,flags(1 caído,2 dash,4 torbellino)],
-// enemigos [id,tipo,x,z,rot,hp,max,sw*100]. Etapa 3A: solo jugadores, enemigos, oleada, fase y bajas.
+// Host builds 20 Hz snapshots; guests apply and interpolate them without simulating.
+// Players: [slot,x,z,rot,hp,max,swing*100,flags]; enemies: [id,type,x,z,rot,hp,max,swing*100].
 const SYNC_HZ=20,INTERP_MS=100,STC=['play','rest','shop','over'];
 let snapSeq=0,snapT=0;const GM=new Map(),GS={q:0,wave:0},GPR=new Map(),GTO=new Map(),GZN=new Map(),GGD=new Map();
-// ---------- eventos de efectos (cosméticos): el anfitrión los encola y los vacía en cada snapshot ----------
-// emit(tipo, args, puesto): puesto = solo ese invitado (sonidos y mensajes personales); sin puesto = todos
+// Cosmetic events queued by the host and flushed with each snapshot. emit(kind,args,slot?): slot targets one guest.
 const EVQ=[];let evLocal=0,PID=0;
 function emit(k,a,to){if(NET.role=='host'&&!evLocal&&EVQ.length<80)EVQ.push([k,a,to==null?-1:to])}
 function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
@@ -17,7 +15,6 @@ function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
  for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
 const safeH=h=>String(h).slice(0,400).split(/(<br>|<small>|<\/small>)/).map((t,i)=>i%2?t:t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join('');
 const okCol=c=>typeof c=='string'&&/^#[0-9a-f]{3,6}$/i.test(c);
-// reproduce un evento en el invitado; todo lo que viene de la red se valida
 function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArray(ev[1]))return;const k=ev[0],a=ev[1],nums=n=>a.length>=n&&a.slice(0,n).every(fin);
  switch(k){
   case'ring':if(nums(4))ring(a[0],a[1],a[2],a[3]);break;
@@ -30,7 +27,6 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
-// ---------- inicio de partida (los dos lados construyen el mismo mundo desde el roster) ----------
 function beginOnline(roster){
  if(typeof lobbyClose=='function')lobbyClose();
  for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
@@ -40,10 +36,8 @@ function beginOnline(roster){
  paused=false;camF.copy(LP.p);dirty=true;
  if(NET.role=='host')setTimeout(()=>localOnly(()=>showMsg('Mantené esta pestaña visible<br><small>Si la minimizás o cambiás de pestaña, la partida se frena para todos</small>',5000)),2500)}
 
-// el navegador frena la pantalla si la pestaña del anfitrión se oculta: se avisa a los invitados y se le pide que no la cierre
 document.addEventListener('visibilitychange',()=>{if(NET.role=='host'&&ONLINE())netBroadcast({t:'pause',on:document.hidden?2:(paused?1:0)})});
 addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
-// ---------- anfitrión ----------
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0]),
@@ -52,24 +46,21 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
- for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false} // invitado mudo: se frena
- for(const c of NET.conns.values()){const dc=c.dataChannel;if(dc&&dc.bufferedAmount>65536)continue; // conexión atrasada: se saltea este snapshot
+ for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
+ for(const c of NET.conns.values()){const dc=c.dataChannel;if(dc&&dc.bufferedAmount>65536)continue;
   const pl=PL.find(o=>o.slot==c._slot),ev=EVQ.filter(x=>x[2]<0||x[2]==c._slot).map(x=>[x[0],x[1]]);netSend(c,pl?{...m,me:meBlock(pl),ev}:{...m,ev})}
  EVQ.length=0}
 const CASTK=['raise','drink','shout'];
 const prj=(a,k)=>[k,a.nid||(a.nid=++PID),r2(a.m.position.x),r2(a.m.position.y),r2(a.m.position.z),r2(a.m.rotation.y)];
-// avisos de ataques enemigos: [tipo,x,z,progreso] (1 salto de slime, 2 bomba, 3 espectro, 4 aguijón del escorpión)
 function telOf(e){const k=w=>r2(1-Math.max(0,w));
  if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(1.2*TS))];
  if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q]}
  return 0}
-// bloque privado del invitado: lo que lee su interfaz (HUD, buffs, inventario, oro)
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
  o.sr=pl.shopReady?1:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;return o}
 
-// ---------- anfitrión: entradas y órdenes de los invitados (nunca se confía en lo que llega) ----------
 const RL={};function rl(slot,kind,rate,burst){const k=slot+kind,now=performance.now(),b=RL[k]||(RL[k]={t:burst,at:now});b.t=Math.min(burst,b.t+(now-b.at)*rate/1000);b.at=now;if(b.t<1)return false;b.t--;return true}
 const okPt=a=>Array.isArray(a)&&a.length==2&&fin(a[0])&&fin(a[1])&&Math.abs(a[0])<300&&Math.abs(a[1])<300;
 function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.gone||!NET.started)return;
@@ -87,7 +78,6 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
   case'ready':if(state=='shop')command(pl,'ready');break}}
 
-// ---------- invitado: manda su entrada (30 Hz, solo si cambió o cada 250 ms) y sus órdenes ----------
 let inT=0,inLast='',atkT=0;
 function sendInput(){const now=performance.now();if(now-inT<33||!NET.conn)return;const k=kdir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
  if(key==inLast&&now-inT<250)return;inT=now;inLast=key;netSend(NET.conn,{t:'in',mv:[r2(k.x),r2(k.z)],a,atk})}
@@ -102,20 +92,18 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type!='dash')return;
  netSend(NET.conn,m)}
 
-// ---------- invitado ----------
 const addSmp=(o,x,z,ry)=>{(o.smp||(o.smp=[])).push({t:performance.now(),x,z,ry});if(o.smp.length>6)o.smp.shift()};
 function applySnap(m){
- if(!Number.isInteger(m.q)||m.q<=GS.q||!Array.isArray(m.p)||!Array.isArray(m.e))return; // viejo o mal formado
+ if(!Number.isInteger(m.q)||m.q<=GS.q||!Array.isArray(m.p)||!Array.isArray(m.e))return;
  GS.q=m.q;
  if(fin(m.k))kills=m.k;
  const st=STC[m.s];if(st&&st!=state){const was=state;state=st;dirty=true;if(st=='over')overT=T;
   if(st=='shop'){$('shopbar').classList.remove('h');nearVendor=vDismiss=-1}else if(was=='shop')exitMarket();GS.cam=1}
  if(fin(m.sh))shopT=m.sh;if(Array.isArray(m.rd)&&m.rd.every(fin))RDY=m.rd;
- if(Number.isInteger(m.w))wave=m.w; // el cartel de oleada llega como evento 'msg'
+ if(Number.isInteger(m.w))wave=m.w;
  if(m.me)applyMe(m.me);
  for(const a of m.p){if(!Array.isArray(a)||a.length<10||!a.every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
   addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.chgK=a[9]/100}
- // los eventos van antes de quitar enemigos: así el ragdoll encuentra a su enemigo
  if(Array.isArray(m.ev))for(const ev of m.ev.slice(0,120))try{evPlay(ev)}catch(e){}
  const seen=new Set();
  for(const a of m.e){if(!Array.isArray(a)||a.length<10||!a.slice(0,9).every(fin)||!TY[a[1]])continue;
@@ -129,7 +117,6 @@ function applySnap(m){
  syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:4*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
-// replica una lista de objetos por id: crea los nuevos, actualiza los existentes y quita los que ya no vienen
 function syncList(map,list,len,mk,upd,del,smp){if(!Array.isArray(list))return;const seen=new Set();
  for(const a of list.slice(0,300)){if(!Array.isArray(a)||a.length<len||!a.every(fin))continue;const id=smp?a[1]:a[0];seen.add(id);let o=map.get(id);
   if(!o){o=mk(a);if(!o)continue;map.set(id,o);if(map===GGD)o.nid=id}upd(o,a)}
@@ -143,7 +130,6 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.shopReady=o.sr==1;goldHud();
  const sg=LP.gold+'|'+LP.items.join();if(LP._sg!==sg){LP._sg=sg;if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}}
 function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
-// posición interpolada de un objeto con muestras (retrasada INTERP_MS); salta directo si hubo teletransporte
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
  return l}
@@ -167,7 +153,6 @@ function gUpd(dt){
  if(state=='shop')marketUI();
  if(GS.cam&&LP){GS.cam=0;camF.copy(LP.p)}
  sendInput();view(dt);hud()}
-// avisos de ataque de los enemigos replicados (marcadores y animaciones de lanzamiento)
 function telEnd(e){if(e.ind){kill(e.ind);e.ind=null}const b=e.g.userData.body;e.telT=0;if(!b)return;b.scale.setScalar(e.t.slime?1:1);if(e.t.slime)b.scale.set(1.15,.8,1.15);if(b.material&&b.material.transparent)b.material.opacity=e.t.spec?.7:.9;if(e.g.userData.fuse)e.g.userData.fuse.material.color.setHex(0xffa040)}
 function telUpd(e){const tel=e.tel,b=e.g.userData.body;
  if(!tel){if(e.telT)telEnd(e);else if(e.t.slime&&b){if(e.y>.2)b.scale.set(.95,1.1,.95);else b.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}return}

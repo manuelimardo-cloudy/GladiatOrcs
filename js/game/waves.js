@@ -1,0 +1,13 @@
+// Game reset, wave order and wave spawning.
+function reset(w=0,ros){slowT=shk=0;camZ=1;deathView(false);wipe(SL.flatMap(s=>[s.f.g,s.c.g]));SL.length=0;wipe(TO,t=>t.g);wipe(FB,f=>f.m);wipe(GD);wipe(PA,a=>a.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);for(const e of E)removeEnemy(e);E=[];Q=[];for(const pl of PL){if(pl.nt)pl.nt.remove();kill(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)kill(pl.chg.ind)}PL.length=0;exitMarket();LS.length=0;wipe(RD,r=>r.g);wipe(FX,f=>f.m);wipe(FLS,f=>f.m);BITS.clear();RAIN.clear();SPARKS.clear();
+ ORBS.length=0;const roster=ros||[{w,fem:GENDER=='f',local:1},...(ALLY?[{w:0,fem:Math.random()<.5,bot:1}]:[])];
+ roster.forEach((o,i)=>{const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,PCOL[i]);pl.id=i;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot'}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl});
+ P=LP;makeOrder();gI=0;wave=0;kills=0;collectT=0;state='play';setKit(LP.w);LP.CDM=CDM;renderInv();goldHud();EID=0;if(NET.role!='guest')nextWave()}
+let WORD=[];function makeOrder(){const R=()=>Math.random()-.5,f=[0,1].sort(R);WORD=[...f,...[2,3,4,5,6].sort(R)];let last=WORD[6];while(WORD.length<20){const bag=[0,1,2,3,4,5,6].sort(R);if(bag[0]==last)bag.push(bag.shift());WORD.push(...bag);last=bag[6]}}
+const GATES=[[0,-(AR-3)],[0,AR-3],[-(AR-3),0]];let gI=0;
+function gatePt(){for(let k=0;k<3;k++){const g=GATES[(gI+k)%3];if(!E.some(e=>!e.dead&&Math.hypot(e.g.position.x-g[0],e.g.position.z-g[1])<2.6)){gI=(gI+k+1)%3;return{x:g[0]+rnd(-.5,.5),z:g[1]+rnd(-.5,.5)}}}return null}
+function nextWave(){wave++;const w=wave-1,add=(t,c)=>{for(let i=0;i<c;i++)Q.push(t)};Q=[];
+const NM={0:'Goblins',1:'Esqueletos',2:'Brutos',3:'Slimes',4:'Bombas',5:'Espectros',6:'Escorpiones'},COST={0:5,1:7,2:20,3:12.5,4:10,5:10,6:14},wt=WORD[w%WORD.length],bud=70*(1+.2*w),n=Math.max(2,Math.round(bud/COST[wt]*(1+.6*(PL.length-1))));
+if(wt==0||wt==1){const ml=2*Math.ceil(n/2),rg=Math.max(1,Math.round(ml*3/7));add(wt==0?0:9,ml);add(wt==0?8:1,rg)}else add(wt,[2,3,4,5].includes(wt)?n*2:n);
+for(let i=0;i<5+Math.floor(wave/2);i++){const c=cratePt();if(c)spawn(7,c.x,c.z)}
+Q.sort(()=>Math.random()-.5);spawnT=1;SFX.wave();showMsg('Oleada '+wave+'<br><small>'+NM[wt]+'</small>',2000)}

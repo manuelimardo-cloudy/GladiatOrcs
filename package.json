@@ -1,0 +1,11 @@
+{
+  "name": "gladiatorcs",
+  "private": true,
+  "scripts": {
+    "dev": "vite --open",
+    "start": "vite --open"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

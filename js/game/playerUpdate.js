@@ -1,0 +1,26 @@
+// Unit collisions and per-player update.
+function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)&&!pl.down)L.push({p:pl.p,r:PCR,m:1000});for(const e of E)if(!e.dead&&e.ls!=2)L.push({p:e.g.position,r:e.cr,m:e.t.crate?1e6:1});
+ for(let it=0;it<3;it++)for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,rr=a.r+b.r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const d=Math.hypot(dx,dz)||.01,ov=rr-d;if(ov>0){const nx=dx/d,nz=dz/d,wa=b.m/(a.m+b.m),wb=1-wa;a.p.x-=nx*ov*wa;a.p.z-=nz*ov*wa;b.p.x+=nx*ov*wb;b.p.z+=nz*ov*wb}}}
+ for(const o of L){solid(o.p,o.r);const r=Math.hypot(o.p.x,o.p.z);if(r>AR-1){o.p.x*=(AR-1)/r;o.p.z*=(AR-1)/r}}}
+function updPlayer(dt){if(P.gone)return;
+ P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+2*dt/TS);pbar();let mov=false;
+ if(P.down){downTick(dt);return}
+ if(P.bot)botThink(dt);
+ if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
+ if(P.inp.atk&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
+ if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;whirlTick(dt)}
+ {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
+  const kd=P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
+  else if(P.dest)tgt=P.dest;
+  const spd=8.25*(1+(P.msB||0))*(P.sw>0?.3:1)*(P.chg?.5:1);
+  if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.aimT>0){P.aimT-=dt;faceCur()}if(P.spin>0)P.g.rotation.y=P.spinA}
+ P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.rg)rendTick(dt);if(P.chg)chgTick(dt);P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
+ P.poisAtkBoost=(P.poisAtkBoost||0)-dt;
+ if((P.tempDmgT||0)>0){P.tempDmgT-=dt;if(P.tempDmgT<=0){P.dmg-=(P.tempDmg||0);P.tempDmg=0;P.tempDmgT=0}}
+ if(P.berserk>0){P.berserk-=dt;if(P.berserk<=0){P.dmg-=15;P.berserk=0}}
+ auraTick(dt);
+ if(P.dash>0){P.dash-=dt;P.p.x+=P.dd.x*22*dt;P.p.z+=P.dd.z*22*dt;mov=true}
+ solid(P.p,.5);
+ if(state!='shop')clampArena(P.p,1);
+ anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
+function pbar(){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp))}
