@@ -14,7 +14,7 @@ function bowSkill(i){const D=P.dmg*WPN[2].dm,p=P.p;
  if(i==0){const{x,z}=aimPoint(6,12),m=rainMark(x,z,1),du=3.75*TS*rainUp();ZN.push({x,z,r:4,t:du,dur:du,sp:0,rate:D*6/(3.75*TS),m,ow:P})}
  if(i==1){parrow(D*3.5*um(1),1,0,0,24,um(1));}
  if(i==2){P.pois=30*TS*um(2);P.poisAtkBoost=7;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
-function tick(dt){leafTick(dt);rdTick(dt);flsTick(dt);rootTick(dt);
+function tick(dt){leafTick(dt);rdTick(dt);flsTick(dt);rootTick(dt);dzTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}
  for(let i=PA.length-1;i>=0;i--){const a=PA[i],p=a.m.position;withP(a.ow||LP,()=>{p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||(!a.leaf&&inPillar(p));if(a.leaf&&Math.random()<dt*30)burst(p,0x80d040,1);if(a.pen)trail(p);
   if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;if(Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(a.leaf?1.1:.25)+e.cr){a.h.push(e);const c=Math.random()<.18;let d=a.d*rnd(.85,1.15)*(c?2:1);if((a.bas||a.pen)&&P.pois>0){d+=P.dmg*1.35*.25*um(2);e.pz.push({t:3*TS,r:P.dmg*1.35*.35*um(2)/(3*TS)})}hurt(e,d,c);knock(e,p,.4);if(a.slow)e.slow=3;if(!a.pierce){x=true;break}}}

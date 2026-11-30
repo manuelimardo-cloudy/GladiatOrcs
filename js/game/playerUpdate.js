@@ -3,7 +3,7 @@ function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)
  for(let it=0;it<3;it++)for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,rr=a.r+b.r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const d=Math.hypot(dx,dz)||.01,ov=rr-d;if(ov>0){const nx=dx/d,nz=dz/d,wa=b.m/(a.m+b.m),wb=1-wa;a.p.x-=nx*ov*wa;a.p.z-=nz*ov*wa;b.p.x+=nx*ov*wb;b.p.z+=nz*ov*wb}}}
  for(const o of L){solid(o.p,o.r);const r=Math.hypot(o.p.x,o.p.z);if(r>AR-1){o.p.x*=(AR-1)/r;o.p.z*=(AR-1)/r}}}
 function updPlayer(dt){if(P.gone)return;
- P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+manaRegen(P)*dt/TS);pbar();let mov=false;
+ P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+manaRegen(P)*dt/TS);P.rvT=(P.rvT||0)-dt;pbar(dt);let mov=false;
  if(P.down){downTick(dt);return}
  guardTick(dt);itemTick(dt);
  if(P.bot)botThink(dt);
@@ -23,5 +23,6 @@ function updPlayer(dt){if(P.gone)return;
  if(P.dash>0){P.dash-=dt;P.p.x+=P.dashV.x*22*dt;P.p.z+=P.dashV.z*22*dt;mov=true}
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
- anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
-function pbar(){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp));if(P===LP)stPips(b,P)}
+ const rv=P.rvT>0&&!mov&&P.rvTo&&P.rvTo.down;if(rv&&!(P.sw>0))P.g.rotation.y=Math.atan2(P.rvTo.p.x-P.p.x,P.rvTo.p.z-P.p.z);
+ anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{rev:rv,bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(.7*TS)):0})}
+function pbar(dt=0){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp));if(P===LP)stPips(b,P);revFx(dt);itemFx(dt)}

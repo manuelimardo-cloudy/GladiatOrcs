@@ -1,4 +1,4 @@
-// Dev tools: the dev menu and the FPS/ping overlay, both toggled from the pause menu (Esc).
+// Dev tools: the dev menu (toggled from the pause menu) and the FPS/ping overlay (toggled from the dev menu).
 // Cheats act on the local player and only work where this client runs the simulation (solo or host).
 const DEV={god:false,noCd:false,mana:false,spd:1,perf:new URLSearchParams(location.search).get('debug')=='1'};
 const devCan=()=>NET.role!='guest'&&LP&&state!='menu';
@@ -43,7 +43,7 @@ const DEV_ACT={
 function devBuild(){devEl=document.createElement('div');devEl.id='dev';
  const b=(a,l)=>'<button data-a="'+a+'">'+l+'</button>';
  devEl.innerHTML='<h4>🛠 Dev <button data-a="close">✕</button></h4><div id="dev-st"></div>'+
-  '<fieldset><legend>Toggles</legend>'+b('god','Invulnerable')+b('noCd','Sin recargas')+b('mana','Maná infinito')+b('perf','FPS / ping')+'</fieldset>'+
+  '<fieldset><legend>Toggles</legend>'+b('god','Invulnerable')+b('noCd','No cooldowns')+b('mana','Maná infinito')+b('perf','FPS / ping')+'</fieldset>'+
   '<fieldset><legend>Flujo</legend>'+b('shop','Ir a la tienda')+b('leave','Salir de la tienda')+b('next','Siguiente oleada')+b('kill','Matar enemigos')+
   '<label>Oleada <input id="dev-wave" type="number" min="1" max="16" value="1">'+b('wave','Ir')+'</label></fieldset>'+
   '<fieldset><legend>Jugador</legend><label>Oro <input id="dev-gold" type="number" min="0" step="50">'+b('gold','Fijar')+b('gold1k','+1000')+'</label>'+b('heal','Curar / revivir')+b('lvl','Subir nivel')+'</fieldset>'+

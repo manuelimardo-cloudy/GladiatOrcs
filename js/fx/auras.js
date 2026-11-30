@@ -23,3 +23,9 @@ function rootEnemy(e,t){if(!e||e.dead||e.t.crate)return;let r=ROOTS.find(o=>o.e=
 // Grows in over .15 s and sinks back during the last .2 s.
 function rootPose(r){const e=r.e,p=e.g.position,w=e.cr+.2,k=Math.max(.05,Math.min(1,r.age/.15,r.t/.2));r.g.position.set(p.x,0,p.z);r.g.scale.set(w,k*Math.max(.6,e.t.s),w)}
 function rootTick(dt){for(let i=ROOTS.length-1;i>=0;i--){const r=ROOTS[i];r.t-=dt;r.age+=dt;if(r.t<=0||r.e.dead||!E.includes(r.e)){S.remove(r.g);ROOTS.splice(i,1)}else rootPose(r)}}
+// Dizzy stars orbiting the head of enemies dazed by the axe stun.
+const DZS=[],DZST=new THREE.Group();for(let i=0;i<3;i++){const m=mesh(geo('Octahedron',.13,0),0,0,0,0,M(0xffe040,0xc08000));m.scale.set(1,1,.45);DZST.add(m)}
+function dzTick(dt){for(const e of E)if(e.dz>0&&!e.dead&&!e.t.crate&&!DZS.some(o=>o.e===e)){const g=DZST.clone();S.add(g);DZS.push({e,g,age:0})}
+ for(let i=DZS.length-1;i>=0;i--){const o=DZS[i],e=o.e;if(e.dead||!(e.dz>0)||!E.includes(e)){S.remove(o.g);DZS.splice(i,1);continue}
+  o.age+=dt;const p=e.g.position,s=Math.max(.7,e.t.s),a=T*6+(e.ph||0),k=Math.min(1,o.age/.15);o.g.position.set(p.x,(p.y||0)+2.1*e.t.s+.15,p.z);o.g.scale.setScalar(s*k);
+  o.g.children.forEach((m,j)=>{const q=a+j*PI*2/3;m.position.set(Math.cos(q)*.45,Math.sin(q*2)*.06,Math.sin(q)*.45);m.rotation.y=-q;m.rotation.z+=dt*8})}}
