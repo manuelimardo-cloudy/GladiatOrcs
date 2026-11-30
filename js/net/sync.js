@@ -22,7 +22,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'pop':if(nums(3)&&typeof a[3]=='string'&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
-  case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]),fin(a[1])?a[1]:0,a[2]===1);break;
+  case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]).replace('Toca para continuar','Esperando al anfitrión'),fin(a[1])?a[1]:0,a[2]===1);break;
   case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
   case'ifx':if(typeof a[0]=='string'&&Object.hasOwn(IFXK,a[0])&&a.slice(1,5).every(fin))IFXK[a[0]](a[1],a[2],a[3],a[4]);break;
   case'rjs':if(nums(1)){const pl=PL[a[0]];if(pl)rjSpiral(pl)}break;
