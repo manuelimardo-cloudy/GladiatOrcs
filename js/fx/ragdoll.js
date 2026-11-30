@@ -1,6 +1,6 @@
 // Death ragdolls.
 function ragdoll(e,from=P.p){emit('rd',[e.id,from.x,from.z]);const g=e.g,p=g.position,dx=p.x-from.x,dz=p.z-from.z,d=Math.hypot(dx,dz)||1,w=1/Math.sqrt(e.t.s),kb=rnd(5,8)*w;
- setFlash(e,false);g.userData.sel.visible=false;
+ setFlash(e,false);g.visible=true;g.userData.sel.visible=false;
  const c0=g.children.find(c=>c.material===SHADOW_MAT);if(c0)c0.visible=false;
  const k=e.t.spec?3:(e.t.slime||e.t.bomba||e.t.scorp)?1:0;
  g.rotation.order='YXZ';g.rotation.set(0,k==0?Math.atan2(-dx,-dz)+rnd(-.4,.4):g.rotation.y,0);

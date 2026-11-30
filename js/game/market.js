@@ -16,6 +16,8 @@ function enterMarket(){
  PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down&&!pl.gone){pl.down=false;pl.rev=0;pl.hp=pl.max*.3;withP(pl,unDown);pl.g.userData.sel.material.color.setHex(pl.col)}});camF.copy(LP.p);nearVendor=vDismiss=-1}
 function exitMarket(){for(const pl of PL)pl.sold=null;undoBtn();$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
 function hideVendor(){$('vendor').classList.add('h');hideTip();setStatPv(null)}
+// Re-render the vendor panel if it is open (after gold or inventory changes).
+function refreshVendor(){if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
 function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
  const L=inv(LP),full=L.length>=INV_MAX;
  cat.items.forEach(it=>{
@@ -36,7 +38,7 @@ function undoSell(){if(NET.role=='guest'||state!='shop')return;const s=P.sold&&P
  if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}
  P.sold.pop();addGold(-s.g);applyMods(it.m,1);L.splice(Math.min(s.i,L.length),0,s.id);
  pop(P.p,'↩ '+it.ic+' '+it.n,'#8fc0ff');SFX.coin();if(P===LP)afterInvChange()}
-function afterInvChange(){hideTip();setStatPv(null);renderInv();undoBtn();if(nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}
+function afterInvChange(){hideTip();setStatPv(null);renderInv();undoBtn();refreshVendor()}
 function undoBtn(){const b=$('shop-undo'),s=LP&&LP.sold&&LP.sold[LP.sold.length-1],it=s&&ITEM_BY_ID[s.id];css(b,'display',it&&state=='shop'?'':'none');if(it){const h='↩ Deshacer '+it.ic+' (🪙'+s.g+')';if(b._h!==h){b.innerHTML=h;b._h=h;b.title='Recuperar '+it.n+' por 🪙'+s.g}}}
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];

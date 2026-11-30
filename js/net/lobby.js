@@ -83,6 +83,10 @@ function forceModal(nr,ok){const bg=el('div',null,'modal-bg'),close=()=>{bg.remo
   el('div',null,'row',[btn('Cancelar',close),btn('Forzar inicio',()=>{close();ok()},'force')])]);
  bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);root.appendChild(bg)}
 
+// Small bottom-right notice; one at a time, replaced if called again.
+function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1600)}
+
 function roomScreen(){
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
@@ -110,7 +114,9 @@ function roomScreen(){
   chatNames();
   if(isH){const n=players.filter(p=>!p.ready).length;go.textContent=n?'⚠ Forzar inicio · '+notReady(n):'Iniciar partida';go.classList.toggle('force',n>0)}};
  roomScreen.draw=draw;
- const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),el('span',NET.code)]);
+ const cv=el('span',NET.code,'code-v');cv.title='Clic para copiar el código';
+ cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast('Código copiado');try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
+ const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),cv]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
  const left=el('div',null,'col',[el('h2','Jugadores'),list,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
