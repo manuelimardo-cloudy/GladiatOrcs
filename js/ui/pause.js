@@ -9,7 +9,7 @@ function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(
 ['Torbellino',`Girás (podés moverte mientras) y golpeás 3 veces a todos en radio 4: <b>${nr(D*u*sk)}</b> por giro (${f(100*u)}% DA) · <b>${nr(D*3*u*sk)}</b> en total (${f(300*u)}% DA).`],
 ['Trance de guerra',`Durante ${rt(TRANCE.dur)} s infligís +<b>${nr(TRANCE.dealt*100*u)}%</b> de daño, recibís +<b>${nr(TRANCE.taken*100)}%</b> y te curás el <b>${nr(TRANCE.heal*100*u)}%</b> del daño recibido.`],
 ['Grito',`Aturde <b>${rt(2.2*u)} s</b> a los enemigos en radio ${f(7*u)} y los empuja.`]],[
-['Tótem de fuego',`Dura 25 s (sin máximo de tótems). Dispara un proyectil cada ${rt(1/u)} s al enemigo más cercano (alcance ${f(17.55*u)}): <b>${nr(D*.4*u)}</b> (${f(40*u)}% DA). Al colocarlo, cada tótem de fuego lanza una nova en radio 9: <b>${nr(D*1.2)}</b> (120% DA).`],
+['Tótem de fuego',`Dura 25 s (sin máximo de tótems). Dispara un proyectil cada ${rt(1/u)} s al enemigo más cercano (alcance ${f(8*u)}): <b>${nr(D*.4*u)}</b> (${f(40*u)}% DA). Al colocarlo, cada tótem de fuego lanza una nova en radio 9: <b>${nr(D*1.2)}</b> (120% DA).`],
 ['Tótem sanador',`Dura ${rt(6*u)} s. Cura <b>${f(3.5*u)}%</b> de la vida máx por segundo en radio ${f(5.4*u)}.`],
 ['Tótem de garra de piedra',`Dura ${rt(6*u)} s. Escudo de <b>${f(2*u)}%</b> de la vida máx por segundo en radio ${f(5.4*u)}. El escudo permanece al terminar el tótem.`]],[
 ['Lluvia de flechas',`Área de radio 4 en el cursor (máx. 12 de distancia). <b>${nr(D*6*rainUp())}</b> (${nr(600*rainUp())}% DA) de daño total por enemigo durante ${rt(3.75*rainUp())} s.`],
