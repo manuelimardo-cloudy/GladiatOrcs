@@ -1,0 +1,150 @@
+-- Balance telemetry for GladiatorCS. Paste it whole into Supabase > SQL Editor and run it once (it can be re-run safely).
+-- The game (js/core/telemetry.js) inserts one row per player when a match ends. The anon key can only insert:
+-- nobody can read, change or delete rows through the API. You read the data here, in the SQL Editor (see the views at the end).
+
+create table if not exists public.match_results (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  match_id    text not null,          -- same for every player of one match
+  client_id   text,                   -- anonymous id of the browser that sent it (the host)
+  build       text,                   -- TM_BUILD, bumped by hand
+  bal         text,                   -- fingerprint of the balance tables: changes on its own with any balance number
+  test        boolean not null default false,  -- sent from localhost with ?tm=1
+  mode        text not null,          -- coop | ffa | teams
+  map         int,
+  online      boolean,
+  n_humans    int,
+  n_bots      int,
+  cls         int not null,           -- class index (0 axe … 11 necromancer)
+  cls_name    text,
+  is_bot      boolean not null default false,
+  is_host     boolean,
+  team        int,
+  lvl         int,
+  result      text,                   -- win | lose | quit | left
+  won         boolean,                -- null when the match was abandoned
+  wave        int,                    -- co-op: wave reached
+  rounds      int,                    -- arena: rounds played
+  rounds_won  int,
+  dur_s       int,                    -- match play time in seconds
+  alive_s     int,                    -- seconds this player was standing (for DPS)
+  dmg         int,                    -- damage dealt (effective, no overkill)
+  heal        int,                    -- healing done (to self and allies)
+  shield      int,                    -- shields granted
+  taken       int,                    -- health lost
+  kills       int,
+  deaths      int,
+  data        jsonb,                  -- dmg/heal/shd by source (b basic, s0-s2 skills, p passive, x items), casts, atk, up, items, abs, heal_in, revives
+  constraint mr_mode   check (mode in ('coop','ffa','teams')),
+  constraint mr_result check (result in ('win','lose','quit','left')),
+  constraint mr_cls    check (cls between 0 and 63),
+  constraint mr_nums   check (dur_s between 0 and 14400 and alive_s between 0 and 14400
+                              and dmg between 0 and 10000000 and heal between 0 and 10000000 and shield between 0 and 10000000
+                              and taken between 0 and 10000000 and kills between 0 and 100000 and deaths between 0 and 10000),
+  constraint mr_size   check (pg_column_size(data) < 8000 and length(match_id) <= 64)
+);
+create index if not exists match_results_created on public.match_results (created_at);
+create index if not exists match_results_cls on public.match_results (mode, cls);
+
+alter table public.match_results enable row level security;
+grant insert on public.match_results to anon, authenticated;
+drop policy if exists "anon insert" on public.match_results;
+create policy "anon insert" on public.match_results for insert to anon, authenticated with check (true);
+-- No select/update/delete policy: the API can't read or change anything.
+
+-- Skill names, for readable reports.
+create table if not exists public.skill_names (cls int, src text, name text, primary key (cls, src));
+alter table public.skill_names enable row level security;
+insert into public.skill_names (cls, src, name) values
+(0,'s0','Torbellino'),(0,'s1','Trance de guerra'),(0,'s2','Grito'),
+(1,'s0','Tótem de fuego'),(1,'s1','Tótem sanador'),(1,'s2','Tótem de garra de piedra'),
+(2,'s0','Lluvia de flechas'),(2,'s1','Flecha penetrante'),(2,'s2','Flechas envenenadas'),
+(3,'s0','Raíces enredadoras'),(3,'s1','Rejuvenecer'),(3,'s2','Stoneskin'),
+(4,'s0','Sed de sangre'),(4,'s1','Rasgar'),(4,'s2','Golpe punzante'),
+(5,'s0','Golpe de escudo'),(5,'s1','Círculo defensivo'),(5,'s2','Posición defensiva'),
+(6,'s0','Esfera de fuego'),(6,'s1','Nova de fuego'),(6,'s2','Pies en llamas'),
+(7,'s0','Poción de curación'),(7,'s1','Poción de stuneo'),(7,'s2','Poción de guerra'),
+(8,'s0','Pisotón eléctrico'),(8,'s1','Golpe de mazo'),(8,'s2','Ruptura'),
+(9,'s0','Lounge attack'),(9,'s1','Estocada múltiple'),(9,'s2','Embestida lancera'),
+(10,'s0','Cono de hielo'),(10,'s1','Ventisca'),(10,'s2','Cubo de hielo'),
+(11,'s0','Escudo de hueso'),(11,'s1','Invocar esqueletos'),(11,'s2','Gancho espectral')
+on conflict (cls, src) do update set name = excluded.name;
+
+-- Views live in their own schema, which the API doesn't expose: only you see them, from the SQL Editor.
+-- They leave out test rows and bots. Filter by bal (or build) to look at one balance version.
+create schema if not exists stats;
+
+-- One row per class and mode: popularity, win rate, DPS, healing, deaths.
+-- wr_vs_expected: win rate minus the fair share (1/players in free-for-all, 50% in teams). Positive = stronger than expected.
+-- wr_low/wr_high: 95% Wilson interval of the win rate; while it is wide, there aren't enough matches to conclude anything.
+create or replace view stats.classes as
+with r as (
+  select *, (n_humans + n_bots) as n_players from public.match_results where not test and not is_bot
+), g as (
+  select bal, mode, cls, max(cls_name) as clase, count(*) as partidas,
+    count(won) as decididas, count(*) filter (where won) as victorias,
+    avg(case when mode = 'ffa' then 1.0 / greatest(n_players, 2) when mode = 'teams' then 0.5 end) filter (where won is not null) as wr_esperado,
+    sum(dmg)::numeric / nullif(sum(alive_s), 0) as dps,
+    sum(heal)::numeric / nullif(sum(alive_s), 0) as hps,
+    sum(shield)::numeric / nullif(sum(alive_s), 0) as escudo_ps,
+    sum(taken)::numeric / nullif(sum(alive_s), 0) as recibido_ps,
+    avg(dmg) as dmg_partida, avg(heal) as cura_partida,
+    avg(kills) as bajas, avg(deaths) as muertes,
+    sum(deaths)::numeric * 60 / nullif(sum(alive_s), 0) as muertes_min,
+    sum(kills)::numeric / nullif(sum(deaths), 0) as kd,
+    avg(wave) as oleada_media
+  from r group by bal, mode, cls
+)
+select bal, mode, cls, clase, partidas,
+  round(100.0 * partidas / sum(partidas) over (partition by bal, mode), 1) as pick_pct,
+  round(100.0 * victorias / nullif(decididas, 0), 1) as wr_pct,
+  round(100.0 * (victorias::numeric / nullif(decididas, 0) - wr_esperado), 1) as wr_vs_expected,
+  round(100 * ((p + z*z/(2*n) - z*sqrt((p*(1-p) + z*z/(4*n))/n)) / (1 + z*z/n)), 1) as wr_low,
+  round(100 * ((p + z*z/(2*n) + z*sqrt((p*(1-p) + z*z/(4*n))/n)) / (1 + z*z/n)), 1) as wr_high,
+  round(dps, 1) as dps, round(hps, 1) as hps, round(escudo_ps, 1) as escudo_ps, round(recibido_ps, 1) as recibido_ps,
+  round(dmg_partida) as dmg_partida, round(cura_partida) as cura_partida,
+  round(bajas, 2) as bajas, round(muertes, 2) as muertes, round(muertes_min, 2) as muertes_min, round(kd, 2) as kd,
+  round(oleada_media, 1) as oleada_media
+from g, lateral (select victorias::numeric / nullif(decididas, 0) as p, nullif(decididas, 0)::numeric as n, 1.96::numeric as z) w;
+
+-- One row per class, mode and damage/heal source: how much each skill (and the basic attack) contributes.
+create or replace view stats.skills as
+with r as (
+  select * from public.match_results where not test and not is_bot
+), s as (
+  select r.bal, r.mode, r.cls, r.cls_name, k.src,
+    coalesce((r.data->'dmg'->>k.src)::numeric, 0) as dmg,
+    coalesce((r.data->'heal'->>k.src)::numeric, 0) as heal,
+    coalesce((r.data->'shd'->>k.src)::numeric, 0) as shd,
+    case when k.src = 'b' then coalesce((r.data->>'atk')::int, 0)
+         when k.src in ('s0','s1','s2') then coalesce((r.data->'casts'->>(substr(k.src, 2)::int))::int, 0) end as usos,
+    r.dmg as dmg_total, r.alive_s
+  from r cross join (values ('b'),('s0'),('s1'),('s2'),('p'),('x')) k(src)
+)
+select s.bal, s.mode, s.cls, max(s.cls_name) as clase, s.src,
+  coalesce(n.name, case s.src when 'b' then 'Ataque básico' when 'p' then 'Pasiva' when 'x' then 'Objetos/otros' end) as habilidad,
+  count(*) as partidas,
+  round(avg(s.usos), 1) as usos_partida,
+  round(100.0 * count(*) filter (where s.usos > 0) / count(*), 1) as pct_partidas_que_la_usan,
+  round(sum(s.dmg) / nullif(sum(s.usos), 0), 1) as dmg_por_uso,
+  round(sum(s.heal) / nullif(sum(s.usos), 0), 1) as cura_por_uso,
+  round(sum(s.shd) / nullif(sum(s.usos), 0), 1) as escudo_por_uso,
+  round(100.0 * sum(s.dmg) / nullif(sum(s.dmg_total), 0), 1) as pct_del_dmg,
+  round(sum(s.dmg) / nullif(sum(s.alive_s), 0), 2) as dps_aporte,
+  round(sum(s.heal) / nullif(sum(s.alive_s), 0), 2) as hps_aporte
+from s left join public.skill_names n on n.cls = s.cls and n.src = s.src
+group by s.bal, s.mode, s.cls, s.src, n.name
+having sum(s.dmg) > 0 or sum(s.heal) > 0 or sum(s.shd) > 0 or sum(s.usos) > 0;
+
+-- Head to head in 1v1 arena duels: win rate of each class against each other class.
+create or replace view stats.duels as
+with d as (
+  select a.bal, a.cls as cls, a.cls_name as clase, b.cls as rival_cls, b.cls_name as rival, a.won
+  from public.match_results a join public.match_results b on a.match_id = b.match_id and a.id <> b.id
+  where a.mode in ('ffa','teams') and a.n_humans + a.n_bots = 2 and not a.test and not a.is_bot and a.won is not null
+)
+select bal, cls, clase, rival_cls, rival, count(*) as partidas, round(100.0 * count(*) filter (where won) / count(*), 1) as wr_pct
+from d group by bal, cls, clase, rival_cls, rival;
+
+revoke all on all tables in schema stats from anon, authenticated;
+revoke usage on schema stats from anon, authenticated;

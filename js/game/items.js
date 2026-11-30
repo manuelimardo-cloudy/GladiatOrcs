@@ -143,7 +143,8 @@ function itemDesc(it){const L=statText(it.m),dm=LP?WPN[viewPl().w].dm:1,b=it.m&&
 function itemTip(it,shop){const i=shop?-1:inv(viewPl()).indexOf(it.id);
  return '<b>'+it.ic+' '+it.n+'</b><br>'+itemDesc(it)+(shop?'<br>Precio: <b style="color:#f5d58a">🪙'+it.p+'</b>':'')+(it.rep?'<br><i style="color:#b0a090">Consumible: se gasta al usarlo</i>':'')+(it.act&&!shop?'<br><i style="color:#8fc0ff">Usar: tecla '+(i+4)+(bindOf(it.id)?', '+bindOf(it.id).toUpperCase():'')+' o clic</i><br><i style="color:#b0a090">Tocá Q o E con el mouse encima para asignar esa tecla</i>':'')+'<br>Se vende por: <b style="color:#8fe08a">🪙'+sellPrice(it)+'</b>'+(shop?'':'<br><i style="color:#b0a090">Clic derecho para vender (en el mercado)</i>')}
 function showTipAt(el,html,side){const T2=$('tip');T2.innerHTML=html;T2.style.display='block';const r=el.getBoundingClientRect();
- if(side=='right'){T2.style.transform='none';T2.style.left=Math.min(r.right+8,innerWidth-270)+'px';T2.style.top=Math.max(8,r.top)+'px';T2.style.bottom='auto'}
+ if(side=='left'){T2.style.transform='none';T2.style.left=Math.max(8,r.left-8-T2.offsetWidth)+'px';T2.style.top=Math.max(8,Math.min(r.top,innerHeight-T2.offsetHeight-8))+'px';T2.style.bottom='auto'}
+ else if(side=='right'){T2.style.transform='none';T2.style.left=Math.min(r.right+8,innerWidth-270)+'px';T2.style.top=Math.max(8,r.top)+'px';T2.style.bottom='auto'}
  else{T2.style.transform='';T2.style.left=Math.min(Math.max(r.left+r.width/2,135),innerWidth-135)+'px';T2.style.top='auto';T2.style.bottom=(innerHeight-r.top+8)+'px'}}
 function invOut(){hideTip();if(statPv&&statPv.k<0)setStatPv(null)}
 function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=''}

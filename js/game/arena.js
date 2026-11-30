@@ -29,9 +29,9 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  const w=WPN[A.w],near=dist(A.p,Vt.p)<4,melee=!q&&!SKHIT&&near&&!(w.bow||w.fire||w.alc||w.ice||w.necro);
  Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
- A.dd=(A.dd||0)+dealt;if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
- if(!A.down){const h=dealt*(auraVal(A,'vamp')+(A.ls>0?A.lsr||0:0)+(WPN[A.w].vamp||0)+(A.w==11?NECRO.passive:0));if(h>0)A.hp=Math.min(A.max,A.hp+h)}
- if(Vt.down){A.kills=(A.kills||0)+1;if(A.killHeal)A.hp=Math.min(A.max,A.hp+A.killHeal)}}
+ A.dd=(A.dd||0)+dealt;tmDmg(dealt);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
+ if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p'],[A.w==11?NECRO.passive:0,'p']])if(k>0)tmHeal(A,dealt*k,s)
+ if(Vt.down){A.kills=(A.kills||0)+1;tmKill();if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
 
 const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');
 // Teams still in the match (someone connected), and those with someone standing.
@@ -49,7 +49,7 @@ function arenaDown(){if(state!='play'||ARENA.next>0)return true;
  if(w>=0&&ARENA.score[w]>=ARENA.WIN)arenaEnd(w);
  else{showMsg((w<0?'¡Empate!':'Ronda para '+teamLabel(w))+'<br><small>'+scoreTxt()+'</small>',2600);ARENA.next=3}
  return true}
-function arenaEnd(w,why){state='over';overT=T;SFX.lvlUp();const lb=teamLabel(w);
+function arenaEnd(w,why){state='over';overT=T;tmEnd('end',w);SFX.lvlUp();const lb=teamLabel(w);
  showMsg('¡Victoria '+(lb.startsWith('equipo')?'del ':'de ')+lb+'!<br><small>'+(why?why+'<br>':'')+scoreTxt()+'<br>Toca para continuar</small>',0,1)}
 
 // Spawn spots: teams on opposite sides with teammates side by side, or free-for-all players spread around the ring; nudged off pillars and water.
@@ -67,7 +67,7 @@ function arenaRound(){
    P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;spearEnd(P);necroEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
-   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=0;e.pz=[];e.pa=0;e.dots=[];e.src=null}}
+   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=0;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
  SFX.wave();showMsg('Ronda '+ARENA.round+'<br><small>'+scoreTxt()+'</small>',1400)}
 
@@ -76,7 +76,7 @@ function arenaTick(dt){const rs=dt/TS;
  if(ARENA.frz>0){const a=Math.ceil(ARENA.frz);ARENA.frz-=rs;const b=Math.ceil(Math.max(0,ARENA.frz));if(b!=a)showMsg(b>0?''+b:'¡A luchar!',b>0?700:900)}
  if(ARENA.next>0){ARENA.next-=rs;if(ARENA.next<=0)arenaRound()}
  for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;e.slowH-=dt;iceStatus(e,dt);
-  if(pl.down||pl.gone){e.pz=[];e.pa=0;e.dots=[];continue}
+  if(pl.down||pl.gone){e.pz=[];e.pa=0;e.tpa=null;e.dots=[];continue}
   const src=e.src&&!e.src.gone?e.src:PL.find(o=>o.team!==pl.team&&!o.gone);if(src)withP(src,()=>{tickPoison(e,dt);dotTick(e,dt)})}}
 
 // Gold ring on the ground marking the fighting area (host and guests).

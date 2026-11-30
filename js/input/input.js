@@ -7,7 +7,7 @@ function command(pl,type,d){if(REPLAY.on)return;
  withP(pl,()=>{switch(type){
  case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}attack();break;
  case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;break;
- case'release':if(P.chg&&(!d||!d.btn||P.chg.btn))clawRelease();break;
+ case'release':if(P.chg&&(!d||!d.btn||P.chg.btn))tmRun('s2',null,clawRelease);break;
  case'dash':dash();break;
  case'dest':P.tg=null;P.dest=d.hit;break;
  case'buy':buyItem(d);break;

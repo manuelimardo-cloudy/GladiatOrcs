@@ -6,23 +6,23 @@ function updPlayer(dt){if(P.gone)return;
  for(let i=0;i<P.cd.length;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;if(P.bone>0)P.bone-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+manaRegen(P)*dt/TS);P.rvT=(P.rvT||0)-dt;pbar(dt);skinTick(dt);let mov=false;
  if(P.down){P.chan=null;P.ffOn=false;spearEnd(P);downTick(dt);return}
  if(P.ffOn)feetTick(dt);
- guardTick(dt);itemTick(dt);if(P.cube>0)cubeTick(dt);
+ guardTick(dt);itemTick(dt);if(P.cube>0)tmRun('s2',null,()=>cubeTick(dt));
  if(P.bot)botThink(dt);
  if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
  if(P.inp.atk&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
- if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;whirlTick(dt)}
+ if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;tmRun('s0',null,()=>whirlTick(dt))}
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
   const kd=P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
   else if(P.dest)tgt=P.dest;if(P.chan)tgt=null;if(P.cube>0){tgt=P.dest=null;P.aimT=0}
   let spd=8.25*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?.5:1);
   if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){spd*=1+chargeMs(dx/d,dz/d);tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.aimT>0){P.aimT-=dt;faceCur()}if(P.spin>0)P.g.rotation.y=P.spinA}
- P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.trT>0)P.trT-=dt;if(P.warT>0)P.warT-=dt;if(P.rg)rendTick(dt);if(P.chg)chgTick(dt);if(P.chan)chanTick(dt);if(P.flur)flurryTick(dt);P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
+ P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.trT>0)P.trT-=dt;if(P.warT>0)P.warT-=dt;if(P.rg)tmRun('s1',null,()=>rendTick(dt));if(P.chg)tmRun('s2',null,()=>chgTick(dt));if(P.chan)tmRun(P.chan.k=='lunge'?'s0':'s1',null,()=>chanTick(dt));if(P.flur)tmRun('s1',null,()=>flurryTick(dt));P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
  P.poisAtkBoost=(P.poisAtkBoost||0)-dt;
  if((P.tempDmgT||0)>0){P.tempDmgT-=dt;if(P.tempDmgT<=0){P.dmg-=(P.tempDmg||0);P.tempDmg=0;P.tempDmgT=0}}
  if(P.berserk>0){P.berserk-=dt;if(P.berserk<=0){P.dmg-=15;P.berserk=0}}
  auraTick(dt);
  if(P.dash>0){P.dash-=dt;P.p.x+=P.dashV.x*22*dt;P.p.z+=P.dashV.z*22*dt;mov=true}
- if(P.emb>0)chargeTick(dt,mov||!!(P.chan&&P.chan.left>0));
+ if(P.emb>0)tmRun('s2',null,()=>chargeTick(dt,mov||!!(P.chan&&P.chan.left>0)));
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
  const rv=P.rvT>0&&!mov&&P.rvTo&&P.rvTo.down;if(rv&&!(P.sw>0))P.g.rotation.y=Math.atan2(P.rvTo.p.x-P.p.x,P.rvTo.p.z-P.p.z);

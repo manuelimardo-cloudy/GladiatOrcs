@@ -170,3 +170,4 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #main #rplist .rs-play small{font-size:12px;opacity:.8}
 #main #rplist .rs-exp{flex:none;width:44px;padding:0}
 #main #rplist .rs-open{width:100%;padding:10px}
+#tip .tip-t{font-size:15px;color:#ffd24a}
