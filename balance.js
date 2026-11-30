@@ -49,7 +49,7 @@ const OLEADAS = [
 
 // ===== GENERAL =====
 const GENERAL = {
-  puntosBase: 240,                 // puntos de la oleada 1
+  puntosBase: 220,                 // puntos de la oleada 1
   crecimiento: 0.3,               // 0.12 = +12 % de puntos por oleada
   variacion: 0.2,                 // azar de ±8 % en los puntos
   extraPorJugador: 0.7,            // +60 % de puntos por cada jugador adicional (incluye IA)
@@ -89,9 +89,9 @@ const PERSONAJE = {
   mana: 100,                 // maná máximo inicial
   dano: 14,                  // daño base
   velocidad: 8.25,           // velocidad de movimiento
-  critico: 0.18,             // probabilidad de golpe crítico
+  critico: 0.10,             // probabilidad de golpe crítico
   criticoMult: 2,            // multiplicador de daño de un crítico
-  manaPorSegundo: 1.5,       // regeneración de maná base
+  manaPorSegundo: 1.6,       // regeneración de maná base
   dashRecarga: 4.5,          // segundos para recuperar una barra de dash
   frenaLeve: 0.75,           // flechas del arco y golpe punzante (contra jugadores)
   frenaMedia: 0.5,           // orbe del druida y gancho del nigromante
@@ -100,14 +100,14 @@ const PERSONAJE = {
   vidaPorNivel: 15,
   danoPorNivel: 3,
   manaPorNivel: 10,
-  curaPorNivel: 0.10,        // vida y maná que se restauran
-  xpPrimerNivel: 30,
+  curaPorNivel: 0.08,        // vida y maná que se restauran
+  xpPrimerNivel: 40,
   xpCrecimiento: 1.4,        // cada nivel pide x1.4 de experiencia
 
   // Mejoras de habilidades
   mejoraPorNivel: 0.15,      // +15 % de efecto por nivel de habilidad
-  recargaPorNivel: 0.10,     // -10 % de recarga por nivel (se acumula multiplicando)
-  costoManaPorNivel: 0.35,   // +35 % de costo de maná por nivel
+  recargaPorNivel: 0.08,     // -10 % de recarga por nivel (se acumula multiplicando)
+  costoManaPorNivel: 0.20,   // +35 % de costo de maná por nivel
 };
 
 // ===== ATRIBUTOS: qué suma cada punto =====
@@ -134,16 +134,16 @@ const CLASES = [
 // nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena
   ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   1.05],
   ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   1.2 ],
-  ['Arco de cazador',          1.8,     1.215,     0,  15,     0,    0,    0,      2,     0,  0,  0,   1   ],
+  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1   ],
   ['Báculo de druida',         1.33333, 1.08,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1.1 ],
-  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      1,     0,  0,  0,   1.05],
-  ['Escudo de guardián',       3.6036,  0.6075,  180,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.15],
-  ['Báculo de mago de fuego',  0.9009,  2.7,       0,  12,     0,    0,    0,      1,     0,  0,  0,   0.75],
-  ['Pociones de alquimia',     1.287,   2.43,      0,  12,     0,    0,    0,      1,     0,  0,  0,   0.75],
-  ['Martillo a dos manos',     1.44144, 1.62,    180,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Lanza a dos manos',        1.62162, 2.025,     0,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Báculo de mago de hielo',  1.2012,  2.43,      0,  12,     0,    0,    0,      1,     0,  0,  0,   1   ],
-  ['Vara de nigromante',       2.34234, 1.215,     0,  12,     0,    0,    0,      1,     0,  0,  0,   1   ],
+  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   1.05],
+  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.15],
+  ['Báculo de mago de fuego',  0.9009,  2.7,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.75],
+  ['Pociones de alquimia',     1.087,   2.43,      0,  13,     0,    0,    0,      1,     0,  0,  0,   0.75],
+  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
+  ['Lanza a dos manos',        2.12162, 2.025,     0,   3,     0,    0,    0,      1,     0,  0,  0,   1   ],
+  ['Báculo de mago de hielo',  1.2012,  2.43,      0,  11,     0,    0,    0,      1,     0,  0,  0,   1   ],
+  ['Vara de nigromante',       2.74234, 1.235,     0,  18,     0,    0,    0,      1,     0,  0,  0,   1   ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -206,14 +206,14 @@ const HACHA = {
   grito: { radio: 7, stun: 2.2, empuje: 2 },
 };
 //  heal = daño recibido que cura, taken = daño extra recibido, dealt = daño extra, ms / as = vel. de mov. / ataque
-const TRANCE = { dur: 7, heal: 0.4, taken: 0.2, dealt: 0.35, ms: 0.2, as: 0.1 };
+const TRANCE = { dur: 7, heal: 0.6, taken: 0.2, dealt: 0.35, ms: 0.2, as: 0.1 };
 
 // ===== MAZO DE CHAMÁN =====
 const TOTEMS = {
   colocar: { def: 4.5, max: 7 },                                    // distancia a la que se colocan
-  fuego: { dur: 25, cada: 1, alcance: 5, dm: 0.4, novaRadio: 6, novaDm: 1.2 },
-  sanador: { dur: 6, radio: 5.4, cura: 0.035 },                     // cura = vida máx por segundo
-  piedra: { dur: 6, radio: 5.4, escudo: 60 },                       // escudo = puntos totales durante todo el tótem
+  fuego: { dur: 25, cada: 1, alcance: 5, dm: 0.4, novaRadio: 6, novaDm: 0.6 },
+  sanador: { dur: 10, radio: 6.6, cura: 0.045 },                     // cura = vida máx por segundo
+  piedra: { dur: 6, radio: 5.1, escudo: 60 },                       // escudo = puntos totales durante todo el tótem
 };
 
 // ===== ARCO DE CAZADOR =====
@@ -290,7 +290,7 @@ const ICE = {
 // ===== NIGROMANTE =====
 const NECRO = {
   passive: 0.1,                                         // robo de vida (solo en la arena)
-  bolt: { sp: 36, rng: 15 },
+  bolt: { sp: 40, rng: 15 },
   shield: { dur: 6, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 1.5 },
   skel: { max: 3, dur: 6, dm: 0.6, iv: 0.8, seek: 10, spd: 2, rad: 0.45, reach: 0.3 },        // iv = segundos entre golpes
   hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
@@ -301,12 +301,12 @@ const NECRO = {
 const AJUSTES_ARENA = {
   dano: 0.35,                // multiplicador de todo el daño entre jugadores
   curacion: 0.6,             // multiplicador de curaciones y escudos
-  controles: 0.5,            // duración de aturdimientos e inmovilizaciones
-  nivelesExtra: 5,           // niveles de estadísticas con los que se empieza
+  controles: 0.7,            // duración de aturdimientos e inmovilizaciones
+  nivelesExtra: 3,           // niveles de estadísticas con los que se empieza
   puntos: 2,                 // puntos de habilidad para repartir
   posicionDefensiva: { melee: 0.3, proj: 0.5, skill: 0.2 },
   pocionGuerraReduccion: 0.25,
   frenesiIntervalo: 0.6,     // arco: tiempo entre flechas durante el frenesí
   frenesiDur: 9,
-  maxTotemsFuego: 4,
+  maxTotemsFuego: 5,
 };
