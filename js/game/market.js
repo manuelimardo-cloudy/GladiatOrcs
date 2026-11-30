@@ -1,11 +1,11 @@
 // Market room, vendors and shop flow.
-const MX=300,MKT_POS=[{x:-6,z:0},{x:6,z:0},{x:0,z:-6},{x:0,z:6},{x:-7.5,z:-7.5}],MKT_N=['⚔️ Armería','🛡️ Armaduras','✨ Arcano','🧪 Alquimista','👢 Zapatería'],MKT_C=[0xd05030,0x4080d0,0xa060e0,0x50c050,0xc08a3a],VND=[];
+const MX=300,MKT_H=17,MKT_POS=[{x:-8,z:0},{x:8,z:0},{x:0,z:-8},{x:0,z:8},{x:-10,z:-10}],MKT_N=['⚔️ Armería','🛡️ Armaduras','✨ Arcano','🧪 Alquimista','👢 Zapatería'],MKT_C=[0xd05030,0x4080d0,0xa060e0,0x50c050,0xc08a3a],VND=[];
 let nearVendor=-1,vDismiss=-1;
 function buildMarketRoom(){
- W.add(B(26,.4,26,0x8a7f70,MX,-.2,0),flat(geo('Circle',3.2,8),M(0x7a2a2a),MX,.02,0));
+ W.add(B(MKT_H*2,.4,MKT_H*2,0x8a7f70,MX,-.2,0),flat(geo('Circle',3.2,8),M(0x7a2a2a),MX,.02,0));
  const wall=(x,z,w2,d2)=>W.add(B(w2,3,d2,0x5a5048,MX+x,1.5,z));
- wall(0,12.3,25.2,.6);wall(0,-12.3,25.2,.6);wall(12.3,0,.6,25.2);wall(-12.3,0,.6,25.2);
- for(const[x,z]of[[-11,-11],[11,-11],[-11,11],[11,11]]){W.add(B(.8,3.4,.8,0x4a4038,MX+x,1.7,z));flame(.28,.7,0xffa23a,MX+x,3.75,z);torch(0xffaa44,1,16,MX+x*.8,4,z*.8)}
+ const we=MKT_H-.7,wl=MKT_H*2-.8;wall(0,we,wl,.6);wall(0,-we,wl,.6);wall(we,0,.6,wl);wall(-we,0,.6,wl);
+ const c=MKT_H-2;for(const[x,z]of[[-c,-c],[c,-c],[-c,c],[c,c]]){W.add(B(.8,3.4,.8,0x4a4038,MX+x,1.7,z));flame(.28,.7,0xffa23a,MX+x,3.75,z);torch(0xffaa44,1,21,MX+x*.8,4,z*.8)}
  MKT_POS.forEach((p,i)=>{const c=MKT_C[i],g=new THREE.Group();g.position.set(MX+p.x,0,p.z);g.rotation.y=Math.atan2(-p.x,-p.z);
   g.add(B(2.6,1.1,1.2,0x6a4a2a,0,.55,0),B(.15,2.6,.15,0x5a3a20,-1.2,1.3,-.9),B(.15,2.6,.15,0x5a3a20,1.2,1.3,-.9),B(2.9,.15,1.9,c,0,2.6,-.4));W.add(g);
   const v=fig({skin:[0xd09050,0xa0c8e0,0xb090d0,0x60a040,0xc0a070][i],cloth:[0x602020,0x204060,0x402060,0x204020,0x5a3a18][i],eye:0xffd24a,w:0,s:.85});v.position.set(0,0,-1.3).applyAxisAngle(V(0,1,0),g.rotation.y).add(g.position);v.rotation.y=g.rotation.y;S.add(v);
@@ -58,7 +58,7 @@ function buyItem(it){if(P.gold<it.p)return;const L=inv();if(!it.rep&&L.includes(
 function marketTick(){marketSim();marketUI()}
 function marketSim(){
  for(const pl of PL){const pp=pl.p;for(const p of MKT_POS){const sx=MX+p.x,dx=pp.x-sx,dz=pp.z-p.z,d=Math.hypot(dx,dz)||.01;if(d<1.7){pp.x=sx+dx/d*1.7;pp.z=p.z+dz/d*1.7}}
-  pp.x=Math.max(MX-11.3,Math.min(MX+11.3,pp.x));pp.z=Math.max(-11.3,Math.min(11.3,pp.z))}}
+  const b=MKT_H-1.7;pp.x=Math.max(MX-b,Math.min(MX+b,pp.x));pp.z=Math.max(-b,Math.min(b,pp.z))}}
 function marketUI(){
  let f=-1;MKT_POS.forEach((p,i)=>{if(Math.hypot(LP.p.x-MX-p.x,LP.p.z-p.z)<3.4)f=i});
  if(f!=nearVendor){nearVendor=f;vDismiss=-1;if(f<0)hideVendor();else showVendorItems(f)}
