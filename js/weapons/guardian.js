@@ -10,7 +10,7 @@ function guardSkill(i){const p=P.p;
  if(i==2){P.dstT=DSTANCE.dur*TS;P.dstH=DSTANCE.regen*um(2);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
 function guardTick(dt){
  if(P.gcT>0){P.gcT-=dt;if(P.gcT<=0)P.gcR=0}
- if(P.dstT>0){const t=Math.min(dt,P.dstT);P.dstT-=dt;P.hp=Math.min(P.max,P.hp+P.dstH*arHeal()*t/TS)}}
+ if(P.dstT>0){const t=Math.min(dt,P.dstT);P.dstT-=dt;tmHeal(P,P.dstH*arHeal()*t/TS,'s2')}}
 function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0}
 // true if the player stands inside any living guardian's circle (circles do not stack).
 const inGuardCircle=pl=>PL.some(g=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);

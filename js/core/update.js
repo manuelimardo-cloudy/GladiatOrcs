@@ -25,7 +25,7 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
  camCull()}
 function upd(dt){
- tick(dt);view(dt);if(NET.role=='host')syncHost();else recSolo();
+ tick(dt);tmTick(dt);view(dt);if(NET.role=='host')syncHost();else recSolo();
  if(state=='over'){for(const pl of PL){if(pl.down)withP(pl,()=>downAnim(dt));withP(pl,()=>{revFx(dt);itemFx(dt)})}return}
  localInput();
  for(const pl of PL)withP(pl,()=>updPlayer(dt));
@@ -40,13 +40,13 @@ function upd(dt){
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
 function projTick(dt){
  for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(x){kill(a.m);AW.splice(i,1)}}
- for(let i=FB.length-1;i>=0;i--){const f=FB[i];withP(f.ow||LP,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hx=f.tg.g.position.x-p.x,hz=f.tg.g.position.z-p.z,hl=Math.hypot(hx,hz);if(hl>.01)f.v.set(hx/hl*f.sp,0,hz/hl*f.sp)}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(!f.tot&&inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}}
+ for(let i=FB.length-1;i>=0;i--){const f=FB[i];withPS(f.ow||LP,f.src,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hx=f.tg.g.position.x-p.x,hz=f.tg.g.position.z-p.z,hl=Math.hypot(hx,hz);if(hl>.01)f.v.set(hx/hl*f.sp,0,hz/hl*f.sp)}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(!f.tot&&inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}}
 // Shaman totems: fire shoots the nearest enemy, healing and stone claw buff players inside the radius.
 function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
- if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,5*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*.4*um(0),ow:P})}}}
- else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*arHeal()*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*arHeal()*dt/(t.life_total||3.6);pl.inStone=t}}
+ if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,5*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*.4*um(0),ow:P,src:'s0'})}}}
+ else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*.035*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=60*um(2)*arHeal()*dt/(t.life_total||3.6);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
  for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0?null:posP(pl))}}
@@ -77,6 +77,6 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
 function waveTick(dt){if(ARENA.on)return arenaTick(dt);
  if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<70){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=.45*TS}}
-  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
+  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;tmEnd('win');showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}}
