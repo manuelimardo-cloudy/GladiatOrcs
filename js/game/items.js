@@ -52,7 +52,7 @@ const itemSum=(pl,key)=>inv(pl).reduce((a,id)=>a+(ITEM_BY_ID[id]?.m?.[key]||0),0
 
 // --- Auras (no se acumulan entre jugadores). Los invitados reciben el resultado en pl.au. ---
 function auraVal(pl,key){if(NET.role=='guest')return pl.au?pl.au[key=='banner'?0:1]:0;
- let v=0;for(const o of PL){if(o.down||o.gone||key=='vamp'&&dist(o.p,pl.p)>AURA_R)continue;v=Math.max(v,itemSum(o,key))}return v}
+ let v=0;for(const o of PL){if(o.down||o.gone||!ally(o,pl)||key=='vamp'&&dist(o.p,pl.p)>AURA_R)continue;v=Math.max(v,itemSum(o,key))}return v}
 
 // --- Activas. Devuelven false si no se pudieron usar (no gastan recarga). ---
 const noMove=()=>{if(state=='play'||state=='rest')return false;if(P===LP)pop(P.p,'Solo en combate','#e07050');return true};
@@ -62,7 +62,7 @@ const ACTIVES={
   burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);V_('drink',pid(),a.hp?1:0);ifx(a.hp&&a.mp?'regen':a.hp?'hp':'mp',P.p.x,P.p.z);SFX.potion();return true},
  regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);V_('regen',pid(),a.hp?1:0);ifx(a.hp?'regen':'regenmp',P.p.x,P.p.z);SFX.regen();return true},
  charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);V_('charge',pid());ifx('charges',P.p.x,P.p.z,n);SFX.charges();return true},
- heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone)continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
+ heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone||!ally(o,P))continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
   if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);V_('mend',pid(tg));ifx('heal',tg.p.x,tg.p.z);if(tg!==P)ifx('link',P.p.x,P.p.z,tg.p.x,tg.p.z);SFX.heal();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));

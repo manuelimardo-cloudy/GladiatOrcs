@@ -6,7 +6,7 @@ function hud(){const who=viewPl();if(who!==hudWho){hudWho=who;hudN=0;hideTip()}
  if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
  if(shownKit!==who.w)skillButtons(who.w);renderInv();goldHud();
  withP(who,hudPlayer);
- renderTab();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('kills'),kills+' bajas')}
+ renderTab();mmDraw();txt($('wave'),ARENA.on?arenaHud():'Oleada '+wave+'/16');txt($('kills'),ARENA.on?(who.kills||0)+' derribos':kills+' bajas')}
 function hudPlayer(){
  const pct=(el,prop,k)=>css(el,prop,(k*100).toFixed(1)+'%'),under=i=>$('s'+i).querySelector('u');
  pct($('hp'),'width',P.hp/P.max);pct($('mp'),'width',P.mp/P.mmp);pct($('xp'),'width',P.xp/P.nx);
@@ -14,5 +14,5 @@ function hudPlayer(){
  htm($('mpt'),Math.floor(P.mp)+dt('mp')+' / '+P.mmp+dt('mmp'));htm($('hpt'),Math.ceil(P.hp)+dt('hp')+' / '+P.max+dt('max')+(sh>0||bp&&bp.sh?'  🛡'+sh+dt('sh'):''));txt($('xpt'),Math.floor(P.xp)+' / '+P.nx);
  const smN=bp?bp.sm:P.sm;STAM.forEach((el,i)=>{css(el,'display',i<Math.max(P.sm,smN)?'':'none');css(el,'outline',i>=P.sm&&i<smN?'2px solid #8fe08a':i>=smN&&i<P.sm?'2px solid #ff6a5a':'');const p=Math.round(i<P.st?100:i==P.st?P.stt/stRT()*100:0);css(el,'background','linear-gradient(90deg,#4fc3f7 '+p+'%,#4a4038 '+p+'%)')});
  pct(under(4),'height',Math.max(0,P.atk)/WPN[P.w].cd);css($('s2'),'borderColor',P.pois>0?'#6fe07a':'');pct(under(3),'height',Math.max(P.dc/(.5*TS),P.st<1?1:0));
- for(let i=0;i<3;i++){pct(under(i),'height',P.cd[i]/(P.cmx[i]||CDM[i]));const mc=mcost(P.w,i,P.up[i]);txt($('s'+i).querySelector('em'),''+mc);css($('s'+i),'opacity',!P.up[i]?'.2':P.mp<mc?'.45':'1')}
+ for(let i=0;i<3;i++){pct(under(i),'height',P.cd[i]/(P.cmx[i]||CDM[i]));const mc=mcost(P.w,i,P.up[i]);txt($('s'+i).querySelector('em'),mtxt(P.w,i,P.up[i]));css($('s'+i),'opacity',!P.up[i]?'.2':P.mp<mc?'.45':'1')}css($('s2'),'boxShadow',P.w==6&&P.ffOn?'0 0 12px 3px #ff7a20':'');
  renderBuffs();renderStats();txt($('lvl'),'Nv '+P.lvl)}

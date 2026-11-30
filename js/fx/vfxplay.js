@@ -32,7 +32,7 @@ const CASTFX=[
  [ // fire mage
   (p,pl)=>{const a=faceOf(pl),x=p.x+Math.sin(a)*1.2,z=p.z+Math.cos(a)*1.2;glow(x,1.5,z,0xff7a20,{size:3,life:.3,grow:.5});spray(x,1.4,z,0xffb040,14,6)},
   (p)=>{decal('rune',p.x,p.z,3,0xff6a10,{life:1.2,spin:5,follow:p,from:.4});implode(p,0xff8020,30,4)},
-  (p,pl)=>{const a=faceOf(pl);for(let k=.5;k<6;k+=.9){const x=p.x+Math.sin(a)*k,z=p.z+Math.cos(a)*k;pillar(x+rnd(-.25,.25),z+rnd(-.25,.25),0xff6a10,{r:rnd(.35,.65),h:rnd(2,4),life:.4+k*.06,alpha:.7});spray(x,.2,z,0xffd040,3,5,{lo:.8,hi:1.8})}quake(p.x,p.z,.2)}],
+  (p)=>{decal('wave',p.x,p.z,1.8,0xff6a10,{from:.2,life:.5,follow:p});spray(p.x,.2,p.z,0xffb040,14,5,{lo:.5,hi:1.5})}],
  [ // alchemy
   (p)=>{rise(p.x,p.z,.8,0x60ff90,14)},(p)=>{rise(p.x,p.z,.8,0xffe860,14)},(p)=>{rise(p.x,p.z,.8,0xff6040,14)}]];
 const VX={
@@ -57,7 +57,7 @@ const VX={
  rain(x,z){decal('rune',x,z,4,0xffe8a0,{life:.9,spin:1.5,from:.4,alpha:.7});pillar(x,z,0xfff0c0,{r:3,h:4,life:.5,alpha:.2})},
  roots(x,z,r){decal('rune',x,z,r,0x58c040,{life:1.1,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
  totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
- totemNova(x,z){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,9,0xff7a20,{from:.1,life:.55,alpha:.8})},
+ totemNova(x,z){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,NOVA_R,0xff7a20,{from:.1,life:.55,alpha:.8})},
  swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1;for(let k=0;k<3;k++)crescent(p,a,110,2.6+k*.7,k==1?0xffffff:0xff2838,{y:.8+k*.3,life:.22+k*.03,dir:d})})},
  pierce(x,z,sx,sz,L,full){const c=full?0xffffff:0xff5050;for(let k=.5;k<L;k+=.5){const px=x+sx*k,pz=z+sz*k;glow(px,1.2,pz,c,{size:1.3-k/L*.6,life:.2+k/L*.2});if(k%1<.5)streak(px,1.2,pz,0xff3030,sx*14+rnd(-3,3),rnd(-1,4),sz*14+rnd(-3,3),{life:.25})}
   decal('wave',x+sx*L,z+sz*L,full?2.6:1.6,c,{from:.2,life:.3});spray(x+sx*L,1.2,z+sz*L,c,16,9);if(full)quake(x,z,.35)},
@@ -80,11 +80,11 @@ const VX={
 
 // --- Continuous effects, drawn from state that host and guests both have ---
 // Player buffs, auras and item passives travel as a bit mask (see sync.js).
-const FXB={rj:1,pois:2,heal:4,stone:8,def:16,dmg:32,bsk:64,trance:128,ls:256,war:512,rhp:1024,rmp:2048,unt:4096,banner:8192,vamp:16384,chrg:32768,boots:65536,hpR:1<<17,mpR:1<<18,sh:1<<19,chg:1<<20,mana:1<<21,block:1<<22,spin:1<<23};
+const FXB={rj:1,pois:2,heal:4,stone:8,def:16,dmg:32,bsk:64,trance:128,ls:256,war:512,rhp:1024,rmp:2048,unt:4096,banner:8192,vamp:16384,chrg:32768,boots:65536,hpR:1<<17,mpR:1<<18,sh:1<<19,chg:1<<20,mana:1<<21,block:1<<22,spin:1<<23,feet:1<<24};
 function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rj',pl.rjs&&pl.rjs.length);on('pois',pl.pois>0);on('heal',pl.inHeal);on('stone',pl.inStone);on('def',pl.dstT>0);on('dmg',pl.tempDmgT>0);on('bsk',pl.berserk>0);on('trance',pl.trT>0);on('ls',pl.ls>0);on('war',pl.warT>0);
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'amuleto_mana'));
- on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);return b}
+ on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
 const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0?4:0)|(e.dots&&e.dots.length?8:0);
 // True about `rate` times per second.
@@ -119,6 +119,7 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
  if(has('rmp')){mote(0x60b0ff,12);orbit(p,0x60b0ff,2,.9,.5+(o.t%1)*1.4,5,.3)}
  if(has('unt')&&often(30,dt))glow(p.x+rnd(-.5,.5),rnd(.3,1.8),p.z+rnd(-.5,.5),0xd8d0c0,{size:rnd(.5,1),life:.4,alpha:.3});
  if(has('sh')&&often(6,dt))glow(p.x+rnd(-.7,.7),rnd(.4,1.9),p.z+rnd(-.7,.7),0x6ab0ff,{size:.3,life:.4});
+ if(has('feet')){for(let k=0;k<2;k++)if(often(22,dt)){const hot=Math.random();glow(p.x+rnd(-.4,.4),rnd(.05,.3),p.z+rnd(-.4,.4),hot<.25?0xffd840:hot<.7?0xff7a10:0xe83008,{vy:rnd(1.5,3),size:rnd(.35,.7),life:rnd(.25,.45),alpha:.85})}if(sp>3&&sp<60&&often(14,dt))decal('glow',p.x,p.z,.7,0xff5a10,{life:.6,alpha:.5});every('ff',.5,()=>decal('glow',p.x,p.z,1.1,0xff6a10,{life:.6,follow:p,alpha:.45}))}
  if(has('chg')){implode(p,0xff4040,1,1.8);glow(p.x,1.2,p.z,0xff3030,{size:1.1+Math.sin(T*40)*.2,life:.08,alpha:.5})}
  if(pl.gcR>0)every('gc',.45,()=>{decal('rune',p.x,p.z,pl.gcR,0x4aa0ff,{life:.55,follow:p,alpha:.5,spin:1});for(let i=0;i<8;i++){const a=rnd(0,PI*2);glow(p.x+Math.cos(a)*pl.gcR,.2,p.z+Math.sin(a)*pl.gcR,0x90c8ff,{vy:rnd(1,3),size:.35,life:.6})}})}
 // Spawn portals, claw swipes and status effects over enemies.
@@ -163,7 +164,7 @@ function areaFx(dt){const g=NET.role=='guest';
  for(const z of g?GZN.values():ZN){const pois=g?z.pois:z.ow&&z.ow.pois>0,c=pois?0x80e040:0xfff0c0;z.vt=(z.vt||0)-dt;
   if(z.vt<=0){z.vt=.6;decal('rune',z.x,z.z,z.r,c,{life:.75,alpha:.3,spin:.6})}
   for(let i=0;i<3;i++)if(often(12,dt)){const a=rnd(0,PI*2),d=z.r*Math.sqrt(Math.random()),x=z.x+Math.cos(a)*d,zz=z.z+Math.sin(a)*d;spray(x,.15,zz,c,3,3.5,{life:.22,lo:.4,hi:1.1});glow(x,.2,zz,c,{size:.8,life:.15,alpha:.5})}}
- // Burning ground and fire column: flames for as long as they last.
+ // Burning ground: flames for as long as they last.
  for(const f of FFX){const n=f.rate*dt*.8;for(let i=Math.floor(n+Math.random());i>0;i--){const q=f.at(),hot=Math.random();glow(q.x,rnd(.2,.5),q.z,hot<.2?0xffd840:hot<.65?0xff7a10:0xe83008,{vy:rnd(.8,1.4)*f.h*.5,size:rnd(.45,1),life:rnd(.3,.6),alpha:.8})}}
  for(const s of PSM){if(often(20,dt))rise(s.x,s.z,s.r,0xb0ffc0,1);s.vt=(s.vt||0)-dt;if(s.vt<=0){s.vt=.5;decal('wave',s.x,s.z,s.r,0x60ff90,{from:.15,life:.6,alpha:.6})}}}
 // Per-frame entry point, called from vfx() with game-scaled time.
