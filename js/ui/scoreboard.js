@@ -8,6 +8,7 @@ function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return'Bot '+(
 function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
  const rows=(ARENA.on?PL.slice().sort((a,b)=>a.team-b.team):PL).map(pl=>{const i=PL.indexOf(pl),col=tbHex(ARENA.on?teamCol(pl.team):PCOL[pl.slot!=null?pl.slot:i]),[ic,wn]=TB_WN[pl.w]||['⚔️',''],sh=Math.ceil(pl.sh||0),
    st=pl.gone?'<em class="tb-off">Desconectado</em>':pl.down?'<em class="tb-dn">Caído</em>':'<em class="tb-ok">Vivo</em>',
+   sk=(SN[pl.w]||[]).map((n,k)=>{const u=(pl.up&&pl.up[k])|0;return'<span class="'+(u?'':'z')+'" title="'+tbEsc(n)+'">'+tbEsc(SS[pl.w][k])+' <i>'+u+'</i></span>'}).join(''),
    items=inv(pl).map(id=>{const it=ITEM_BY_ID[id];return it?'<b data-id="'+tbEsc(id)+'">'+it.ic+'</b>':''}).join('')||'<small>—</small>';
   return'<tr class="'+(pl===LP?'me':'')+(pl.gone||pl.down?' off':'')+'">'
    +'<td><div class="tb-av" style="border-color:'+col+';box-shadow:0 0 8px '+col+'">'+ic+'<small>'+(pl.fem?'♀':'♂')+'</small></div></td>'
@@ -17,7 +18,7 @@ function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
    +'<td class="tb-k">'+(pl.kills||0)+'</td><td>'+Math.round(pl.dd||0)+'</td><td>'+(pl.downs||0)+'</td><td>🪙 '+(pl.gold||0)+'</td>'
    +'<td class="tb-it">'+items+'</td></tr>'}).join('');
  const h='<div class="tb-h">'+(ARENA.on?'<b>⚔️ Arena</b><span>'+arenaHud()+'</span>':'<b>⚔️ Equipo</b><span>Oleada '+wave+'/16</span><span>'+kills+' bajas totales</span>')+'</div>'
-  +'<table><thead><tr><th></th><th>Gladiador</th><th>Nv</th><th>Vida · Maná · Experiencia</th><th>Bajas</th><th>Daño</th><th>Caídas</th><th>Oro</th><th>Objetos</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  +'<table><thead><tr><th></th><th>Gladiador</th><th>Poderes</th><th>Nv</th><th>Vida · Maná · Experiencia</th><th>Bajas</th><th>Daño</th><th>Caídas</th><th>Oro</th><th>Objetos</th></tr></thead><tbody>'+rows+'</tbody></table>';
  if(box._h!==h){box.innerHTML=h;box._h=h}}
 function setTab(on){on=!!on&&!!LP&&state!='menu';if(on===tabOn)return;tabOn=on;$('tab').classList.toggle('h',!on);if(!on)hideTip();if(on){$('tab')._h='';renderTab()}}
 addEventListener('keydown',e=>{if(e.key!='Tab'||e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;e.preventDefault();setTab(true)});

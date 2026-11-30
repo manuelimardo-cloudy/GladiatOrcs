@@ -54,7 +54,7 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  if(ARENA.on)m.ar=[ARENA.round,...ARENA.score];
- if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(',')]);
+ if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(','),(p.up||[]).join('')]);
  for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false}
  // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
  const al=snapSeq%2?null:PL.filter(o=>!o.down&&!o.gone).map(o=>[o.id,meBlock(o)]);
@@ -121,7 +121,7 @@ function applySnap(m){
  if(m.me)applyMe(m.me);
  if(Array.isArray(m.al))for(const a of m.al.slice(0,8)){if(!Array.isArray(a)||!a[1]||typeof a[1]!='object')continue;const pl=PL.find(o=>o.id==a[0]);if(pl&&pl!==LP)applyPl(pl,a[1])}
  if(Array.isArray(m.tb))for(const a of m.tb.slice(0,8)){if(!Array.isArray(a)||a.length<12||!a.slice(0,11).every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
-  pl.kills=a[6];pl.dd=a[7];pl.downs=a[8];if(pl!==LP){[pl.lvl,pl.xp,pl.nx,pl.mp,pl.mmp]=a.slice(1,6);pl.gold=a[9];pl.sh=a[10];if(typeof a[11]=='string')pl.items=a[11]?a[11].split(',').filter(id=>ITEM_BY_ID[id]).slice(0,INV_MAX):[]}}
+  pl.kills=a[6];pl.dd=a[7];pl.downs=a[8];if(pl!==LP){[pl.lvl,pl.xp,pl.nx,pl.mp,pl.mmp]=a.slice(1,6);pl.gold=a[9];pl.sh=a[10];if(typeof a[12]=='string'&&a[12].length==3)pl.up=[...a[12]].map(Number);if(typeof a[11]=='string')pl.items=a[11]?a[11].split(',').filter(id=>ITEM_BY_ID[id]).slice(0,INV_MAX):[]}}
  for(const a of m.p){if(!Array.isArray(a)||a.length<10||!a.every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
   addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.revK=pl.fl&1?a[8]/100:0;pl.chgK=a[9]/100;if(Number.isInteger(a[10])&&a[10]>=0)pl.gm=a[10];pl.gcR=a[11]||0;pl.skinOn=a[12]==1;pl.fxb=a[13]|0}
  if(Array.isArray(m.ev))for(const ev of m.ev.slice(0,120))try{evPlay(ev)}catch(e){}
