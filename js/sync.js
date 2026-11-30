@@ -126,7 +126,7 @@ function applySnap(m){
  E=E.filter(e=>!e.dead);
  syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),()=>mesh(geo('Box',1.1,.18,1.6),0,x,y,z,M(0x6fd040,0x205010)),()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>B(.08,.08,.9,0xd9c9a0,x,y,z),()=>B(.12,.12,.8,0xffe000,x,y,z)][k];if(!mk)return null;const o=mk();S.add(o);return{m:o}},
   (o,a)=>addSmp(o,a[2],a[4],a[5]),o=>S.remove(o.m),1);
- syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;return{k,g:totemFig(TOTC[k],a[4],a[2],a[3])}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
+ syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const g=totemFig(k,a[4],a[2],a[3]);return{k,g,top:g.getObjectByName('top'),x:a[2]}},(o,a)=>{o.life=a[5]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:4*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
 // replica una lista de objetos por id: crea los nuevos, actualiza los existentes y quita los que ya no vienen
@@ -160,7 +160,7 @@ function gUpd(dt){
   if(e.t.crate){e.bar.visible=e.hp<e.max;placeBar(e.bar,p,1.6)}else placeBar(e.bar,p,2.5*e.t.s+.3);
   setBar(e.bar,e.bar.fg,Math.max(0,e.hp/e.max))}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
- for(const o of GTO.values()){o.g.rotation.y+=dt*2;if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
+ for(const o of GTO.values()){totemAnim(o);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
  slTick(dt);flsTick(dt);rdTick(dt);SPARKS.tick(dt);
