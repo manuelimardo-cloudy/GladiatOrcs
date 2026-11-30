@@ -1,10 +1,10 @@
 // Two-handed hammer (weapon 8): electric stomp, mace blow and rupture, plus the stone wall rupture leaves behind.
-// Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
+// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
 // slow: fraction of speed enemies keep (.2 = 80% slow). Rupture hits half-width r on each side of the line.
 // HAMMER is defined in balance.js.
 // SWALLS: live walls (host/solo only), HWV: wall visuals (everyone).
 const SWALLS=[],HWV=[];
-function hammerSkill(i){const p=P.p,u=um(i),D=DA()*u*skillDmgMult();
+function hammerSkill(i){const p=P.p,u=um(i),D=habDmg()*u*skillDmgMult();
  if(i==0){const c=HAMMER.stomp;ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
   eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D*c.dm*rnd(.95,1.05),false)},true)}
  if(i==1){const c=HAMMER.mace,a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);

@@ -1,5 +1,5 @@
 // Fire mage staff (weapon 6): fireball basic attack (costs mana), great fireball, fire novas and burning feet (toggle).
-// Times are in seconds (multiplied by TS when used); damage values are multiples of the weapon damage (DA).
+// Times are in seconds (multiplied by TS when used); damage values multiply the ability base (habDmg: CLASES "base hab" + AP).
 // FIRE is defined in balance.js.
 // FBL: fireballs in flight, FZN: damaging fire areas (host/solo only), FFX: their visuals (everyone).
 const FBL=[],FZN=[],FFX=[];
@@ -15,8 +15,8 @@ function fireBoom(f){const c=f.big?FIRE.big:FIRE.ball,{x,z}=f.m.position;
  if(f.burn){const b=FIRE.big.burn,dur=b.dur*TS,n=Math.round(b.dur/b.tick);
   FZN.push({x,z,r:c.r,t:dur,iv:b.tick*TS,nx:b.tick*TS,n,d:f.burn/n,ow:f.ow,src:f.src});burnFx(x,z,c.r,dur);emit('burn',[x,z,c.r,dur])}}
 function fireSkill(i){const p=P.p,mult=um(i)*skillDmgMult();
- if(i==0){const c=FIRE.big,t=aimPoint(8,c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,DA()*c.dm*mult,d/c.sp,DA()*c.burn.dm*mult)}
- if(i==1){const c=FIRE.nova,iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,d:DA()*c.dm*mult};P.dest=null;pop(p,'Canalizando…','#ffb040')}
+ if(i==0){const c=FIRE.big,t=aimPoint(8,c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,habDmg()*c.dm*mult,d/c.sp,habDmg()*c.burn.dm*mult)}
+ if(i==1){const c=FIRE.nova,iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,d:habDmg()*c.dm*mult};P.dest=null;pop(p,'Canalizando…','#ffb040')}
  if(i==2){P.ffOn=!P.ffOn;P.ffT=0;pop(p,P.ffOn?'¡Pies en llamas!':'Pies apagados',P.ffOn?'#ff8a30':'#c0a080')}}
 // Burning feet: drains mana every frame while on and switches itself off when mana runs out.
 const feetRate=()=>Math.min(FIRE.feet.max,FIRE.feet.drain+FIRE.feet.ramp*Math.floor(P.ffT||0));

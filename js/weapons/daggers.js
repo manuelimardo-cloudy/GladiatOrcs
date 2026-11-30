@@ -1,5 +1,5 @@
 // Dual daggers (weapon 12): backstab passive, malign blade, stealth and stab & slash.
-// Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
+// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
 // DAGAS is defined in balance.js.
 // DKN: thrown blades in flight (host/solo only). DSKULL: skulls over marked targets (everyone).
 // DGPURE: set while the malign blade's damage ticks, so the arena multipliers don't shrink a "% of max health".
@@ -30,7 +30,7 @@ function dagAttack(){const w=WPN[12];stealthOff();const m=P.ambAtk?DAGAS.sigilo.
 function dagSkill(i){if(i==1){stealthOn();return}
  stealthOff();const m=P.ambSk?DAGAS.sigilo.poder:1;P.ambSk=0;
  if(i==0)dagThrow(m);else dagStab(m)}
-function dagStab(mult){const c=DAGAS.tajo,{x,z}=P.p,a=P.g.rotation.y,d=DA()*c.dm*um(2)*skillDmgMult()*mult;P.sw=.3;V_('tajo',x,z,a,c.alcance,c.arco);
+function dagStab(mult){const c=DAGAS.tajo,{x,z}=P.p,a=P.g.rotation.y,d=habDmg()*c.dm*um(2)*skillDmgMult()*mult;P.sw=.3;V_('tajo',x,z,a,c.alcance,c.arco);
  let best=null,bd=1e9;
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-x,dz=e.g.position.z-z,q=Math.atan2(dx,dz)-a,r=Math.hypot(dx,dz);
   if(r>=c.alcance+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arco*PI/360)continue;

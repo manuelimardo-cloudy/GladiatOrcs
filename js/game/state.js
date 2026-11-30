@@ -2,7 +2,7 @@
 const ONLINE=()=>NET.role!='solo'&&NET.started;
 // P: acting player, LP: local player, PL: all players.
 let P,LP,PL=[],E=[],Q=[],FX=[],wave,state,kills,T=0,spawnT=0,restT=0,overT=0,mt,shopT=0,collectT=0;
-const MOD_KEYS=['str','agi','int','dmg','max','mmp','def','msB','as','hpR','mpR','mpRp','xpB','block','manaHit'];
+const MOD_KEYS=['str','agi','int','dmg','ap','max','mmp','def','msB','as','hpR','mpR','mpRp','xpB','block','manaHit'];
 function applyMods(m,k){addMods(P,m,k)}
 // goldWho/goldSeen: último oro mostrado, para el "+N" (no salta al cambiar de jugador observado ni al reiniciar).
 let goldWho=null,goldSeen=0;

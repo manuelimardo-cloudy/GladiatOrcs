@@ -1,5 +1,5 @@
 // Ice mage staff (weapon 10): exploding ice ball, ice cone, blizzard and ice cube.
-// Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
+// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
 // slow: fraction of speed enemies keep (.2 = 80% slow). passive: extra damage the ice mage deals to chilled enemies.
 // ICE is defined in balance.js.
 // IBL: ice balls in flight, IZN: blizzards (host/solo only). IFZ: blizzard visuals, ISH: ice shells (everyone).
@@ -18,7 +18,7 @@ function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V
 // Damage and chill around the caster: played on entering and on leaving the ice cube.
 function iceNova(d){const{x,z}=P.p,r=ICE.cube.r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
  eachE(x,z,r,e=>{hurt(e,d*rnd(.95,1.05),false);chillE(e)},true)}
-function iceSkill(i){const p=P.p,D=DA()*um(i)*skillDmgMult();
+function iceSkill(i){const p=P.p,D=habDmg()*um(i)*skillDmgMult();
  if(i==0){const c=ICE.cone,a=P.g.rotation.y;P.sw=.3;V_('icecone',p.x,p.z,a,c.r,c.arc);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;

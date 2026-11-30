@@ -21,4 +21,4 @@ function blocked(a,b){const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||1;return OB.so
 function steer(e,x,z){return steerP(e.g.position,e.cr,e.side,x,z)}
 function steerP(p,rad,side,x,z){let ux=x,uz=z;for(const o of nOBW(p.x,p.z)){const dx=p.x-o.x,dz=p.z-o.z;if(Math.abs(dx)>o.r+rad+1.2||Math.abs(dz)>o.r+rad+1.2)continue;const d=Math.hypot(dx,dz)||.01;if(d<o.r+rad+.6){const nx=dx/d,nz=dz/d,q=ux*nx+uz*nz;if(q<0){ux-=nx*q;uz-=nz*q;const l=Math.hypot(ux,uz);if(l<.35){ux=-nz*side;uz=nx*side}else{ux/=l;uz/=l}}}}return{x:ux,z:uz}}
 function knock(e,f,d){if(d<1||e.t.crate)return;d/=Math.sqrt(e.ms||1);e.g.position.add(e.g.position.clone().sub(f).setY(0).normalize().multiplyScalar(d))}
-function shoot(a,b,d,src,vel,range){SFX.shoot();const v=V(b.x-a.x,0,b.z-a.z).normalize(),m=B(.08,.08,.9,0xd9c9a0,a.x,1.4,a.z);m.rotation.y=Math.atan2(v.x,v.z);S.add(m);AW.push({m,v:v.multiplyScalar(vel),d,life:range/vel,src})}
+function shoot(a,b,d,src,vel,range){SFX.shoot();const v=V(b.x-a.x,0,b.z-a.z).normalize(),dart=!!src&&src.ti==8,m=(dart?dartMesh:arrowMesh)(a.x,1.4,a.z);m.rotation.y=Math.atan2(v.x,v.z);S.add(m);AW.push({m,v:v.multiplyScalar(vel),d,life:range/vel,src,dart})}

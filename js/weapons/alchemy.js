@@ -1,5 +1,5 @@
 // Alchemy potions (weapon 7): thrown potion basic attack, healing, stun and war potions.
-// Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
+// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
 // ALC is defined in balance.js.
 // Potion kinds: 0 basic, 1 healing, 2 stun, 3 war.
 const POTC=[0xb060ff,0x50e070,0xffe040,0xff5040];
@@ -8,7 +8,7 @@ const PTL=[],PHZ=[],PSM=[];
 // War potion buff on the acting player's attack speed and basic attack damage.
 // Damage cut of the war potion: weaker in the arena.
 const warCut=()=>ARENA.on?ARENA_WARCUT:ALC.war.cut;
-const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(WPN[P.w].bm||1)*(P.warT>0?1+ALC.war.dmg:1);
+const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>P.dmg*(P.warT>0?1+ALC.war.dmg:1);
 // What each level of a skill improves, for the level-up panel and tooltips.
 const upFx=(w,i)=>w==12&&i==1||w==6&&i==2?'sin mejora de efecto':w==2&&i==0?'+'+Math.round(ARCO.lluvia.mejora*100)+'% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. '+NECRO.skel.max+')',upPct()+' daño'][i]:w>=8?upPct()+' daño':w==7?upPct()+' '+['curación','daño','duración'][i]:upPct()+' efecto';
 const upPct=()=>'+'+Math.round(PERSONAJE.mejoraPorNivel*100)+'%';
@@ -19,7 +19,7 @@ function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
 function throwPotion(k,d){const t=aimPoint(ALC.def,ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
  PTL.push({m,k,d,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
 function alcAttack(){throwPotion(0,atkDmg());SFX.flask()}
-function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?DA()*ALC.stun.dm*um(1)*skillDmgMult():ALC.war.dur*um(2))}
+function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?habDmg()*ALC.stun.dm*um(1)*skillDmgMult():ALC.war.dur*um(2))}
 // Runs as the thrower (P) when the potion lands.
 function potionBreak(f){const{tx:x,tz:z,k}=f,r=[ALC.basic,ALC.heal,ALC.stun,ALC.war][k].r,at=V(x,0,z);
  ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();

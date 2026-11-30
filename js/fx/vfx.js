@@ -1,6 +1,6 @@
 // Visual effects engine: additive glows, spark streaks, ground decals, light pillars and bolts.
 // Purely cosmetic. Times here are real seconds. Nothing in this file emits to guests except V_() (see vfxplay.js).
-const VFXC={glows:1600,streaks:420,objs:110};
+const VFXC={glows:1600,streaks:420,objs:170};
 // --- Soft glow particles (one draw call) ---
 const GL={n:0,L:[],pos:new Float32Array(VFXC.glows*3),col:new Float32Array(VFXC.glows*3),size:new Float32Array(VFXC.glows),al:new Float32Array(VFXC.glows),u:{uScale:{value:50}}};
 {const g=new THREE.BufferGeometry(),att=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(a,k).setUsage(THREE.DynamicDrawUsage));
@@ -44,8 +44,8 @@ const VOB=[];
 function vobj(mesh0,life,upd){if(VOB.length>=VFXC.objs){const o=VOB.shift();kill(o.m)}S.add(mesh0);const o={m:mesh0,t:0,life,upd};VOB.push(o);upd(o,0);return o}
 // Normal (not additive) blending keeps hues true over the bright sand.
 const tintMat=(c,map,extra)=>own(new THREE.MeshBasicMaterial({color:c,map:map||null,transparent:true,depthWrite:false,side:2,...extra}));
-// Ground decal of radius r. kind: wave | glow | rune | scorch. from: starting scale (fraction), spin: rad/s, follow: position to stick to.
-function decal(kind,x,z,r,c,o={}){const dark=kind=='scorch',m=flat(geo('Plane',2,2),dark?tintMat(c,TEX.scorch):tintMat(c,TEX[kind]),x,dark?.045:.13,z),
+// Ground decal of radius r. kind: wave | glow | rune | scorch | crack | splat. from: starting scale (fraction), spin: rad/s, follow: position to stick to.
+function decal(kind,x,z,r,c,o={}){const dark=kind=='scorch'||kind=='crack'||kind=='splat',m=flat(geo('Plane',2,2),tintMat(c,TEX[kind]),x,dark?.045:.13,z),
   from=o.from==null?1:o.from,al=o.alpha==null?.8:o.alpha,spin=o.spin||0;m.renderOrder=dark?1:2;
  return vobj(m,o.life||.5,(q,k)=>{if(o.follow){m.position.x=o.follow.x;m.position.z=o.follow.z}const e=1-(1-k)*(1-k)*(1-k),s=r*(from+(1-from)*e);m.scale.set(s,s,1);m.rotation.z=spin*q.t;m.material.opacity=al*(dark?Math.min(1,(1-k)*2.5):Math.min(1,(1-k)*1.8)*Math.min(1,k*10+.25))})}
 // Column of light.

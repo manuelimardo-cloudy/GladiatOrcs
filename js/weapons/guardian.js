@@ -2,7 +2,7 @@
 // GCIR (defensive circle), DSTANCE (defensive stance) and GOLPE_ESCUDO (shield bash) are defined in balance.js.
 // Damage cut of the defensive stance per damage kind: weaker in the arena.
 const stanceCut=()=>ARENA.on?ARENA_STANCE:DSTANCE.cut;
-const bashDmg=()=>(P.max*GOLPE_ESCUDO.vidaMax+DA()*GOLPE_ESCUDO.dm)*um(0)*skillDmgMult();
+const bashDmg=()=>(P.max*GOLPE_ESCUDO.vidaMax+habDmg()*GOLPE_ESCUDO.dm)*um(0)*skillDmgMult();
 function guardSkill(i){const p=P.p;
  if(i==0){const w=WPN[P.w];slash(w);P.sw=.16;arcHit(GOLPE_ESCUDO.arco,w.rng,bashDmg(),0,1.5);V_('bash',pid())}
  if(i==1){P.gcT=GCIR.dur*TS;P.gcR=GCIR.r*um(1);ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}

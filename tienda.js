@@ -16,7 +16,8 @@
 //    consumible = true si se gasta al usarlo y se puede comprar muchas veces
 //
 //  STATS (los porcentajes van como fracción: 0.25 = 25 %)
-//    dano                = daño base (después se multiplica según la clase)
+//    dano                = daño de ataque (AD): se suma directo, igual para todas las clases
+//    poder               = poder de habilidad (AP): mejora el daño de las habilidades
 //    fuerza, agilidad, inteligencia = puntos de atributo (lo que suma cada uno: ATTR_PER en balance.js)
 //    defensa             = defensa
 //    vida, mana          = vida y maná máximos

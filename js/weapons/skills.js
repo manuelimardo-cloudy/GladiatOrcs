@@ -33,18 +33,18 @@ function rjTick(dt){const s=dt/TS;
    g.position.set(tp.x+Math.cos(q)*rad,y,tp.z+Math.sin(q)*rad);g.scale.setScalar(sc);g.rotation.y+=s*7;g.rotation.x+=s*5;
    if(em&&sc>.2)spark(g.position.x,y,g.position.z,k?0xe0ff90:0x6fe04a,0,.35)})}}
 function druidSkill(i){const p=P.p,sm=skillDmgMult();
- if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=P.dmg*WPN[3].dm*c.dm*um(0)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);V_('roots',tx,tz,r);burst(tp,0x7a5a2a,14);const hit=[];
+ if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=habDmg(3)*c.dm*um(0)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);V_('roots',tx,tz,r);burst(tp,0x7a5a2a,14);const hit=[];
   for(const e of E){if(e.dead||tp.distanceTo(e.g.position)>=r)continue;e.root=Math.max(e.root||0,hold);e.dots.push({n,iv,t:iv,per,ow:P,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,hold);hit.push(e.id)}
   emit('roots',[hit,hold])}
  if(i==1){const tg=allyAim();
   const c=DRUIDA.rejuvenecer,n=c.pulsos,iv=c.dur*TS/n,tot=(tg.max-tg.hp)*c.cura*um(1)*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{burst(tg.p,0x9cff7a,14);ring(tg.p.x,tg.p.z,2.5,0x9cff7a);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
  if(i==2){const tg=allyAim(),hp=STONESKIN.shield*Math.max(1,um(2)-PERSONAJE.mejoraPorNivel)*sm*arHeal(),du=STONESKIN.dur*TS;
-  tg.skin={hp,max:hp,t:du,dur:du,r:STONESKIN.r,d:P.dmg*WPN[3].dm*STONESKIN.dm*um(2)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
+  tg.skin={hp,max:hp,t:du,dur:du,r:STONESKIN.r,d:habDmg(3)*STONESKIN.dm*um(2)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
 function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||P.cd[i]>0||P.down||P.chan||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;if(P.w==12&&i==1&&P.noStl>0){if(P===LP)pop(P.p,'Recibiste daño hace poco','#c9a0ff');return}{const mc=mcost(P.w,i,P.up[i]);if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0],[0,0,0]][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}if(P.w==12){dagSkill(i);return}
- if(i==0){const c=HACHA.torbellino;P.spin=c.dur*TS*um(0);P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:P.dmg*WPN[0].dm*c.dm*um(0)*sm}}
+ if(i==0){const c=HACHA.torbellino;P.spin=c.dur*TS*um(0);P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:habDmg(0)*c.dm*um(0)*sm}}
  if(i==1){P.trT=TRANCE.dur*TS;P.trH=TRANCE.heal*um(1);P.trD=TRANCE.dealt*um(1);ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
  if(i==2){const c=HACHA.grito,r=c.radio*um(2);ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*um(2)*sm;const k=e.g.position.clone().sub(p).setY(0).normalize().multiplyScalar(c.empuje);e.g.position.add(k)}}}}
 const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;

@@ -44,7 +44,7 @@ function projTick(dt){
 function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);totemBar(t.g,t.hp/t.hpm);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
- if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*TOTEMS.fuego.dm*um(0),ow:P,src:'s0'})}}}
+ if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:habDmg(1)*TOTEMS.fuego.dm*um(0),ow:P,src:'s0'})}}}
  else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*TOTEMS.sanador.cura*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=TOTEMS.piedra.escudo*um(2)*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
@@ -58,21 +58,23 @@ function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!
 // One enemy's simulation step, run as its target player (P).
 function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
-  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(!(P.stl>0)&&Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}else{const s=skelNear(e,.6);if(s)skelDamage(s,e.dmg,'#fff')}}}
+  // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
+  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}});else if(o)skelDamage(o,e.dmg,'#fff');e.apT=null}}
   let mov=false;
   const blind=P.stl>0||!e.tgt&&PL.some(o=>o.stl>0);
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
-  const busy=(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
+  const busy=(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
   if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
    let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));
    if(want){let a={x:mx,z:mz};if(w>0){a=avoid(e,ep,e.cr,mx,mz,e.side,d,P);a=stuckDir(e,ep,dt,a.x,a.z,e.t.sp*sf)}const u=steer(e,a.x,a.z);mov=tryMove(e,ep,e.cr,u.x*e.t.sp*dt*w*sf,u.z*e.t.sp*dt*w*sf)}
-   if(e.t.rg){const c=e.t.shade?NPC_HAB.hechicero:e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;if(e.t.shade)shadeOrb(e,P.p);else shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if((d<=reach||skelNear(e,.25))&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
+   if(e.t.rg){const c=e.t.shade?NPC_HAB.hechicero:e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;if(e.t.shade)shadeOrb(e,P.p);else shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if(e.atk<=0&&!(e.ap>0)){const o=d<=reach?P:skelNear(e,.25);if(o){e.apT=o;e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}}
+  if(e.t.mino&&e.ws==2)mov=true;
   solid(ep,e.cr);clampArena(ep,.6);const vis=enemyVis(e,ep);
-  if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}
+  if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15);monAnim(e,mov)}
   enemyBar(e,ep,vis)}
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
 function waveTick(dt){if(ARENA.on)return arenaTick(dt);

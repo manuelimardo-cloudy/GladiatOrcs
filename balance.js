@@ -21,7 +21,8 @@ const ENEMIGOS = [
   ['Espectro',             12,    4,    55,    1,   140,   18,    4,     8],
   ['Escorpión',            10,    3,    55,    1,   300,   25,    6.1,  8],
   ['Bruto',                12,    3,    35,    1,   420,   30,    4,    12],
-  ['Hechicero sombrío',    12,    4,    30,    1,   140,   10,    3.6,  8],
+  ['Hechicero sombrío',    7,    4,    50,    1,   180,   11,    3.9,  2.6],
+  ['Minotauro',            18,    3,    30,    1,   500,   30,    5,    15],
 ];
 
 // ===== HABILIDADES DE LOS ENEMIGOS =====
@@ -63,6 +64,10 @@ const NPC_HAB = {
 
   // Bruto. vida = se enfurece al bajar de esa fracción; vel = x velocidad; danoRecibido = x daño que recibe
   furiaBruto: { vida: 0.3, vel: 1.5, danoRecibido: 0.7 },
+
+  // Minotauro: Estampida. Embiste hacia donde va caminando el objetivo. dano = puntos fijos (no crece con las oleadas)
+  // vel = x su vel al embestir; largo = recorrido; ancho = ancho de la franja que golpea
+  estampida: { dano: 85, distMin: 3, distMax: 12, carga: 0.4, vel: 5, largo: 18, ancho: 3.2, recarga: 8 },
 };
 
 // ===== OLEADAS =====
@@ -116,7 +121,9 @@ const GENERAL = {
 //  CÓMO LEER LOS NÚMEROS
 //  - Tiempos en segundos. Distancias y radios en unidades del juego. Ángulos en grados.
 //  - Porcentajes como fracción: 0.25 = 25 %.
-//  - dm (y la columna "daño") = multiplicador. "Daño de arma" (DA) = daño base del personaje x columna "daño" de la clase.
+//  - dm = multiplicador. El daño de ataque (AD) NO se multiplica por clase: es el número de la columna "AD",
+//    y los objetos y pociones se le suman directo.
+//  - Habilidades: (columna "base hab" + Poder de habilidad, AP) x "dm". No dependen del AD.
 //  - "slow" y "frena" = fracción de velocidad que CONSERVA el enemigo (0.2 = ralentiza 80 %).
 //  - Una habilidad en NIVEL 1 ya recibe una mejora: efecto x1.15, recarga x0.9 y maná x1.35
 //    (ver mejoraPorNivel, recargaPorNivel y costoManaPorNivel). Los números de abajo son ANTES de eso.
@@ -125,7 +132,7 @@ const GENERAL = {
 // #####################################################################
 
 // ===== PERSONAJE (igual para todas las clases) =====
-//  La vida, el maná y el daño (iniciales y por nivel) son por clase: están en las últimas columnas de CLASES.
+//  La vida, el maná y el AD (iniciales y por nivel) son por clase: están en las últimas columnas de CLASES.
 const PERSONAJE = {
   velocidad: 8.25,           // velocidad de movimiento
   critico: 0.10,             // probabilidad de golpe crítico
@@ -156,8 +163,7 @@ const ATTR_PER = {
 
 // ===== ESTADÍSTICAS BASE DE CADA CLASE =====
 //  golpes  = golpes básicos por segundo
-//  daño    = multiplicador del golpe básico (daño de arma)
-//  arco    = ángulo del golpe cuerpo a cuerpo (0 = no golpea en arco)
+//  arco   = ángulo del golpe cuerpo a cuerpo (0 = no golpea en arco)
 //  alcance = alcance cuerpo a cuerpo; en las clases a distancia es solo el que usa la IA
 //            (el alcance real del disparo está en el bloque de cada clase)
 //  vMov / vAtq = velocidad de movimiento / de ataque extra
@@ -166,26 +172,27 @@ const ATTR_PER = {
 //  fue, agi, int = puntos de atributo iniciales
 //  arena   = multiplicador de daño de la clase en la arena (PvP)
 //  vida / maná = vida y maná máximos iniciales (los puntos de fue e int se suman encima)
-//  vida/niv, maná/niv, daño/niv = vida máx, maná máx y daño base que se ganan al subir de nivel
-//  daño ini = daño base inicial (el golpe básico es este número x la columna "daño")
-//  básico  = multiplicador extra del golpe básico, en oleadas y arena (1 = sin cambio)
+//  vida/niv, maná/niv, AD/niv = vida máx, maná máx y AD que se ganan al subir de nivel
+//  AD      = daño de ataque a nivel 1 (lo que pega el golpe básico, antes de objetos)
 //  arena hab = multiplicador extra del daño de las HABILIDADES en la arena (se suma a "arena": se multiplican)
+//  base hab  = daño base FIJO de las HABILIDADES (no sube con el nivel ni depende del golpe básico).
+//             Cada habilidad pega (base hab + Poder de habilidad) x su "dm"
 //  NO cambies el orden de las filas.
 const CLASES = [
-// nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  daño/niv  daño ini  básico  arena hab
-  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   0.78,   100,  100,        15,        10,         3,        14,    1,       1.3 ],
-  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   0.88,   100,  100,        15,        10,         3,        14,    1,       1.7 ],
-  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14,    0.6,     0.32],
-  ['Báculo de druida',         1.33333, 1.11,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14,    1,       2.1 ],
-  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   0.85,   100,  100,        15,        10,         3,        14,    1,       1.7 ],
-  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.1 ,   100,  100,        15,        10,         3,        14,    1,       1.5 ],
-  ['Báculo de mago de fuego',  0.9009,  2.3,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.52,   100,  100,        15,        10,         3,        14,    1,       0.55],
-  ['Pociones de alquimia',     1.087,   2.13,      0,  13,     0,    0,    0,      1,     0,  0,  0,   2.4 ,   100,  100,        15,        10,         3,        14,    0.25,    0.7 ],
-  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   0.95,   100,  100,        15,        10,         3,        14,    1,       0.6 ],
-  ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14,    1,       1.55],
-  ['Báculo de mago de hielo',  1.2012,  2.33,      0,  11,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14,    1,       0.6 ],
-  ['Vara de nigromante',       2.74234, 1.535,     0,  18,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14,    1,       1.6 ],
-  ['Dagas dobles',             2.22222, 2,        80,  3,      0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14,    1,       1   ],
+// nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab  base hab
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.2,  0.2,  0.05,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       1.3,       18.9   ],
+  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.88,  100,  100,    15,       10,      6,       30,       1.7,       30.24  ],
+  ['Arco de cazador',          1.8,       0,  16,      0,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      2,       10,       0.32,      17.01  ],
+  ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     100,  100,    15,       10,      3,       16,       2.1,       15.54  ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.2,  0,      2,     0,  0,  0,   0.85,  100,  100,    15,       10,      4,       17,       1.7,       17.01  ],
+  ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.1,   100,  100,    15,       10,      2,       9,        1.5,       8.505  ],
+  ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.52,  100,  100,    15,       10,      7,       32,       0.55,      32.2   ],
+  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   2.4,   100,  100,    15,       10,      5,       24,       0.7,       29.82  ],
+  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   0.95,  100,  100,    15,       10,      5,       24,       0.6,       23.66  ],
+  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       27,       1.55,      26.95  ],
+  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      7,       33,       0.6,       32.62  ],
+  ['Vara de nigromante',       2.74234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      5,       21,       1.6,       21.49  ],
+  ['Dagas dobles',             2.22222,  80,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       28,       1,         28     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -267,8 +274,8 @@ const ARCO = {
   flecha: { vel: 25, alcance: 15.3, frenaDur: 5 },
   lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
   penetrante: { dm: 3.8, vel: 58, alcance: 24 },
-  // impacto y dot son x DAÑO BASE (no x daño de arma). frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
-  veneno: { dur: 30, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
+  // impacto y dot son x (base + Poder de habilidad); no usan "base hab" ni el golpe básico. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
+  veneno: { dur: 30, base: 14, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
 };
 
 // ===== BÁCULO DE DRUIDA =====
@@ -287,7 +294,7 @@ const GARRAS = {
 };
 
 // ===== ESCUDO DE GUARDIÁN =====
-const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180 };   // daño = 65 % de la vida máx + 50 % DA
+const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180 };   // daño = 65 % de la vida máx + 50 % de (base hab + AP)
 const GCIR = { r: 5, dur: 2, block: 0.45 };                    // círculo defensivo
 const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 } };   // posición defensiva
 

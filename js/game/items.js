@@ -1,7 +1,7 @@
 // Shop catalog (built from tienda.js), item effects, inventory and item tooltips.
 // Los objetos se editan en tienda.js (raíz del juego), no acá. Este archivo traduce y valida esa tabla.
 const tiendaError=m=>{if(typeof gameError=='function')gameError('tienda.js: '+m);else console.error('tienda.js: '+m)};
-const ITEM_STATS={dano:'dmg',fuerza:'str',agilidad:'agi',inteligencia:'int',defensa:'def',vida:'max',mana:'mmp',velMov:'msB',velAtaque:'as',vidaPorSegundo:'hpR',manaPorSegundo:'mpR',regenMana:'mpRp',experiencia:'xpB',bloqueo:'block',manaPorGolpe:'manaHit',roboVidaAura:'vamp',danoAura:'banner'};
+const ITEM_STATS={dano:'dmg',poder:'ap',fuerza:'str',agilidad:'agi',inteligencia:'int',defensa:'def',vida:'max',mana:'mmp',velMov:'msB',velAtaque:'as',vidaPorSegundo:'hpR',manaPorSegundo:'mpR',regenMana:'mpRp',experiencia:'xpB',bloqueo:'block',manaPorGolpe:'manaHit',roboVidaAura:'vamp',danoAura:'banner'};
 // tipo en tienda.js: [clave en ACTIVES, {dato en tienda.js: nombre interno}, datos obligatorios]
 const ITEM_ACTS={
  pocion:['potion',{vida:'hp',mana:'mp'},[]],
@@ -109,7 +109,8 @@ function stRT(pl=P){return PERSONAJE.dashRecarga*TS/(1+(pl.stR||0))}
 const pct=v=>Math.round(v*100)+'%';
 function statText(m){const L=[];if(!m)return L;
  if(m.msB)L.push('+'+pct(m.msB)+' velocidad de movimiento');
- if(m.dmg)L.push('+'+m.dmg+' daño');
+ if(m.dmg)L.push('+'+m.dmg+' daño de ataque');
+ if(m.ap)L.push('+'+m.ap+' poder de habilidad');
  if(m.str)L.push('+'+m.str+' fuerza');
  if(m.agi)L.push('+'+m.agi+' agilidad');
  if(m.int)L.push('+'+m.int+' inteligencia');
@@ -123,10 +124,8 @@ function statText(m){const L=[];if(!m)return L;
  if(m.manaHit)L.push('cada ataque restaura '+m.manaHit+' de maná');
  if(m.xpB)L.push('+'+pct(m.xpB)+' experiencia recibida');
  return L}
-// Item description plus the real attack damage for the local player's class (base damage is scaled by WPN[w].dm).
-function itemDesc(it){const L=statText(it.m),dm=LP?WPN[viewPl().w].dm:1,b=it.m&&it.m.dmg;
+function itemDesc(it){const L=statText(it.m);
  let h=L.join(', ');if(h)h=h[0].toUpperCase()+h.slice(1);
- if(b&&dm!=1)h+=' <i class="cls-dmg">(≈+'+Math.round(b*dm)+' daño con tu clase)</i>';
  if(it.x)h+=(h?'. ':'')+it.x;
  if(it.act)h+=(h?'. ':'')+'<b class="act-tag">Activa:</b> '+it.act.d+(it.rep?'':' (recarga '+it.act.cd+' s)');
  return h}

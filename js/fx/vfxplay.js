@@ -187,8 +187,7 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  if(!e.vx){e.vx={sw:0};if(!e.t.crate){pillar(p.x,p.z,0xff3a2a,{r:e.cr+.2,h:3.5,life:.5,alpha:.45});decal('rune',p.x,p.z,e.cr+.9,0xff4a30,{life:.7,spin:5,from:.3});puff(p.x,p.z,e.cr,0x4a3020,5)}}
  if(e.t.crate)return;
  if(e.t.shade){const h=e.g.userData.hover;if(h)h.position.y=.12+Math.sin(T*3+(e.ph||0))*.12;if(often(8,dt))glow(p.x+rnd(-.4,.4),rnd(.1,.5),p.z+rnd(-.4,.4),0x5a20a0,{vy:.5,size:rnd(.35,.65),life:.6,alpha:.6})}
- if(e.sw>e.vx.sw+.05){if(!e.t.rg)crescent(p,e.g.rotation.y,100,e.cr+1.3,0xff5a40,{y:.9,life:.2,alpha:.8});else glow(p.x+Math.sin(e.g.rotation.y)*.7,1.4,p.z+Math.cos(e.g.rotation.y)*.7,0xffd080,{size:.9,life:.15})}
- e.vx.sw=e.sw;
+ monsterFx(e,dt,bits);
  if(bits&1){orbit(p,0xffe860,3,e.cr*.9,top,6,.36);if(often(3,dt))bolt(p.x+rnd(-.5,.5),top,p.z+rnd(-.5,.5),p.x+rnd(-.4,.4),.4,p.z+rnd(-.4,.4),0xfff070,{n:5,jit:.2,w:.045,life:.12})}
  if(bits&2&&often(9,dt))glow(p.x+rnd(-.5,.5),rnd(.4,top),p.z+rnd(-.5,.5),Math.random()<.7?0x70e030:0xa040c0,{vy:.8,size:rnd(.25,.45),life:.6})
  if(bits&4&&often(7,dt))glow(p.x+rnd(-.5,.5),rnd(.1,.7),p.z+rnd(-.5,.5),0x80d0ff,{vy:-.4,size:.3,life:.5});
@@ -196,7 +195,7 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  if(bits&8&&often(7,dt))glow(p.x+rnd(-.4,.4),rnd(.6,top),p.z+rnd(-.4,.4),0xd02020,{vy:-1.5,grav:5,size:.24,life:.5});
  if(e.rage&&often(10,dt))glow(p.x+rnd(-.5,.5),rnd(.2,top),p.z+rnd(-.5,.5),0xff2a10,{vy:1.8,size:rnd(.35,.6),life:.45})}
 // Projectile looks. Kinds match the snapshot codes in sync.js: [colour, core colour, glow size, trail length].
-const PJ={1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xff8060,0xffd0a0,.45,.12],7:[0xffe000,0x90d020,.8,.2],
+const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xd8c8a8,0xfff0d0,.28,.1],7:[0x90e020,0xe0ff60,.9,.24],
  8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
@@ -210,9 +209,11 @@ function shotFx(dt){const now=new Map();
   for(let i=0;i<n;i++){const u=(i+1)/n;glow(o.x+dx*u,o.y+dy*u,o.z+dz*u,c[0],{size:c[2]*.75,life:c[3],alpha:.55,grow:-.85})}
   glow(p.x,p.y,p.z,c[0],{size:c[2]*1.5,life:.07,alpha:.7});glow(p.x,p.y,p.z,c[1],{size:c[2]*.65,life:.07});
   if(c[2]>=1&&often(28,dt))glow(p.x+rnd(-.25,.25),p.y+rnd(-.25,.25),p.z+rnd(-.25,.25),c[1],{vx:rnd(-1,1),vy:rnd(-.5,1.4),vz:rnd(-1,1),size:rnd(.15,.32),life:.45});
+  if(k==18&&m.children[1]){m.children[1].rotation.y=T*14;m.children[1].rotation.x=T*5;if(often(24,dt))smoke(p.x,p.y,p.z,0x1c0830,{size:.7,life:.5})}
+  if(k==7&&often(26,dt))glow(p.x,p.y,p.z,0x70c818,{vy:-1,grav:9,size:.2,life:.45});
   o.x=p.x;o.y=p.y;o.z=p.z;now.set(m,o)}
  // Whatever vanished since the last frame hit something or ran out. Fireballs and potions have their own explosions.
- for(const[m,o]of SHOTS)if(!now.has(m)&&o.k<8){const c=PJ[o.k];glow(o.x,o.y,o.z,c[0],{size:c[2]*2.2,life:.18});spray(o.x,o.y,o.z,c[0],o.k==2?12:6,6)}
+ for(const[m,o]of SHOTS)if(!now.has(m)&&(o.k<8||o.k==19)){const c=PJ[o.k];glow(o.x,o.y,o.z,c[0],{size:c[2]*2.2,life:.18});spray(o.x,o.y,o.z,c[0],o.k==2?12:6,6)}
  SHOTS=now}
 function coinFx(dt){const now=new Set(GD);
  for(const c of GD){if(often(1.2,dt))glow(c.position.x,.55,c.position.z,0xffe070,{vy:.7,size:.3,life:.5})}

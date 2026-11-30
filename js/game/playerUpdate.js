@@ -1,5 +1,5 @@
 // Unit collisions and per-player update.
-function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)&&!pl.down)L.push({p:pl.p,r:PCR,m:pl.cube>0?1e6:1000});for(const e of E)if(!e.pvp&&!e.dead&&e.ls!=2)L.push({p:e.g.position,r:e.cr,m:e.t.crate?1e6:1});
+function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)&&!pl.down)L.push({p:pl.p,r:PCR,m:pl.cube>0?1e6:1000});for(const e of E)if(!e.pvp&&!e.dead&&e.ls!=2&&!(e.t.mino&&e.ws==2))L.push({p:e.g.position,r:e.cr,m:e.t.crate?1e6:1});
  for(let it=0;it<3;it++)for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,rr=a.r+b.r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const d=Math.hypot(dx,dz)||.01,ov=rr-d;if(ov>0){const nx=dx/d,nz=dz/d,wa=b.m/(a.m+b.m),wb=1-wa;a.p.x-=nx*ov*wa;a.p.z-=nz*ov*wa;b.p.x+=nx*ov*wb;b.p.z+=nz*ov*wb}}}
  for(const o of L){solid(o.p,o.r);const r=Math.hypot(o.p.x,o.p.z);if(r>AR-1){o.p.x*=(AR-1)/r;o.p.z*=(AR-1)/r}}}
 function updPlayer(dt){if(P.gone)return;
