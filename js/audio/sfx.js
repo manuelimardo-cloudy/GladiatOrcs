@@ -23,3 +23,55 @@ SFX.beat=()=>{if(!AC||mute)return;sTone(0,62,40,.13,'sine',.28);sTone(.2,58,38,.
 SFX.rage=()=>{if(!AC||mute)return;sTone(0,90,190,.5,'sawtooth',.16,.05,11,900);sTone(.04,135,70,.6,'square',.07,.04,8,600);sNoise(0,.55,500,1400,.12,'bandpass',3);
  for(let i=0;i<6;i++)sTone(.1+i*.07,260+i*40,620+i*60,.08,'sine',.09)};
 SFX.over=()=>{if(!AC||mute)return;[[220,0],[174.6,.5],[146.8,1]].forEach(([f,t])=>{sTone(.7+t,f,f*.985,1.5,'triangle',.1,.06);sTone(.7+t,f*1.5,f*1.48,1.5,'sine',.03,.06)});sTone(1.7,73.4,71,3.2,'sawtooth',.06,.5,0,450)};
+
+// Ability sounds. They are SFX entries so sync.js also sends them to guests.
+// T = sTone(start,from,to,dur,wave,vol,attack,vibrato,lowpass), N = sNoise(start,dur,from,to,vol,filter,q).
+const lastFx={};
+const addFx=(k,fn)=>{SFX[k]=()=>{if(!AC||mute)return;const t=AC.currentTime;if(t-lastFx[k]<.04)return;lastFx[k]=t;fn(sTone,sNoise)}};
+Object.entries({
+ // War axe: whirlwind, war trance, shout. 'whirl' is each spin.
+ w0_0:(T,N)=>{T(0,150,95,.22,'sawtooth',.09,.02,0,900);N(0,.3,500,2600,.12,'bandpass',2)},
+ w0_1:(T,N)=>{for(let i=0;i<3;i++)T(i*.16,85,45,.14,'sine',.35);T(.1,130,260,.6,'sawtooth',.08,.15,9,900)},
+ w0_2:(T,N)=>{T(0,240,150,.55,'sawtooth',.16,.03,14,1800);T(0,180,110,.55,'square',.07,.03,11,900);N(0,.5,1600,500,.14,'bandpass',2)},
+ whirl:(T,N)=>{N(0,.18,700,3000,.14,'bandpass',3);T(0,260,110,.14,'sawtooth',.04)},
+ // Totems: fire, healing, stone claw.
+ w1_0:(T,N)=>{N(0,.6,2400,200,.28);T(0,200,55,.45,'sawtooth',.12,.02,0,1200);T(0,75,35,.3,'sine',.25)},
+ w1_1:(T,N)=>{[523,659,784,1047].forEach((f,i)=>T(i*.07,f,f,.4,'sine',.07,.03,5))},
+ w1_2:(T,N)=>{T(0,95,38,.35,'sine',.35);N(0,.35,900,120,.25);N(.08,.18,2200,700,.08,'bandpass',4)},
+ // Bow: arrow rain, piercing arrow, poison arrows.
+ w2_0:(T,N)=>{for(let i=0;i<5;i++)N(i*.05,.12,2000,5200,.07,'bandpass',6);T(0,320,140,.2,'triangle',.1)},
+ w2_1:(T,N)=>{T(0,1600,300,.3,'sawtooth',.06,.008,0,4000);N(0,.35,6000,900,.15,'bandpass',3);T(0,220,90,.12,'triangle',.14)},
+ w2_2:(T,N)=>{for(let i=0;i<6;i++)T(i*.06,rnd(180,320),rnd(500,800),.07,'sine',.1);N(0,.45,3500,1500,.05,'highpass')},
+ // Druid: roots, rejuvenate, stoneskin, and the stoneskin explosion.
+ w3_0:(T,N)=>{T(0,70,130,.55,'sawtooth',.14,.08,18,500);for(let i=0;i<5;i++)N(.05+i*.08,.07,rnd(900,1800),300,.14,'bandpass',5)},
+ w3_1:(T,N)=>{[392,494,587,784,988].forEach((f,i)=>T(i*.09,f,f*1.01,.45,'triangle',.06,.05,6));N(0,.6,4000,7000,.025,'highpass')},
+ w3_2:(T,N)=>{N(0,.2,1200,250,.22,'bandpass',2);T(0,160,80,.2,'square',.08,.008,0,700);T(.1,330,326,.45,'triangle',.08)},
+ skinboom:(T,N)=>{N(0,.45,1800,90,.35);T(0,110,32,.4,'sine',.35);for(let i=0;i<4;i++)N(.06+i*.05,.06,rnd(1500,3000),600,.08,'bandpass',6)},
+ // Claws: bloodthirst, rend (and each swipe), piercing strike (charge, full charge, release).
+ w4_0:(T,N)=>{T(0,120,60,.5,'sawtooth',.16,.06,22,700);T(.05,62,40,.14,'sine',.3);T(.25,58,38,.16,'sine',.25)},
+ w4_1:(T,N)=>{N(0,.2,4500,1200,.12,'bandpass',4);T(0,200,110,.25,'sawtooth',.08,.02,16,900)},
+ w4_2:(T,N)=>{T(0,110,440,.42,'sawtooth',.08,.2,10,1400);N(0,.42,300,2500,.07,'bandpass',3)},
+ rend:(T,N)=>{N(0,.11,5000,900,.2,'bandpass',3);T(0,500,140,.1,'sawtooth',.05)},
+ charged:(T,N)=>{T(0,880,1320,.18,'triangle',.12)},
+ pierce:(T,N)=>{N(0,.3,6500,500,.28,'bandpass',2);T(0,420,60,.28,'sawtooth',.11,.008,0,2000)},
+ // Guardian: shield bash, defensive circle, defensive stance.
+ w5_0:(T,N)=>{T(0,190,70,.18,'square',.1,.008,0,1200);T(0,640,610,.28,'triangle',.1);T(0,975,950,.2,'sine',.05);N(0,.12,3000,400,.2)},
+ w5_1:(T,N)=>{T(0,220,440,.5,'sine',.14,.08);T(0,330,660,.5,'triangle',.07,.08);N(0,.45,600,3500,.06,'bandpass',4)},
+ w5_2:(T,N)=>{[262,330,392].forEach(f=>T(0,f,f,.6,'triangle',.08,.04));T(0,90,60,.2,'sine',.25)},
+ // Item actives.
+ potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},
+ regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},
+ charges:(T,N)=>{[700,900,1150,1500].forEach((f,i)=>T(i*.05,f,f*1.2,.1,'triangle',.07))},
+ heal:(T,N)=>{[660,880,1320].forEach((f,i)=>T(i*.08,f,f,.45,'sine',.09,.03))},
+ roll:(T,N)=>{N(0,.3,1400,250,.18);N(.18,.16,900,200,.12)},
+ flash:(T,N)=>{T(0,200,2400,.12,'square',.05);T(.1,2400,600,.18,'sine',.1);N(0,.15,7000,2000,.1,'highpass')},
+ // Monster abilities: slime leap, bomb fuse and blast, specter, scorpion.
+ leap:(T,N)=>{T(0,120,420,.3,'sine',.14,.05,12)},
+ splat:(T,N)=>{N(0,.28,1500,120,.3);T(0,220,50,.25,'sine',.2,.008,20)},
+ fuse:(T,N)=>{N(0,.75,5000,7000,.07,'highpass');for(let i=0;i<5;i++)T(i*(.18-i*.015),900+i*150,900+i*150,.05,'square',.05)},
+ boom:(T,N)=>{N(0,.6,3000,60,.45);T(0,100,26,.55,'sine',.45)},
+ phase:(T,N)=>{T(0,300,900,.6,'sine',.09,.3,8);T(0,306,880,.6,'triangle',.05,.3,6)},
+ blink:(T,N)=>{T(0,1400,180,.22,'sine',.14,.008,30);N(0,.2,500,4000,.08,'bandpass',4)},
+ aim:(T,N)=>{for(let i=0;i<8;i++)N(i*.06,.035,3000,2200,.1,'bandpass',8)},
+ sting:(T,N)=>{N(0,.2,7000,1800,.16,'bandpass',4);T(0,900,200,.16,'sawtooth',.05)}
+}).forEach(([k,fn])=>addFx(k,fn));

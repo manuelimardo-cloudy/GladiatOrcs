@@ -4,7 +4,7 @@ const BOT_SK0=.15,BOT_LV=[[.3,'Principiante'],[.55,'Intermedio'],[.8,'Avanzado']
 const botLvl=pl=>BOT_LV.find(l=>(pl.sk??BOT_SK0)<l[0])[1];
 const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = heal self, '' = never (charged).
-const BOT_USE=[['a','h','a'],['t','h','t'],['t','t','a'],['t','h','t'],['a','t','']];
+const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t','']];
 
 function botGo(me,g,goal,dt){const p=me.p,dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz)||.01;let ux=dx/d,uz=dz/d;if(!me.side)me.side=1;me.nvT=(me.nvT||0)-dt;
  if(d>2&&!navLOS(p.x,p.z,g.x,g.z,navNeed(p,PCR))){const gc=cellOf(g.x,g.z);if(!me.FD)me.FD=new Int32Array(GN2);
