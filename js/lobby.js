@@ -1,7 +1,7 @@
 // lobby.js: menú online (crear sala / unirse) y sala de espera. Todo el texto de jugadores se muestra con textContent.
 (()=>{
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
-const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.'};
+const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
 const me={name:'',fem:0,w:0,ready:false};let players=[],root,scr,sendT=0;
 const css=document.createElement('style');css.textContent=`
 #lobby{position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(60,40,24,.96),rgba(14,11,9,.99));overflow-y:auto;text-align:center}
@@ -61,7 +61,7 @@ function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
 NET.on.join=(slot,m)=>{const q=clean(m);if(!q.name)q.name='Gladiador '+(slot+1);players.push({slot,...q});pubLobby()};
-NET.on.leave=slot=>{const gp=NET.started&&PL.find(p=>p.slot==slot);if(gp){gp.inp.mv.set(0,0,0);gp.inp.atk=false}
+NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
  players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
  if(NET.role=='host'&&(m.t=='in'||m.t=='cmd')){hostRecv(slot,m)}
@@ -69,10 +69,10 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p)}));if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p)})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
- else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on==1)}
+ else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
-NET.on.closed=why=>{netClose();players=[];me.ready=false;msgScreen(WHY[why]||WHY.error)};
+NET.on.closed=why=>{const was=NET.started;netClose();players=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
 
 // ---------- volver a la sala al terminar la partida (lo decide el anfitrión) ----------
 function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=false);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}

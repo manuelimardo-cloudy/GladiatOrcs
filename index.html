@@ -306,7 +306,7 @@ function mmBuild(){const g=MMS.getContext('2d'),s=81/AR;g.clearRect(0,0,170,170)
 function mmDraw(){if(state!='play'){MMC.style.display='none';return}MMC.style.display='block';const g=MMX,s=81/AR;g.clearRect(0,0,170,170);g.drawImage(MMS,0,0);
  for(const e of E){if(e.dead)continue;const[a,b]=mmP(e.g.position.x,e.g.position.z);g.fillStyle=e.t.crate?'#e0b060':'#ff3a2a';g.beginPath();g.arc(a,b,Math.max(1.8,e.cr*s),0,PI*2);g.fill()}
  const[a,b]=mmP(P.p.x,P.p.z),ry=P.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),u=(fx-fz)*.7071,v=(fx+fz)*.7071;
- for(const pl of PL){if(pl===LP)continue;const[qa,qb]=mmP(pl.p.x,pl.p.z);g.fillStyle=pl.down?'#ff9090':'#40a0ff';g.beginPath();g.arc(qa,qb,3.4,0,PI*2);g.fill()}
+ for(const pl of PL){if(pl===LP||pl.gone)continue;const[qa,qb]=mmP(pl.p.x,pl.p.z);g.fillStyle=pl.down?'#ff9090':'#40a0ff';g.beginPath();g.arc(qa,qb,3.4,0,PI*2);g.fill()}
  g.strokeStyle='rgba(255,255,255,.35)';const w=(cam.right-cam.left)/2*s,h=(cam.top-cam.bottom)/2*s*1.7;g.strokeRect(a-w,b-h,w*2,h*2);
  g.fillStyle='#40ff60';g.beginPath();g.moveTo(a+u*7,b+v*7);g.lineTo(a-u*3-v*4,b-v*3+u*4);g.lineTo(a-u*3+v*4,b-v*3-u*4);g.closePath();g.fill()}
 function ptFree(x,z,r){const q=o=>o.r+r;return Math.hypot(x,z)<AR-2-r&&![OB,WT,WL].some(l=>touches(l,x,z,q))&&!AVO.some(a=>Math.hypot(x-a[0],z-a[1])<a[2])}
@@ -526,7 +526,7 @@ function buildMarketRoom(){
 function enterMarket(){
  for(const pl of PL)addGold(GD.length,pl);wipe(GD);
  wipe(AW,a=>a.m);LS.length=0;
- PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down){pl.down=false;pl.hp=pl.max*.3;pl.g.rotation.x=0}});camF.copy(LP.p);nearVendor=vDismiss=-1}
+ PL.forEach((pl,i)=>{pl.p.set(MX+i*1.6,0,3);pl.dest=null;pl.tg=null;if(pl.down&&!pl.gone){pl.down=false;pl.hp=pl.max*.3;pl.g.rotation.x=0}});camF.copy(LP.p);nearVendor=vDismiss=-1}
 function exitMarket(){$('shopbar').classList.add('h');$('vendor').classList.add('h');for(let i=0;i<MKT_POS.length;i++){const el=$('vl'+i);css(el,'display','none');el._h=null}nearVendor=vDismiss=-1}
 function hideVendor(){$('vendor').classList.add('h');hideTip()}
 function showVendorItems(ci){hideTip();const box=$('vendor-box'),cat=SHOP_CATS[ci];box.innerHTML='<h3>'+cat.name+'</h3>';
@@ -566,11 +566,11 @@ function marketUI(){
  let f=-1;MKT_POS.forEach((p,i)=>{if(Math.hypot(LP.p.x-MX-p.x,LP.p.z-p.z)<3.4)f=i});
  if(f!=nearVendor){nearVendor=f;vDismiss=-1;if(f<0)hideVendor();else showVendorItems(f)}
  MKT_POS.forEach((p,i)=>{const v=V(MX+p.x,3.4,p.z).project(cam),el=$('vl'+i),h=MKT_N[i]+(i!=nearVendor?'<small>acercate para comprar</small>':vDismiss==i?'<small>tocá o pulsá E para abrir</small>':'');css(el,'display','block');css(el,'left',((v.x+1)/2*innerWidth).toFixed(0)+'px');css(el,'top',((1-v.y)/2*innerHeight).toFixed(0)+'px');if(el._h!==h){el.innerHTML=h;el._h=h}VND[i].rg.material.opacity=i==nearVendor?.9:.3+.15*Math.sin(T*6+i)});
- if(NET.role!='guest'){const h=PL.filter(p=>!p.bot);RDY=[h.filter(p=>p.shopReady).length,h.length]}
+ if(NET.role!='guest'){const h=PL.filter(p=>!p.bot&&!p.gone);RDY=[h.filter(p=>p.shopReady).length,h.length]}
  txt($('sh-cnt'),Math.max(0,Math.ceil(shopT/TS)));txt($('shop-go'),LP.shopReady?'✓ Esperando… ('+RDY[0]+'/'+RDY[1]+')':'⚔ Ir al combate'+(RDY[1]>1?' ('+RDY[0]+'/'+RDY[1]+')':''))}
 // 'Ir al combate': arranca cuando todos los humanos están listos (o se acaba el contador)
 let RDY=[0,1];
-function checkShopGo(){if(state=='shop'&&PL.every(p=>p.bot||p.shopReady))closeShop()}
+function checkShopGo(){if(state=='shop'&&PL.every(p=>p.bot||p.gone||p.shopReady))closeShop()}
 function closeShop(){if(state!='shop'||NET.role=='guest')return;exitMarket();PL.forEach((pl,i)=>{pl.p.set(i*1.8,0,0);pl.dest=null});camF.copy(LP.p);state='play';nextWave()}
 $('shop-go').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'ready')});
 $('vendor-close').addEventListener('pointerdown',e=>{e.stopPropagation();vDismiss=nearVendor;hideVendor()});
@@ -646,8 +646,13 @@ function hurt(e,d,crit,q){if(e.dead)return;e.hp-=d;if(P.ls>0&&!e.t.crate)P.hp=Ma
 function hurtP(d){if(P.dash>0||P.inv>0||P.down)return;SFX.hurt();d=d*(1-(P.dmgReduce||0));if(P.sh>0){const a=Math.min(P.sh,d);P.sh-=a;d-=a;pop(P.p,Math.round(a),'#6ab0ff');if(d<=0)return}P.hp-=d;P.hit=.15;pop(P.p,Math.round(d),'#ff5a4a');
  // caído: queda en el suelo; un aliado lo revive quedándose 3 s al lado. Si caen todos, termina la partida
  if(P.hp<=0){P.hp=0;P.down=true;P.rev=0;P.sh=0;if(P.chg){kill(P.chg.ind);P.chg=null}pDeath();
-  if(PL.every(o=>o.down)){state='over';overT=T;SFX.over();showMsg('Caíste en la arena<br><small>Oleada '+wave+' · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para reintentar')+'</small>',0)}
-  else if(P===LP)showMsg('¡Caíste!<br><small>Un aliado puede revivirte quedándose a tu lado 3 s</small>',3000)}}
+  if(!defeatCheck()){const fm='¡Caíste!<br><small>Un aliado puede revivirte quedándose a tu lado 3 s</small>';if(P===LP)localOnly(()=>showMsg(fm,3000));else if(!P.bot)emit('msg',[fm,3000],P.slot)}}}
+// derrota: caen todos (los desconectados cuentan como caídos)
+function defeatCheck(){if(state=='over'||state=='menu'||!PL.every(o=>o.down))return false;state='over';overT=T;SFX.over();showMsg('Caíste en la arena<br><small>Oleada '+wave+' · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para reintentar')+'</small>',0);return true}
+// un invitado se fue: su orco desaparece, queda como caído para siempre (no se revive ni cuenta para seguir) y se avisa
+function dropPlayer(slot){const pl=PL.find(o=>o.slot==slot&&!o.bot);if(!pl||pl.gone)return;pl.gone=true;pl.inp.mv.set(0,0,0);pl.inp.atk=false;
+ if(!pl.down){pl.down=true;pl.hp=0}pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display='none';if(pl.chg){kill(pl.chg.ind);pl.chg=null}
+ showMsg(String(pl.name||'Un jugador').replace(/[<>&]/g,'')+' se desconectó',2500);defeatCheck();checkShopGo()}
 // orbe del báculo: explota en área y ralentiza 50% durante 0,6 s
 function natBoom(p,d){const r=2.2;ring(p.x,p.z,r,0x40e060);burst(p,0x40e060,10);eachE(p.x,p.z,r,e=>{hurt(e,d*rnd(.85,1.15),false);e.slow2=.6*TS},true)}
 // torbellino: 3 golpes repartidos durante el giro
@@ -876,7 +881,7 @@ function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)
  for(let it=0;it<3;it++)for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,rr=a.r+b.r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const d=Math.hypot(dx,dz)||.01,ov=rr-d;if(ov>0){const nx=dx/d,nz=dz/d,wa=b.m/(a.m+b.m),wb=1-wa;a.p.x-=nx*ov*wa;a.p.z-=nz*ov*wa;b.p.x+=nx*ov*wb;b.p.z+=nz*ov*wb}}}
  for(const o of L){solid(o.p,o.r);const r=Math.hypot(o.p.x,o.p.z);if(r>AR-1){o.p.x*=(AR-1)/r;o.p.z*=(AR-1)/r}}}
 // --- Actualización de UN jugador (se llama con P = ese jugador). El local lee teclado/mouse; los demás, P.inp ---
-function updPlayer(dt){
+function updPlayer(dt){if(P.gone)return;
  P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+2*dt/TS);pbar();let mov=false;
  if(P.down){downTick(dt);return}
  if(P.bot)botThink(dt);
@@ -1010,7 +1015,7 @@ function slTick(dt){
 // view: brillos, partículas y cámara (todos los clientes); sigue al jugador local
 // nombre sobre cada orco (solo en red)
 function nameTags(){for(const pl of PL){if(!pl.name){continue}let el=pl.nt;if(!el){el=pl.nt=document.createElement('div');el.className='nt';el.textContent=pl.name;el.style.color='#'+(PCOL[pl.slot]||0xffffff).toString(16).padStart(6,'0');document.body.appendChild(el)}
-  const v=V(pl.p.x,3.5,pl.p.z).project(cam);el.style.display=state=='menu'||v.z>1?'none':'block';el.style.left=((v.x+1)/2*innerWidth).toFixed(0)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(0)+'px'}}
+  const v=V(pl.p.x,3.5,pl.p.z).project(cam);el.style.display=state=='menu'||v.z>1||pl.gone?'none':'block';el.style.left=((v.x+1)/2*innerWidth).toFixed(0)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(0)+'px'}}
 function view(dt){nameTags();lvlSync();
  for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-LP.p.x)>20||Math.abs(EP[i*3+2]-LP.p.z)>20){EP[i*3+1]=0;EP[i*3]=LP.p.x+rnd(-18,18);EP[i*3+2]=LP.p.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
  WMAT.emissive.setRGB(.02,.12+Math.sin(T*2)*.04,.2+Math.sin(T*2)*.05);

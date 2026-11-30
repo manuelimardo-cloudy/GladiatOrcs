@@ -37,12 +37,16 @@ function beginOnline(roster){
  GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,local:r.slot==NET.slot})));
- paused=false;camF.copy(LP.p);dirty=true}
+ paused=false;camF.copy(LP.p);dirty=true;
+ if(NET.role=='host')setTimeout(()=>localOnly(()=>showMsg('Mantené esta pestaña visible<br><small>Si la minimizás o cambiás de pestaña, la partida se frena para todos</small>',5000)),2500)}
 
+// el navegador frena la pantalla si la pestaña del anfitrión se oculta: se avisa a los invitados y se le pide que no la cierre
+document.addEventListener('visibilitychange',()=>{if(NET.role=='host'&&ONLINE())netBroadcast({t:'pause',on:document.hidden?2:(paused?1:0)})});
+addEventListener('beforeunload',e=>{if(NET.role=='host'&&ONLINE()&&NET.conns.size){e.preventDefault();e.returnValue=''}});
 // ---------- anfitrión ----------
 function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return;snapT=now;
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
-  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0]),
+  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(.7*TS))*100):0]),
   e:E.filter(e=>!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e)]),
   r:[...PA.map(a=>prj(a,a.leaf?3:a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6))],
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
@@ -68,7 +72,7 @@ function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const 
 // ---------- anfitrión: entradas y órdenes de los invitados (nunca se confía en lo que llega) ----------
 const RL={};function rl(slot,kind,rate,burst){const k=slot+kind,now=performance.now(),b=RL[k]||(RL[k]={t:burst,at:now});b.t=Math.min(burst,b.t+(now-b.at)*rate/1000);b.at=now;if(b.t<1)return false;b.t--;return true}
 const okPt=a=>Array.isArray(a)&&a.length==2&&fin(a[0])&&fin(a[1])&&Math.abs(a[0])<300&&Math.abs(a[1])<300;
-function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||!NET.started)return;
+function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.gone||!NET.started)return;
  if(m.t=='in'){if(!rl(slot,'in',40,10)||!okPt(m.mv))return;let x=m.mv[0],z=m.mv[1];const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}
   pl.inp.mv.set(x,0,z);pl.inp.atk=m.atk==1;if(okPt(m.a))pl.cur.set(m.a[0],0,m.a[1]);pl.lastIn=performance.now();return}
  if(m.t!='cmd'||!rl(slot,'cmd',30,20))return;
@@ -138,7 +142,7 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
  LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.shopReady=o.sr==1;goldHud();
  const sg=LP.gold+'|'+LP.items.join();if(LP._sg!==sg){LP._sg=sg;if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}}
-function onHostPause(on){GS.hostPaused=on;const pm=$('pm');if(on){$('pmt').textContent='Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
+function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
 // posición interpolada de un objeto con muestras (retrasada INTERP_MS); salta directo si hubo teletransporte
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
@@ -146,6 +150,7 @@ function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)re
 function gUpd(dt){
  const rt=performance.now()-INTERP_MS;
  for(const pl of PL){const sm=smpAt(pl,rt);if(!sm)continue;const p=pl.p,dj=Math.hypot(sm.x-p.x,sm.z-p.z),mov=dj>.004;if(pl===LP&&dj>8)GS.cam=1;p.x=sm.x;p.z=sm.z;pl.g.rotation.y=sm.ry;const f=pl.fl|0;
+  if(f&64){pl.gone=true;pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display='none';return}
   withP(pl,()=>{
    if(f&1){if(!pl.down){pl.down=true;pDeath()}downAnim(dt)}
    else{if(pl.down){pl.down=false;unDown()}const ck=CASTK[((f>>4)&7)-1];anim(pl.g,mov,pl.sw,{bow:pl.w==2,dash:f&2?1:0,spin:f&4?1:0,cast:ck&&pl.castT>0?{k:ck,t:pl.castT,d:.38}:null,chgOn:!!(f&8),chg:pl.chgK||0})}
