@@ -3,7 +3,7 @@ const DVG=document.createElement('div');DVG.style.cssText='position:fixed;inset:
 let slowT=0,shk=0,camZ=1;
 function deathView(on){DVG.style.transition=on?'opacity .12s':'opacity .7s';DVG.style.opacity=on?1:0;if(on)setTimeout(()=>{if(LP&&LP.down)DVG.style.transition='opacity 1.2s',DVG.style.opacity=.7},350);
  R.domElement.style.transition='filter 1.4s';R.domElement.style.filter=on?'grayscale(.8) contrast(1.1) brightness(.72)':''}
-function pDeath(){const g=P.g,me=P===LP;P.dT=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
+function pDeath(){const g=P.g,me=P===LP;P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
  P.dMat=own(VL.clone());g.traverse(m=>{if(m.material===VL)m.material=P.dMat});
  burst(P.p,0xa01010,16);burst(P.p,0x5a0808,8);burst(P.p,0xffd070,5);ring(P.p.x,P.p.z,2.6,0xff2020);
  SFX.pdie(me?1:.55);if(me){slowT=.9;shk=.6;deathView(true)}}
@@ -32,9 +32,29 @@ function unDown(){const g=P.g,u=g.userData;g.rotation.set(0,g.rotation.y,0);g.po
 function endDeathFlash(){const m=P.dMat;if(!m)return;P.g.traverse(o=>{if(o.material===m)o.material=VL});m.dispose();P.dMat=null}
 function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff3030);
  const al=PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
- if(al){P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);V_('revive',pid());ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=Math.max(0,P.rev-dt*.5)}
+ if(al){al.rvT=.2*TS;al.rvTo=P;P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);V_('revive',pid());ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=0;P.revK=P.rev/(3*TS)}
+// Revive feedback: gold progress bar over the downed ally, light stream from the reviver, and a HUD cast bar.
+const RVB=document.createElement('div');RVB.style.cssText='position:fixed;left:50%;bottom:200px;transform:translateX(-50%);width:240px;pointer-events:none;z-index:3;display:none;font:bold 14px var(--fb);color:#ffe9b0;text-shadow:0 1px 4px #000;text-align:center';
+RVB.innerHTML='<div></div><div style="margin-top:5px;height:11px;border:1px solid #8a6a2a;background:rgba(20,14,8,.85);border-radius:3px;overflow:hidden;box-shadow:0 0 8px rgba(255,210,74,.35)"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#c88a18,#ffe48a)"></i></div>';document.body.appendChild(RVB);
+const RVT=RVB.firstChild,RVF=RVB.querySelector('i');let rvShown='';
+const revving=pl=>!pl.down&&!pl.gone&&(NET.role=='guest'?(pl.fl|0)&128:pl.rvT>0);
+function revTarget(pl){if(NET.role!='guest')return pl.rvTo&&pl.rvTo.down?pl.rvTo:null;return PL.find(o=>o.down&&!o.gone&&Math.hypot(o.p.x-pl.p.x,o.p.z-pl.p.z)<2.6)||null}
+function revFx(dt){const k=P.down&&!P.gone&&state!='over'?Math.min(1,P.revK||0):0;
+ if(k>0&&!P.rvBar)P.rvBar=makeBar(1.5,.16,.71,1.42,[[.1,0xffd24a,0]]);
+ if(P.rvBar){P.rvBar.visible=k>0;if(k>0){placeBar(P.rvBar,P.p,3.25);setBar(P.rvBar,P.rvBar.fg,k)}}
+ if(k>0&&Math.random()<dt*9/TS){const a=rnd(0,PI*2),r=rnd(.2,1.1),l=rnd(.9,1.3)*TS;
+  PLUS.add(particle(P.p.x+Math.cos(a)*r,rnd(.3,.9),P.p.z+Math.sin(a)*r,Math.random()<.6?0xffd24a:0xfff2a8,{size:rnd(.45,.8),vy:rnd(1,1.6)/TS,grav:0,rot:PI/4,life:l,life0:l}))}
+ const tg=state!='over'&&revving(P)?revTarget(P):null;
+ if(tg&&Math.random()<dt*28/TS){const ry=P.g.rotation.y,hx=P.p.x+Math.sin(ry)*.6,hz=P.p.z+Math.cos(ry)*.6,l=.45;
+  BITS.add(particle(hx+rnd(-.15,.15),.9,hz+rnd(-.15,.15),Math.random()<.5?0xffd24a:0xfff0b0,{size:rnd(.04,.08),vx:(tg.p.x-hx)/l,vy:-.9/l,vz:(tg.p.z-hz)/l,grav:0,life:l,life0:l}))}
+ if(P!==LP)return;
+ let txt='',kk=0;
+ if(tg){txt='Reviviendo a '+(tg.name||'aliado');kk=Math.min(1,tg.revK||0)}else if(k>0){txt='Te están reviviendo';kk=k}
+ if(!txt||state=='over'){if(rvShown){RVB.style.display='none';rvShown=''}return}
+ const s=txt+'|'+Math.round(kk*100);if(s===rvShown)return;rvShown=s;RVB.style.display='block';
+ RVT.textContent=txt+' · '+((1-kk)*3).toFixed(1).replace('.',',')+'s';RVF.style.width=(kk*100).toFixed(1)+'%'}
 // Spectate: while downed, click cycles the camera through living teammates.
-let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:158px;transform:translateX(-50%);pointer-events:none;font:bold 15px Georgia,serif;color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
+let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:158px;transform:translateX(-50%);pointer-events:none;font:bold 15px var(--fb);color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
 const specOk=o=>o&&o!==LP&&!o.down&&!o.gone;
 // Player whose HUD is on screen: the spectated teammate, or yourself.
 const viewPl=()=>SPEC&&PL.includes(SPEC)?SPEC:LP;

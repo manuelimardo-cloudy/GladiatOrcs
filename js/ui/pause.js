@@ -1,11 +1,11 @@
 // Visual effects tick, pause menu and skill tooltip text.
 function vfx(dt){
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt*2.2;f.m.scale.setScalar(.5+f.t*f.r);f.m.material.opacity=Math.max(0,1-f.t);if(f.t>=1){kill(f.m);FX.splice(i,1)}}
- BITS.tick(dt);RAIN.tick(dt);BUBBLES.tick(dt);vfxAll(dt)}
-const pmDevLbl=()=>'🛠 Menú dev: '+(devOpen()?'SÍ':'NO'),pmFpsLbl=()=>'📈 FPS / ping: '+(DEV.perf?'SÍ':'NO'),
- pmDevBtns=()=>'<button data-a="dev">'+pmDevLbl()+'</button><button data-a="fps">'+pmFpsLbl()+'</button>';
+ BITS.tick(dt);RAIN.tick(dt);BUBBLES.tick(dt);PLUS.tick(dt);ibeamTick(dt);vfxAll(dt)}
+const pmDevLbl=()=>'🛠 Menú dev: '+(devOpen()?'SÍ':'NO'),
+ pmDevBtns=()=>'<button data-a="dev">'+pmDevLbl()+'</button>';
 function pmShow(c){const b=$('pmb');if(!c){$('pmt').textContent='Pausa';b.innerHTML='<button data-a="r">Continuar<small>o presiona P</small></button><button data-a="n">'+(ONLINE()?'Volver a la sala':'Volver a empezar')+'</button>'+pmDevBtns()}else{$('pmt').textContent=ONLINE()?'¿Volver a la sala?':'¿Volver a empezar?';b.innerHTML='<button data-a="y">'+(ONLINE()?'Sí, volver a la sala':'Sí, volver a empezar')+'<small>Se pierde el progreso actual</small></button><button data-a="c">Cancelar</button>'}}
-$('pmb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='dev'){devToggle();b.innerHTML=pmDevLbl()}else if(a=='fps'){devPerfShow(!DEV.perf);devSync();b.innerHTML=pmFpsLbl()}else if(a=='r')pause();else if(a=='n')pmShow(1);else if(a=='c')pmShow(0);else if(a=='y'){if(ONLINE()&&NET.role=='host'){paused=false;$('pm').classList.add('h');netBroadcast({t:'pause',on:0});backToRoom()}else showMenu()}});
+$('pmb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='dev'){devToggle();b.innerHTML=pmDevLbl()}else if(a=='r')pause();else if(a=='n')pmShow(1);else if(a=='c')pmShow(0);else if(a=='y'){if(ONLINE()&&NET.role=='host'){paused=false;$('pm').classList.add('h');netBroadcast({t:'pause',on:0});backToRoom()}else showMenu()}});
 function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(),f=x=>String(+x.toFixed(1)).replace('.',','),A=[[
 ['Torbellino',`Girás (podés moverte mientras) y golpeás 3 veces a todos en radio 4: <b>${nr(D*u*sk)}</b> por giro (${f(100*u)}% DA) · <b>${nr(D*3*u*sk)}</b> en total (${f(300*u)}% DA).`],
 ['Trance de guerra',`Durante ${rt(TRANCE.dur)} s infligís +<b>${nr(TRANCE.dealt*100*u)}%</b> de daño, recibís +<b>${nr(TRANCE.taken*100)}%</b> y te curás el <b>${nr(TRANCE.heal*100*u)}%</b> del daño recibido.`],

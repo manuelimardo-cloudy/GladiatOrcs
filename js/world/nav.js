@@ -21,7 +21,17 @@ function navLOS(ax,az,bx,bz,need){const dx=bx-ax,dz=bz-az,n=Math.ceil(Math.hypot
 function pathDir(D,p,rad,minC=0){const c0=cellOf(p.x,p.z);if(c0<0)return null;const need=navNeed(p,rad);let cur=c0,cd=D[c0],best=-1;
  for(let s=0;s<10;s++){let nb=-1,nd=cd;const ci=cur%GN,cj=(cur/GN)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GN||nj>=GN)continue;const m=nj*GN+ni;if(minC&&GC[m]<minC&&GC[m]<=GC[cur])continue;if(D[m]<nd){nd=D[m];nb=m}}
   if(nb<0)break;cur=nb;cd=nd;if(best<0||navLOS(p.x,p.z,cur%GN-GO+.5,((cur/GN)|0)-GO+.5,need))best=cur;else break}
- if(best<0)return null;const dx=best%GN-GO+.5-p.x,dz=((best/GN)|0)-GO+.5-p.z,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:D[c0]>=INF?99:D[c0]/10}}
+ if(best<0)return null;const tx=best%GN-GO+.5,tz=((best/GN)|0)-GO+.5,dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:D[c0]>=INF?99:D[c0]/10,tx,tz}}
+// Enemy steering toward (tx,tz). The costly part (line of sight + flow-field walk) runs every ~.1-.16 s per enemy, staggered;
+// in between, the enemy keeps heading to the cached waypoint. Returns null (go straight), NAV_HOLD (wait) or a unit direction.
+const NAV_HOLD={x:0,z:0},_nd={x:0,z:0};
+function navDir(e,p,tx,tz,d,dt){if(d<=2.5){e.nvT=0;e.nv=null;return null}
+ let w=e.nv;e.nvT=(e.nvT||0)-dt;
+ if(e.nvT<=0||(w&&w!==NAV_HOLD&&Math.hypot(w.tx-p.x,w.tz-p.z)<.35)){e.nvT=.1+Math.random()*.06;w=null;
+  if(d>20||!navLOS(p.x,p.z,tx,tz,navNeed(p,e.cr))){let f;if(e.cr>BIGR){f=pathDir(bigField(),p,e.cr)||backOff(p,BIGC);if(!f)w=NAV_HOLD}else f=pathDir(FD,p,e.cr);if(f&&f.d>2)w=f.tx!=null?f:{tx:p.x+f.x,tz:p.z+f.z,once:1}}
+  e.nv=w}
+ if(!w||w===NAV_HOLD)return w;
+ if(w.once){e.nv=null;e.nvT=0}const dx=w.tx-p.x,dz=w.tz-p.z,l=Math.hypot(dx,dz)||1;_nd.x=dx/l;_nd.z=dz/l;return _nd}
 function backOff(p,minC){const c0=cellOf(p.x,p.z);if(c0<0||GC[c0]>=minC)return null;let b=-1,bg=GC[c0];const ci=c0%GN,cj=(c0/GN)|0;
  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GN||nj>=GN)continue;const m=nj*GN+ni;if(GC[m]>bg){bg=GC[m];b=m}}
  if(b<0)return null;const dx=b%GN-GO+.5-p.x,dz=((b/GN)|0)-GO+.5-p.z,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:99}}

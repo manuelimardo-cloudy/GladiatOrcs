@@ -20,7 +20,7 @@ function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Mat
   return false}
  e.wt-=dt;const k=1-Math.max(0,e.wt)/e.wm;
  if(e.t.bomba){b.scale.setScalar(1+k*.35+Math.sin(T*40)*.06);e.g.userData.fuse.material.color.setHex(Math.sin(T*30)>0?0xffffff:0xff2200);e.ind.children[0].scale.setScalar(Math.max(.05,k));
-  if(e.wt<=0){const x=ep.x,z=ep.z;ring(x,z,4,0xff6a10);V_('bomb',x,z);burst(V(x,0,z),0xff6a10,22);SFX.boom();hitPlayers(x,z,4,e.dmg*3);e.dead=1;removeEnemy(e);eachE(x,z,4,o=>hurt(o,e.dmg*.5,false))}
+  if(e.wt<=0){const x=ep.x,z=ep.z;ring(x,z,4,0xff6a10);V_('bomb',x,z);burst(V(x,0,z),0xff6a10,22);SFX.boom();hitPlayers(x,z,4,e.dmg*4.5);e.dead=1;removeEnemy(e);eachE(x,z,4,o=>hurt(o,e.dmg*.5,false))}
   return true}
  if(e.t.spec){e.g.rotation.y=Math.atan2(e.tx-ep.x,e.tz-ep.z);b.material.opacity=.7-.6*k;e.ind.children[0].scale.setScalar(Math.max(.05,k));
   if(e.wt<=0){burst(V(ep.x,1,ep.z),0x8060e0,8);V_('warp',ep.x,ep.z,e.tx,e.tz);if(!(e.root>0)){ep.x=e.tx;ep.z=e.tz}ring(e.tx,e.tz,2.4,0xa080ff);burst(V(e.tx,1,e.tz),0xa080ff,14);SFX.blink();hitPlayers(e.tx,e.tz,2.4,e.dmg*3.2);cancelW(e);e.wc=4.5*TS/e.cdk}

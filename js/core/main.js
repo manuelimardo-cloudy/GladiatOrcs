@@ -11,4 +11,7 @@ function loop(now){requestAnimationFrame(loop);if(!document.hidden)step(now,true
 const bgTick=(()=>{try{return new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/30)'],{type:'text/javascript'})))}catch(e){return null}})();
 if(bgTick)bgTick.onmessage=()=>{if(document.hidden&&NET.role=='host'&&ONLINE())step(performance.now(),false)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in K)K[k]=0;down=false}last=performance.now()});
-buildMarketRoom();_s=1337;genMap();buildGround();bakeWorld();reset();showMenu();camF.copy(P.p);requestAnimationFrame(loop);
+// While on the menu: bake every enemy model and compile every shader once, so a new enemy type doesn't hitch mid-wave.
+function prewarm(){try{const vs=TY.map((_,i)=>enemyView(i,0,0)),ms=[VC,VCF,VCR,VL,VF,VB,fx(0xffffff,.5)].map(m=>{const x=new THREE.Mesh(geo('Box',1,1,1),m);S.add(x);return x});
+ R.compile(S,cam);for(const v of vs)removeEnemy(v);for(const x of ms)kill(x)}catch(e){console.warn('prewarm',e)}}
+buildMarketRoom();_s=1337;genMap();buildGround();bakeWorld();reset();showMenu();camF.copy(P.p);requestAnimationFrame(loop);setTimeout(prewarm,200);

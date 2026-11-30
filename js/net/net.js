@@ -4,16 +4,17 @@ const NET_VER=3,NET_MAXP=4,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ
 const ICE_SERVERS=(typeof ORCG_ICE!='undefined'&&Array.isArray(ORCG_ICE))?ORCG_ICE:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 const NET_TIMEOUT=10000;
 const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong','pause','lobbyback','chat']);
-const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,
+const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,nIn:0,nOut:0,
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}};
 const netCode=()=>Array.from({length:5},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
 const netCleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-const netDbg=()=>typeof DEV!='undefined'&&DEV.perf;
-function netSize(m){return netDbg()?JSON.stringify(m).length:0}
-function netSend(c,m){if(!c)return;const go=()=>{try{if(c.open){c.send(m);NET.bOut+=netSize(m)}}catch(e){}};NET.lag?setTimeout(go,NET.lag):go()}
+// Traffic counters are cumulative (bytes and messages); readers keep their own last value and diff. Outgoing sizes cost a
+// JSON.stringify, so they are only measured while a perf overlay is open; incoming sizes come free from the size guard.
+const netDbg=()=>typeof DEV!='undefined'&&(DEV.perf||DEV.prof);
+function netSend(c,m){if(!c)return;const go=()=>{try{if(c.open){c.send(m);NET.nOut++;if(netDbg())NET.bOut+=JSON.stringify(m).length}}catch(e){}};NET.lag?setTimeout(go,NET.lag):go()}
 function netBroadcast(m){for(const c of NET.conns.values())netSend(c,m)}
-function netParse(d){if(!d||typeof d!='object'||typeof d.t!='string'||!NET_TYPES.has(d.t))return null;try{if(JSON.stringify(d).length>60000)return null}catch(e){return null}NET.bIn+=netSize(d);return d}
+function netParse(d){if(!d||typeof d!='object'||typeof d.t!='string'||!NET_TYPES.has(d.t))return null;let n;try{n=JSON.stringify(d).length}catch(e){return null}if(n>60000)return null;NET.bIn+=n;NET.nIn++;return d}
 const netOpts=()=>({config:{iceServers:ICE_SERVERS}});
 const netErr=e=>e&&(e.type=='network'||e.type=='server-error'||e.type=='socket-error'||e.type=='socket-closed'||e.type=='browser-incompatible')?'offline':'error';
 function netCommon(m,from,c){if(c)c._seen=performance.now();if(m.t=='ping'){netSend(c,{t:'pong',n:m.n});return true}if(m.t=='pong'){if(typeof m.n=='number')NET.rtt=Math.round(performance.now()-m.n);return true}return false}
