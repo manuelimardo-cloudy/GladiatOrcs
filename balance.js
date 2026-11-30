@@ -172,7 +172,7 @@ const CLASES = [
   ['Báculo de druida',         1.33333, 1.11,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14,    1,       2.1 ],
   ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   0.85,   100,  100,        15,        10,         3,        14,    1,       1.7 ],
   ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.1 ,   100,  100,        15,        10,         3,        14,    1,       1.5 ],
-  ['Báculo de mago de fuego',  0.9009,  2.1,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.52,   100,  100,        15,        10,         3,        14,    1,       0.55],
+  ['Báculo de mago de fuego',  0.9009,  2.3,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.52,   100,  100,        15,        10,         3,        14,    1,       0.55],
   ['Pociones de alquimia',     1.087,   2.13,      0,  13,     0,    0,    0,      1,     0,  0,  0,   2.4 ,   100,  100,        15,        10,         3,        14,    0.25,    0.7 ],
   ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   0.95,   100,  100,        15,        10,         3,        14,    1,       0.6 ],
   ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14,    1,       1.55],
@@ -186,11 +186,11 @@ const CLASES = [
 const HABILIDADES = [
 // habilidad                    recarga  maná
   // Hacha guerrera
-  ['Torbellino',                 4.16667, 22.5 ],
+  ['Torbellino',                 5.16667, 22.5 ],
   ['Trance de guerra',          15,       20   ],
   ['Grito',                     11,       25   ],
   // Mazo de chamán
-  ['Tótem de fuego',             4,       22.5 ],
+  ['Tótem de fuego',             5,       22.5 ],
   ['Tótem sanador',             12,       25   ],
   ['Tótem de garra de piedra',  10,       25   ],
   // Arco de cazador
@@ -275,7 +275,7 @@ const STONESKIN = { dur: 3.5, shield: 40, r: 6, dm: 2.5 };   // shield = puntos;
 // ===== GARRAS =====
 const GARRAS = {
   sed: { dur: 13, robo: 0.25 },
-  rasgar: { golpes: 3, cada: 0.4, dm: 1.7, arco: 120, alcance: 6 },
+  rasgar: { golpes: 3, cada: 0.4, dm: 1.6, arco: 110, alcance: 5 },
   punzante: { carga: 0.9, dmMin: 1, dmMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5 },
 };
 
@@ -287,8 +287,8 @@ const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 
 // ===== MAGO DE FUEGO =====
 const FIRE = {
   ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo
-  big: { r: 5, size: 0.84, sp: 16, rng: 12, dm: 3, burn: { dur: 3, dm: 2, tick: 0.5 } },
-  nova: { r: 10, n: 4, chan: 1.5, dm: 1.6 },                              // n novas en chan segundos; dm cada una
+  big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, burn: { dur: 3, dm: 2, tick: 0.5 } },
+  nova: { r: 10, n: 4, chan: 1.5, dm: 1.7 },                              // n novas en chan segundos; dm cada una
   feet: { ms: 0.4, drain: 0.075, ramp: 0.02, max: 0.15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
 };
 
@@ -331,7 +331,7 @@ const NECRO = {
   passive: 0.1,                                         // robo de vida (solo en la arena)
   bolt: { sp: 50, rng: 15 },
   shield: { dur: 10, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 3.5 },
-  skel: { max: 5, dur: 16, dm: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // iv = segundos entre golpes
+  skel: { max: 5, hp: 45, dur: 16, dm: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // hp = vida de cada esqueleto; iv = segundos entre golpes
   hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
 };
 

@@ -14,10 +14,10 @@ function makeOrc(w,fem,cloth,local,col=local?0x40ff60:0x40a0ff){const wmap=[0,9,
  const bar=makeBar(1.3,.24,.62,1.24,[[.12,local?0x40d040:col,.04],[.06,0x3a7bd5,-.07]]);
  const B0=PERSONAJE,{hp,mp,dmg}=CLASS_BASE[w],pl={g,bar,mp,mmp:mp,p:g.position,hp,max:hp,lvl:1,xp:0,nx:B0.xpPrimerNivel,dmg,atk:0,sw:0,tg:null,dest:null,cd:[0,0,0],spin:0,dash:0,dc:0,st:WPN[w].sm,sm:WPN[w].sm,stt:0,msB:0,stR:0,cmx:[0,0,0],sh:0,skin:null,w,up:[0,0,0],pend:1,pois:0,skillDmg:1,dmgReduce:0,killHeal:0,berserk:0,tempDmg:0,tempDmgT:0,warT:0,warD:0,cur:V(),ptype:'mouse',inp:{mv:V(),atk:false},down:false,rev:0,fem,local,col,gold:0,CDM:CDM_BASE[w].slice()};
  addMods(pl,CLASS_ATTRS[w]);return pl}
-function hitPlayers(x,z,r,d){for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<r)withP(pl,()=>hurtP(d,'skill'))}
+function hitPlayers(x,z,r,d){skelArea(x,z,r,d);for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<r)withP(pl,()=>hurtP(d,'skill'))}
 function blockedAt(x,z,ox,oz,r,self){const chk=(bx,bz,q)=>{const dn=(x-bx)**2+(z-bz)**2;return dn<q*q&&dn<(ox-bx)**2+(oz-bz)**2};
  if(state=='play')for(const pl of PL){if(pl===self||pl.down||pl.inv>0)continue;if(chk(pl.p.x,pl.p.z,r+PCR-.02))return pl.p}
- for(const o of E){if(o===self||o.dead||o.ls==2)continue;const op=o.g.position;if(Math.abs(x-op.x)>r+o.cr||Math.abs(z-op.z)>r+o.cr)continue;if(chk(op.x,op.z,r+o.cr-.02))return op}return null}
+ for(const o of E){if(o===self||o.skel||o.dead||o.ls==2)continue;const op=o.g.position;if(Math.abs(x-op.x)>r+o.cr||Math.abs(z-op.z)>r+o.cr)continue;if(chk(op.x,op.z,r+o.cr-.02))return op}return null}
 function tryMove(self,p,r,mx,mz){const b=blockedAt(p.x+mx,p.z+mz,p.x,p.z,r,self);if(!b){p.x+=mx;p.z+=mz;return true}
  let ux=p.x-b.x,uz=p.z-b.z;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const dot=mx*ux+mz*uz,m=Math.hypot(mx,mz);if(dot<0){const sx=mx-ux*dot,sz=mz-uz*dot;if(Math.hypot(sx,sz)>m*.3&&!blockedAt(p.x+sx,p.z+sz,p.x,p.z,r,self)){p.x+=sx;p.z+=sz;return true}}
  if(self&&self.inp&&!self.bot)return false;const tc=-mx*uz+mz*ux,s=tc>m*.05?1:tc<-m*.05?-1:(self&&self.side)||1,tx=-uz*s*m*.8,tz=ux*s*m*.8;

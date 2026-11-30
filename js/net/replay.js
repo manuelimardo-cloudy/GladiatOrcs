@@ -68,7 +68,7 @@ function replayTick(gdt,rdt){const RP=REPLAY;
  while(RP.i<RP.lines.length&&RP.ts[RP.i]<=RP.clock)rpApply(RP.i++,true);
  RP.now=RP.clock;gUpd(RP.pause?0:gdt*RP.spd);rpSync()}
 // Removes everything the snapshots built so a seek can rebuild the world from the target frame.
-function rpClear(){for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);for(const o of GSK.values())kill(o.g);
+function rpClear(){for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);for(const o of GSK.values())skelKill(o.g);
  for(const e of GM.values()){e.dead=1;removeEnemy(e)}E=E.filter(e=>!e.dead);
  for(const c of GGD.values()){S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)}
  GSK.clear();GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;for(const pl of PL)pl.smp=null;

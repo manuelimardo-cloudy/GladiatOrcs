@@ -38,7 +38,7 @@ function upd(dt){
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
 function projTick(dt){
- for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(x){kill(a.m);AW.splice(i,1)}}
+ for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(!x)for(const s of NSK)if(s.hp>0&&dist(p,s.g.position)<NECRO.skel.rad){skelDamage(s,a.d,'#fff');x=true;break}if(x){kill(a.m);AW.splice(i,1)}}
  for(let i=FB.length-1;i>=0;i--){const f=FB[i];withPS(f.ow||LP,f.src,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hx=f.tg.g.position.x-p.x,hz=f.tg.g.position.z-p.z,hl=Math.hypot(hx,hz);if(hl>.01)f.v.set(hx/hl*f.sp,0,hz/hl*f.sp)}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(!f.tot&&inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}}
 // Shaman totems: fire shoots the nearest enemy, healing and stone claw buff players inside the radius.
 function totemsTick(dt){
@@ -58,7 +58,7 @@ function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!
 // One enemy's simulation step, run as its target player (P).
 function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
-  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(!(P.stl>0)&&Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}}}
+  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(!(P.stl>0)&&Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}else{const s=skelNear(e,.6);if(s)skelDamage(s,e.dmg,'#fff')}}}
   let mov=false;
   const blind=P.stl>0||!e.tgt&&PL.some(o=>o.stl>0);
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
@@ -70,7 +70,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));
    if(want){let a={x:mx,z:mz};if(w>0){a=avoid(e,ep,e.cr,mx,mz,e.side,d,P);a=stuckDir(e,ep,dt,a.x,a.z,e.t.sp*sf)}const u=steer(e,a.x,a.z);mov=tryMove(e,ep,e.cr,u.x*e.t.sp*dt*w*sf,u.z*e.t.sp*dt*w*sf)}
-   if(e.t.rg){const c=e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if(d<=reach&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
+   if(e.t.rg){const c=e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if((d<=reach||skelNear(e,.25))&&e.atk<=0&&!(e.ap>0)){e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}
   solid(ep,e.cr);clampArena(ep,.6);const vis=enemyVis(e,ep);
   if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}
   enemyBar(e,ep,vis)}

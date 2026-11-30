@@ -35,7 +35,7 @@ function dagStab(mult){const c=DAGAS.tajo,{x,z}=P.p,a=P.g.rotation.y,d=DA()*c.dm
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-x,dz=e.g.position.z-z,q=Math.atan2(dx,dz)-a,r=Math.hypot(dx,dz);
   if(r>=c.alcance+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arco*PI/360)continue;
   // A rival dodging or invulnerable isn't "hit": no teleport to them.
-  const hit=e.pvp&&!(e.pl.dash>0||e.pl.inv>0)&&!(ARENA.frz>0);
+  const hit=e.pvp&&e.pl&&!(e.pl.dash>0||e.pl.inv>0)&&!(ARENA.frz>0);
   hurt(e,d*rnd(.95,1.05),false);if(hit&&r<bd){bd=r;best=e.pl}}
  if(best)dagBlink(best)}
 // Teleport behind a rival orc; if that spot is taken, the closest free one around their back.

@@ -34,12 +34,30 @@ function necroEnd(pl){pl.bone=0;pl.nfoc=null}
 
 // --- Skeletons ---
 function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
- g.add(flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0));S.add(g);return g}
+ g.add(flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0));S.add(g);
+ const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;return g}
+// Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
+function skelBar(g,hp){const b=g.userData.hpBar,max=NECRO.skel.hp,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
+function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
 function summonSkels(n){const c=NECRO.skel,p=P.p,d=DA()*c.dm*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
  for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,g=skelFig(pid());g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
-  NSK.push({nid:++NSKID,g,ow:P,oi:pid(),t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null});V_('bonerise',g.position.x,g.position.z)}}
-function skelRemove(i){const s=NSK[i],q=s.g.position;V_('bonerise',q.x,q.z);kill(s.g);NSK.splice(i,1)}
+  const s={nid:++NSKID,g,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
+function skelRemove(i){const s=NSK[i],q=s.g.position;V_('bonerise',q.x,q.z);skelKill(s.g);NSK.splice(i,1);if(s.proxy){const j=E.indexOf(s.proxy);if(j>=0)E.splice(j,1)}}
+
+// --- Skeleton health ---
+// A skeleton at hp<=0 is removed by the next necroTick, so no list changes while it is being iterated.
+function skelDamage(s,d,col){if(s.hp<=0)return;s.hp-=d;const q=s.g.position;pop(V(q.x,1.5,q.z),Math.round(d),col);if(s.hp<=0){burst(V(q.x,.8,q.z),0xe3dcc8,14);SFX.die()}}
+// Waves: monsters' area attacks, and the skeleton within a monster's melee reach (extra = margin).
+function skelArea(x,z,r,d){for(const s of NSK)if(Math.hypot(s.g.position.x-x,s.g.position.z-z)<r+NECRO.skel.rad)skelDamage(s,d,'#fff')}
+const skelNear=(e,extra)=>NSK.find(s=>s.hp>0&&!s.leap&&Math.hypot(s.g.position.x-e.g.position.x,s.g.position.z-e.g.position.z)<e.cr+NECRO.skel.rad+extra);
+// Arena: a proxy in E (like the totem ones) lets rivals' weapons, skills and zones hit a skeleton through hurt().
+// It reads as dead to the owner's team. Crate flag: not auto-targeted, no stun, knockback or lifesteal.
+function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:NECRO.skel.rad,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
+ get dead(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'||!P||ally(P,s.ow)},set dead(v){},
+ get hp(){return s.hp},set hp(v){},get max(){return NECRO.skel.hp},set max(v){}}}
+function skelHurt(e,d,crit,q){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}
+ skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner')),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=NECRO.skel,h=NECRO.hook,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;
@@ -82,5 +100,5 @@ function necroTick(dt){
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}
  for(let i=NSK.length-1;i>=0;i--){const s=NSK[i],ow=s.ow;s.t-=dt;
-  if(s.t<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt))}}
-function necroReset(){for(const s of NSK)kill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=0}
+  if(s.t<=0||s.hp<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt));skelBar(s.g,s.hp)}}
+function necroReset(){for(const s of NSK)skelKill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=0}
