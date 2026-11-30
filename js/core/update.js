@@ -55,7 +55,7 @@ function upd(dt){
   placeBar(e.bar,ep,2.5*e.t.s+.3);setBar(e.bar,e.bar.fg,Math.max(0,e.hp/e.max))})}
  E=E.filter(e=>!e.dead);collide();
  if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<70){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=.45*TS}}
-  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para jugar de nuevo')+'</small>',0)}
+  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para jugar de nuevo')+'</small>',0,1)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}
 

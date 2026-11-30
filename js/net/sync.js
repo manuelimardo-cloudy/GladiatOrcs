@@ -11,7 +11,7 @@ function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
  const _burst=burst;burst=(p,c,n)=>{_burst(p,c,n);emit('burst',[...v(p),c,n==null?7:n])};
  const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),String(t).slice(0,24),c])};
  const _slash=slash;slash=w=>{_slash(w);emit('slash',[w.arc,w.rng,P.id])};
- const _msg=showMsg;showMsg=(h,ms)=>{_msg(h,ms);emit('msg',[h,ms])};
+ const _msg=showMsg;showMsg=(h,ms,big)=>{_msg(h,ms,big);emit('msg',[h,ms,big?1:0])};
  for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl'||k=='lvlUp';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
 const safeH=h=>String(h).slice(0,400).split(/(<br>|<small>|<\/small>)/).map((t,i)=>i%2?t:t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join('');
 const okCol=c=>typeof c=='string'&&/^#[0-9a-f]{3,6}$/i.test(c);
@@ -22,7 +22,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'pop':if(nums(3)&&typeof a[3]=='string'&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
-  case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]),fin(a[1])?a[1]:0);break;
+  case'msg':if(typeof a[0]=='string')showMsg(safeH(a[0]),fin(a[1])?a[1]:0,a[2]===1);break;
   case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
   case'ifx':if(typeof a[0]=='string'&&Object.hasOwn(IFXK,a[0])&&a.slice(1,5).every(fin))IFXK[a[0]](a[1],a[2],a[3],a[4]);break;
   case'rjs':if(nums(1)){const pl=PL[a[0]];if(pl)rjSpiral(pl)}break;
