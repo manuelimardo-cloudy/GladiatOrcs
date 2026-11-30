@@ -8,11 +8,12 @@ function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return'Bot '+(
 function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
  const rows=(ARENA.on?PL.slice().sort((a,b)=>a.team-b.team):PL).map(pl=>{const i=PL.indexOf(pl),col=tbHex(ARENA.on?teamCol(pl.team):PCOL[pl.slot!=null?pl.slot:i]),[ic,wn]=TB_WN[pl.w]||['⚔️',''],sh=Math.ceil(pl.sh||0),
    st=pl.gone?'<em class="tb-off">Desconectado</em>':pl.down?'<em class="tb-dn">Caído</em>':'<em class="tb-ok">Vivo</em>',
-   sk=(SN[pl.w]||[]).map((n,k)=>{const u=(pl.up&&pl.up[k])|0;return'<span class="'+(u?'':'z')+'" title="'+tbEsc(n)+'">'+tbEsc(SS[pl.w][k])+' <i>'+u+'</i></span>'}).join(''),
+   sk=(SN[pl.w]||[]).map((n,k)=>{const u=(pl.up&&pl.up[k])|0;return'<span class="'+(u?'':'z')+'" data-p="'+i+'" data-k="'+k+'">'+tbEsc(SS[pl.w][k])+' <i>'+u+'</i></span>'}).join(''),
    items=inv(pl).map(id=>{const it=ITEM_BY_ID[id];return it?'<b data-id="'+tbEsc(id)+'">'+it.ic+'</b>':''}).join('')||'<small>—</small>';
   return'<tr class="'+(pl===LP?'me':'')+(pl.gone||pl.down?' off':'')+'">'
    +'<td><div class="tb-av" style="border-color:'+col+';box-shadow:0 0 8px '+col+'">'+ic+'<small>'+(pl.fem?'♀':'♂')+'</small></div></td>'
    +'<td class="tb-n"><b style="color:'+col+'">'+tabName(pl,i)+(pl===LP&&pl.name?' <small>(vos)</small>':'')+(pl.bot?' <small>🤖</small>':'')+'</b><small>'+wn+'</small>'+st+'</td>'
+   +'<td class="tb-sk">'+sk+'</td>'
    +'<td class="tb-lv">'+pl.lvl+'</td>'
    +'<td>'+tabBar(pl.hp/pl.max,'hp',Math.ceil(pl.hp)+' / '+pl.max+(sh>0?' 🛡'+sh:''))+tabBar(pl.mp/pl.mmp,'mp',Math.floor(pl.mp)+' / '+pl.mmp)+tabBar(pl.xp/pl.nx,'xp',Math.floor(pl.xp)+' / '+pl.nx+' XP')+'</td>'
    +'<td class="tb-k">'+(pl.kills||0)+'</td><td>'+Math.round(pl.dd||0)+'</td><td>'+(pl.downs||0)+'</td><td>🪙 '+(pl.gold||0)+'</td>'
@@ -27,3 +28,7 @@ addEventListener('blur',()=>setTab(false));
 // Hover an item icon to see what it is (the panel ignores the pointer except on these icons).
 $('tab').addEventListener('pointerover',e=>{const b=e.target.closest('.tb-it b[data-id]'),it=b&&ITEM_BY_ID[b.dataset.id];if(it)showTipAt(b,'<b>'+it.ic+' '+tbEsc(it.n)+'</b><br>'+itemDesc(it))});
 $('tab').addEventListener('pointerout',e=>{if(e.target.closest('.tb-it b[data-id]'))hideTip()});
+// Hover a skill to see what it does, at that player's level.
+const tbSk=e=>{const b=e.target.closest('.tb-sk span[data-k]');return b&&PL[+b.dataset.p]?b:null};
+$('tab').addEventListener('pointerover',e=>{const b=tbSk(e);if(!b)return;const pl=PL[+b.dataset.p],k=+b.dataset.k;let h='';try{h=withP(pl,()=>tipS2(k))}catch(x){h='<b>'+tbEsc(SN[pl.w][k])+'</b>'}showTipAt(b,h)});
+$('tab').addEventListener('pointerout',e=>{if(tbSk(e))hideTip()});

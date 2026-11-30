@@ -1,9 +1,9 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER=4,NET_MAXP=4,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_VER=5,NET_MAXP=4,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Override with window.ORCG_ICE = [{urls, username, credential}] before loading this file.
 const ICE_SERVERS=(typeof ORCG_ICE!='undefined'&&Array.isArray(ORCG_ICE))?ORCG_ICE:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 const NET_TIMEOUT=10000;
-const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong','pause','lobbyback','chat']);
+const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong','pause','lobbyback','chat','addp']);
 const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,nIn:0,nOut:0,
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}};
@@ -35,8 +35,8 @@ function hostAccept(conn){
  conn.on('data',d=>{conn._seen=performance.now();const m=netParse(d);if(!m)return;
   if(!slot){if(m.t!='hello')return;clearTimeout(wait);
    if(m.v!==NET_VER)return reject('version');
-   if(NET.started)return reject('started');
-   for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))){slot=s;break}
+   // Joining mid-match is allowed: the newcomer waits in the lobby (see lobby.js). Slots of players already in the match stay reserved.
+   for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))&&!(NET.started&&PL.some(p=>p.slot==s))){slot=s;break}
    if(!slot)return reject('full');
    NET.conns.set(slot,conn);conn._slot=slot;netSend(conn,{t:'welcome',slot,code:NET.code});NET.on.join(slot,m);return}
   if(netCommon(m,slot,conn))return;
