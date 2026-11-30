@@ -34,7 +34,7 @@ function downTick(dt){downAnim(dt);P.g.userData.sel.material.color.setHex(0xff30
  const al=PL.find(o=>o!==P&&!o.down&&Math.hypot(o.p.x-P.p.x,o.p.z-P.p.z)<2.4);
  if(al){al.rvT=.2*TS;al.rvTo=P;P.rev+=dt;if(Math.random()<dt*20/TS)burst(P.p,0xffd24a,1);if(P.rev>=3*TS){P.down=false;P.rev=0;P.hp=P.max*.3;unDown();SFX.lvl();P.g.userData.sel.material.color.setHex(P.col);ring(P.p.x,P.p.z,2,0xffd24a);pop(P.p,'¡Resucitado!','#ffd24a')}}else P.rev=0;P.revK=P.rev/(3*TS)}
 // Revive feedback: gold progress bar over the downed ally, light stream from the reviver, and a HUD cast bar.
-const RVB=document.createElement('div');RVB.style.cssText='position:fixed;left:50%;bottom:160px;transform:translateX(-50%);width:240px;pointer-events:none;z-index:3;display:none;font:bold 14px Georgia,serif;color:#ffe9b0;text-shadow:0 1px 4px #000;text-align:center';
+const RVB=document.createElement('div');RVB.style.cssText='position:fixed;left:50%;bottom:160px;transform:translateX(-50%);width:240px;pointer-events:none;z-index:3;display:none;font:bold 14px var(--fb);color:#ffe9b0;text-shadow:0 1px 4px #000;text-align:center';
 RVB.innerHTML='<div></div><div style="margin-top:5px;height:11px;border:1px solid #8a6a2a;background:rgba(20,14,8,.85);border-radius:3px;overflow:hidden;box-shadow:0 0 8px rgba(255,210,74,.35)"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#c88a18,#ffe48a)"></i></div>';document.body.appendChild(RVB);
 const RVT=RVB.firstChild,RVF=RVB.querySelector('i');let rvShown='';
 const revving=pl=>!pl.down&&!pl.gone&&(NET.role=='guest'?(pl.fl|0)&128:pl.rvT>0);
@@ -54,7 +54,7 @@ function revFx(dt){const k=P.down&&!P.gone&&state!='over'?Math.min(1,P.revK||0):
  const s=txt+'|'+Math.round(kk*100);if(s===rvShown)return;rvShown=s;RVB.style.display='block';
  RVT.textContent=txt+' · '+((1-kk)*3).toFixed(1).replace('.',',')+'s';RVF.style.width=(kk*100).toFixed(1)+'%'}
 // Spectate: while downed, click cycles the camera through living teammates.
-let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);pointer-events:none;font:bold 15px Georgia,serif;color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
+let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);pointer-events:none;font:bold 15px var(--fb);color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
 const specOk=o=>o&&o!==LP&&!o.down&&!o.gone;
 function specCycle(){const al=PL.filter(specOk);if(!al.length){SPEC=null;return}const i=al.indexOf(SPEC);SPEC=al[(i+1)%al.length]}
 function camFocus(){

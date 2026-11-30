@@ -3,7 +3,7 @@
 #lobby h2{margin:0;color:#f5d58a;font-size:26px}#lobby h3{margin:6px 0 0;color:#f5d58a;font-size:15px}
 #lobby button{width:auto;height:auto;padding:9px 12px;font-size:16px}#lobby button small{display:inline;margin-left:6px}
 #lobby button.on{border-color:#f5d58a;background:rgba(130,95,40,.9)}#lobby button:disabled{opacity:.45}
-#lobby input{pointer-events:auto;font:16px Georgia,serif;padding:8px;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;color:#f2e8d5;min-width:0;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#lobby input{pointer-events:auto;font:16px var(--fb);padding:8px;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;color:#f2e8d5;min-width:0;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 #lobby .row{display:flex;gap:8px}#lobby .row>*{flex:1}#lobby .code{font-size:34px;letter-spacing:6px;color:#f5d58a;font-weight:bold}
 #lobby .pl{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid #6b5636;border-radius:8px;background:rgba(52,43,34,.82);text-align:left}
 #lobby .pl i{width:12px;height:12px;border-radius:50%;flex:none}#lobby .pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -33,5 +33,5 @@
 #gchat.on{display:flex}#gchat.hot,#gchat.act{opacity:1}
 #gchat .gc-log{max-height:150px;overflow:hidden;padding:4px 8px;border-radius:6px;overflow-wrap:anywhere;text-shadow:0 1px 2px #000,0 0 4px #000;transition:background .2s}
 #gchat .chat-l{padding:1px 0;line-height:1.3}#gchat .chat-l b{margin-right:2px}
-#gchat input{display:none;font:14px Georgia,serif;padding:6px 8px;border:2px solid #9a7e4c;border-radius:6px;background:rgba(29,23,18,.92);color:#f2e8d5;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#gchat input{display:none;font:14px var(--fb);padding:6px 8px;border:2px solid #9a7e4c;border-radius:6px;background:rgba(29,23,18,.92);color:#f2e8d5;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 #gchat.act{pointer-events:auto}#gchat.act input{display:block}#gchat.act .gc-log{max-height:220px;overflow-y:auto;background:rgba(20,16,12,.7);user-select:text;-webkit-user-select:text}
