@@ -11,6 +11,8 @@
 // simulation so every class lands near 50% against the rest. ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in the waves.
 // ARENA_POIS_AS / ARENA_POIS_T: the poisoned-arrows frenzy (attack interval multiplier, seconds in game time units, i.e. x TS).
 // ARENA_FIRE_MAX: fire totems alive per shaman (placing a new one past the cap replaces the oldest).
+// ARENA_SKL: extra multiplier for skill damage only (hits tagged s0..s2 in the telemetry source), so basic attacks and powers can be tuned apart.
+const ARENA_SKL=[1.3,1.7,.32,2.1,1.7,1.5,.55,.7,.6,1.55,.6,1.6],arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
 const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // Crowd control lands at ARENA_CC strength: a 2 s stun on a monster is 1 s on a player.
 const ccSet=(o,k,v)=>{o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
@@ -22,7 +24,7 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
 function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
- d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*iceBonus(A,e);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
+ d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*iceBonus(A,e);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
  const pool=()=>Vt.hp+(Vt.sh||0)+(Vt.skin&&Vt.skin.hp>0?Vt.skin.hp:0),b=pool();
  // Bone shield only answers real melee: not DoTs, ranged weapons or an enemy necromancer's skeletons.
  const w=WPN[A.w],near=dist(A.p,Vt.p)<4,melee=!q&&!SKHIT&&near&&!(w.bow||w.fire||w.alc||w.ice||w.necro);

@@ -3,8 +3,12 @@
 const BOT_SK0=.15,BOT_LV=[[.3,'Principiante'],[.55,'Intermedio'],[.8,'Avanzado'],[9,'Experto']];
 const botLvl=pl=>BOT_LV.find(l=>(pl.sk??BOT_SK0)<l[0])[1];
 const botL=(a,b,k)=>a+(b-a)*k;
-// Skill use per weapon: a = enemies around self, t = at the target, h = heal self, '' = never (charged).
-const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t','']];
+// Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
+// The room only hands bots the first 5 weapons; the other 7 are used by the balance simulator (js/dev/sim.js).
+const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t']];
+// Weapons that fight from range: skilled bots back away when the enemy gets close.
+const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro)};
 
 function botGo(me,g,goal,dt){const p=me.p,dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz)||.01;let ux=dx/d,uz=dz/d;if(!me.side)me.side=1;me.nvT=(me.nvT||0)-dt;
  if(d>2&&!navLOS(p.x,p.z,g.x,g.z,navNeed(p,PCR))){const gc=cellOf(g.x,g.z);if(!me.FD)me.FD=new Int32Array(GN2);
@@ -31,6 +35,7 @@ function botShop(me){const all=SHOP_CATS.flatMap(c=>c.items).filter(it=>!it.rep)
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.2,.85,sk))return;
  for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
+  if(k=='b'&&tg&&td<(botRanged(me.w)?12:6)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
   if(k=='h'&&me.hp<me.max*botL(.3,.55,sk)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
   if(k=='a'&&nearN(me.p.x,me.p.z,4)>=(ARENA.on?1:Math.round(botL(4,2,sk)))){skill(i);return}
   if(k=='t'&&tg&&td<(WPN[me.w].bow?14:8)&&nearN(tg.g.position.x,tg.g.position.z,4)>=(ARENA.on?1:Math.round(botL(3,1,sk)))){skill(i);return}}}
@@ -52,6 +57,6 @@ function botThink(dt){const me=P;me.inp.mv.set(0,0,0);if(me.sk==null)me.sk=BOT_S
  if(dec)botSkills(me,tg,td);
  // Skilled bots fall back to the group when low, dashing out of melee; archers keep their distance.
  if(!ARENA.on&&me.hp<me.max*.25&&sk>.55&&ld>2.5){botGo(me,lp,lead,dt);if(sk>.7&&td<3)dash();return}
- if(WPN[me.w].bow&&sk>.4&&td<4){const dx=me.p.x-ep.x,dz=me.p.z-ep.z,d=Math.hypot(dx,dz)||.01;me.inp.mv.set(dx/d,0,dz/d)}
+ if(botRanged(me.w)&&sk>.4&&td<4){const dx=me.p.x-ep.x,dz=me.p.z-ep.z,d=Math.hypot(dx,dz)||.01;me.inp.mv.set(dx/d,0,dz/d)}
  else if(td>reach)botGo(me,ep,tg,dt);
  if(td<=reach&&!me.hes){me.g.rotation.y=Math.atan2(CUR.x-me.p.x,CUR.z-me.p.z);attack()}}

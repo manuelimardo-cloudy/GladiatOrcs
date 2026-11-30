@@ -8,7 +8,7 @@ const PTL=[],PHZ=[],PSM=[];
 // War potion buff on the acting player's attack speed and basic attack damage.
 // Damage cut of the war potion: weaker in the arena.
 const warCut=()=>ARENA.on?ARENA_WARCUT:ALC.war.cut;
-const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(P.warT>0?1+ALC.war.dmg:1);
+const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(WPN[P.w].bm||1)*(P.warT>0?1+ALC.war.dmg:1);
 // What each level of a skill improves, for the level-up panel and tooltips.
 const upFx=(w,i)=>w==6&&i==2?'sin mejora de efecto':w==2&&i==0?'+'+Math.round(ARCO.lluvia.mejora*100)+'% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. '+NECRO.skel.max+')',upPct()+' daño'][i]:w>=8?upPct()+' daño':w==7?upPct()+' '+['curación','daño','duración'][i]:upPct()+' efecto';
 const upPct=()=>'+'+Math.round(PERSONAJE.mejoraPorNivel*100)+'%';

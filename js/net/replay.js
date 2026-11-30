@@ -121,10 +121,12 @@ function rsOpen(){return rsDb||(rsDb=new Promise((ok,ko)=>{const q=indexedDB.ope
 async function rsTx(mode,fn){const db=await rsOpen();return new Promise((ok,ko)=>{const tx=db.transaction('replays',mode),st=tx.objectStore('replays');let r;fn(st,v=>r=v);
  tx.oncomplete=()=>ok(r);tx.onerror=tx.onabort=()=>ko(tx.error)})}
 const rsList=()=>rsTx('readonly',(st,set)=>{const q=st.getAll();q.onsuccess=()=>set(q.result.sort((a,b)=>b.date-a.date))});
+// The .orcrep file of a finished recording: "ORCR" + [u32 length][gzip segment] for each segment.
+async function recBlob(segs,chain){await chain;const parts=['ORCR'];for(const u of segs){const n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,u.length,true);parts.push(n,u)}
+ return new Blob(parts,{type:'application/octet-stream'})}
 async function rsSave(){if(!recOk||typeof indexedDB=='undefined'||REC.t<RS_MIN_MS||!REC.frames)return;
  const segs=REC.segs,chain=REC.chain,rec={date:REC.date,name:REC.me?REC.me.name:'',w:REC.me?REC.me.w:0,mode:ARENA.on?ARENA.mode|0:0,dur:Math.round(REC.t)};
- try{await chain;const parts=['ORCR'];for(const u of segs){const n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,u.length,true);parts.push(n,u)}
-  rec.blob=new Blob(parts,{type:'application/octet-stream'});
+ try{rec.blob=await recBlob(segs,chain);
   await rsTx('readwrite',st=>{st.add(rec);const q=st.getAll();q.onsuccess=()=>q.result.sort((a,b)=>b.date-a.date).slice(RS_MAX).forEach(o=>st.delete(o.id))});
   rpListDraw()}
  catch(e){console.warn('replay storage',e)}}

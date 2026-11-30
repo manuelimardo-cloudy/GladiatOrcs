@@ -17,7 +17,7 @@ const ATTR_ROWS=[
  ['🧠','Inteligencia','Cada punto: +'+ATTR_PER.int.mmp+' de maná máximo y +'+String(ATTR_PER.int.mpR).replace('.',',')+' de maná por segundo.',s=>s.int,0,'']
 ];
 const STAT_ROWS=[
- ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
+ ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(WPN[w].bm||1)*(s.war?1+ALC.war.dmg:1),0,''],
  ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?ARCO.veneno.frenesiIntervalo:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
  ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+(WPN[w].ms||0))-1)*100,0,'%'],

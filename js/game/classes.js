@@ -2,7 +2,7 @@
 // balance.js is written in seconds; WPN.cd and CDM_BASE are game time units (seconds x TS).
 const round4=v=>Math.round(v*1e4)/1e4;
 // What each weapon is (not balance), same order as CLASES.
-const WPN_KIND=[{},{},{bow:1},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1},{},{spear:1},{ice:1},{necro:1}];
+const WPN_KIND=[{},{},{bow:1,bm:.6},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1,bm:.25},{},{spear:1},{ice:1},{necro:1}];
 const WPN=CLASES.map(([,aps,dm,arc,rng,ms,as,vamp,sm],i)=>({arc,rng,dm,cd:TS/aps,ms,as,vamp,sm,...WPN_KIND[i]}));
 const CLASS_ATTRS=CLASES.map(c=>({str:c[9],agi:c[10],int:c[11]}));
 const byClass=fn=>CLASES.map((_,w)=>HABILIDADES.slice(w*3,w*3+3).map(fn));

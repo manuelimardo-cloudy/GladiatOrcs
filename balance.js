@@ -130,18 +130,18 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  daño/niv  daño ini
-  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14],
-  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   1.2 ,   100,  100,        15,        10,         3,        14],
-  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
-  ['Báculo de druida',         1.33333, 1.11,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1.1 ,   100,  100,        15,        10,         3,        14],
-  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14],
-  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.15,   100,  100,        15,        10,         3,        14],
-  ['Báculo de mago de fuego',  0.9009,  2.1,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.75,   100,  100,        15,        10,         3,        14],
-  ['Pociones de alquimia',     1.087,   2.13,      0,  13,     0,    0,    0,      1,     0,  0,  0,   0.75,   100,  100,        15,        10,         3,        14],
-  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
-  ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
-  ['Báculo de mago de hielo',  1.2012,  2.33,      0,  11,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
-  ['Vara de nigromante',       2.74234, 1.535,     0,  18,     0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   0.78,   100,  100,        15,        10,         3,        14],
+  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   0.88,   100,  100,        15,        10,         3,        14],
+  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1.05,   100,  100,        15,        10,         3,        14],
+  ['Báculo de druida',         1.33333, 1.11,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1   ,   100,  100,        15,        10,         3,        14],
+  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   0.85,   100,  100,        15,        10,         3,        14],
+  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.1 ,   100,  100,        15,        10,         3,        14],
+  ['Báculo de mago de fuego',  0.9009,  2.1,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.52,   100,  100,        15,        10,         3,        14],
+  ['Pociones de alquimia',     1.087,   2.13,      0,  13,     0,    0,    0,      1,     0,  0,  0,   2.4 ,   100,  100,        15,        10,         3,        14],
+  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   0.95,   100,  100,        15,        10,         3,        14],
+  ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14],
+  ['Báculo de mago de hielo',  1.2012,  2.33,      0,  11,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14],
+  ['Vara de nigromante',       2.74234, 1.535,     0,  18,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -304,7 +304,7 @@ const AJUSTES_ARENA = {
   puntos: 2,                 // puntos de habilidad para repartir
   posicionDefensiva: { melee: 0.3, proj: 0.5, skill: 0.2 },
   pocionGuerraReduccion: 0.25,
-  frenesiIntervalo: 0.6,     // arco: tiempo entre flechas durante el frenesí
+  frenesiIntervalo: 0.85,    // arco: tiempo entre flechas durante el frenesí
   frenesiDur: 9,
   maxTotemsFuego: 5,
 };
