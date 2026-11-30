@@ -126,7 +126,7 @@ function toast(msg){let t=document.getElementById('toast');if(!t){t=document.cre
 function roomScreen(){setUrl(NET.code);
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
- const gs=['♂️','♀️'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
+ const gs=['♂️ Orco','♀️ Orca'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
  const ws=WN.map((t,i)=>{const b=btn(t,()=>{me.w=i;sendPick();draw()});
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
  const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
@@ -137,15 +137,19 @@ function roomScreen(){setUrl(NET.code);
   n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')n.blur()});n.addEventListener('blur',done);n.addEventListener('pointerdown',e=>e.stopPropagation());
   const b=list.children[NET.slot].querySelector('b');if(b){b.replaceWith(n);setTimeout(()=>{n.focus();n.select()})}};
  const row=(s,p)=>{if(!p)return el('div','— libre —','pl free');const mine=s==NET.slot;
-  const nm=el('b',(s==0?'👑 ':'')+(p.bot?'🤖 ':'')+(p.name||'Gladiador')+(mine?' (vos)':''));
+  const nm=el('b',(p.bot?'🤖 ':'')+(p.name||'Gladiador')+(mine?' (vos)':''));
   // The host is always ready: starting the match is their confirmation.
-  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):s==0?el('span','✓ Listo','pl-st'):mine?btn(me.ready?'✓ LISTO':'MARCAR LISTO',togRd,'rdy'+(me.ready?' on':'')):el('span',p.ready?'✓ Listo':'…','pl-st');
+  // Ready state (the host shows a crown instead: always ready): green ✓ LISTO or red NO LISTO; on your own row (non-host) clicking toggles it.
+  const rd=(on,e)=>{e.classList.add('rd',on?'on':'off');e.textContent=on?'✓ LISTO':'NO LISTO';return e};
+  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):s==0?el('span','👑','pl-host'):mine?rd(me.ready,btn('',togRd,'rdy')):rd(p.ready,el('span',null,'pl-st'));
+  const cls=el('span',null,'pl-cls',[el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0],'cl-a')]);
+  if(mine){cls.classList.add('mine');cls.append(el('span','Cambiar clase','cl-h'));cls.addEventListener('pointerdown',e=>{e.stopPropagation();classes.scrollIntoView({behavior:'smooth',block:'start'});classes.classList.remove('flash');void classes.offsetWidth;classes.classList.add('flash')})}
   const canT=mine||isH&&p.bot,tch=mode!=2?[]:[canT?btn(TEAMI[p.team]+' '+TEAMN[p.team],()=>setTeam(s,p.team?0:1),'pl-team t'+p.team):el('span',TEAMI[p.team]+' '+TEAMN[p.team],'pl-team t'+p.team)];
   if(canT&&mode==2)tch[0].title='Clic para cambiar de equipo';
-  const r=el('div',null,'pl',[el('i'),nm,...tch,st,el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0]),...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
+  const r=el('div',null,'pl',[el('i'),nm,cls,...tch,st,...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
   r.firstChild.style.background=mode==2?TCOL[p.team]:COL[s];
   if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();if(!isH)togRd()})}
-  return mine?el('div',null,'plw',[el('div',null,'gsel',gs),r]):r};
+  return r};
  const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));
   while(list.children.length<NET_MAXP)list.appendChild(el('div'));
   // Rows are replaced one by one so the name being edited keeps its focus.
@@ -162,9 +166,11 @@ function roomScreen(){setUrl(NET.code);
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast('Código copiado');try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),cv]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
- const wn=el('div','','mut');const left=el('div',null,'col',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow,el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
- const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
- show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]),chatPanel());scr.classList.add('wide');
+ const wn=el('div','','mut');const top=el('div',null,'gmode',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow]);
+ const left=el('div',null,'col',[el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
+ const right=el('div',null,'col',[chatPanel()]);
+ const classes=el('div',null,'classes',[el('h2','Elige tu orco'),el('div',null,'gpick',gs),el('div',null,'cls-grid',ws)]);
+ show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,top,el('div',null,'cols room',[left,right]),classes);scr.classList.add('wide');
  draw()}
 
 function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map,live:NET.started});if(roomScreen.draw)roomScreen.draw()}

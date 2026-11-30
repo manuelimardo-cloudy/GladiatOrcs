@@ -1,6 +1,7 @@
 :root{color-scheme:dark;--bg:#14110f;--panel:rgba(52,43,34,.82);--fg:#f2e8d5;--hp:#b3261e;--xp:#d4a017;--fb:'Grenze',Georgia,serif;--fd:'Grenze Gotisch','Grenze',Georgia,serif}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--fb);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+button,select,summary,label[for],input[type=range],input[type=checkbox],input[type=radio],input[type=file],input[type=color]{cursor:pointer}button:disabled,select:disabled,input:disabled{cursor:not-allowed}
 #hud{position:fixed;inset:0;pointer-events:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 58%,rgba(8,5,2,.5) 100%)}
 #top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:0;right:0;display:flex;justify-content:center;gap:14px;padding-left:80px;box-sizing:border-box;font-size:15px;text-shadow:0 1px 3px #000}
