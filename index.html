@@ -80,7 +80,7 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
 <div id="bars"><div id="st"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
 <div id="skills"><button id="s0">1<small>Torbellino</small><u></u></button><button id="s1">2<small>Poción</small><u></u></button><button id="s2">3<small>Grito</small><u></u></button><button id="s3">⇧<small>Dash</small><u></u></button><button id="s4">⚔<small>Golpe</small><u></u></button></div>
 </div>
-<div id="main"><div><h1>⚔️ Orc Gladiators</h1><button id="m-start">Comenzar partida</button><button id="m-opt">Opciones<small>Próximamente</small></button><button id="m-exit">Salir</button></div></div>
+<div id="main"><div><h1>⚔️ Orc Gladiators</h1><button id="m-start">Un jugador</button><button id="m-host">Crear sala<small>Jugá con hasta 3 amigos</small></button><button id="m-join">Unirse a una sala<small>Con código o link</small></button><button id="m-opt">Opciones<small>Próximamente</small></button><button id="m-exit">Salir</button></div></div>
 <div id="menu" class="ov h"><div><h2>Elegí tu orco</h2><div id="gsel"><button data-g="m" class="on">♂ Orco</button><button data-g="f">♀ Orca</button></div><h2 style="margin:6px 0 0;font-size:18px">Elegí tu arma</h2><button data-w="0">🪓 Hacha guerrera<small>Golpe de 140° · rápida · torbellino, poción, grito</small></button><button data-w="1">🔨 Mazo de chamán<small>90° · +60% DA por golpe · +20% rango · golpe más lento · tótems</small></button><button data-w="2">🏹 Arco de cazador<small>Proyectil que frena 25% · +50% velocidad · lluvia de flechas, flecha penetrante, veneno</small></button><button data-w="3">🌿 Báculo de druida<small>Golpe 100° · invoca raíces, orbe de vida, tormenta de hojas</small></button><button data-w="4">🐾 Garras<small>Zarpazo 120° muy rápido · sed de sangre, rasgar, golpe punzante</small></button><button id="m-ally">🤖 Aliado de práctica (IA): NO<small>Un orco guerrero controlado por la IA, para probar el cooperativo</small></button><button id="m-back">← Volver</button></div></div>
 <div id="up" class="ov h"><div><h2>¡Subiste de nivel!<br><small>Elige un poder para mejorar</small></h2><div id="upb"></div></div></div><div id="pm" class="ov h"><div><h2 id="pmt">Pausa</h2><div id="pmb"></div></div></div>
 <div id="shopbar" class="h"><span>🏪 Mercado</span><span>🪙 <b id="sh-gold">0</b></span><span>Oleada en <b id="sh-cnt">45</b>s</span><button id="shop-go">⚔ Ir al combate</button></div>
@@ -101,6 +101,8 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
  window.gameError=show})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="js/net.js"></script>
 <script>
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),PI=Math.PI;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -970,7 +972,7 @@ addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)})
 addEventListener('pointerup',()=>{down=false;if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'skill',{i,btn:1})}));
 const K={};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=1;if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0)command(LP,'skill',{i:n});if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();K[k]=1;if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0)command(LP,'skill',{i:n});if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(e.key=='3'&&LP)command(LP,'release')});
 // el jugador local llena su P.inp desde teclado y mouse; los aliados IA lo llenan en botThink y los remotos con lo que reciben
 function localInput(){if(!LP)return;LP.inp.mv.copy(kdir());LP.inp.atk=down&&ptype=='mouse'}
@@ -1039,7 +1041,7 @@ function hud(){if(--hudN>0&&state===hudState)return;hudN=4;hudState=state;
  for(let i=0;i<3;i++){pct(under(i),'height',P.cd[i]/(P.cmx[i]||CDM[i]));css($('s'+i),'opacity',P.mp<MC[P.w][i]?'.45':'1')}
  renderBuffs();mmDraw();txt($('wave'),'Oleada '+wave+'/16');txt($('lvl'),'Nv '+P.lvl);txt($('kills'),kills+' bajas')}
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const ms=now-last,dt=Math.min(.05,ms/1000);last=now;if(DBG){dbgN++;dbgT+=ms;if(dbgT>=500){dbgEl.textContent=Math.round(dbgN*1000/dbgT)+' fps · '+PL.length+' jug · '+E.length+' enem';dbgN=dbgT=0}}
+function loop(now){requestAnimationFrame(loop);const ms=now-last,dt=Math.min(.05,ms/1000);last=now;if(DBG){dbgN++;dbgT+=ms;if(dbgT>=500){dbgEl.textContent=Math.round(dbgN*1000/dbgT)+' fps · '+PL.length+' jug · '+E.length+' enem'+(NET.role!='solo'?' · '+NET.role+' ping '+NET.rtt+'ms ↓'+(NET.bIn/dbgT).toFixed(1)+' ↑'+(NET.bOut/dbgT).toFixed(1)+' KB/s':'');NET.bIn=NET.bOut=0;dbgN=dbgT=0}}
  if(lvlWait>0){lvlWait-=dt;vfx(dt*TS);if(lvlWait<=0){$('msg').style.opacity=0;$('up').classList.remove('h')}}
  else if(!paused&&state!='menu'){const sm=slowT>0?.3+.7*(1-slowT/.9)**2:1;slowT-=dt;T+=dt*TS*sm;upd(dt*TS*sm);autoRes(ms)}
  else if(!dirty)return; // en pausa o en el menú no se vuelve a dibujar
@@ -1047,4 +1049,5 @@ function loop(now){requestAnimationFrame(loop);const ms=now-last,dt=Math.min(.05
 // ?debug=1: FPS y cantidad de entidades (ping y KB/s se suman en la etapa 2)
 const DBG=new URLSearchParams(location.search).get('debug')=='1';let dbgEl,dbgT=0,dbgN=0;if(DBG){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:11px monospace;color:#9f9;background:#0008;padding:3px 6px;pointer-events:none';document.body.appendChild(dbgEl)}
 buildMarketRoom();_s=1337;genMap();bakeWorld();reset();showMenu();camF.copy(P.p);requestAnimationFrame(loop);
-</script></body></html>
+</script>
+<script src="js/lobby.js"></script></body></html>
