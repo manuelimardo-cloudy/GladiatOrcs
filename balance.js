@@ -240,7 +240,7 @@ const HABILIDADES = [
   ['Estocada múltiple',         14,       21   ],
   ['Embestida lancera',         19,       18   ],
   // Mago de hielo
-  ['Cono de hielo',              6,       20   ],
+  ['Ola de frío',                6,       20   ],
   ['Ventisca',                  14,       25   ],
   ['Cubo de hielo',             20,       35   ],
   // Nigromante
@@ -334,8 +334,9 @@ const SPEAR = {
 const ICE = {
   passive: 0.15,                                        // daño extra a enemigos enfriados
   chill: { dur: 8, slow: 0.85 },
-  ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1 },
-  cone: { arc: 80, r: 11, dm: 1.95, root: 1.8 },
+  ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo
+  // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dm = daño de CADA uno, root = segundos inmovilizado
+  wave: { golpes: 3, cada: 1, sp: 24, rng: 18, size: 0.6, r: 2.5, dm: 0.65, root: 1.1 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm = por segundo
   cube: { dur: 3.5, r: 2, dm: 1.3 },
 };

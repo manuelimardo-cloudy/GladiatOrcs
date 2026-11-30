@@ -100,6 +100,8 @@ const VX={
  wall(x,z,sx,sz,L,dur){wallFx(x,z,sx,sz,L,dur);for(let k=0;k<L;k+=1.5)puff(x+sx*k,z+sz*k,1,0x8a7a58,5);quake(x+sx*L/2,z+sz*L/2,.5)},
  // Ice mage.
  iceboom(x,z,r){explosion(x,z,r,0x40a8ff,0xd8f8ff);decal('scorch',x,z,r*.55,0x1c4a6a,{life:1.6,alpha:.5})},
+ coldburst(x,z,r){decal('wave',x,z,r*1.2,0xd8f8ff,{from:.15,life:.5,alpha:1});decal('scorch',x,z,r*.8,0xa8e0ff,{life:1.8,alpha:.55});puff(x,z,r*.5,0xe8f8ff,10);
+  for(let i=0;i<36;i++){const a=i/36*PI*2,v=r*rnd(2,3);glow(x,rnd(.2,.8),z,i%3?0x90d8ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:3,size:rnd(.6,1.2),life:rnd(.4,.7),alpha:.6,grow:.4})}},
  blizzard(x,z,r,dur){blizzardFx(x,z,r,dur);decal('wave',x,z,r*1.1,0xd8f8ff,{from:.1,life:.5});quake(x,z,.2)},
  icenova(x,z,r){decal('wave',x,z,r*1.1,0xb8f0ff,{from:.1,life:.45,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0x70c0ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}spray(x,.8,z,0xd8f8ff,18,8);quake(x,z,.2)},
  // Necromancer.
@@ -198,11 +200,11 @@ const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8f
  8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
- else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(14,a.m);for(const a of DKN)add(17,a.m)}
+ else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m)}
  return L}
 let SHOTS=new Map(),COINS=new Set();
 function shotFx(dt){const now=new Map();
- for(const[k,m]of liveShots()){const c=PJ[k];if(!c)continue;const p=m.position;let o=SHOTS.get(m);
+ for(const[k,m]of liveShots()){if(k==20){waveTrail(m,dt);continue}const c=PJ[k];if(!c)continue;const p=m.position;let o=SHOTS.get(m);
   if(!o){o={k,x:p.x,y:p.y,z:p.z};glow(p.x,p.y,p.z,c[0],{size:c[2]*1.8,life:.14})}
   const dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,n=Math.min(8,Math.ceil(Math.hypot(dx,dy,dz)/.22));
   for(let i=0;i<n;i++){const u=(i+1)/n;glow(o.x+dx*u,o.y+dy*u,o.z+dz*u,c[0],{size:c[2]*.75,life:c[3],alpha:.55,grow:-.85})}

@@ -81,12 +81,15 @@ Object.entries({
  w9_0:(T,N)=>{N(0,.2,900,3500,.16,'bandpass',2);T(0,220,520,.18,'sawtooth',.08)},
  w9_1:(T,N)=>{for(let i=0;i<4;i++)N(i*.07,.08,2200,4200,.1,'bandpass',4)},
  w9_2:(T,N)=>{T(0,150,330,.5,'sawtooth',.14,.05,12,1400);N(0,.45,400,2600,.1,'bandpass',2)},
- // Ice mage staff: ice cone, blizzard, ice cube, plus the basic ice ball and its explosion.
- w10_0:(T,N)=>{N(0,.45,5000,1200,.18,'bandpass',2);T(0,1300,500,.3,'triangle',.09)},
+ // Ice mage staff: cold wave, blizzard, ice cube, plus the basic ice ball and its explosion.
+ w10_0:(T,N)=>{N(0,.7,200,900,.14,'bandpass',1.5);T(0,180,320,.6,'sine',.07,.25,6)},
  w10_1:(T,N)=>{N(0,1.4,700,3200,.14,'bandpass',2);N(.1,1.2,5000,7000,.05,'highpass');T(0,520,300,.9,'sine',.07,.2,7)},
  w10_2:(T,N)=>{[880,1175,1568].forEach((f,i)=>T(i*.05,f,f*.99,.5,'triangle',.08));N(0,.25,6000,2000,.14,'highpass')},
  iceshot:(T,N)=>{N(0,.16,3000,6000,.08,'bandpass',4);T(0,900,1400,.1,'sine',.05)},
  iceboom:(T,N)=>{N(0,.3,7000,1500,.18,'highpass');T(0,1800,700,.18,'triangle',.08);T(0,120,50,.22,'sine',.22)},
+ // Each cold wave: a gust of wind that swells and dies down, with a thin whistle. Its impact: a muffled rush and frost crackling.
+ coldwave:(T,N)=>{N(0,.75,250,1700,.3,'bandpass',1.4);N(.12,.65,1900,350,.2,'bandpass',2.5);N(0,.7,500,150,.2);T(.05,620,980,.55,'sine',.035,.2,9)},
+ coldhit:(T,N)=>{N(0,.55,2400,180,.3);for(let i=0;i<7;i++)N(.03+i*.045,.03,rnd(3500,6500),2500,.11,'bandpass',9);T(0,90,45,.3,'sine',.2)},
  // Necromancer staff: bone shield, skeletons, spectral hook, plus the bone bolt and the hook's catch.
  w11_0:(T,N)=>{for(let i=0;i<5;i++)N(i*.05,.06,rnd(1200,2600),500,.16,'bandpass',6);T(0,180,120,.4,'triangle',.12)},
  w11_1:(T,N)=>{T(0,70,160,.7,'sawtooth',.12,.15,7,700);for(let i=0;i<7;i++)N(.1+i*.07,.05,rnd(900,2400),600,.13,'bandpass',7)},

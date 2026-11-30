@@ -10,6 +10,33 @@ function chillE(e){if(!e.t.crate)e.chill=ICE.chill.dur*TS}
 // Enemy chill timers. chillIn: time left frozen by the cold wave; the chill starts when it runs out.
 function iceStatus(e,dt){if(e.chill>0)e.chill-=dt;if(e.slowB>0)e.slowB-=dt;if(e.chillIn>0){e.chillIn-=dt;if(e.chillIn<=0)chillE(e)}}
 const iceMesh=(x,y,z)=>mesh(geo('Icosahedron',ICE.ball.size,0),0,x,y,z,M(0xb8f0ff,0x2a7ab0));
+// Cold wave front: a curved wall of frost with its frost line on the ground and ice shards on the crest, facing +z. Not the basic ball.
+// w: half angle of the arc; the vertices fade out towards the tips.
+const waveGeo=(key,R0,w,rows)=>memo(key,()=>{const n=20,pos=[],col=[],idx=[],m=rows.length;
+ for(let i=0;i<=n;i++){const u=i/n,a=-w+2*w*u,side=Math.sin(PI*u);
+  for(const[back,y,al]of rows){const r=R0-back;pos.push(Math.sin(a)*r,-1.32+(y+1.32)*(.35+.65*side),Math.cos(a)*r-R0);col.push(1,1,1,al*Math.min(1,side*2.2))}
+  if(i<n)for(let j=0;j<m-1;j++){const p=i*m+j;idx.push(p,p+m,p+1,p+1,p+m,p+m+1)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);return g});
+const waveMat=(c,o)=>memo('wave'+c+'_'+o,()=>new THREE.MeshBasicMaterial({color:c,opacity:o,vertexColors:true,transparent:true,depthWrite:false,side:2}));
+const WAVEW=2; // half width in world units, close to the impact radius
+function waveMesh(x,y,z){const g=new THREE.Group(),R0=2.4,w=Math.asin(WAVEW/R0);g.position.set(x,y,z);
+ // Rows are [distance behind the front, height from the wave centre, alpha].
+ g.add(mesh(waveGeo('wvWall',R0,w,[[.5,-1.32,.6],[0,-.5,1],[.15,.2,.9],[.55,.5,0]]),0,0,0,0,waveMat(0x8fd8ff,1)),
+  mesh(waveGeo('wvCrest',R0+.06,w,[[0,-.62,0],[0,-.45,1],[0,-.28,0]]),0,0,0,0,waveMat(0xffffff,1)),
+  mesh(waveGeo('wvFloor',R0+.2,w,[[0,-1.32,.9],[.45,-1.32,.5],[1.6,-1.32,0]]),0,0,0,0,waveMat(0x50a8f0,.8)));
+ for(let i=0;i<7;i++){const a=w*(i-3)/3.5,h=.75-Math.abs(i-3)*.09,s=mesh(geo('Cone',.14,1,4),0,Math.sin(a)*R0,-1.35+h/2,Math.cos(a)*R0-R0-.15,M(0xd8f8ff,0x2a7ab0));
+  s.scale.y=h;s.rotation.set(.45,0,-a*.8);g.add(s)}
+ return g}
+// Snow and mist shed along the whole front while it travels (host and guests, from shotFx).
+function waveTrail(m,dt){const p=m.position,a=m.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
+ for(let i=Math.floor(dt*90+Math.random());i>0;i--){const u=rnd(-1,1)*WAVEW,b=u*u*.22+rnd(0,.5),x=p.x+fz*u-fx*b,z=p.z-fx*u-fz*b;
+  glow(x,rnd(.15,1.5),z,Math.random()<.45?0xffffff:0x90d8ff,{vy:rnd(-.3,.8),size:rnd(.18,.4),life:rnd(.25,.55)});
+  if(Math.random()<.3)glow(x-fx*.5,.25,z-fz*.5,0x70c0f0,{size:rnd(.9,1.5),life:.5,alpha:.3,grow:.5})}}
+// Collision of a cold wave along its whole arc: circles of radius ICE.wave.size spread from tip to tip, matching the drawing.
+function waveHit(f){const r=ICE.wave.size,p=f.m.position,a=f.m.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
+ for(let k=-3;k<=3;k++){const u=k/3*(WAVEW-r),b=2.4-Math.sqrt(2.4*2.4-u*u),q=V(p.x+fz*u-fx*b,0,p.z-fx*u-fz*b); // b: how far the arc trails behind its front at u
+  if(inPillar(q)||E.some(e=>!e.dead&&Math.hypot(q.x-e.g.position.x,q.z-e.g.position.z)<r+e.cr))return true}
+ return false}
 // Basic attack (costs mana): flies to the cursor (up to its range) and explodes there, or on the first enemy or pillar it touches.
 const iceCost=()=>P.mmp*ICE.ball.mp;
 function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimPoint(c.rng,c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
@@ -17,9 +44,9 @@ function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimPoint
 function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,10);SFX.iceboom();
  eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);knock(e,V(x,0,z),.5)},true)}
 // Cold wave shot: flies its full range toward the cursor; on impact damages and roots an area, and the chill starts when the root ends.
-function waveShot(d){const c=ICE.wave;aimCur(.3);P.sw=.3;const a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
- IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d,ow:P,wave:1,src:'s0'});SFX.iceshot()}
-function waveBoom(f){const c=ICE.wave,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,14);SFX.iceboom();
+function waveShot(d){const c=ICE.wave;aimCur(.3);P.sw=.3;const a=P.g.rotation.y,m=waveMesh(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
+ IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d,ow:P,wave:1,src:'s0'});SFX.coldwave()}
+function waveBoom(f){const c=ICE.wave,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('coldburst',x,z,c.r);burst(V(x,0,z),0xb8f0ff,14);SFX.coldhit();
  eachE(x,z,c.r,e=>{hurt(e,f.d*rnd(.95,1.05),false);
   if(!e.dead&&!e.t.crate){e.root=Math.max(e.root||0,c.root*TS);e.chillIn=e.root;burst(e.g.position,0xb8f0ff,6)}},true)} // chillIn reads root back: halved in the arena
 // Damage and chill around the caster: played on entering and on leaving the ice cube.
@@ -37,7 +64,7 @@ function iceTick(dt){
  // Pending cold wave shots, each aimed at the cursor at that moment; going down or into the cube cancels the rest.
  for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=ICE.wave.cada*TS;waveShot(q.d)}});if(q.n<=0)IWQ.splice(i,1)}
  for(let i=IBL.length-1;i>=0;i--){const f=IBL[i];withPS(f.ow,f.src,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
-  for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.wave?ICE.wave:ICE.ball).size+e.cr)}
+  for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=f.wave?waveHit(f):inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<ICE.ball.size+e.cr)}
   f.life-=dt;if(hit||f.life<=0){(f.wave?waveBoom:iceBoom)(f);kill(f.m);IBL.splice(i,1)}})}
  for(let i=IZN.length-1;i>=0;i--){const z=IZN[i];withPS(z.ow,'s1',()=>{const c=ICE.blizzard;z.t-=dt;z.nx-=dt;
   for(const e of E)if(!e.dead&&!e.t.crate&&inFire(z,e)){e.slowB=c.slowDur*TS;chillE(e)}
