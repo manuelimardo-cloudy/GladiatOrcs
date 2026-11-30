@@ -180,7 +180,7 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab  base hab
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.2,  0.2,  0.05,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       1.3,       18.9   ],
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.2,  0.2,  0,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       1.3,       18.9   ],
   ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.88,  100,  100,    15,       10,      6,       30,       1.7,       30.24  ],
   ['Arco de cazador',          1.8,       0,  16,      0,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      2,       10,       0.32,      17.01  ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     100,  100,    15,       10,      3,       16,       2.1,       15.54  ],
@@ -192,7 +192,7 @@ const CLASES = [
   ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       27,       1.55,      26.95  ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      7,       33,       0.6,       32.62  ],
   ['Vara de nigromante',       2.74234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      5,       21,       1.6,       21.49  ],
-  ['Dagas dobles',             2.22222,  80,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       28,       1,         28     ],
+  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       24,       1,         28     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
