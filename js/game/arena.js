@@ -28,7 +28,7 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  Vt.lastBy=A;withP(Vt,()=>hurtP(d,dist(A.p,Vt.p)<4?'melee':'proj'));
  const dealt=Math.max(0,b-pool());if(!dealt)return;
  A.dd=(A.dd||0)+dealt;if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
- if(!A.down){const h=dealt*(auraVal(A,'vamp')+(A.ls>0?A.lsr||0:0));if(h>0)A.hp=Math.min(A.max,A.hp+h)}
+ if(!A.down){const h=dealt*(auraVal(A,'vamp')+(A.ls>0?A.lsr||0:0)+(WPN[A.w].vamp||0));if(h>0)A.hp=Math.min(A.max,A.hp+h)}
  if(Vt.down){A.kills=(A.kills||0)+1;if(A.killHeal)A.hp=Math.min(A.max,A.hp+A.killHeal)}}
 
 const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');
