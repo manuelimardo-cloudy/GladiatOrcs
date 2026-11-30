@@ -14,7 +14,7 @@ function updPlayer(dt){if(P.gone)return;
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
   const kd=P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
   else if(P.dest)tgt=P.dest;if(P.chan)tgt=null;
-  const spd=8.25*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.sw>0?.3:1)*(P.chg?.5:1);
+  const spd=8.25*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?.5:1);
   if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.aimT>0){P.aimT-=dt;faceCur()}if(P.spin>0)P.g.rotation.y=P.spinA}
  P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.trT>0)P.trT-=dt;if(P.warT>0)P.warT-=dt;if(P.rg)rendTick(dt);if(P.chg)chgTick(dt);if(P.chan)chanTick(dt);P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
  P.poisAtkBoost=(P.poisAtkBoost||0)-dt;

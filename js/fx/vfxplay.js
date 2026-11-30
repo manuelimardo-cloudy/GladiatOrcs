@@ -57,7 +57,7 @@ const VX={
  rain(x,z){decal('rune',x,z,4,0xffe8a0,{life:.9,spin:1.5,from:.4,alpha:.7});pillar(x,z,0xfff0c0,{r:3,h:4,life:.5,alpha:.2})},
  roots(x,z,r){decal('rune',x,z,r,0x58c040,{life:1.1,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
  totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
- totemNova(x,z){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,9,0xff7a20,{from:.1,life:.55,alpha:.8})},
+ totemNova(x,z){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,NOVA_R,0xff7a20,{from:.1,life:.55,alpha:.8})},
  swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1;for(let k=0;k<3;k++)crescent(p,a,110,2.6+k*.7,k==1?0xffffff:0xff2838,{y:.8+k*.3,life:.22+k*.03,dir:d})})},
  pierce(x,z,sx,sz,L,full){const c=full?0xffffff:0xff5050;for(let k=.5;k<L;k+=.5){const px=x+sx*k,pz=z+sz*k;glow(px,1.2,pz,c,{size:1.3-k/L*.6,life:.2+k/L*.2});if(k%1<.5)streak(px,1.2,pz,0xff3030,sx*14+rnd(-3,3),rnd(-1,4),sz*14+rnd(-3,3),{life:.25})}
   decal('wave',x+sx*L,z+sz*L,full?2.6:1.6,c,{from:.2,life:.3});spray(x+sx*L,1.2,z+sz*L,c,16,9);if(full)quake(x,z,.35)},

@@ -25,9 +25,9 @@ function classTip(b,i){hideClassTip();const[d,sk]=CLS_INFO[i];
  document.body.appendChild(t);clsTip=t;
  const r=b.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
  t.style.left=Math.max(8,r.left-w-12)+'px';t.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px'}
-const show=(...c)=>{scr=el('div',null,'lb',c);root.replaceChildren(scr);root.classList.add('on');document.getElementById('main').classList.add('h')};
-window.lobbyClose=()=>{roomScreen.draw=null;root.classList.remove('on');root.replaceChildren()};
-function hide(){roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
+const show=(...c)=>{hideClassTip();scr=el('div',null,'lb',c);root.replaceChildren(scr);root.classList.add('on');document.getElementById('main').classList.add('h')};
+window.lobbyClose=()=>{hideClassTip();roomScreen.draw=null;root.classList.remove('on');root.replaceChildren()};
+function hide(){hideClassTip();roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
 const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<WN.length?o.w:0,ready:!!(o&&o.ready),team:o&&o.team?1:0}};
 // Game mode chosen by the host: 0 co-op waves, 1 arena free-for-all, 2 arena red vs blue teams.
 const MODES=[['🛡️ Cooperativo','Oleadas de monstruos'],['⚔️ Todos vs todos','Arena'],['⚔️ Por equipos','Arena']],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7],MAPS=[['🏟️ Clásica','Anillo abierto'],['🏰 Fuerte','Fuerte central con 4 salidas']];

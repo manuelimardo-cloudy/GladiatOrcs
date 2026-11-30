@@ -3,7 +3,7 @@
 let statPv=null,statVals=[];
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0}}
+function statSnap(pl){return{dmg:pl.dmg,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;
  for(const a of['dmg','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
@@ -13,9 +13,9 @@ function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const STAT_ROWS=[
  ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
- ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1),2,''],
+ ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
- ['👢','Velocidad de movimiento','Velocidad extra al moverte.',s=>s.msB*100,0,'%'],
+ ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.tr?1+TRANCE.ms:1)*(1+(WPN[w].ms||0))-1)*100,0,'%'],
  ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,0,''],
  ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
