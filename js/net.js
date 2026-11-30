@@ -3,7 +3,7 @@
 const NET_VER=1,NET_MAXP=4,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // STUN/TURN: configurable (etapa 6). Estos son los públicos por defecto de PeerJS.
 const ICE_SERVERS=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
-const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong']);
+const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong','pause','lobbyback']);
 const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}}; // la capa de arriba (lobby/juego) se engancha acá

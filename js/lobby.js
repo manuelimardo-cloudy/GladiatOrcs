@@ -69,9 +69,14 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p)}));if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p)})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
+ else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on==1)}
+ else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
 NET.on.closed=why=>{netClose();players=[];me.ready=false;msgScreen(WHY[why]||WHY.error)};
 
+// ---------- volver a la sala al terminar la partida (lo decide el anfitrión) ----------
+function toRoom(){NET.started=false;me.ready=false;players.forEach(p=>p.ready=false);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
+window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
 // ---------- menú principal ----------
 $('m-host').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);hostScreen()});
 $('m-join').addEventListener('pointerdown',()=>{if(typeof Peer=='undefined')return msgScreen(WHY.offline);joinScreen()});

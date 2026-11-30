@@ -33,7 +33,9 @@ const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 // ---------- inicio de partida (los dos lados construyen el mismo mundo desde el roster) ----------
 function beginOnline(roster){
  if(typeof lobbyClose=='function')lobbyClose();
- GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;
+ for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
+ GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
+ $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,local:r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true}
 
@@ -45,7 +47,7 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
   r:[...PA.map(a=>prj(a,a.leaf?3:a.pen?2:1)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.k?7:6))],
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total)]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/4),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
-  g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)])};
+  g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  for(const pl of PL)if(pl.slot&&pl.lastIn&&now-pl.lastIn>1000){pl.inp.mv.set(0,0,0);pl.inp.atk=false} // invitado mudo: se frena
  for(const c of NET.conns.values()){const dc=c.dataChannel;if(dc&&dc.bufferedAmount>65536)continue; // conexión atrasada: se saltea este snapshot
   const pl=PL.find(o=>o.slot==c._slot),ev=EVQ.filter(x=>x[2]<0||x[2]==c._slot).map(x=>[x[0],x[1]]);netSend(c,pl?{...m,me:meBlock(pl),ev}:{...m,ev})}
@@ -60,7 +62,7 @@ function telOf(e){const k=w=>r2(1-Math.max(0,w));
 // bloque privado del invitado: lo que lee su interfaz (HUD, buffs, inventario, oro)
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
- o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
+ o.sr=pl.shopReady?1:0;o.items=pl.items?pl.items.slice():[];o.rj=(pl.rjs||[]).map(r=>[r.per,r.n,r.iv,r.t]);
  o.hl=pl.inHeal?[r2(pl.inHeal.life),r2(pl.inHeal.life_total||0)]:0;o.sn=pl.inStone?[r2(pl.inStone.life),r2(pl.inStone.life_total||0)]:0;o.ch=pl.chg?1:0;return o}
 
 // ---------- anfitrión: entradas y órdenes de los invitados (nunca se confía en lo que llega) ----------
@@ -77,7 +79,9 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||!NET
   case'release':command(pl,'release',{btn:m.b==1});break;
   case'dash':command(pl,'dash');break;
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
-  case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break}}
+  case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
+  case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
+  case'ready':if(state=='shop')command(pl,'ready');break}}
 
 // ---------- invitado: manda su entrada (30 Hz, solo si cambió o cada 250 ms) y sus órdenes ----------
 let inT=0,inLast='',atkT=0;
@@ -89,6 +93,8 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='release'){if(!LP.chgOn)return;m.b=d&&d.btn?1:0}
  else if(type=='buy'){m.id=d.id}
  else if(type=='lvl'){m.i=d}
+ else if(type=='sell'){m.i=d}
+ else if(type=='ready'){}
  else if(type!='dash')return;
  netSend(NET.conn,m)}
 
@@ -98,7 +104,9 @@ function applySnap(m){
  if(!Number.isInteger(m.q)||m.q<=GS.q||!Array.isArray(m.p)||!Array.isArray(m.e))return; // viejo o mal formado
  GS.q=m.q;
  if(fin(m.k))kills=m.k;
- const st=STC[m.s];if(st&&st!=state){state=st;dirty=true;if(st=='over')overT=T}
+ const st=STC[m.s];if(st&&st!=state){const was=state;state=st;dirty=true;if(st=='over')overT=T;
+  if(st=='shop'){$('shopbar').classList.remove('h');nearVendor=vDismiss=-1}else if(was=='shop')exitMarket();GS.cam=1}
+ if(fin(m.sh))shopT=m.sh;if(Array.isArray(m.rd)&&m.rd.every(fin))RDY=m.rd;
  if(Number.isInteger(m.w))wave=m.w; // el cartel de oleada llega como evento 'msg'
  if(m.me)applyMe(m.me);
  for(const a of m.p){if(!Array.isArray(a)||a.length<10||!a.every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
@@ -128,14 +136,16 @@ function applyMe(o){if(!o||typeof o!='object'||!LP)return;
  CDM=LP.CDM;
  if(Array.isArray(o.items)&&o.items.every(x=>typeof x=='string')&&o.items.join()!=inv(LP).join()){LP.items=o.items;renderInv()}
  LP.rjs=Array.isArray(o.rj)?o.rj.filter(r=>Array.isArray(r)&&r.every(fin)).map(r=>({per:r[0],n:r[1],iv:r[2],t:r[3]})):[];
- LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;goldHud()}
+ LP.inHeal=Array.isArray(o.hl)?{life:o.hl[0],life_total:o.hl[1]}:null;LP.inStone=Array.isArray(o.sn)?{life:o.sn[0],life_total:o.sn[1]}:null;LP.chgOn=o.ch==1;LP.shopReady=o.sr==1;goldHud();
+ const sg=LP.gold+'|'+LP.items.join();if(LP._sg!==sg){LP._sg=sg;if(state=='shop'&&nearVendor>=0&&!$('vendor').classList.contains('h'))showVendorItems(nearVendor)}}
+function onHostPause(on){GS.hostPaused=on;const pm=$('pm');if(on){$('pmt').textContent='Pausa del anfitrión';$('pmb').innerHTML='';pm.classList.remove('h')}else pm.classList.add('h')}
 // posición interpolada de un objeto con muestras (retrasada INTERP_MS); salta directo si hubo teletransporte
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
  return l}
 function gUpd(dt){
  const rt=performance.now()-INTERP_MS;
- for(const pl of PL){const sm=smpAt(pl,rt);if(!sm)continue;const p=pl.p,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.x=sm.x;p.z=sm.z;pl.g.rotation.y=sm.ry;const f=pl.fl|0;
+ for(const pl of PL){const sm=smpAt(pl,rt);if(!sm)continue;const p=pl.p,dj=Math.hypot(sm.x-p.x,sm.z-p.z),mov=dj>.004;if(pl===LP&&dj>8)GS.cam=1;p.x=sm.x;p.z=sm.z;pl.g.rotation.y=sm.ry;const f=pl.fl|0;
   withP(pl,()=>{
    if(f&1){if(!pl.down){pl.down=true;pDeath()}downAnim(dt)}
    else{if(pl.down){pl.down=false;unDown()}const ck=CASTK[((f>>4)&7)-1];anim(pl.g,mov,pl.sw,{bow:pl.w==2,dash:f&2?1:0,spin:f&4?1:0,cast:ck&&pl.castT>0?{k:ck,t:pl.castT,d:.38}:null,chgOn:!!(f&8),chg:pl.chgK||0})}
@@ -149,6 +159,8 @@ function gUpd(dt){
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
  slTick(dt);flsTick(dt);rdTick(dt);SPARKS.tick(dt);
+ if(state=='shop')marketUI();
+ if(GS.cam&&LP){GS.cam=0;camF.copy(LP.p)}
  sendInput();view(dt);hud()}
 // avisos de ataque de los enemigos replicados (marcadores y animaciones de lanzamiento)
 function telEnd(e){if(e.ind){kill(e.ind);e.ind=null}const b=e.g.userData.body;e.telT=0;if(!b)return;b.scale.setScalar(e.t.slime?1:1);if(e.t.slime)b.scale.set(1.15,.8,1.15);if(b.material&&b.material.transparent)b.material.opacity=e.t.spec?.7:.9;if(e.g.userData.fuse)e.g.userData.fuse.material.color.setHex(0xffa040)}

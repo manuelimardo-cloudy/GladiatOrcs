@@ -23,6 +23,8 @@ button u{position:absolute;left:0;bottom:0;width:100%;height:0;background:rgba(0
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,17,15,.9);z-index:5;text-align:center}.ov.h{display:none}.ov div{display:flex;flex-direction:column;gap:10px;align-items:center}.ov button{width:min(300px,82vw);height:auto;padding:12px 10px;font-size:17px}.ov small{font-size:12px;margin-top:4px;font-weight:normal}#pm{background:rgba(20,17,15,.88)}button:disabled{opacity:.45}body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 78%,rgba(0,0,0,.15) 100%)}
 #shop{position:fixed;inset:0;background:rgba(10,8,6,.97);z-index:10;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
 #shop.h{display:none}
+#up.np{inset:auto 12px 150px auto;background:rgba(20,17,15,.88);border:1px solid #9a7e4c;border-radius:10px;padding:8px 12px}#up.np h2{font-size:15px;margin:0 0 6px}#up.np button{width:230px}
+.nt{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:bold 12px Georgia,serif;text-shadow:0 1px 3px #000;z-index:2;white-space:nowrap}
 #shop h1{margin:18px 0 4px;font-size:22px;color:#f5d58a;text-shadow:0 2px 6px #000}
 #shop-timer{font-size:14px;color:#ccc;margin-bottom:12px}
 #shop-gold{font-size:18px;font-weight:bold;color:#f5d58a;margin-bottom:14px}
@@ -445,6 +447,7 @@ function tryMove(self,p,r,mx,mz){const b=blockedAt(p.x+mx,p.z+mz,p.x,p.z,r,self)
  if(self&&self.inp&&!self.bot)return false;const tc=-mx*uz+mz*ux,s=tc>m*.05?1:tc<-m*.05?-1:(self&&self.side)||1,tx=-uz*s*m*.8,tz=ux*s*m*.8;
  if(!blockedAt(p.x+tx,p.z+tz,p.x,p.z,r,self)){p.x+=tx;p.z+=tz;return true}return false}
 // Estado
+const ONLINE=()=>NET.role!='solo'&&NET.started; // hay partida en red en curso (anfitrión o invitado)
 let P,LP,PL=[],E=[],Q=[],FX=[],wave,state,kills,T=0,spawnT=0,restT=0,overT=0,mt,shopT=0,collectT=0;
 // efectos permanentes de los objetos: k=1 al comprar, k=-1 al vender
 // heal: vida que se recupera al comprar · cd: multiplicador de enfriamientos
@@ -507,7 +510,7 @@ function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=
  box.addEventListener('pointerleave',hideTip);
  box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))hideTip()});
  box.addEventListener('pointerdown',e=>e.stopPropagation());
- $('inv').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s2=e.target.closest('.isl.on');if(s2&&!paused&&LP)withP(LP,()=>sellItem(+s2.dataset.i))})}
+ $('inv').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s2=e.target.closest('.isl.on');if(s2&&!paused&&LP)command(LP,'sell',+s2.dataset.i)})}
 // Mercado: sala separada lejos de la arena (x=MX)
 const MX=300,MKT_POS=[{x:-6,z:0},{x:6,z:0},{x:0,z:-6},{x:0,z:6},{x:-7.5,z:-7.5}],MKT_N=['⚔️ Armería','🛡️ Armaduras','✨ Arcano','🧪 Alquimista','👢 Zapatería'],MKT_C=[0xd05030,0x4080d0,0xa060e0,0x50c050,0xc08a3a],VND=[];
 let nearVendor=-1,vDismiss=-1;
@@ -544,7 +547,7 @@ function openShop(){
  for(const e of E)removeEnemy(e);E=[];
  for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){kill(TO[ti].g);TO.splice(ti,1)}}
  for(const pl of PL){pl.hp=Math.min(pl.max,pl.hp+pl.max*.2);pl.mp=pl.mmp}
- state='shop';shopT=45*TS;
+ state='shop';shopT=45*TS;PL.forEach(p=>p.shopReady=false);
  enterMarket();
  $('shopbar').classList.remove('h');
  showMsg('🏪 Mercado<br><small>Caminá hacia un vendedor para comprar</small>',2200)}
@@ -563,9 +566,13 @@ function marketUI(){
  let f=-1;MKT_POS.forEach((p,i)=>{if(Math.hypot(LP.p.x-MX-p.x,LP.p.z-p.z)<3.4)f=i});
  if(f!=nearVendor){nearVendor=f;vDismiss=-1;if(f<0)hideVendor();else showVendorItems(f)}
  MKT_POS.forEach((p,i)=>{const v=V(MX+p.x,3.4,p.z).project(cam),el=$('vl'+i),h=MKT_N[i]+(i!=nearVendor?'<small>acercate para comprar</small>':vDismiss==i?'<small>tocá o pulsá E para abrir</small>':'');css(el,'display','block');css(el,'left',((v.x+1)/2*innerWidth).toFixed(0)+'px');css(el,'top',((1-v.y)/2*innerHeight).toFixed(0)+'px');if(el._h!==h){el.innerHTML=h;el._h=h}VND[i].rg.material.opacity=i==nearVendor?.9:.3+.15*Math.sin(T*6+i)});
- txt($('sh-cnt'),Math.max(0,Math.ceil(shopT/TS)))}
-function closeShop(){if(state!='shop')return;exitMarket();PL.forEach((pl,i)=>{pl.p.set(i*1.8,0,0);pl.dest=null});camF.copy(LP.p);state='play';nextWave()}
-$('shop-go').addEventListener('pointerdown',e=>{e.stopPropagation();closeShop()});
+ if(NET.role!='guest'){const h=PL.filter(p=>!p.bot);RDY=[h.filter(p=>p.shopReady).length,h.length]}
+ txt($('sh-cnt'),Math.max(0,Math.ceil(shopT/TS)));txt($('shop-go'),LP.shopReady?'✓ Esperando… ('+RDY[0]+'/'+RDY[1]+')':'⚔ Ir al combate'+(RDY[1]>1?' ('+RDY[0]+'/'+RDY[1]+')':''))}
+// 'Ir al combate': arranca cuando todos los humanos están listos (o se acaba el contador)
+let RDY=[0,1];
+function checkShopGo(){if(state=='shop'&&PL.every(p=>p.bot||p.shopReady))closeShop()}
+function closeShop(){if(state!='shop'||NET.role=='guest')return;exitMarket();PL.forEach((pl,i)=>{pl.p.set(i*1.8,0,0);pl.dest=null});camF.copy(LP.p);state='play';nextWave()}
+$('shop-go').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'ready')});
 $('vendor-close').addEventListener('pointerdown',e=>{e.stopPropagation();vDismiss=nearVendor;hideVendor()});
 MKT_POS.forEach((_,i)=>$('vl'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(state=='shop'&&nearVendor==i){vDismiss=-1;showVendorItems(i)}}));
 let CDM=[6,14,11];const camF=V(),off=V(22,22,22);
@@ -583,7 +590,7 @@ const BITS=particles(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMa
 const particle=(x,y,z,c,o)=>({x,y,z,c,vx:0,vy:0,vz:0,grav:14,spin:0,rot:0,size:1,fade:1,life:.8,life0:.8,...o});
 function burst(p,c,n=7){for(let i=0;i<n;i++)BITS.add(particle(p.x,1,p.z,c,{size:rnd(.08,.18),vx:rnd(-3,3),vy:rnd(3,6),vz:rnd(-3,3)}))}
 const PCOL=[0x40ff60,0x40a0ff,0xffc040,0xff60e0],PCLOTH=[0x8a3b2a,0x2a4a8a,0x8a7a2a,0x7a2a7a];
-function reset(w=0,ros){slowT=shk=0;camZ=1;deathView(false);wipe(SL.flatMap(s=>[s.f.g,s.c.g]));SL.length=0;wipe(TO,t=>t.g);wipe(FB,f=>f.m);wipe(GD);wipe(PA,a=>a.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);for(const e of E)removeEnemy(e);E=[];Q=[];for(const pl of PL){kill(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)kill(pl.chg.ind)}PL.length=0;exitMarket();LS.length=0;wipe(RD,r=>r.g);wipe(FX,f=>f.m);wipe(FLS,f=>f.m);BITS.clear();RAIN.clear();SPARKS.clear();
+function reset(w=0,ros){slowT=shk=0;camZ=1;deathView(false);wipe(SL.flatMap(s=>[s.f.g,s.c.g]));SL.length=0;wipe(TO,t=>t.g);wipe(FB,f=>f.m);wipe(GD);wipe(PA,a=>a.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);for(const e of E)removeEnemy(e);E=[];Q=[];for(const pl of PL){if(pl.nt)pl.nt.remove();kill(pl.g);S.remove(pl.bar);if(pl.shd)S.remove(pl.shd);if(pl.chg)kill(pl.chg.ind)}PL.length=0;exitMarket();LS.length=0;wipe(RD,r=>r.g);wipe(FX,f=>f.m);wipe(FLS,f=>f.m);BITS.clear();RAIN.clear();SPARKS.clear();
 // roster: un orco por puesto (color y anillo propios). El local puede no ser el primero. Sin red: jugador + aliado IA opcional
  ORBS.length=0;const roster=ros||[{w,fem:GENDER=='f',local:1},...(ALLY?[{w:0,fem:Math.random()<.5,bot:1}]:[])];
  roster.forEach((o,i)=>{const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,PCOL[i]);pl.id=i;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot'}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl});
@@ -633,13 +640,13 @@ function removeEnemy(e,keepBody){if(!keepBody)kill(e.g);S.remove(e.bar);if(e.ind
 // experiencia compartida: todos los jugadores reciben la XP de cada baja
 function gain(x){for(const pl of PL)withP(pl,()=>gain1(x))}
 function gain1(x){P.xp+=x;while(P.xp>=P.nx){P.xp-=P.nx;P.nx=Math.round(P.nx*1.4);P.lvl++;P.max+=15;P.hp=Math.min(P.max,P.hp+P.max*.35);P.dmg+=3;P.pend++;P.mmp+=10;P.mp=Math.min(P.mmp,P.mp+P.mmp*.35);burst(P.p,0xffd24a,18);const lm='¡Nivel '+P.lvl+'!<br><small>Vida máx +15 · Daño +3 · Maná máx +10<br>Vida y maná restauradas +35%</small>';if(P===LP)localOnly(()=>{SFX.lvl();showMsg(lm,2400)});else if(!P.bot){emit('sfx',['lvl'],P.slot);emit('msg',[lm,2400],P.slot)}}
- if(P.pend){if(P!==LP){while(P.pend>0){P.up[Math.random()*3|0]++;P.pend--}}else if(!paused)levelUp()}}
+ if(P.pend){if(P!==LP){if(P.bot||!ONLINE())while(P.pend>0){P.up[Math.random()*3|0]++;P.pend--}}else if(!paused)levelUp()}}
 function hurt(e,d,crit,q){if(e.dead)return;e.hp-=d;if(P.ls>0&&!e.t.crate)P.hp=Math.min(P.max,P.hp+d*(P.lsr||0));e.fl=.1;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}pop(e.g.position,Math.round(d),q?'#8be04a':crit?'#ffd24a':'#fff');
  if(e.hp<=0){e.dead=1;SFX.die();if(e.t.crate){const n=3+(Math.random()*4|0);for(let i=0;i<n;i++)drop(e.g.position.clone().add(V(rnd(-.8,.8),0,rnd(-.8,.8))));burst(e.g.position,0x9a6a3a,14);burst(e.g.position,0x5a3a1a,8);removeEnemy(e)}else{drop(e.g.position);kills++;gain(e.t.xp);burst(e.g.position,e.t.c);ragdoll(e);removeEnemy(e,true)}if(P.killHeal)P.hp=Math.min(P.max,P.hp+(P.killHeal||0))}}
 function hurtP(d){if(P.dash>0||P.inv>0||P.down)return;SFX.hurt();d=d*(1-(P.dmgReduce||0));if(P.sh>0){const a=Math.min(P.sh,d);P.sh-=a;d-=a;pop(P.p,Math.round(a),'#6ab0ff');if(d<=0)return}P.hp-=d;P.hit=.15;pop(P.p,Math.round(d),'#ff5a4a');
  // caído: queda en el suelo; un aliado lo revive quedándose 3 s al lado. Si caen todos, termina la partida
  if(P.hp<=0){P.hp=0;P.down=true;P.rev=0;P.sh=0;if(P.chg){kill(P.chg.ind);P.chg=null}pDeath();
-  if(PL.every(o=>o.down)){state='over';overT=T;SFX.over();showMsg('Caíste en la arena<br><small>Oleada '+wave+' · '+kills+' bajas<br>Toca para reintentar</small>',0)}
+  if(PL.every(o=>o.down)){state='over';overT=T;SFX.over();showMsg('Caíste en la arena<br><small>Oleada '+wave+' · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para reintentar')+'</small>',0)}
   else if(P===LP)showMsg('¡Caíste!<br><small>Un aliado puede revivirte quedándose a tu lado 3 s</small>',3000)}}
 // orbe del báculo: explota en área y ralentiza 50% durante 0,6 s
 function natBoom(p,d){const r=2.2;ring(p.x,p.z,r,0x40e060);burst(p,0x40e060,10);eachE(p.x,p.z,r,e=>{hurt(e,d*rnd(.85,1.15),false);e.slow2=.6*TS},true)}
@@ -692,8 +699,11 @@ function totem(i){const baseDur=i==0?15:3.6,dConf=[{c:0xff6a20,l:baseDur,r:0},{c
  if(i==0){const ft=TO.filter(t=>t.k==0);while(ft.length>=2){const o=ft.shift();kill(o.g);TO.splice(TO.indexOf(o),1)}}
  if(i==0){const nd=P.dmg*WPN[1].dm*.6;TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd)});fireNova(tx,tz,nd)}
  TO.push({g,k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,u:um(i),ow:P});burst(V(tx,.5,tz),dConf.c,10)}
-function pause(){if(NET.role=='guest'||state=='menu'||state=='over'||chooseOn)return;paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h')}
-function showMenu(){if(NET.role!='solo')netClose();exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}
+function pause(){if(state=='menu'||state=='over'||chooseOn)return;
+ // invitado: Esc abre un menú que no detiene la partida (solo el anfitrión pausa a todos)
+ if(NET.role=='guest'){if(GS.hostPaused)return;const pm=$('pm');if(pm.classList.contains('h')){$('pmt').textContent='Menú';$('pmb').innerHTML='<button data-a="r">Continuar<small>la partida sigue</small></button><button data-a="y">Salir de la partida<small>Volvés al menú principal</small></button>';pm.classList.remove('h')}else pm.classList.add('h');return}
+ paused=!paused;if(paused){pmShow(0);$('pm').classList.remove('h')}else $('pm').classList.add('h');if(NET.role=='host')netBroadcast({t:'pause',on:paused?1:0})}
+function showMenu(keepNet){if(NET.role!='solo'&&!keepNet)netClose();exitMarket();state='menu';dirty=true;paused=chooseOn=false;lvlWait=0;$('up').classList.add('h');$('pm').classList.add('h');$('msg').style.opacity=0;$('menu').classList.add('h');$('main').classList.remove('h')}
 document.querySelectorAll('#menu [data-w]').forEach(b=>b.addEventListener('pointerdown',()=>{$('menu').classList.add('h');reset(+b.dataset.w)}));
 $('m-start').addEventListener('pointerdown',()=>{$('main').classList.add('h');$('menu').classList.remove('h')});
 $('m-back').addEventListener('pointerdown',()=>{$('menu').classList.add('h');$('main').classList.remove('h')});
@@ -793,9 +803,14 @@ function renderBuffs(){const L=buffList(),box=$('buffs'),seen={};
   const c=el.children;txt(c[0],b.ic);txt(c[1],b.n+(b.v?' '+b.v:''));txt(c[2],b.t!=null?Math.ceil(b.t/TS)+'s':'');css(c[3],'width',(b.t!=null?Math.max(0,Math.min(1,b.t/b.T))*100:100).toFixed(1)+'%');css(c[3],'background',b.c);
   if(bfHover==b.id){TP.innerHTML=b.tip;TP.style.display='block';const r=el.getBoundingClientRect();TP.style.bottom='auto';TP.style.top=(r.bottom+6)+'px';TP.style.left=Math.min(innerWidth-140,r.left+r.width/2)+'px'}}
  for(const id in BF)if(!seen[id]){if(bfHover==id){bfHover=null;TP.style.display='none'}BF[id].remove();delete BF[id]}}
-function levelUp(){paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+P.up[i]+' → '+(P.up[i]+1)+' · +15% efecto · −10% recarga</small></button>').join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg('¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>Vida máx +15 · Daño +3<br>Vida restaurada +35%</small>',0)}
+function levelUp(){if(ONLINE())return; // en red el panel no pausa: lo maneja lvlSync
+ paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+P.up[i]+' → '+(P.up[i]+1)+' · +15% efecto · −10% recarga</small></button>').join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg('¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>Vida máx +15 · Daño +3<br>Vida restaurada +35%</small>',0)}
 // subir una habilidad del jugador P (orden 'lvl'); el panel y la pausa son del jugador local
-function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3))return;P.up[i]++;P.pend--;if(P===LP){$('up').classList.add('h');$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
+function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3))return;P.up[i]++;P.pend--;P.lvT=0;if(P===LP&&!ONLINE()){$('up').classList.add('h');$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
+// panel de subida de nivel sin pausa (en red): se muestra mientras queden puntos; auto-asigna a los 15 s (anfitrión)
+function lvlSync(){if(!ONLINE()||!LP)return;const up=$('up'),shown=!up.classList.contains('h'),on=LP.pend>0&&state!='over'&&state!='menu';
+ if(on){const sg=LP.up.join()+LP.pend;if(!shown||up._sg!=sg){up._sg=sg;$('upb').innerHTML=SN[LP.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+LP.up[i]+' → '+(LP.up[i]+1)+'</small></button>').join('');up.classList.add('np');up.classList.remove('h')}}
+ else if(shown&&up.classList.contains('np'))up.classList.add('h')}
 $('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;command(LP,'lvl',+b.dataset.i)});
 function tipB(){const w=WPN[P.w];return `<b>Golpe básico · ${['Hacha guerrera','Mazo de chamán','Arco de cazador','Báculo de druida','Garras'][P.w]}</b><br>Daño de arma (DA): <b>${nr(P.dmg*w.dm)}</b><br>${P.w==2?'Dispara un proyectil hacia el cursor (alcance 15). Frena 25% al impactar.':'Golpe en arco de '+w.arc+'° hacia el cursor, alcance '+String(w.rng).replace('.',',')+'.'+(w.druid?' Además lanza un orbe que explota en área (radio 2,2): <b>'+nr(P.dmg*w.dm*.6)+'</b> (60% DA) de daño y ralentiza 50% durante 0,6 s.':'')}<br>Recarga: ${(w.cd/TS).toFixed(2).replace('.',',')} s`}
 function tipD(){return `<b>Dash · Shift</b><br>Impulso rápido e invulnerable. Consume 1 barra de stamina (se recupera 1 barra cada ${rt(4.5/(1+(P.stR||0)))} s, en conjunto). Mínimo ${rt(.5)} s entre dashes. Barras máximas: ${P.sm}.`}
@@ -865,6 +880,7 @@ function updPlayer(dt){
  P.cd=P.cd.map(c=>Math.max(0,c-dt));P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+2*dt/TS);pbar();let mov=false;
  if(P.down){downTick(dt);return}
  if(P.bot)botThink(dt);
+ if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
  if(P.inp.atk&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
  if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;whirlTick(dt)}
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
@@ -939,8 +955,8 @@ function botThink(dt){const me=P,lp=LP.p,ld=Math.hypot(lp.x-me.p.x,lp.z-me.p.z)|
 function vfx(dt){
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt*2.2;f.m.scale.setScalar(.5+f.t*f.r);f.m.material.opacity=Math.max(0,1-f.t);if(f.t>=1){kill(f.m);FX.splice(i,1)}}
  BITS.tick(dt);RAIN.tick(dt)}
-function pmShow(c){const b=$('pmb');if(!c){$('pmt').textContent='Pausa';b.innerHTML='<button data-a="r">Continuar<small>o presiona P</small></button><button data-a="n">Volver a empezar</button>'}else{$('pmt').textContent='¿Volver a empezar?';b.innerHTML='<button data-a="y">Sí, volver a empezar<small>Se pierde el progreso actual</small></button><button data-a="c">Cancelar</button>'}}
-$('pmb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='r')pause();else if(a=='n')pmShow(1);else if(a=='c')pmShow(0);else if(a=='y')showMenu()});
+function pmShow(c){const b=$('pmb');if(!c){$('pmt').textContent='Pausa';b.innerHTML='<button data-a="r">Continuar<small>o presiona P</small></button><button data-a="n">'+(ONLINE()?'Volver a la sala':'Volver a empezar')+'</button>'}else{$('pmt').textContent=ONLINE()?'¿Volver a la sala?':'¿Volver a empezar?';b.innerHTML='<button data-a="y">'+(ONLINE()?'Sí, volver a la sala':'Sí, volver a empezar')+'<small>Se pierde el progreso actual</small></button><button data-a="c">Cancelar</button>'}}
+$('pmb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='r')pause();else if(a=='n')pmShow(1);else if(a=='c')pmShow(0);else if(a=='y'){if(ONLINE()&&NET.role=='host'){paused=false;$('pm').classList.add('h');netBroadcast({t:'pause',on:0});backToRoom()}else showMenu()}});
 function tipS2(i){const w=P.w,u=um(i),D=P.dmg*WPN[w].dm,m=P.max,sk=skillDmgMult(),f=x=>String(+x.toFixed(1)).replace('.',','),A=[[
 ['Torbellino',`Girás (podés moverte mientras) y golpeás 3 veces a todos en radio 4: <b>${nr(D*u*sk)}</b> por giro (${f(100*u)}% DA) · <b>${nr(D*3*u*sk)}</b> en total (${f(300*u)}% DA).`],
 ['Poción',`Cura <b>${nr(m*.4*u)}</b> de vida (40% de la vida máxima).`],
@@ -969,11 +985,13 @@ function command(pl,type,d){if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);re
  case'dash':dash();break;
  case'dest':P.tg=null;P.dest=d.hit;break;
  case'buy':buyItem(d);break;
- case'lvl':applyLvl(d);break}})}
+ case'lvl':applyLvl(d);break
+ case'sell':sellItem(d);break
+ case'ready':P.shopReady=true;checkShopGo();break}})}
 function pick(ev,first){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const hit=V();if(!rc.ray.intersectPlane(pl,hit))return;
  let best=null;
  if(ev.pointerType=='mouse'&&state!='shop'){if(first)command(LP,'attack',{aim:hit})}else command(LP,'dest',{hit})}
-R.domElement.addEventListener('pointerdown',e=>{if(state=='over'){if(T-overT>.8)showMenu();return}down=true;pick(e,true)});
+R.domElement.addEventListener('pointerdown',e=>{if(state=='over'){if(T-overT>.8){if(!ONLINE())showMenu();else if(NET.role=='host')backToRoom()}return}down=true;pick(e,true)});
 addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)});
 addEventListener('pointerup',()=>{down=false;if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'skill',{i,btn:1})}));
@@ -990,7 +1008,10 @@ $('s3').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'dash'
 function slTick(dt){
  for(let i=SL.length-1;i>=0;i--){const s=SL[i];s.t+=dt/.22;const op=(s.ow||LP).p;for(const o of[s.f,s.c]){o.g.position.copy(op);o.g.position.y=.12}s.f.g.rotation.y=s.a-PI/2;s.c.g.rotation.y=s.a-PI/2+(s.t-.5)*s.ar;s.c.m.material.opacity=.8*(1-s.t);s.f.m.material.opacity=.25*(1-s.t);if(s.t>=1){kill(s.f.g);kill(s.c.g);SL.splice(i,1)}}}
 // view: brillos, partículas y cámara (todos los clientes); sigue al jugador local
-function view(dt){
+// nombre sobre cada orco (solo en red)
+function nameTags(){for(const pl of PL){if(!pl.name){continue}let el=pl.nt;if(!el){el=pl.nt=document.createElement('div');el.className='nt';el.textContent=pl.name;el.style.color='#'+(PCOL[pl.slot]||0xffffff).toString(16).padStart(6,'0');document.body.appendChild(el)}
+  const v=V(pl.p.x,3.5,pl.p.z).project(cam);el.style.display=state=='menu'||v.z>1?'none':'block';el.style.left=((v.x+1)/2*innerWidth).toFixed(0)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(0)+'px'}}
+function view(dt){nameTags();lvlSync();
  for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-LP.p.x)>20||Math.abs(EP[i*3+2]-LP.p.z)>20){EP[i*3+1]=0;EP[i*3]=LP.p.x+rnd(-18,18);EP[i*3+2]=LP.p.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
  WMAT.emissive.setRGB(.02,.12+Math.sin(T*2)*.04,.2+Math.sin(T*2)*.05);
  vfx(dt);
@@ -1035,7 +1056,7 @@ function upd(dt){
  E=E.filter(e=>!e.dead);collide();
  // oleadas
  if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<70){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=.45*TS}}
-  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>Toca para jugar de nuevo</small>',0)}
+  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=16){state='over';overT=T;showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las 16 oleadas · '+kills+' bajas<br>'+(ONLINE()?'El anfitrión toca para volver a la sala':'Toca para jugar de nuevo')+'</small>',0)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}
 
