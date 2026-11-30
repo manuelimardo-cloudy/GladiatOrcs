@@ -249,8 +249,8 @@ const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 
 const FIRE = {
   ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo
   big: { r: 5, size: 0.84, sp: 16, rng: 12, dm: 3, burn: { dur: 3, dm: 2, tick: 0.5 } },
-  nova: { r: 4, n: 6, chan: 2, dm: 2 },                              // n novas en chan segundos; dm cada una
-  feet: { ms: 0.3, drain: 0.075, ramp: 0.02, max: 0.15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
+  nova: { r: 10, n: 4, chan: 1.5, dm: 1.6 },                              // n novas en chan segundos; dm cada una
+  feet: { ms: 0.4, drain: 0.075, ramp: 0.02, max: 0.15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
 };
 
 // ===== ALQUIMIA =====
@@ -280,11 +280,11 @@ const SPEAR = {
 // ===== MAGO DE HIELO =====
 const ICE = {
   passive: 0.15,                                        // daño extra a enemigos enfriados
-  chill: { dur: 8, slow: 0.8 },
+  chill: { dur: 8, slow: 0.85 },
   ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1 },
-  cone: { arc: 80, r: 4, dm: 1.9, root: 1.8 },
+  cone: { arc: 80, r: 11, dm: 1.95, root: 1.8 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm = por segundo
-  cube: { dur: 4, r: 3, dm: 1.3 },
+  cube: { dur: 4, r: 6, dm: 1.3 },
 };
 
 // ===== NIGROMANTE =====
