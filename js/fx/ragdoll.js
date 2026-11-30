@@ -17,5 +17,7 @@ function rdTick(dt){const rs=dt/TS;for(let i=RD.length-1;i>=0;i--){const r=RD[i]
    r.tilt+=(-PI/2-r.tilt)*Math.min(1,rs*6);g.rotation.x=r.tilt;g.rotation.z+=(r.roll-g.rotation.z)*Math.min(1,rs*4);
    u.lL.rotation.x+=(r.lr[0]+wob-u.lL.rotation.x)*a;u.lR.rotation.x+=(r.lr[1]-wob-u.lR.rotation.x)*a;
    if(u.aL)u.aL.rotation.z+=(r.lr[2]+wob-u.aL.rotation.z)*a;
-   u.wp.rotation.x+=(-.3-u.wp.rotation.x)*a;u.wp.rotation.z+=(r.lr[3]-wob-u.wp.rotation.z)*a}
+   u.wp.rotation.x+=(-.3-u.wp.rotation.x)*a;u.wp.rotation.z+=(r.lr[3]-wob-u.wp.rotation.z)*a;
+   // Limp joints: knees and elbows fold a little as the body flops.
+   if(u.fL){u.fL.rotation.x+=(-.6-wob-u.fL.rotation.x)*a;u.fR.rotation.x+=(-.4+wob-u.fR.rotation.x)*a;u.sL.rotation.x+=(.5+wob-u.sL.rotation.x)*a;u.sR.rotation.x+=(.25-wob-u.sR.rotation.x)*a}}
   else{const q=Math.min(1,r.t*4),j=Math.sin(r.t*30)*Math.exp(-r.t*6)*.15;g.scale.set(r.s*(1+.7*q+j),r.s*Math.max(.12,1-.85*q-j),r.s*(1+.7*q+j))}}}

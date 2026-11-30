@@ -14,7 +14,7 @@ function devDown(pl){if(state!='play'&&state!='shop')return devNote('Solo en par
 function devNote(t){showMsg('🛠 '+t,1100)}
 function devKillAll(){for(const e of E.slice())if(!e.dead&&!e.t.crate)withP(LP,()=>hurt(e,e.hp+1,false,true))}
 function devClearField(){for(const e of E)removeEnemy(e);E=[];Q=[]}
-function devGoWave(n){n=Math.max(1,Math.min(16,n|0));if(state=='over')return devNote('Partida terminada');
+function devGoWave(n){n=Math.max(1,Math.min(TOTAL_WAVES,n|0));if(state=='over')return devNote('Partida terminada');
  if(state=='shop'){wave=n-1;closeShop()}else{devClearField();wave=n-1;nextWave()}}
 const DEV_ACT={
  shop(){if(state=='shop')return devNote('Ya estás en el mercado');if(state!='play')return;devClearField();openShop()},
@@ -40,7 +40,7 @@ function devBuild(){devEl=document.createElement('div');devEl.id='dev';
  devEl.innerHTML='<h4>🛠 Dev <button data-a="close">✕</button></h4><div id="dev-st"></div>'+
   '<fieldset><legend>Toggles</legend>'+b('god','Invulnerable')+b('noCd','No cooldowns')+b('mana','Maná infinito')+b('perf','FPS / ping')+b('prof','📊 Rendimiento')+'</fieldset>'+
   '<fieldset><legend>Flujo</legend>'+b('shop','Ir a la tienda')+b('leave','Salir de la tienda')+b('next','Siguiente oleada')+b('kill','Matar enemigos')+
-  '<label>Oleada <input id="dev-wave" type="number" min="1" max="16" value="1">'+b('wave','Ir')+'</label></fieldset>'+
+  '<label>Oleada <input id="dev-wave" type="number" min="1" max="'+TOTAL_WAVES+'" value="1">'+b('wave','Ir')+'</label></fieldset>'+
   '<fieldset><legend>Jugador</legend><label>Oro <input id="dev-gold" type="number" min="0" step="50">'+b('gold','Fijar')+b('gold1k','+1000')+'</label>'+b('heal','Curar / revivir')+b('lvl','Subir nivel')+'</fieldset>'+
   '<fieldset><legend>Espectador</legend>'+b('die','Caer (espectar)')+b('downAlly','Tumbar aliado')+b('heal','Revivir')+'</fieldset>'+
   '<fieldset><legend>Enemigos</legend><label><select id="dev-ety">'+TY.map((t,i)=>'<option value="'+i+'">'+t.n+'</option>').join('')+'</select> × <input id="dev-ecnt" type="number" min="1" max="50" value="1">'+b('spawn','Spawn')+'</label></fieldset>'+
@@ -60,6 +60,6 @@ function devSync(){if(!devEl||devEl.style.display=='none')return;
 
 const devOpen=()=>!!devEl&&devEl.style.display=='block';
 function devToggle(){if(!devEl)devBuild();const on=!devOpen();devEl.style.display=on?'block':'none';
- if(on){if(LP)$('dev-gold').value=LP.gold;if(wave)$('dev-wave').value=Math.min(16,wave+1);devSync()}}
+ if(on){if(LP)$('dev-gold').value=LP.gold;if(wave)$('dev-wave').value=Math.min(TOTAL_WAVES,wave+1);devSync()}}
 
 setInterval(devSync,500);

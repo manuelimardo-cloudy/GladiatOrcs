@@ -18,7 +18,7 @@ function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;
    +'<td>'+tabBar(pl.hp/pl.max,'hp',Math.ceil(pl.hp)+' / '+pl.max+(sh>0?' 🛡'+sh:''))+tabBar(pl.mp/pl.mmp,'mp',Math.floor(pl.mp)+' / '+pl.mmp)+tabBar(pl.xp/pl.nx,'xp',Math.floor(pl.xp)+' / '+pl.nx+' XP')+'</td>'
    +'<td class="tb-k">'+(pl.kills||0)+'</td><td>'+Math.round(pl.dd||0)+'</td><td>'+(pl.downs||0)+'</td><td>🪙 '+(pl.gold||0)+'</td>'
    +'<td class="tb-it">'+items+'</td></tr>'}).join('');
- const h='<div class="tb-h">'+(ARENA.on?'<b>⚔️ Arena</b><span>'+arenaHud()+'</span>':'<b>⚔️ Equipo</b><span>Oleada '+wave+'/16</span><span>'+kills+' bajas totales</span>')+'</div>'
+ const h='<div class="tb-h">'+(ARENA.on?'<b>⚔️ Arena</b><span>'+arenaHud()+'</span>':'<b>⚔️ Equipo</b><span>Oleada '+wave+'/'+TOTAL_WAVES+'</span><span>'+kills+' bajas totales</span>')+'</div>'
   +'<table><thead><tr><th></th><th>Gladiador</th><th>Poderes</th><th>Nv</th><th>Vida · Maná · Experiencia</th><th>Bajas</th><th>Daño</th><th>Caídas</th><th>Oro</th><th>Objetos</th></tr></thead><tbody>'+rows+'</tbody></table>';
  if(box._h!==h){box.innerHTML=h;box._h=h}}
 function setTab(on){on=!!on&&!!LP&&state!='menu';if(on===tabOn)return;tabOn=on;$('tab').classList.toggle('h',!on);if(!on)hideTip();if(on){$('tab')._h='';renderTab()}}

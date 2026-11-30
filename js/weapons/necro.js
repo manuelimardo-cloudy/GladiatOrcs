@@ -1,11 +1,8 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
 // Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
 // passive: fraction of the damage dealt to rival orcs that heals the necromancer (arena only, see pvpHurt).
-const NECRO={passive:.1,
- bolt:{sp:36,rng:15}, // sp: twice a regular arrow (18); stops on the first target
- shield:{dur:6,cut:.15,lowCut:.4,low:.5,chance:.3,root:1.5}, // lowCut applies below `low` health
- skel:{max:3,dur:6,dm:.6,iv:.8,seek:10,spd:2,rad:.45,reach:.3}, // spd: times the necromancer's speed; iv: seconds between strikes
- hook:{sp:18,rng:12,w:1,dm:4.5,pull:4,pullTime:.2,slow:.9,boost:3,boostBy:.35,leap:.3}}; // w: half-width of the hitbox
+// NECRO is defined in balance.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
+// hook.w is the half-width of the hitbox. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NPL: enemies being dragged (host/solo only).
 const NSK=[],NHK=[],NPL=[];
 // SKHIT: set while a skeleton strikes, so that hit counts as melee and doesn't move the necromancer's focus.
@@ -52,7 +49,7 @@ function skelStep(s,dt){const c=NECRO.skel,h=NECRO.hook,p=s.g.position;s.atk-=dt
  if(!e&&valid(P.nfoc))e=P.nfoc;
  const mult=s.boost>0&&e&&e===s.mark?1+h.boostBy:1,goal=e?e.g.position:P.p,dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,stop=e?e.cr+c.rad+c.reach:2;
  let mov=false;
- if(d>stop+.05){const spd=8.25*(1+(P.msB||0))*c.spd*mult,u0=stuckDir(s,p,dt,dx/d,dz/d,spd),u=steerP(p,c.rad,s.side,u0.x,u0.z),step=Math.min(spd*dt,d-stop);
+ if(d>stop+.05){const spd=PERSONAJE.velocidad*(1+(P.msB||0))*c.spd*mult,u0=stuckDir(s,p,dt,dx/d,dz/d,spd),u=steerP(p,c.rad,s.side,u0.x,u0.z),step=Math.min(spd*dt,d-stop);
   p.x+=u.x*step;p.z+=u.z*step;solid(p,c.rad);if(state!='shop')clampArena(p,1);s.g.rotation.y=Math.atan2(u.x,u.z);mov=true}
  else{s.g.rotation.y=Math.atan2(dx,dz);
   if(e&&s.atk<=0){s.atk=c.iv*TS;s.sw=.3;SKHIT=true;try{hurt(e,s.d*mult*rnd(.95,1.05),false)}finally{SKHIT=false}}}

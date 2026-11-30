@@ -1,22 +1,5 @@
 // Puntos de atributo: fuerza (str), agilidad (agi) e inteligencia (int).
-// Valores con los que empieza cada clase (mismo orden que el índice de arma, P.w).
-const CLASS_ATTRS=[
- {str:0,agi:0,int:0}, // 0 Hacha guerrera
- {str:0,agi:0,int:0}, // 1 Mazo de chamán
- {str:0,agi:0,int:0}, // 2 Arco de cazador
- {str:0,agi:0,int:0}, // 3 Báculo de druida
- {str:0,agi:0,int:0}, // 4 Garras
- {str:0,agi:0,int:0}, // 5 Escudo de guardián
- {str:0,agi:0,int:0}, // 6 Báculo de mago de fuego
- {str:0,agi:0,int:0}, // 7 Pociones de alquimia
- {str:0,agi:0,int:0}, // 8 Martillo a dos manos
- {str:0,agi:0,int:0}, // 9 Lanza a dos manos
- {str:0,agi:0,int:0}, // 10 Báculo de mago de hielo
- {str:0,agi:0,int:0}  // 11 Vara de nigromante
-];
-// Lo que suma cada punto. max/hpR: vida y vida por segundo; def/as: defensa y velocidad de ataque (.03 = 3%);
-// mmp/mpR: maná máximo y maná por segundo.
-const ATTR_PER={str:{max:5,hpR:.3},agi:{def:1,as:.03},int:{mmp:10,mpR:.3}};
+// Los puntos iniciales de cada clase y lo que suma cada punto están en balance.js (CLASES y ATTR_PER).
 const ATTR_KEYS=Object.keys(ATTR_PER);
 // Devuelve una copia de m con lo que aportan sus puntos de atributo sumado a los stats derivados.
 function withAttrs(m){if(!m)return m;const o={...m};

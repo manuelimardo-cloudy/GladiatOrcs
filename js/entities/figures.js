@@ -61,19 +61,19 @@ function alchemyBag(up){const LT=0x8a5a2a,DK=0x4a2e18,GD=0xc9a24a;
  up.add(B(.4,.36,.28,LT,-.5,-.17,.22),SP(.2,LT,-.5,-.34,.22,[1,.55,.72]),B(.43,.14,.31,DK,-.5,-.04,.23),B(.2,.09,.04,DK,-.5,-.14,.38),B(.07,.09,.03,GD,-.5,-.16,.405));
  for(const[x,h,c]of[[-.62,.13,0x50ff80],[-.5,.18,0xffe040],[-.38,.12,0xff5040]])up.add(SP(.068,c,x,h-.06,.19),TC(.028,.032,.08,c,x,h+.02,.19,6),TC(.036,.036,.045,DK,x,h+.075,.19,6))}
 function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Group();up.userData.bone=hd.userData.bone=1;up.position.y=.75;hd.position.y=1.3;
- const dk=c=>new THREE.Color(c).multiplyScalar(.68).getHex(),SK=o.skin,DS=dk(o.skin),PK=o.punk,LE=PK?0x1c1c20:0x4a3020,BT=PK?0x121214:0x2e2218,MT=0x8c8f96,PD=PK?0xb81e24:MT,CL=PK?0x18181b:o.cloth,th=o.skel?.62:o.fem?.88:1;
+ const dk=c=>new THREE.Color(c).multiplyScalar(.68).getHex(),SK=o.skin,DS=dk(o.skin),PK=o.punk,LE=PK?0x1c1c20:0x4a3020,BT=PK?0x121214:0x2e2218,MT=0x8c8f96,PD=PK?0xb81e24:MT,CL=PK?0x18181b:o.cloth,BR=o.cls!=null&&CLASS_BARE[o.cls],th=o.skel?.62:o.fem?.88:1;
  g.add(blob(.7));
  const leg=x=>{const p=new THREE.Group();p.position.set(x,.72,0);p.userData.bone=1;
-  p.add(TC(.17*th,.13*th,.44,SK,0,-.21,0),TC(.14*th,.155*th,.17,o.skel?SK:LE,0,-.44,0),SP(.17,o.skel?SK:BT,0,-.6,.06,[1,.72,1.35]),SP(.1,o.skel?SK:BT,0,-.64,.24,[1.1,.6,1]));return p};
+  p.add(TC(.17*th,.135*th,.38,SK,0,-.19,0),SP(.135*th,SK,0,-.36,.01),TC(.14*th,.155*th,.17,o.skel?SK:LE,0,-.44,0),SP(.17,o.skel?SK:BT,0,-.6,.06,[1,.72,1.35]),SP(.1,o.skel?SK:BT,0,-.64,.24,[1.1,.6,1]));return p};
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
-  p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
+  p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?.56:.62,lL=leg(-.22),lR=leg(.22),aL=arm(-ax),wp=arm(ax);
- const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6)aL.add(weapon(6));
+ const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;arma.userData.hand=1;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6){const c=weapon(6);c.userData.hand=1;aL.add(c)}
  if(o.w==4&&o.bowS)arma.children[0].scale.setScalar(o.bowS);
  up.add(TC(.47,.45,.15,LE,0,.05,0,8,[1,1,.62]),B(.42,.42,.06,CL,0,-.18,.28),B(.42,.36,.06,CL,0,-.16,-.28));
  if(o.skel){up.add(TC(.09,.11,.6,SK,0,.45,0,5),SP(.3,SK,0,.8,0,[1.05,.75,.65]));for(let r=0;r<3;r++)up.add(TC(.36-r*.03,.36-r*.03,.05,DS,0,.6+r*.13,0,8,[1,1,.6]))}
- else if(o.fem){up.add(TC(.29,.34,.5,CL,0,.32,0,7,[1,1,.72]),SP(.43,SK,0,.78,.04,[1,.6,.66],[.12,0,0]),TC(.45,.41,.25,o.shaman?0x7a5a3a:MT,0,.84,.06,8,[1,1,.68]),TC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]))}
- else{up.add(TC(.37,.42,.5,CL,0,.32,0,7,[1,1,.68]),SP(.52,SK,0,.8,.07,[1.05,.6,.66],[.22,0,0]),SP(.3,SK,0,1.06,-.08,[1.35,.55,1]),TC(.075,.075,1,LE,0,.62,.02,5,[1,1,4.6],[0,0,.6]))}
+ else if(o.fem){up.add(TC(.29,.34,.5,BR?SK:CL,0,.32,0,7,[1,1,.72]),SP(.43,SK,0,.78,.04,[1,.6,.66],[.12,0,0]),TC(.45,.41,.25,o.shaman?0x7a5a3a:BR?LE:MT,0,.84,.06,8,[1,1,.68]),TC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]))}
+ else{up.add(TC(.37,.42,.5,BR?SK:CL,0,.32,0,7,[1,1,.68]),SP(.52,SK,0,.8,.07,[1.05,.6,.66],[.22,0,0]),SP(.3,SK,0,1.06,-.08,[1.35,.55,1]),TC(.075,.075,1,LE,0,.62,.02,5,[1,1,4.6],[0,0,.6]))}
  up.add(hd,aL,wp);g.add(lL,lR,up);
  hd.add(SP(.27,SK,0,.05,-.02,[1,.9,1]),o.fem?TC(.19,.16,.15,SK,0,-.17,.07,6,[1,1,.85]):TC(.25,.21,.22,SK,0,-.19,.09,6,[1.05,1,.85]),TC(.09,.09,.56,DS,0,.12,.2,3,[.7,1,1],[0,0,PI/2]));
  const em=MB(o.eye);
@@ -89,4 +89,19 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.fem){const hc=0x1a1410;hd.add(HS(.29,hc,0,.12,-.03,[1,.9,1.05]),SP(.1,hc,0,.12,-.3),TC(.06,.05,.45,hc,0,-.15,-.34,5),TC(.05,.04,.35,hc,0,-.5,-.36,5),I(.06,0xc9a24a,0,-.72,-.36));for(const sx of[-1,1])hd.add(I(.045,0xc9a24a,sx*.29,-.05,0))}
  if(o.shaman)shamanGear(o,up,hd);
  if(o.w==12)alchemyBag(up);
- g.scale.setScalar(o.s);bake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd,lanza,ax};return g}
+ if(o.cls!=null&&CLASS_GEAR[o.cls])CLASS_GEAR[o.cls](gearKit(o,up,hd,aL,wp,lL,lR),o,up,hd,aL);
+ if(o.skel&&o.w==4)boneQuiver(up);
+ const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
+ g.scale.setScalar(o.s);bake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd,lanza,ax,fL,fR,sL,sR};return g}
+// Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
+// weapon held in the hand) move to a child bone (forearm / shin) that pivots at the joint, so limbs can bend.
+const ELBOW={y:-.36,cut:-.33},KNEE={y:-.36,cut:-.28};
+function joint(limb,J,into){const j=into||new THREE.Group();j.position.y=J.y;j.userData.bone=1;
+ for(const c of[...limb.children]){if(c.userData.bone)continue;if(c.userData.hand||c.position.y<J.cut){limb.remove(c);c.position.y-=J.y;j.add(c)}}
+ if(!into)limb.add(j);return j}
+// Skeleton archer's quiver: rotten leather tube full of fletched arrows slung across the back, strap over the ribs.
+function boneQuiver(up){const LT=0x5a3a22,LD=0x3a2414,BN=0xcfc2a2,FE=[0xd8402a,0xe8e0c8,0x2a2a2e];
+ const q=new THREE.Group();q.position.set(.16,.72,-.3);q.rotation.set(-.2,0,-.42);
+ q.add(TC(.13,.11,.8,LT,0,0,0,8),TC(.14,.14,.06,LD,0,.38,0,8),TC(.125,.125,.06,LD,0,-.38,0,8),TC(.135,.135,.04,BN,0,.1,0,8),B(.035,.66,.02,LD,0,0,.13),SP(.05,BN,0,-.44,0));
+ for(let i=0;i<6;i++){const dx=(i%3-1)*.05,dz=i<3?.035:-.04;q.add(TC(.012,.012,.34,0xb8a070,dx,.52,dz,4),B(.012,.12,.075,FE[i%3],dx,.64,dz),CN(.02,.05,4,0x8c8f96,dx,.7,dz))}
+ up.add(q);bend(up,[[-.3,1.02,.12],[-.12,.86,.24],[.12,.6,.22],[.32,.36,.08]],.03,.03,LD,5);bend(up,[[-.3,1.02,.12],[-.24,.98,-.2],[.05,.95,-.3]],.03,.03,LD,5)}

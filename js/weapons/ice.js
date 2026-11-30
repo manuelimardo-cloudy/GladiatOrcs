@@ -1,12 +1,7 @@
 // Ice mage staff (weapon 10): exploding ice ball, ice cone, blizzard and ice cube.
 // Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
 // slow: fraction of speed enemies keep (.2 = 80% slow). passive: extra damage the ice mage deals to chilled enemies.
-const ICE={passive:.15,
- chill:{dur:8,slow:.8},
- ball:{r:2.5,size:.42,sp:9,rng:12,dm:1}, // sp: half of a regular arrow (18)
- cone:{arc:80,r:4,dm:1.9,root:1.8},
- blizzard:{r:3,def:6,rng:12,dur:7,dm:1.8,tick:.5,slow:.2,slowDur:.2}, // dm: per second
- cube:{dur:4,r:3,dm:1.3}};
+// ICE is defined in balance.js.
 // IBL: ice balls in flight, IZN: blizzards (host/solo only). IFZ: blizzard visuals, ISH: ice shells (everyone).
 const IBL=[],IZN=[],IFZ=[],ISH=new Map();
 // Damage bonus of the passive for attacker pl against enemy e.
@@ -19,7 +14,7 @@ const iceMesh=(x,y,z)=>mesh(geo('Icosahedron',ICE.ball.size,0),0,x,y,z,M(0xb8f0f
 function iceAttack(){const c=ICE.ball,t=aimPoint(c.rng,c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:d/c.sp,d:atkDmg()*c.dm,ow:P});SFX.iceshot()}
 function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,10);SFX.iceboom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<.18;hurt(e,f.d*rnd(.85,1.15)*(crit?2:1),crit);knock(e,V(x,0,z),.5)},true)}
+ eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);knock(e,V(x,0,z),.5)},true)}
 // Damage and chill around the caster: played on entering and on leaving the ice cube.
 function iceNova(d){const{x,z}=P.p,r=ICE.cube.r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
  eachE(x,z,r,e=>{hurt(e,d*rnd(.95,1.05),false);chillE(e)},true)}

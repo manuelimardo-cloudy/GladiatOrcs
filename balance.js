@@ -1,0 +1,312 @@
+// =====================================================================
+//  BALANCE DEL JUEGO
+//  Cambiá los números, guardá el archivo y recargá el juego (F5).
+//  Los decimales van con PUNTO (1.5, no 1,5). No borres comas ni corchetes.
+// =====================================================================
+
+// ===== ENEMIGOS =====
+//  pts   = cuánto cuesta en la oleada (más pts = salen menos y sueltan más oro)
+//  peso  = qué tan seguido sale (0 = nunca)
+//  tope  = % máximo de los puntos de la oleada que puede ocupar (100 = relleno, sin límite)
+//  desde = primera oleada en la que puede salir
+//  vida, daño, vel, xp = estadísticas en la oleada 1
+const ENEMIGOS = [
+// nombre                  pts  peso  tope  desde  vida   daño   vel    xp
+  ['Goblin',                4,   10,   100,    1,    76,   7,     6.2,   1.4],
+  ['Esqueleto guerrero',    7,    8,   100,    1,   160,   13,    4.2,   2.4],
+  ['Goblin lanzadardos',    5,    6,    30,    1,    60,   1.95,  5.5,   1.4],
+  ['Arquero',               8,    5,    30,    1,   130,   3.9,   3.8,   2.4],
+  ['Bomba',                10,    5,    30,    1,    90,   35,    4.8,   5],
+  ['Slime',                12,    5,    40,    1,   200,   10,    4,     8],
+  ['Espectro',             12,    4,    35,    1,   140,   18,    5,     7],
+  ['Escorpión',            16,    3,    35,    1,   260,   22,    6.3,  10],
+  ['Bruto',                20,    3,    35,    1,   320,   30,    3,    12],
+];
+
+// ===== OLEADAS =====
+//  Cada fila es una oleada: agregar o borrar filas cambia cuántas oleadas tiene la partida.
+//  mult  = multiplicador de puntos (1 = normal, 1.4 = pico, se marca con ⚠)
+//  tipos = cuántas clases de enemigo se mezclan
+const OLEADAS = [
+// oleada  mult  tipos
+  [ 1,     1.0,   3],
+  [ 2,     1.0,   3],
+  [ 3,     1.4,   3],
+  [ 4,     1.1,   3],
+  [ 5,     1.1,   4],
+  [ 6,     1.5,   4],
+  [ 7,     1.2,   4],
+  [ 8,     1.2,   4],
+  [ 9,     1.6,   4],
+  [10,     1.3,   4],
+  [11,     1.3,   5],
+  [12,     1.7,   5],
+  [13,     1.4,   5],
+  [14,     1.4,   5],
+  [15,     1.8,   5],
+  [16,     2.0,   5],   // reservada para el boss final
+];
+
+// ===== GENERAL =====
+const GENERAL = {
+  puntosBase: 220,                 // puntos de la oleada 1
+  crecimiento: 0.3,               // 0.12 = +12 % de puntos por oleada
+  variacion: 0.2,                 // azar de ±8 % en los puntos
+  extraPorJugador: 0.7,            // +60 % de puntos por cada jugador adicional (incluye IA)
+  topeADistancia: 30,              // % máximo entre arqueros y lanzadardos juntos
+
+  vidaPorOleada: 0.29,             // +27 % de vida de los enemigos por oleada
+  danoPorOleada: 0.155,            // +13.5 % de daño por oleada
+  vidaCajaPorOleada: 0.18,
+  danoSaltoSlime: 100,
+
+  vidaPorHumanoExtra: 0.35,        // por cada jugador humano adicional
+  danoPorHumanoExtra: 0.25,
+  habilidadesPorHumanoExtra: 0.18,  // los enemigos usan sus habilidades más seguido
+
+  segundosEntreEnemigos: 0.40,     // cada cuánto entra un enemigo por las puertas
+  maxEnemigosVivos: 70,
+  ptsPorMoneda: 5,                 // un enemigo suelta pts / 5 monedas (subir = menos oro)
+};
+
+// #####################################################################
+//  CLASES
+//
+//  CÓMO LEER LOS NÚMEROS
+//  - Tiempos en segundos. Distancias y radios en unidades del juego. Ángulos en grados.
+//  - Porcentajes como fracción: 0.25 = 25 %.
+//  - dm (y la columna "daño") = multiplicador. "Daño de arma" (DA) = daño base del personaje x daño de la clase.
+//  - "slow" y "frena" = fracción de velocidad que CONSERVA el enemigo (0.2 = ralentiza 80 %).
+//  - Una habilidad en NIVEL 1 ya recibe una mejora: efecto x1.15, recarga x0.9 y maná x1.35
+//    (ver mejoraPorNivel, recargaPorNivel y costoManaPorNivel). Los números de abajo son ANTES de eso.
+//  - Los textos del menú principal y de la sala que describen cada clase NO se actualizan solos.
+//  - Si falta una coma o un corchete en este archivo, el juego no arranca.
+// #####################################################################
+
+// ===== PERSONAJE (igual para todas las clases) =====
+const PERSONAJE = {
+  vida: 100,                 // vida máxima inicial
+  mana: 100,                 // maná máximo inicial
+  dano: 14,                  // daño base
+  velocidad: 8.25,           // velocidad de movimiento
+  critico: 0.10,             // probabilidad de golpe crítico
+  criticoMult: 2,            // multiplicador de daño de un crítico
+  manaPorSegundo: 1.6,       // regeneración de maná base
+  dashRecarga: 4.5,          // segundos para recuperar una barra de dash
+  frenaLeve: 0.75,           // flechas del arco y golpe punzante (contra jugadores)
+  frenaMedia: 0.5,           // orbe del druida y gancho del nigromante
+
+  // Al subir de nivel
+  vidaPorNivel: 15,
+  danoPorNivel: 3,
+  manaPorNivel: 10,
+  curaPorNivel: 0.08,        // vida y maná que se restauran
+  xpPrimerNivel: 40,
+  xpCrecimiento: 1.4,        // cada nivel pide x1.4 de experiencia
+
+  // Mejoras de habilidades
+  mejoraPorNivel: 0.15,      // +15 % de efecto por nivel de habilidad
+  recargaPorNivel: 0.08,     // -10 % de recarga por nivel (se acumula multiplicando)
+  costoManaPorNivel: 0.20,   // +35 % de costo de maná por nivel
+};
+
+// ===== ATRIBUTOS: qué suma cada punto =====
+//  max = vida, hpR = vida por segundo, def = defensa, as = velocidad de ataque, mmp = maná, mpR = maná por segundo
+const ATTR_PER = {
+  str: { max: 5, hpR: 0.3 },     // fuerza
+  agi: { def: 1, as: 0.03 },     // agilidad
+  int: { mmp: 10, mpR: 0.3 },    // inteligencia
+};
+
+// ===== ESTADÍSTICAS BASE DE CADA CLASE =====
+//  golpes  = golpes básicos por segundo
+//  daño    = multiplicador del golpe básico (daño de arma)
+//  arco    = ángulo del golpe cuerpo a cuerpo (0 = no golpea en arco)
+//  alcance = alcance cuerpo a cuerpo; en las clases a distancia es solo el que usa la IA
+//            (el alcance real del disparo está en el bloque de cada clase)
+//  vMov / vAtq = velocidad de movimiento / de ataque extra
+//  robo    = robo de vida
+//  dashes  = barras de dash
+//  fue, agi, int = puntos de atributo iniciales
+//  arena   = multiplicador de daño de la clase en la arena (PvP)
+//  NO cambies el orden de las filas.
+const CLASES = [
+// nombre                      golpes   daño    arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena
+  ['Hacha guerrera',           1.8018,  1.35,    140,   2.6,   0.2,  0.2,  0.05,   1,     0,  0,  0,   0.78],
+  ['Mazo de chamán',           1.0909,  2.16,     90,   3.12,  0,    0,    0,      1,     0,  0,  0,   0.88 ],
+  ['Arco de cazador',          1.8,     1.215,     0,  16,     0,    0,    0,      2,     0,  0,  0,   1.05   ],
+  ['Báculo de druida',         1.33333, 1.08,    100,   2.8,   0,    0,    0,      1,     0,  0,  0,   1 ],
+  ['Garras',                   2,       1.215,   120,   2.6,   0.1,  0.2,  0,      2,     0,  0,  0,   0.85],
+  ['Escudo de guardián',       3.1036,  0.6075,  140,   2.6,   0,    0,    0,      1,     0,  0,  0,   1.1],
+  ['Báculo de mago de fuego',  0.9009,  2.7,       0,  11,     0,    0,    0,      1,     0,  0,  0,   0.52],
+  ['Pociones de alquimia',     1.087,   2.43,      0,  13,     0,    0,    0,      1,     0,  0,  0,   2.4],
+  ['Martillo a dos manos',     1.34144, 1.69,    160,   3,     0,    0,    0,      1,     0,  0,  0,   0.95   ],
+  ['Lanza a dos manos',        2.12162, 2.025,     0,   3,     0,    0,    0,      1,     0,  0,  0,   0.7   ],
+  ['Báculo de mago de hielo',  1.2012,  2.43,      0,  11,     0,    0,    0,      1,     0,  0,  0,   0.5   ],
+  ['Vara de nigromante',       2.74234, 1.235,     0,  18,     0,    0,    0,      1,     0,  0,  0,   0.5   ],
+];
+
+// ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
+//  Tres filas por clase, en el mismo orden que CLASES. NO cambies el orden.
+const HABILIDADES = [
+// habilidad                    recarga  maná
+  // Hacha guerrera
+  ['Torbellino',                 4.16667, 22.5 ],
+  ['Trance de guerra',          15,       20   ],
+  ['Grito',                     11,       25   ],
+  // Mazo de chamán
+  ['Tótem de fuego',             4,       22.5 ],
+  ['Tótem sanador',             12,       25   ],
+  ['Tótem de garra de piedra',  10,       25   ],
+  // Arco de cazador
+  ['Lluvia de flechas',          8,       25   ],
+  ['Flecha penetrante',          5,       18.75],
+  ['Flechas envenenadas',       35,       31.25],
+  // Báculo de druida
+  ['Raíces enredadoras',         4.16667, 25   ],
+  ['Rejuvenecer',                4,       20   ],
+  ['Stoneskin',                  6,       13   ],
+  // Garras
+  ['Sed de sangre',             20,       31.25],
+  ['Rasgar',                     6,       18.75],
+  ['Golpe punzante',             4,       22.5 ],
+  // Escudo de guardián
+  ['Golpe de escudo',            5,       30   ],
+  ['Círculo defensivo',          5,       10   ],
+  ['Posición defensiva',        15,       40   ],
+  // Mago de fuego
+  ['Esfera de fuego',            8,       22   ],
+  ['Nova de fuego',             10,       28   ],
+  ['Pies en llamas',             1,        0   ],   // su maná se configura en FIRE.feet
+  // Alquimia
+  ['Poción de curación',         9,       20   ],
+  ['Poción de stuneo',           9,       20   ],
+  ['Poción de guerra',           9,       20   ],
+  // Martillo
+  ['Pisotón eléctrico',          9,       17   ],
+  ['Golpe de mazo',              5,       15   ],
+  ['Ruptura',                   14,       20   ],
+  // Lanza
+  ['Lounge attack',              6,       18   ],
+  ['Estocada múltiple',         14,       21   ],
+  ['Embestida lancera',         19,       18   ],
+  // Mago de hielo
+  ['Cono de hielo',              6,       20   ],
+  ['Ventisca',                  14,       25   ],
+  ['Cubo de hielo',             25,       25   ],
+  // Nigromante
+  ['Escudo de hueso',           10,       20   ],
+  ['Invocar esqueletos',        18,       22   ],
+  ['Gancho espectral',          20,       25   ],
+];
+
+// ===== HACHA GUERRERA =====
+const HACHA = {
+  torbellino: { golpes: 3, dur: 0.91667, radio: 4, dm: 1 },
+  grito: { radio: 7, stun: 2.2, empuje: 2 },
+};
+//  heal = daño recibido que cura, taken = daño extra recibido, dealt = daño extra, ms / as = vel. de mov. / ataque
+const TRANCE = { dur: 7, heal: 0.6, taken: 0.2, dealt: 0.35, ms: 0.2, as: 0.1 };
+
+// ===== MAZO DE CHAMÁN =====
+const TOTEMS = {
+  colocar: { def: 4.5, max: 7 },                                    // distancia a la que se colocan
+  fuego: { dur: 25, cada: 1, alcance: 5, dm: 0.4, novaRadio: 6, novaDm: 0.6 },
+  sanador: { dur: 10, radio: 6.6, cura: 0.045 },                     // cura = vida máx por segundo
+  piedra: { dur: 6, radio: 5.1, escudo: 60 },                       // escudo = puntos totales durante todo el tótem
+};
+
+// ===== ARCO DE CAZADOR =====
+const ARCO = {
+  flecha: { vel: 18, alcance: 15.3, frenaDur: 5 },
+  lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
+  penetrante: { dm: 3.5, vel: 48, alcance: 24 },
+  // impacto y dot son x DAÑO BASE (no x daño de arma). frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
+  veneno: { dur: 30, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
+};
+
+// ===== BÁCULO DE DRUIDA =====
+const DRUIDA = {
+  orbe: { dm: 0.6, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.6 },
+  raices: { def: 7, max: 14, radio: 3, dm: 3, dur: 6, pulsos: 10, inmoviliza: 3 },      // dm = daño total
+  rejuvenecer: { cura: 0.2, dur: 10, pulsos: 60 },                                      // cura = % de vida faltante
+};
+const STONESKIN = { dur: 3.5, shield: 30, r: 5, dm: 2.5 };   // shield = puntos; r y dm = explosión
+
+// ===== GARRAS =====
+const GARRAS = {
+  sed: { dur: 10, robo: 0.25 },
+  rasgar: { golpes: 3, cada: 0.5, dm: 1.5, arco: 120, alcance: 4 },
+  punzante: { carga: 0.7, dmMin: 1, dmMax: 4, largoMin: 5, largoMax: 10, ancho: 0.6, velCargando: 0.5 },
+};
+
+// ===== ESCUDO DE GUARDIÁN =====
+const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180 };   // daño = 65 % de la vida máx + 50 % DA
+const GCIR = { r: 5, dur: 2, block: 0.45 };                    // círculo defensivo
+const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 } };   // posición defensiva
+
+// ===== MAGO DE FUEGO =====
+const FIRE = {
+  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo
+  big: { r: 5, size: 0.84, sp: 16, rng: 12, dm: 3, burn: { dur: 3, dm: 2, tick: 0.5 } },
+  nova: { r: 4, n: 6, chan: 2, dm: 2 },                              // n novas en chan segundos; dm cada una
+  feet: { ms: 0.3, drain: 0.075, ramp: 0.02, max: 0.15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
+};
+
+// ===== ALQUIMIA =====
+const ALC = {
+  sp: 14, def: 7, rng: 12,
+  basic: { r: 2.5 },
+  heal: { r: 4, dur: 4, tick: 0.5, pct: 0.05 },        // pct = vida máx curada en cada pulso
+  stun: { r: 4, dur: 3.5, dm: 2.6 },
+  war: { r: 4, dur: 6, cut: 0.4, as: 0.25, dmg: 0.25 },
+};
+
+// ===== MARTILLO A DOS MANOS =====
+const HAMMER = {
+  stomp: { r: 3, stun: 3, dm: 2 },
+  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 10 },
+  rupture: { len: 12, r: 2, dm: 4, wall: 3, from: 1.2, thick: 0.45 },
+};
+
+// ===== LANZA A DOS MANOS =====
+const SPEAR = {
+  basic: { len: 3, w: 0.6 },
+  lunge: { dash: 3, speed: 40, delay: 0.2, len: 4, w: 0.8, dm: 2.8 },
+  multi: { arc: 100, r: 6, dur: 4, n: 12, dm: 6 },                       // dm = daño total
+  charge: { dur: 7, ms: 0.25, msIn: 0.55, seek: 12, cone: 35, r: 3, stun: 0.9, dm: 1.8, spin: 0.35 },
+};
+
+// ===== MAGO DE HIELO =====
+const ICE = {
+  passive: 0.15,                                        // daño extra a enemigos enfriados
+  chill: { dur: 8, slow: 0.8 },
+  ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1 },
+  cone: { arc: 80, r: 4, dm: 1.9, root: 1.8 },
+  blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm = por segundo
+  cube: { dur: 4, r: 3, dm: 1.3 },
+};
+
+// ===== NIGROMANTE =====
+const NECRO = {
+  passive: 0.1,                                         // robo de vida (solo en la arena)
+  bolt: { sp: 40, rng: 15 },
+  shield: { dur: 6, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 1.5 },
+  skel: { max: 3, dur: 6, dm: 0.6, iv: 0.8, seek: 10, spd: 2, rad: 0.45, reach: 0.3 },        // iv = segundos entre golpes
+  hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
+};
+
+// ===== ARENA (PvP) =====
+//  El multiplicador de daño de cada clase está en la columna "arena" de CLASES.
+const AJUSTES_ARENA = {
+  dano: 0.35,                // multiplicador de todo el daño entre jugadores
+  curacion: 0.6,             // multiplicador de curaciones y escudos
+  controles: 0.7,            // duración de aturdimientos e inmovilizaciones
+  nivelesExtra: 3,           // niveles de estadísticas con los que se empieza
+  puntos: 2,                 // puntos de habilidad para repartir
+  posicionDefensiva: { melee: 0.3, proj: 0.5, skill: 0.2 },
+  pocionGuerraReduccion: 0.25,
+  frenesiIntervalo: 0.85,    // arco: tiempo entre flechas durante el frenesí
+  frenesiDur: 9,
+  maxTotemsFuego: 5,
+};

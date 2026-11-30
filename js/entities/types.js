@@ -1,4 +1,5 @@
 // Enemy type table and unit collision radii.
+const TS=.6; // game time units per real second
 const TY=[
  {n:'Goblin',hp:76,dmg:7,sp:6.2,s:.62,xp:1.4,c:0x5a9e32,o:{skin:0x5a9e32,cloth:0x3a2820,eye:0xff3010,w:1,ear:1}},
  {n:'Arquero',rg:1,hp:130,dmg:3.9,sp:3.8,s:1,xp:2.4,c:0xe3dcc8,o:{skin:0xe3dcc8,cloth:0xcfc7b0,eye:0x55e0ff,w:4,skel:1}},

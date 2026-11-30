@@ -5,13 +5,13 @@
 let AIM=null;
 // Preview of a skill: ground circle (def/max = default/max distance, r = radius) or a line of length `line` from the player.
 function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
- if(w==1)return{def:4.5,max:7,r:i?5.4*um(i):NOVA_R,c:[0xff6a20,0x4cd964,0x9aa0a8][i]};
- if(w==2&&i==0)return{def:6,max:12,r:4,c:0xfff0c0};
- if(w==2&&i==1)return{line:24*um(1),c:0x7fe8ff};
- if(w==3&&i==0)return{def:7,max:14,r:3*um(0),c:0x40c060};
+ if(w==1)return{def:TOTEMS.colocar.def,max:TOTEMS.colocar.max,r:i?(i==1?TOTEMS.sanador:TOTEMS.piedra).radio*um(i):NOVA_R,c:[0xff6a20,0x4cd964,0x9aa0a8][i]};
+ if(w==2&&i==0)return{def:ARCO.lluvia.def,max:ARCO.lluvia.max,r:ARCO.lluvia.radio,c:0xfff0c0};
+ if(w==2&&i==1)return{line:ARCO.penetrante.alcance*um(1),c:0x7fe8ff};
+ if(w==3&&i==0)return{def:DRUIDA.raices.def,max:DRUIDA.raices.max,r:DRUIDA.raices.radio*um(0),c:0x40c060};
  if(w==3)return{ally:1,c:i==1?0x9cff7a:0xc8b890};
- if(w==4&&i==1)return{cone:120,r:4,c:0xff3030};
- if(w==5&&i==0)return{cone:180,r:WPN[5].rng,c:0x6ab0ff};
+ if(w==4&&i==1)return{cone:GARRAS.rasgar.arco,r:GARRAS.rasgar.alcance,c:0xff3030};
+ if(w==5&&i==0)return{cone:GOLPE_ESCUDO.arco,r:WPN[5].rng,c:0x6ab0ff};
  if(w==6&&i==0)return{def:8,max:FIRE.big.rng,r:FIRE.big.r,c:0xff6a20};
  if(w==7)return{def:ALC.def,max:ALC.rng,r:[ALC.heal,ALC.stun,ALC.war][i].r,c:POTC[i+1]};
  if(w==8&&i==1)return{cone:HAMMER.mace.arc,r:HAMMER.mace.r,c:0xffb050};
@@ -37,9 +37,9 @@ function aimOff(){if(!AIM)return;for(const m of[AIM.m,AIM.rg])if(m)kill(m);$('s'
 let CAIM=null;
 function clawAimUpdate(){const p=LP&&LP.p,on=LP&&LP.w==4&&!SPEC&&(LP.chg||LP.chgOn);
  if(!on){if(CAIM){kill(CAIM);CAIM=null}return}
- const k=LP.chg?Math.min(1,LP.chg.t/(.7*TS)):(LP.chgK||0),a=ptype=='mouse'?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
+ const G=GARRAS.punzante,k=LP.chg?Math.min(1,LP.chg.t/(G.carga*TS)):(LP.chgK||0),a=ptype=='mouse'?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
  if(!CAIM)CAIM=lInd(p,0,1,1,0xff3030,.15);
- CAIM.position.set(p.x,.1,p.z);CAIM.rotation.y=a;CAIM.scale.z=5*(1+k);CAIM.children[0].material.opacity=.15+.5*k}
+ CAIM.position.set(p.x,.1,p.z);CAIM.rotation.y=a;CAIM.scale.z=G.largoMin+(G.largoMax-G.largoMin)*k;CAIM.children[0].material.opacity=.15+.5*k}
 function aimUpdate(){clawAimUpdate();if(!AIM)return;const i=AIM.i;if(!aimOk()||LP.cd[i]>0){aimOff();return}
  const s=AIM.s,p=LP.p,dx=CUR.x-p.x,dz=CUR.z-p.z,l=Math.hypot(dx,dz)||1;
  if(s.line){if(!AIM.m)AIM.m=lInd(p,0,1,1,s.c,.25);const g=AIM.m;g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(dx,dz);g.scale.z=s.line+(s.dash?Math.min(s.dash,l):0);g.scale.x=s.wide||1;return}

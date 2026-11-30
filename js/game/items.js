@@ -1,6 +1,6 @@
 // Shop catalog, item effects, inventory and item tooltips.
 // m: stats while owned. msB/as/mpRp/xpB/block are fractions (.08 = 8%); hpR/mpR are points per second.
-//    str, agi, int: puntos de atributo (lo que suma cada uno está en ATTR_PER, attrs.js).
+//    str, agi, int: puntos de atributo (lo que suma cada uno está en ATTR_PER, balance.js).
 // x: extra effect text. act: active ability {cd: seconds, d: text, ...params} (see ACTIVES).
 // rep: consumable, can be bought many times and is spent when used.
 const SHOP_CATS=[
@@ -86,7 +86,7 @@ function itemTick(dt){const s=dt/TS;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
  P.hp=Math.min(P.max,P.hp+hp*s);P.mp=Math.min(P.mmp,P.mp+mp*s)}
 // Maná por segundo: base 1,5 aumentada por mpRp, más el plano de los objetos.
-const manaRegen=pl=>1.5*(1+(pl.mpRp||0))+(pl.mpR||0);
+const manaRegen=pl=>PERSONAJE.manaPorSegundo*(1+(pl.mpRp||0))+(pl.mpR||0);
 // Cargas del amuleto al lanzar un hechizo.
 function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act.max,(P.chrg||0)+1)}
 
@@ -113,7 +113,7 @@ function invTick(){const box=$('inv-slots');if(!box||!LP)return;const who=viewPl
   css(u,'height',(Math.max(0,Math.min(1,cd/(it.act.cd*TS)))*100).toFixed(0)+'%');
   txt(em,cd>TS?''+Math.ceil(cd/TS):it.act.k=='charges'?'×'+(who.chrg||0):'')}}
 function skillDmgMult(){return P.skillDmg||1}
-function stRT(pl=P){return 4.5*TS/(1+(pl.stR||0))}
+function stRT(pl=P){return PERSONAJE.dashRecarga*TS/(1+(pl.stR||0))}
 
 // --- Textos ---
 const pct=v=>Math.round(v*100)+'%';

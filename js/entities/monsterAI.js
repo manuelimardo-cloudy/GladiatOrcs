@@ -8,7 +8,7 @@ function leapStep(e,dt){const ep=e.g.position;
  if(e.ls==1){e.lt-=dt;const k=1-Math.max(0,e.lt)/(1.2*TS);e.g.rotation.y=Math.atan2(e.lx-ep.x,e.lz-ep.z);e.g.userData.body.scale.set(1.15+.3*k,.8-.35*k,1.15+.3*k);if(e.ind)e.ind.children[0].scale.setScalar(Math.max(.05,k));
   if(e.lt<=0){e.ls=2;e.lt=.5;e.sx=ep.x;e.sz=ep.z;e.g.userData.body.scale.set(.95,1.1,.95)}}
  else{e.lt-=dt;const k=1-Math.max(0,e.lt)/.5;ep.x=e.sx+(e.lx-e.sx)*k;ep.z=e.sz+(e.lz-e.sz)*k;ep.y=Math.sin(k*PI)*3;
-  if(e.lt<=0){ring(e.lx,e.lz,3.2,0x5ad66a);V_('splat',e.lx,e.lz);burst(V(e.lx,0,e.lz),0x5ad66a,20);SFX.splat();hitPlayers(e.lx,e.lz,3.2,100*e.pw);endLeap(e,6*TS/e.cdk)}}}
+  if(e.lt<=0){ring(e.lx,e.lz,3.2,0x5ad66a);V_('splat',e.lx,e.lz);burst(V(e.lx,0,e.lz),0x5ad66a,20);SFX.splat();hitPlayers(e.lx,e.lz,3.2,BAL.danoSaltoSlime*e.pw);endLeap(e,6*TS/e.cdk)}}}
 function gInd(x,z,r,c){const m=marker(x,z,r,.35,c,.85,.25);m.children[0].scale.setScalar(.05);return m}
 function cancelW(e){e.ws=0;if(e.ind){kill(e.ind);e.ind=null}const b=e.g.userData.body;b.scale.setScalar(1);if(b.material.transparent)b.material.opacity=e.t.spec?.7:.9;if(e.g.userData.fuse)e.g.userData.fuse.material.color.setHex(0xffa040)}
 function specialAI(e,dt){const ep=e.g.position,dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz)||.01,b=e.g.userData.body;

@@ -13,7 +13,7 @@ const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro
 function botGo(me,g,goal,dt){const p=me.p,dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz)||.01;let ux=dx/d,uz=dz/d;if(!me.side)me.side=1;me.nvT=(me.nvT||0)-dt;
  if(d>2&&!navLOS(p.x,p.z,g.x,g.z,navNeed(p,PCR))){const gc=cellOf(g.x,g.z);if(!me.FD)me.FD=new Int32Array(GN2);
   if(gc>=0&&(me.nvT<=0||me.nvK!==goal)){field(me.FD,[gc]);me.nvT=.3;me.nvK=goal}const f=pathDir(me.FD,p,PCR);if(f){ux=f.x;uz=f.z}}
- let a=avoid(me,p,PCR,ux,uz,me.side,d,goal);a=stuckDir(me,p,dt,a.x,a.z,8.25*(me.sw>0?.3:1));const u=steerP(p,PCR,me.side,a.x,a.z);me.inp.mv.set(u.x,0,u.z)}
+ let a=avoid(me,p,PCR,ux,uz,me.side,d,goal);a=stuckDir(me,p,dt,a.x,a.z,PERSONAJE.velocidad*(me.sw>0?.3:1));const u=steerP(p,PCR,me.side,a.x,a.z);me.inp.mv.set(u.x,0,u.z)}
 
 // Nearest standing human to follow; falls back to any other player.
 const botLead=me=>nearest(PL.filter(p=>!p.bot&&!p.gone&&!p.down),me.p,p=>p.p)||nearest(PL.filter(p=>p!==me&&!p.gone),me.p,p=>p.p)||me;

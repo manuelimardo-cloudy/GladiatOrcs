@@ -4,14 +4,13 @@
 // Each player gets a proxy in E (the enemy list) so every weapon, skill, projectile and zone hits opponents without
 // per-weapon code. A proxy reads as dead to its own team (P is the acting player), so only opponents can target it,
 // and hurt() hands its damage to pvpHurt, which applies it to the real player through hurtP (dash, armor, shields...).
-const ARENA_DMG=.35,ARENA_CC=.5,ARENA_LV=5,ARENA_PTS=2;
+// The ARENA_* numbers come from balance.js (AJUSTES_ARENA and the "arena" column of CLASES) through game/classes.js.
 // PvP balance patch. The arena scales damage by ARENA_DMG but heals and shields are fractions of max health, so they would be
 // worth ~3x more than in the waves: ARENA_HEAL scales every heal/shield applied in the arena (arHeal()).
-// ARENA_CLS: outgoing damage multiplier per class (axe, shaman, bow, druid, claws, guardian, fire, alchemy, hammer, spear, ice and necromancer: not tuned yet), tuned with the 1v1 duel
+// ARENA_CLS: outgoing damage multiplier per class (spear, ice and necromancer: not tuned yet), tuned with the 1v1 duel
 // simulation so every class lands near 50% against the rest. ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in the waves.
 // ARENA_POIS_AS / ARENA_POIS_T: the poisoned-arrows frenzy (attack interval multiplier, seconds in game time units, i.e. x TS).
 // ARENA_FIRE_MAX: fire totems alive per shaman (placing a new one past the cap replaces the oldest).
-const ARENA_HEAL=.6,ARENA_CLS=[.78,.88,1.05,1,.85,1.1,.52,2.4,.95,.7,.5,.5],ARENA_STANCE={melee:.3,proj:.5,skill:.2},ARENA_WARCUT=.25,ARENA_POIS_AS=.85,ARENA_POIS_T=5.4,ARENA_FIRE_MAX=4;
 // ARENA_SKL: extra multiplier for skill damage only (hits tagged s0..s2 in the telemetry source), so basic attacks and powers can be tuned apart.
 const ARENA_SKL=[1.3,1.7,.32,2.1,1.7,1.5,.55,.7,.6,1.55,.6,1.6],arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
 const arHeal=()=>ARENA.on?ARENA_HEAL:1;
@@ -114,7 +113,7 @@ function fortSet(on){if(!fort&&!on)return;
  const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no leveling in the arena.
-  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=15;pl.dmg+=3;pl.mmp+=10}pl.hp=pl.max;pl.mp=pl.mmp;
+  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=PERSONAJE.vidaPorNivel;pl.dmg+=PERSONAJE.danoPorNivel;pl.mmp+=PERSONAJE.manaPorNivel}pl.hp=pl.max;pl.mp=pl.mmp;
    pl.up=[1,1,1];pl.pend=ARENA_PTS;if(pl.bot){pl.sk=.6;while(pl.pend>0){pl.up[Math.random()*3|0]++;pl.pend--}}
    pl.pvpE=pvpProxy(pl);E.push(pl.pvpE)}
   arenaRound()};
@@ -125,6 +124,6 @@ function fortSet(on){if(!fort&&!on)return;
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
   const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0);_upd(dt);
-  if(hold&&!(P.dash>0)){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0)&&!(P.dash>0)){const k=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?.5:e.slow>0?.75:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
+  if(hold&&!(P.dash>0)){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0)&&!(P.dash>0)){const k=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();
