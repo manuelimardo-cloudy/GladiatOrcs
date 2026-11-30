@@ -178,6 +178,7 @@ const CLASES = [
   ['Lanza a dos manos',        2.12162, 1.925,     0,   3,     0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14,    1,       1.55],
   ['Báculo de mago de hielo',  1.2012,  2.33,      0,  11,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14,    1,       0.6 ],
   ['Vara de nigromante',       2.74234, 1.535,     0,  18,     0,    0,    0,      1,     0,  0,  0,   0.5 ,   100,  100,        15,        10,         3,        14,    1,       1.6 ],
+  ['Dagas dobles',             2.22222, 2,        80,  3,      0,    0,    0,      1,     0,  0,  0,   0.7 ,   100,  100,        15,        10,         3,        14,    1,       1   ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -232,6 +233,10 @@ const HABILIDADES = [
   ['Escudo de hueso',           10,       20   ],
   ['Invocar esqueletos',        18,       22   ],
   ['Gancho espectral',          20,       25   ],
+  // Dagas dobles
+  ['Cuchilla maligna',          11,       20   ],
+  ['Stealth',                   14,       25   ],
+  ['Stab & slash',              25,       25   ],
 ];
 
 // ===== HACHA GUERRERA =====
@@ -328,6 +333,19 @@ const NECRO = {
   shield: { dur: 10, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 3.5 },
   skel: { max: 5, dur: 16, dm: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // iv = segundos entre golpes
   hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
+};
+
+// ===== DAGAS DOBLES =====
+const DAGAS = {
+  // pasiva: daño extra al golpear por la espalda. arco = grados detrás del objetivo que cuentan como espalda
+  espalda: { extra: 0.30, arco: 120 },
+  // vuela a la misma velocidad que el tiro del nigromante (NECRO.bolt.sp). ancho = medio ancho del impacto
+  // dur = segundos del debuff (y de la velocidad ganada); vel = velocidad que gana el daguero; slow = velocidad que CONSERVA el objetivo
+  // vidaMax = fracción de la vida máxima del objetivo que quita, repartida en "pulsos" durante "danoDur" segundos
+  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.85, vidaMax: 0.25, danoDur: 5, pulsos: 10 },
+  // sinDano = segundos sin recibir daño para poder usarlo; vel = velocidad que CONSERVA; ataque / poder = multiplicador al salir
+  sigilo: { dur: 14, sinDano: 3, vel: 0.75, ataque: 4.5, poder: 2 },
+  tajo: { arco: 80, alcance: 5, dm: 2 },
 };
 
 // ===== ARENA (PvP) =====

@@ -40,6 +40,8 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   for(const z of[.3,.55,.8])g.add(SP(.08,BN,0,y,z,[1,1,.7]));
   g.add(SP(.19,BN,0,y,1.24,[1,.95,1.05]),B(.2,.12,.12,BN,0,y-.14,1.28));
   for(const s of[-1,1]){const e=mesh(geo('Sphere',.045,6,4),0,s*.075,y+.02,1.41,MB(EY));g.add(e,CN(.05,.36,5,DK,s*.2,y+.1,1.2).rotateZ(-s*1.1))}}
+ // Dual daggers (one in each hand): grip, guard and a narrow blade with a violet edge.
+ if(k==17){g.add(TC(.04,.045,.24,0x2a1a30,0,y,.05,6,null,ZR),B(.24,.06,.06,0x8c8f96,0,y,.19),B(.1,.035,.55,0xd8dce4,0,y,.49),B(.03,.045,.5,0x9a50e0,0,y,.47),SP(.05,0x70ff40,0,y,-.09));const tp=mesh(geo('Cone',.07,.24,4),0xd8dce4,0,y,.88);tp.rotation.x=PI/2;tp.scale.z=.35;g.add(tp)}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));
@@ -68,7 +70,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
   p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?.56:.62,lL=leg(-.22),lR=leg(.22),aL=arm(-ax),wp=arm(ax);
- const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;arma.userData.hand=1;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6){const c=weapon(6);c.userData.hand=1;aL.add(c)}
+ const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;arma.userData.hand=1;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
  if(o.w==4&&o.bowS)arma.children[0].scale.setScalar(o.bowS);
  up.add(TC(.47,.45,.15,LE,0,.05,0,8,[1,1,.62]),B(.42,.42,.06,CL,0,-.18,.28),B(.42,.36,.06,CL,0,-.16,-.28));
  if(o.skel){up.add(TC(.09,.11,.6,SK,0,.45,0,5),SP(.3,SK,0,.8,0,[1.05,.75,.65]));for(let r=0;r<3;r++)up.add(TC(.36-r*.03,.36-r*.03,.05,DS,0,.6+r*.13,0,8,[1,1,.6]))}

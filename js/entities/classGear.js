@@ -170,6 +170,14 @@ const CLASS_GEAR=[
   up.add(TC(.48,.47,.09,PU,0,.08,0,10,[1,1,.66]));for(const[x,z]of[[.18,.32],[.3,.27]])up.add(TC(.008,.008,.12,0x3a2a1a,x,-.02,z,4),SP(.055,BN,x,-.1,z+.02,[1,.95,1]),SP(.016,0x100810,x-.02,-.09,z+.07),SP(.016,0x100810,x+.02,-.09,z+.07));
   {const l=new THREE.Group();l.position.set(-.48*K.W,-.12,.12);l.add(TC(.05,.07,.04,0x2a2a2e,0,.13,0,6),TC(.07,.07,.04,0x2a2a2e,0,-.08,0,6),gGlow(SP(.055,0,0,.03,0),GR));for(const a of[0,PI/2,PI,PI*1.5])l.add(B(.015,.2,.015,0x2a2a2e,Math.sin(a)*.065,.03,Math.cos(a)*.065));up.add(l)}
   K.sleeves(RB,RD);K.gloves(0x3a3040,1.05);for(const a of K.arms)for(let i=0;i<5;i++){const t=i/5*PI*2;a.add(CN(.04,.12,3,RD,Math.sin(t)*.26*K.th,-.62,Math.cos(t)*.26*K.th).rotateX(PI))}
-  K.boots(RD)}];
+  K.boots(RD)},
+ // 12 · Dagas dobles — assassin: deep hood and face mask, leather vest, crossed straps with throwing blades, wrapped limbs.
+ (K,o,up,hd)=>{const HG=0x24202e,LT=0x4a3424,LD=0x2a1c14,ST=0xd8dce4,PU=0x6a3a9a,Z=K.Z;
+  K.hood(HG,PU,.3,-1.3);hd.add(B(.4,.16,.1,HG,0,-.1,.23),B(.3,.07,.08,HG,0,-.2,.22));
+  K.collar(HG,.48,1.1,.18);K.chest(LT,.97);K.waist(LD);up.add(TC(.48,.47,.09,PU,0,.08,0,10,[1,1,.66]));
+  for(const sx of[-1,1]){bend(up,[[sx*.36,1.06,.2*Z],[sx*.12,.82,.44*Z],[-sx*.12,.58,.38*Z],[-sx*.32,.24,.3]],.032,.032,LD,5);
+   up.add(CN(.03,.16,4,ST,sx*.13,.72,.46*Z).rotateZ(PI),TC(.018,.018,.08,LD,sx*.13,.84,.46*Z,5))}
+  K.cape(HG,.8,.34);K.bracers(LD,-.47,.3);for(const a of K.arms)for(const y of[-.4,-.54])a.add(TC(.19*K.th,.19*K.th,.025,PU,0,y,0,8));
+  K.gloves(HG,1.05);K.pants(HG);K.boots(LD)}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
 const CLASS_BARE={5:1,9:1};

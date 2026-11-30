@@ -6,7 +6,7 @@ const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
 // The room only hands bots the first 5 weapons; the other 7 are used by the balance simulator (js/dev/sim.js).
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
- ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t']];
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
 const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro)};
 
@@ -50,7 +50,7 @@ function botThink(dt){const me=P;me.inp.mv.set(0,0,0);if(me.sk==null)me.sk=BOT_S
  // Decisions are made at a reaction interval; beginners react slowly, hesitate and aim loosely.
  me.rT=(me.rT||0)-dt;const dec=me.rT<=0;
  if(dec){me.rT=botL(.7,.12,sk)*rnd(.7,1.3);me.bt=nearest(E,me.p,posE);me.hes=Math.random()>botL(.6,.98,sk);const a=(1-sk)*1.8;me.aim=V(rnd(-a,a),0,rnd(-a,a))}
- const tg=me.bt&&!me.bt.dead?me.bt:null,td=tg?dist(tg.g.position,me.p):1e9;
+ const tg=me.bt&&!me.bt.dead&&posE(me.bt)?me.bt:null,td=tg?dist(tg.g.position,me.p):1e9;
  if(state=='shop'||!tg||!ARENA.on&&(td>botL(9,18,sk)||ld>16)){if(ld>2.8)botGo(me,lp,lead,dt);return}
  const ep=tg.g.position,aim=me.aim||V();CUR.set(ep.x+aim.x,0,ep.z+aim.z);me.cur.copy(CUR);
  const reach=WPN[me.w].rng+tg.cr-.3;

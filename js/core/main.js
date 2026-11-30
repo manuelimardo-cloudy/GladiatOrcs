@@ -5,7 +5,7 @@ function step(now,draw){const ms=now-last,dt=Math.min(.05,ms/1000)*(NET.role=='g
  else if(!paused&&state!='menu'){if(!ONLINE()&&LP&&LP.pend>0&&(state=='play'||state=='rest'||state=='shop')){P=LP;levelUp();return}if(draw&&ptype=='mouse'){rc.setFromCamera(mv,cam);rc.ray.intersectPlane(pl,CUR)}
   const sm=slowT>0?.3+.7*(1-slowT/.9)**2:1;slowT-=dt;T+=dt*TS*sm;if(REPLAY.on)replayTick(dt*TS*sm,dt);else if(NET.role=='guest')gUpd(dt*TS*sm);else{upd(dt*TS*sm);devTick()}if(draw)autoRes(ms)}
  else if(!dirty)return;
- if(!draw)return;aimUpdate();dirty=false;R.render(S,cam)}
+ if(!draw)return;aimUpdate();stealthView();dirty=false;R.render(S,cam)}
 function loop(now){requestAnimationFrame(loop);if(!document.hidden)step(now,true)}
 // Hidden tabs get no rAF and throttled timers; an online host keeps simulating off a Web Worker clock so the match doesn't stall for guests.
 const bgTick=(()=>{try{return new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/30)'],{type:'text/javascript'})))}catch(e){return null}})();

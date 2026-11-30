@@ -27,7 +27,7 @@ function flurryTick(dt){const f=P.flur,c=SPEAR.multi;f.t-=dt;
  if(f.n<=0)P.flur=null}
 // Move speed bonus of the charge while walking in direction (ux,uz).
 function chargeMs(ux,uz){if(!(P.emb>0))return 0;const c=SPEAR.charge,min=Math.cos(c.cone*PI/180);
- for(const e of E){if(e.dead||e.t.crate)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z,d=Math.hypot(dx,dz);
+ for(const e of E){if(e.dead||e.t.crate||e.pvp&&e.pl.stl>0)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z,d=Math.hypot(dx,dz);
   if(d<c.seek&&dx*ux+dz*uz>=d*min)return c.msIn}
  return c.ms}
 // Runs after the player's movement. Bumping into an enemy while moving spends the charge on a stunning spin.

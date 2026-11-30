@@ -93,6 +93,11 @@ Object.entries({
  w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
  boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
  hookhit:(T,N)=>{N(0,.2,1800,300,.22);T(0,120,50,.25,'sine',.25);T(.03,900,300,.25,'sine',.07,.01,18)},
+ // Dual daggers: malign blade (and its hit), stealth, stab & slash.
+ w12_0:(T,N)=>{N(0,.18,4000,900,.18,'bandpass',4);T(0,700,200,.2,'sawtooth',.07)},
+ w12_1:(T,N)=>{N(0,.6,1800,200,.16,'bandpass',2);T(0,300,80,.5,'sine',.1,.05,8)},
+ w12_2:(T,N)=>{N(0,.1,6000,2000,.2,'bandpass',4);N(.09,.12,5000,1200,.22,'bandpass',4);T(.09,260,70,.18,'sawtooth',.1)},
+ knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},

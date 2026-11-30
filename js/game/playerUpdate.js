@@ -6,6 +6,7 @@ function updPlayer(dt){if(P.gone)return;
  for(let i=0;i<P.cd.length;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;if(P.bone>0)P.bone-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+manaRegen(P)*dt/TS);P.rvT=(P.rvT||0)-dt;pbar(dt);skinTick(dt);let mov=false;
  if(P.down){P.chan=null;P.ffOn=false;spearEnd(P);downTick(dt);return}
  if(P.ffOn)feetTick(dt);
+ dagTick(dt);
  guardTick(dt);itemTick(dt);if(P.cube>0)tmRun('s2',null,()=>cubeTick(dt));
  if(P.bot)botThink(dt);
  if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
@@ -14,7 +15,7 @@ function updPlayer(dt){if(P.gone)return;
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
   const kd=P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
   else if(P.dest)tgt=P.dest;if(P.chan)tgt=null;if(P.cube>0){tgt=P.dest=null;P.aimT=0}
-  let spd=PERSONAJE.velocidad*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?GARRAS.punzante.velCargando:1);
+  let spd=PERSONAJE.velocidad*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?GARRAS.punzante.velCargando:1)*(P.stl>0?DAGAS.sigilo.vel:1)*(P.mvB>0?1+DAGAS.cuchilla.vel:1);
   if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){spd*=1+chargeMs(dx/d,dz/d);tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.aimT>0){P.aimT-=dt;faceCur()}if(P.spin>0)P.g.rotation.y=P.spinA}
  P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.trT>0)P.trT-=dt;if(P.warT>0)P.warT-=dt;if(P.rg)tmRun('s1',null,()=>rendTick(dt));if(P.chg)tmRun('s2',null,()=>chgTick(dt));if(P.chan)tmRun(P.chan.k=='lunge'?'s0':'s1',null,()=>chanTick(dt));if(P.flur)tmRun('s1',null,()=>flurryTick(dt));P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
  P.poisAtkBoost=(P.poisAtkBoost||0)-dt;
@@ -26,5 +27,5 @@ function updPlayer(dt){if(P.gone)return;
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);
  const rv=P.rvT>0&&!mov&&P.rvTo&&P.rvTo.down;if(rv&&!(P.sw>0))P.g.rotation.y=Math.atan2(P.rvTo.p.x-P.p.x,P.rvTo.p.z-P.p.z);
- anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{rev:rv,bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(GARRAS.punzante.carga*TS)):0})}
+ anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{dual:P.w==12,rev:rv,bow:P.w==2,shield:P.w==5,cast:P.cast,dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(GARRAS.punzante.carga*TS)):0})}
 function pbar(dt=0){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp));if(P===LP)stPips(b,P);revFx(dt);itemFx(dt)}

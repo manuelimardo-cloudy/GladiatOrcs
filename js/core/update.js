@@ -33,7 +33,7 @@ function upd(dt){
  rjTick(dt);SPARKS.tick(dt);
  slTick(dt);totemsTick(dt);projTick(dt);
  if(state=='shop')marketTick();
- enemiesTick(dt);collide();wallTick(dt);necroTick(dt);
+ enemiesTick(dt);collide();wallTick(dt);necroTick(dt);dagWorldTick(dt);
  waveTick(dt);
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
@@ -48,7 +48,7 @@ function totemsTick(dt){
  else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*TOTEMS.sanador.cura*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=TOTEMS.piedra.escudo*um(2)*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
- for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0?null:posP(pl))}}
+ for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0||e.tgt.stl>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0||pl.stl>0?null:posP(pl))}}
   withP(e.tgt||LP,()=>enemyStep(e,dt));if(e.dead)dead=true}
  if(dead)E=E.filter(e=>e.pvp||!e.dead)}
 // Health bar over an enemy: only while hurt and on screen (saves two draw calls per healthy enemy).
@@ -56,15 +56,16 @@ function enemyBar(e,p,vis){const b=e.bar,on=vis&&e.hp<e.max&&e.hp>0;b.visible=on
 // Off-screen enemies are hidden: no animation, no matrix updates, no culling tests for their parts.
 function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!e.g._cull)cullable(e.g)._cull=1;e.g.visible=v}return v}
 // One enemy's simulation step, run as its target player (P).
-function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
+function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
-  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}}}
+  if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;if(!(P.stl>0)&&Math.hypot(P.p.x-ep.x,P.p.z-ep.z)<e.cr+PCR+.6){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}}}
   let mov=false;
+  const blind=P.stl>0||!e.tgt&&PL.some(o=>o.stl>0);
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
-  const busy=(e.t.bomba||e.t.spec||e.t.scorp)?specialAI(e,dt):false;if(e.dead)return;
-  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
+  const busy=(e.t.bomba||e.t.spec||e.t.scorp)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
+  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

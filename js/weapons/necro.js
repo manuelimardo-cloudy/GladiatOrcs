@@ -44,7 +44,7 @@ function skelRemove(i){const s=NSK[i],q=s.g.position;V_('bonerise',q.x,q.z);kill
 function skelStep(s,dt){const c=NECRO.skel,h=NECRO.hook,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;
   if(k>=1){s.leap=null;p.y=0;solid(p,c.rad)}anim(s.g,false,.15);return}
- const valid=e=>e&&!e.dead&&E.includes(e);
+ const valid=e=>e&&!e.dead&&E.includes(e)&&!(e.pvp&&e.pl.stl>0);
  let e=s.boost>0&&valid(s.mark)?s.mark:nearest(E,p,posE,c.seek);
  if(!e&&valid(P.nfoc))e=P.nfoc;
  const mult=s.boost>0&&e&&e===s.mark?1+h.boostBy:1,goal=e?e.g.position:P.p,dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,stop=e?e.cr+c.rad+c.reach:2;

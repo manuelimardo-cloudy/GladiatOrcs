@@ -21,6 +21,8 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==10&&i==0)return{cone:ICE.cone.arc,r:ICE.cone.r,c:0x90d8ff};
  if(w==10&&i==1)return{def:ICE.blizzard.def,max:ICE.blizzard.rng,r:ICE.blizzard.r,c:0x90d8ff};
  if(w==11&&i==2)return{line:NECRO.hook.rng,wide:NECRO.hook.w*2,c:0x60ffb0};
+ if(w==12&&i==0)return{line:DAGAS.cuchilla.alcance,wide:DAGAS.cuchilla.ancho*2,c:0x80ff50};
+ if(w==12&&i==2)return{cone:DAGAS.tajo.arco,r:DAGAS.tajo.alcance,c:0xb050ff};
  return null});if(o)o.hold=1;return o}
 // Cone preview: a sector of unit radius facing +z, scaled to the skill's reach.
 const CONEG={};

@@ -17,7 +17,9 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
    eR=-.06;eL=L(-1.5,-.35,rel);aLx=L(-2.6,-1.9,rel);kL=.18;kR=.1}
   else{const wind=s<.3?s/.3:1,str=s<.3?0:Math.min(1,(s-.3)/.45);wpx=L(-.3,2.6,wind)-3.9*str;wpz=.25;twist=L(0,.55,wind)-1.15*str;lean=L(lean,-.12,wind)+.5*str;aLx=L(aLx,-.7,wind)+1*str;aLz=-.45;
    // Wind-up folds the elbow behind the head; the strike whips it straight. The body sinks into the front knee.
-   eR=L(L(eR,-1.25,wind),-.08,str);eL=L(-.5,-1.1,str);kL=L(kL,.1,wind)+.45*str;kR=L(kR,.3,wind)-.15*str}}
+   eR=L(L(eR,-1.25,wind),-.08,str);eL=L(-.5,-1.1,str);kL=L(kL,.1,wind)+.45*str;kR=L(kR,.3,wind)-.15*str;
+   // Dual daggers: the off hand slashes across with the main one.
+   if(o&&o.dual){aLx=wpx*.85;aLz=-.5+.8*str;wpz=.5-.8*str;eL=eR;twist*=.25}}}
  if(o&&o.cast){const c=o.cast,p=Math.min(1,1-c.t/c.d);
   if(c.k=='raise'){const upk=p<.5?p/.5:1,dn=p<.5?0:(p-.5)/.5;wpx=aLx=L(-.3,-3,upk)+2.4*dn;wpz=.25;aLz=-.25;lean=L(0,-.3,upk)+.65*dn;eL=eR=L(-.7,-.1,upk)-.6*dn;kL=kR=.08+.55*dn}
   else if(c.k=='drink'){const q=Math.sin(p*PI);wpz=L(.12,-.7,q);lean=-.25*q;aLx=.2;eR=L(-.45,-1.9,q);wpx=L(-.3,-2.9,q)}
