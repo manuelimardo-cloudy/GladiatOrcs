@@ -1,9 +1,6 @@
 // Fire mage staff (weapon 6): fireball basic attack (costs mana), great fireball, fire novas and burning feet (toggle).
 // Times are in seconds (multiplied by TS when used); damage values are multiples of the weapon damage (DA).
-const FIRE={ball:{r:2.5,size:.42,sp:18,rng:12,dm:1,mp:.025}, // ball.mp: share of max mana each basic attack costs
- big:{r:5,size:.84,sp:16,rng:12,dm:3,burn:{dur:3,dm:2,tick:.5}},
- nova:{r:4,n:6,chan:2,dm:2},
- feet:{ms:.3,drain:.075,ramp:.02,max:.15}}; // feet: +30% move speed while on; drains 7.5% of max mana per second, +2%/s the longer it stays on, up to 15%
+// FIRE is defined in balance.js.
 // FBL: fireballs in flight, FZN: damaging fire areas (host/solo only), FFX: their visuals (everyone).
 const FBL=[],FZN=[],FFX=[];
 const fireMesh=(big,x,y,z)=>mesh(geo('Icosahedron',(big?FIRE.big:FIRE.ball).size,1),0,x,y,z,MB(big?0xff5a10:0xff8a20));
@@ -14,7 +11,7 @@ const fireCost=()=>P.mmp*FIRE.ball.mp;
 function fireAttack(){P.mp=Math.max(0,P.mp-fireCost());fireShot(0,atkDmg()*FIRE.ball.dm,FIRE.ball.rng/FIRE.ball.sp);SFX.fire()}
 function fireBoom(f){const c=f.big?FIRE.big:FIRE.ball,{x,z}=f.m.position;
  ring(x,z,c.r,0xff6a20);V_('boom',x,z,c.r,f.big?1:0);burst(V(x,0,z),0xff7a20,f.big?22:10);burst(V(x,0,z),0xffd040,f.big?10:4);if(f.big)SFX.boom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<.18;hurt(e,f.d*rnd(.85,1.15)*(crit?2:1),crit);knock(e,V(x,0,z),.5)},true);
+ eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);knock(e,V(x,0,z),.5)},true);
  if(f.burn){const b=FIRE.big.burn,dur=b.dur*TS,n=Math.round(b.dur/b.tick);
   FZN.push({x,z,r:c.r,t:dur,iv:b.tick*TS,nx:b.tick*TS,n,d:f.burn/n,ow:f.ow,src:f.src});burnFx(x,z,c.r,dur);emit('burn',[x,z,c.r,dur])}}
 function fireSkill(i){const p=P.p,mult=um(i)*skillDmgMult();

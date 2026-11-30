@@ -1,14 +1,11 @@
 // Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
 // Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
 // w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
-const SPEAR={basic:{len:3,w:.6},
- lunge:{dash:3,speed:40,delay:.2,len:4,w:.8,dm:2.8},
- multi:{arc:100,r:6,dur:4,n:12,dm:6}, // dm: total over all n thrusts
- charge:{dur:7,ms:.25,msIn:.55,seek:12,cone:35,r:3,stun:.9,dm:1.8,spin:.35}}; // msIn replaces ms while heading (within cone°) to an enemy up to seek away
+// SPEAR is defined in balance.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
 // Damages every enemy within half-width w of the segment of length len that starts at the player, facing forward.
 function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a);
  for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz;
-  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<.18;hurt(e,dmg*rnd(1-v,1+v)*(c?2:1),c);knock(e,P.p,kb)}}}
+  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<PERSONAJE.critico;hurt(e,dmg*rnd(1-v,1+v)*(c?PERSONAJE.criticoMult:1),c);knock(e,P.p,kb)}}}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
 function spearSkill(i){const p=P.p,D=DA()*um(i)*skillDmgMult();
  // The lunge uses the channel slot: no walking, attacking or casting until it strikes; dashing cancels it.

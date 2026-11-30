@@ -1,10 +1,6 @@
 // Alchemy potions (weapon 7): thrown potion basic attack, healing, stun and war potions.
 // Times are in seconds (multiplied by TS when used); dm is a multiple of the weapon damage (DA).
-const ALC={sp:14,def:7,rng:12,
- basic:{r:2.5},
- heal:{r:4,dur:4,tick:.5,pct:.05},
- stun:{r:4,dur:3.5,dm:2.6},
- war:{r:4,dur:6,cut:.4,as:.25,dmg:.25}};
+// ALC is defined in balance.js.
 // Potion kinds: 0 basic, 1 healing, 2 stun, 3 war.
 const POTC=[0xb060ff,0x50e070,0xffe040,0xff5040];
 // PTL: potions in flight, PHZ: healing clouds (host/solo only), PSM: smoke visuals (everyone).
@@ -14,7 +10,8 @@ const PTL=[],PHZ=[],PSM=[];
 const warCut=()=>ARENA.on?ARENA_WARCUT:ALC.war.cut;
 const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>DA()*(P.warT>0?1+ALC.war.dmg:1);
 // What each level of a skill improves, for the level-up panel and tooltips.
-const upFx=(w,i)=>w==6&&i==2?'sin mejora de efecto':w==2&&i==0?'+10% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. 3)','+15% daño'][i]:w>=8?'+15% daño':w==7?['+15% curación','+15% daño','+15% duración'][i]:'+15% efecto';
+const upFx=(w,i)=>w==6&&i==2?'sin mejora de efecto':w==2&&i==0?'+'+Math.round(ARCO.lluvia.mejora*100)+'% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. '+NECRO.skel.max+')',upPct()+' daño'][i]:w>=8?upPct()+' daño':w==7?upPct()+' '+['curación','daño','duración'][i]:upPct()+' efecto';
+const upPct=()=>'+'+Math.round(PERSONAJE.mejoraPorNivel*100)+'%';
 function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
  g.add(mesh(geo('Sphere',.24,8,6),0,0,0,0,MB(POTC[k])),mesh(geo('Cylinder',.08,.08,.2,6),0xd8f0ff,0,.28,0),mesh(geo('Cylinder',.095,.095,.09,6),0x8a5a2a,0,.41,0));
  g.scale.setScalar(s);g.position.set(x,y,z);return g}
@@ -26,7 +23,7 @@ function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?DA()*ALC.stun.
 // Runs as the thrower (P) when the potion lands.
 function potionBreak(f){const{tx:x,tz:z,k}=f,r=[ALC.basic,ALC.heal,ALC.stun,ALC.war][k].r,at=V(x,0,z);
  ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();
- if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<.18;hurt(e,f.d*rnd(.85,1.15)*(crit?2:1),crit)},true);
+ if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit)},true);
  if(k==1){const c=ALC.heal,dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
  if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,ALC.stun.dur*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false)},true);
  if(k==3)for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}

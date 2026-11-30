@@ -1,9 +1,6 @@
 // Druid skills and skill dispatch.
-// STONESKIN: seconds, shield points at level 1 (+15% per extra level), explosion radius and damage (x druid weapon damage).
-const STONESKIN={dur:3.5,shield:30,r:5,dm:2.5};
-// TRANCE (war axe): seconds, fraction of damage taken healed back, extra damage taken and extra damage dealt.
-const NOVA_R=6; // fire totem nova radius
-const TRANCE={dur:7,heal:.4,taken:.2,dealt:.35,ms:.2,as:.1};
+// Skill numbers (STONESKIN, TRANCE, DRUIDA, HACHA...) live in balance.js.
+const NOVA_R=TOTEMS.fuego.novaRadio; // fire totem nova radius
 // Ally under the druid's cursor (within 16), otherwise the druid.
 function allyAim(){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const pl of PL){if(pl===P||pl.down||!ally(pl,P))continue;const q=Math.hypot(pl.p.x-CUR.x,pl.p.z-CUR.z);if(q<bd&&Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)<16){bd=q;tg=pl}}}return tg}
 function allyLink(tg,c,ic,col){const p=P.p;if(tg===P)return;FLS.push({m:lInd(p,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c,.8),t:0});emit('fls',[p.x,p.z,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c]);pop(tg.p,ic,col)}
@@ -36,21 +33,21 @@ function rjTick(dt){const s=dt/TS;
    g.position.set(tp.x+Math.cos(q)*rad,y,tp.z+Math.sin(q)*rad);g.scale.setScalar(sc);g.rotation.y+=s*7;g.rotation.x+=s*5;
    if(em&&sc>.2)spark(g.position.x,y,g.position.z,k?0xe0ff90:0x6fe04a,0,.35)})}}
 function druidSkill(i){const p=P.p,sm=skillDmgMult();
- if(i==0){const r=3*um(0),per=P.dmg*WPN[3].dm*3*um(0)*sm/10,{x:tx,z:tz}=aimPoint(7,14),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);V_('roots',tx,tz,r);burst(tp,0x7a5a2a,14);const hit=[];
-  for(const e of E){if(e.dead||tp.distanceTo(e.g.position)>=r)continue;e.root=Math.max(e.root||0,3*TS*um(0));e.dots.push({n:10,iv:.6*TS,t:.6*TS,per,ow:P,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,3*TS*um(0));hit.push(e.id)}
-  emit('roots',[hit,3*TS*um(0)])}
+ if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=P.dmg*WPN[3].dm*c.dm*um(0)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);V_('roots',tx,tz,r);burst(tp,0x7a5a2a,14);const hit=[];
+  for(const e of E){if(e.dead||tp.distanceTo(e.g.position)>=r)continue;e.root=Math.max(e.root||0,hold);e.dots.push({n,iv,t:iv,per,ow:P,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,hold);hit.push(e.id)}
+  emit('roots',[hit,hold])}
  if(i==1){const tg=allyAim();
-  const tot=(tg.max-tg.hp)*.2*um(1)*sm;(tg.rjs||(tg.rjs=[])).push({n:60,iv:10*TS/60,t:10*TS/60,per:tot/60,ow:P});
+  const c=DRUIDA.rejuvenecer,n=c.pulsos,iv=c.dur*TS/n,tot=(tg.max-tg.hp)*c.cura*um(1)*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{burst(tg.p,0x9cff7a,14);ring(tg.p.x,tg.p.z,2.5,0x9cff7a);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
- if(i==2){const tg=allyAim(),hp=STONESKIN.shield*Math.max(1,um(2)-.15)*sm*arHeal(),du=STONESKIN.dur*TS;
+ if(i==2){const tg=allyAim(),hp=STONESKIN.shield*Math.max(1,um(2)-PERSONAJE.mejoraPorNivel)*sm*arHeal(),du=STONESKIN.dur*TS;
   tg.skin={hp,max:hp,t:du,dur:du,r:STONESKIN.r,d:P.dmg*WPN[3].dm*STONESKIN.dm*um(2)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
 function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||P.cd[i]>0||P.down||P.chan||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;{const mc=mcost(P.w,i,P.up[i]);if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0]][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}
- if(i==0){P.spin=.55*um(0);P.spinA=P.g.rotation.y;P.wh={n:3,iv:P.spin/3,t:.001,r:4,d:P.dmg*WPN[0].dm*um(0)*sm}}
+ if(i==0){const c=HACHA.torbellino;P.spin=c.dur*TS*um(0);P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:P.dmg*WPN[0].dm*c.dm*um(0)*sm}}
  if(i==1){P.trT=TRANCE.dur*TS;P.trH=TRANCE.heal*um(1);P.trD=TRANCE.dealt*um(1);ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
- if(i==2){ring(p.x,p.z,7*um(2),0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<7*um(2)&&!e.dead){e.stun=e.dz=2.2*TS*um(2)*sm;const k=e.g.position.clone().sub(p).setY(0).normalize().multiplyScalar(2);e.g.position.add(k)}}}}
-const TO=[],FB=[],WPN=[{arc:140,rng:2.6,dm:1.35,cd:.333,ms:.2,as:.2,vamp:.05},{arc:90,rng:3.12,dm:2.16,cd:.55},{arc:0,rng:15,dm:1.215,cd:1/3,bow:1},{arc:100,rng:2.8,dm:1.08,cd:.45,druid:1},{arc:120,rng:2.6,dm:1.215,cd:.3,claw:1,ms:.1,as:.2},{arc:180,rng:2.6,dm:1.35*.45,cd:.333/2,shield:1},{arc:0,rng:12,dm:1.35*2,cd:.333*2,fire:1},{arc:0,rng:12,dm:1.35*1.8,cd:.333*1.4,alc:1},{arc:180,rng:3,dm:1.35*1.2,cd:.333/.8},{arc:0,rng:3,dm:1.35*1.5,cd:.333/.9,spear:1},{arc:0,rng:12,dm:1.35*1.8,cd:.333*1.5,ice:1},{arc:0,rng:12,dm:1.35*.9,cd:.333/1.3,necro:1}];let paused=false,chooseOn=false,lvlWait=0;
+ if(i==2){const c=HACHA.grito,r=c.radio*um(2);ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*um(2)*sm;const k=e.g.position.clone().sub(p).setY(0).normalize().multiplyScalar(c.empuje);e.g.position.add(k)}}}}
+const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
 function skillButtons(w){shownKit=w;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mtxt(w,i)+'</em><u></u>')}

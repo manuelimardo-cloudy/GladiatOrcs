@@ -12,13 +12,13 @@ function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>
  return' <em class="'+(good?'dp':'dn')+'">('+(d>0?'+':'-')+numFmt(Math.abs(d),p)+unit+')</em>'}
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const ATTR_ROWS=[
- ['💪','Fuerza','Cada punto: +5 de vida máxima y +0,3 de vida por segundo.',s=>s.str,0,''],
- ['🤸','Agilidad','Cada punto: +1 de defensa y +3% de velocidad de ataque.',s=>s.agi,0,''],
- ['🧠','Inteligencia','Cada punto: +10 de maná máximo y +0,3 de maná por segundo.',s=>s.int,0,'']
+ ['💪','Fuerza','Cada punto: +'+ATTR_PER.str.max+' de vida máxima y +'+String(ATTR_PER.str.hpR).replace('.',',')+' de vida por segundo.',s=>s.str,0,''],
+ ['🤸','Agilidad','Cada punto: +'+ATTR_PER.agi.def+' de defensa y +'+Math.round(ATTR_PER.agi.as*100)+'% de velocidad de ataque.',s=>s.agi,0,''],
+ ['🧠','Inteligencia','Cada punto: +'+ATTR_PER.int.mmp+' de maná máximo y +'+String(ATTR_PER.int.mpR).replace('.',',')+' de maná por segundo.',s=>s.int,0,'']
 ];
 const STAT_ROWS=[
  ['⚔️','Daño de ataque','Daño de tu golpe básico.',(s,w)=>s.dmg*WPN[w].dm*(s.war?1+ALC.war.dmg:1),0,''],
- ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?.45:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
+ ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?ARCO.veneno.frenesiIntervalo:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
  ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+(WPN[w].ms||0))-1)*100,0,'%'],
  ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,1,''],

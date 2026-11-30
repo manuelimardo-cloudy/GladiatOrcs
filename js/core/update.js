@@ -45,8 +45,8 @@ function projTick(dt){
 function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
- if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,5*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*.4*um(0),ow:P,src:'s0'})}}}
- else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*.035*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=60*um(2)*arHeal()*dt/(t.life_total||3.6);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
+ if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*TOTEMS.fuego.dm*um(0),ow:P,src:'s0'})}}}
+ else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*TOTEMS.sanador.cura*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=TOTEMS.piedra.escudo*um(2)*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
  for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0?null:posP(pl))}}
@@ -65,7 +65,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   if(e.root>0&&e.ls==1)endLeap(e,3*TS);
   const busy=(e.t.bomba||e.t.spec||e.t.scorp)?specialAI(e,dt):false;if(e.dead)return;
   if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,3*TS)}else if(e.ls==1)leapStep(e,dt);else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<8&&d>2.2&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?.5:e.slow>0?.75:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1)*(e.root>0?0:1)*(enraged(e)?1.5:1),reach=e.cr+PCR+.25;
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1)*(e.root>0?0:1)*(enraged(e)?1.5:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>10?1:kite(e,d,rr0<AR-2,dt)?-KITE.sp:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));
