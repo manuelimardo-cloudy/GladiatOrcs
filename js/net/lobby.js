@@ -3,16 +3,34 @@
 function loadName(){try{return String(localStorage.getItem('gcsName')||'').slice(0,16)}catch(_){return''}}
 const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.'};
-const me={name:loadName(),fem:0,w:0,ready:false,team:0};let players=[],mode=0,win=3,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
+const me={name:loadName(),fem:0,w:0,ready:false,team:0};let players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
+
+// Hover card for the class buttons: a short hero blurb plus its three skills.
+const CLS_INFO=[
+['Guerrero cuerpo a cuerpo rápido. Golpe en arco de 140°, ideal contra grupos.',[['Torbellino','Girás golpeando 3 veces a todos a tu alrededor mientras te movés.'],['Trance de guerra','Más daño infligido y te curás con parte del daño que recibís.'],['Grito','Aturde y empuja a los enemigos cercanos.']]],
+['Chamán lento y pesado: golpe de 90° con +60% de daño y más rango. Apoya con tótems.',[['Tótem de fuego','Dispara al enemigo más cercano y lanza una nova al colocarlo.'],['Tótem sanador','Cura a los aliados en su radio.'],['Tótem de garra de piedra','Da escudo a los aliados en su radio.']]],
+['Tirador a distancia: proyectil que frena 25% y +50% de velocidad.',[['Lluvia de flechas','Zona en el cursor que daña durante varios segundos.'],['Flecha penetrante','Atraviesa a todos los enemigos en su camino.'],['Flechas envenenadas','Tus golpes aplican veneno acumulable.']]],
+['Soporte híbrido: golpe de 100° con orbe que ralentiza. Cura y protege aliados.',[['Raíces enredadoras','Inmoviliza y daña a los enemigos en una zona.'],['Rejuvenecer','Cura progresivamente a un aliado (o a vos).'],['Stoneskin','Armadura de piedra que absorbe daño y explota al romperse.']]],
+['Asesino muy rápido: zarpazo de 120° con ataques veloces y sangrientos.',[['Sed de sangre','Te vuelve más rápido y te cura al golpear.'],['Rasgar','Desgarra a los enemigos con daño continuo.'],['Golpe punzante','Carga y lanza una estocada potente.']]],
+['Tanque de golpe de 180° muy rápido. Protege al equipo y aguanta el frente.',[['Golpe de escudo','Embiste con el escudo y daña a los enemigos.'],['Círculo defensivo','Crea una zona que protege a los aliados.'],['Posición defensiva','Te vuelves mucho más resistente.']]],
+['Mago de fuego: esfera lenta y potente que explota en área. Gasta maná.',[['Esfera de fuego','Proyectil explosivo hacia el cursor.'],['Nova de fuego','Explosión de fuego a tu alrededor.'],['Pies en llamas','Dejás un rastro de fuego que quema a los enemigos.']]],
+['Alquimista: lanza pociones que explotan en área con efectos variados.',[['Poción de curación','Humo curativo para los aliados.'],['Poción de stuneo','Aturde a los enemigos en el área.'],['Poción de guerra','Potencia a los aliados en el área.']]]];
+let clsTip=null;
+function hideClassTip(){if(clsTip){clsTip.remove();clsTip=null}}
+function classTip(b,i){hideClassTip();const[d,sk]=CLS_INFO[i];
+ const t=el('div',null,'cls-tip',[el('b',WN[i]),el('p',d),...sk.map(([n,x],k)=>el('div',null,'cls-sk',[el('b',(k+1)+'. '+n),el('span',x)]))]);
+ document.body.appendChild(t);clsTip=t;
+ const r=b.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+ t.style.left=Math.max(8,r.left-w-12)+'px';t.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px'}
 const show=(...c)=>{scr=el('div',null,'lb',c);root.replaceChildren(scr);root.classList.add('on');document.getElementById('main').classList.add('h')};
 window.lobbyClose=()=>{roomScreen.draw=null;root.classList.remove('on');root.replaceChildren()};
 function hide(){roomScreen.draw=null;root.classList.remove('on');root.replaceChildren();document.getElementById('main').classList.remove('h')}
 const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);return{name:n,fem:o&&o.fem?1:0,w:Number.isInteger(o&&o.w)&&o.w>=0&&o.w<WN.length?o.w:0,ready:!!(o&&o.ready),team:o&&o.team?1:0}};
 // Game mode chosen by the host: 0 co-op waves, 1 arena free-for-all, 2 arena red vs blue teams.
-const MODES=[['🛡️ Cooperativo','Oleadas de monstruos'],['⚔️ Todos vs todos','Arena'],['⚔️ Por equipos','Arena']],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7];
+const MODES=[['🛡️ Cooperativo','Oleadas de monstruos'],['⚔️ Todos vs todos','Arena'],['⚔️ Por equipos','Arena']],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7],MAPS=[['🏟️ Clásica','Anillo abierto'],['🏰 Fuerte','Fuerte central con 4 salidas']];
 const teamN=t=>players.filter(p=>p.team===t).length,lessTeam=()=>teamN(1)<teamN(0)?1:0;
 // Why the arena can't start yet ('' when it can).
 function arenaErr(){if(!mode)return'';if(players.length<2)return'Se necesitan al menos 2 jugadores';if(mode==2&&(!teamN(0)||!teamN(1)))return'Cada equipo necesita al menos 1 jugador';return''}
@@ -99,8 +117,9 @@ function roomScreen(){
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
  const gs=['♂️','♀️'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
- const ws=WN.map((t,i)=>btn(t,()=>{me.w=i;sendPick();draw()}));
- const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win});beginOnline(roster,mode,win)},
+ const ws=WN.map((t,i)=>{const b=btn(t,()=>{me.w=i;sendPick();draw()});
+  b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
+ const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
  // Own name is edited in place: click it, type, Enter or click away to save.
  const editName=()=>{editing=true;draw();const n=nameField();n.className='pl-name';
@@ -122,21 +141,22 @@ function roomScreen(){
   // Rows are replaced one by one so the name being edited keeps its focus.
   for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
   chatNames();
-  ms.forEach((b,i)=>{b.classList.toggle('on',mode==i);b.disabled=!isH&&mode!=i});wrow.style.display=wh.style.display=mode?'':'none';wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);b.disabled=!isH&&win!=WINS[i]});addB.style.display=isH&&mode&&players.length<NET_MAXP?'':'none';
+  ms.forEach((b,i)=>{b.classList.toggle('on',mode==i);b.disabled=!isH&&mode!=i});wrow.style.display=wh.style.display=mmh.style.display=mmrow.style.display=mode?'':'none';mpb.forEach((b,i)=>{b.classList.toggle('on',map==i);b.disabled=!isH&&map!=i});wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);b.disabled=!isH&&win!=WINS[i]});addB.style.display=isH&&mode&&players.length<NET_MAXP?'':'none';
   if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?'⚠ Forzar inicio · '+notReady(n):'Iniciar '+(mode?'arena':'partida');go.classList.toggle('force',n>0&&!ae)}};
  roomScreen.draw=draw;
  const ms=MODES.map(([t,d],i)=>{const b=btn(t,()=>setMode(i));b.appendChild(el('small',d));return b}),addB=btn('🤖 Agregar IA',()=>toast(lobbyBot(true)));
  const wb=WINS.map(n=>btn(n+(n>1?' rondas':' ronda'),()=>{if(isH&&!NET.started){win=n;pubLobby()}})),wrow=el('div',null,'modes wins',wb),wh=el('h2','Rondas para ganar');
+ const mpb=MAPS.map(([t,d],i)=>{const b=btn(t,()=>{if(isH&&!NET.started){map=i;pubLobby()}});b.appendChild(el('small',d));return b}),mmrow=el('div',null,'modes',mpb),mmh=el('h2','Mapa');
  const cv=el('span',NET.code,'code-v');cv.title='Clic para copiar el código';
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast('Código copiado');try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span','Código de sala: ','code-l'),cv]);
  const head=el('div',null,'head',[code,el('div','Compartí este link o el código','mut'),el('div',null,'row link',[li,cp])]);
- const left=el('div',null,'col',[el('h2','Modo de juego'),el('div',null,'modes',ms),wh,wrow,el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
+ const left=el('div',null,'col',[el('h2','Modo de juego'),el('div',null,'modes',ms),mmh,mmrow,wh,wrow,el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[el('h2','Elige tu clase'),...ws]);
  show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,el('div',null,'cols',[left,right]),chatPanel());scr.classList.add('wide');
  draw()}
 
-function pubLobby(){netBroadcast({t:'lobby',players,mode,win});if(roomScreen.draw)roomScreen.draw()}
+function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map});if(roomScreen.draw)roomScreen.draw()}
 function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){q.ready=true;const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
@@ -148,8 +168,8 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='host'&&m.t=='chat'){chatHost(slot,m.x)}
  else if(NET.role=='guest'&&m.t=='chat'&&Number.isInteger(m.s)&&m.s>=0&&m.s<NET_MAXP){const x=cleanChat(m.x);if(x)chatAdd({s:m.s,n:String(m.n||'Gladiador').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),x})}
  else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
- else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
- else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3)}
+ else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3,m.map==1?1:0)}
  else if(NET.role=='guest'&&m.t=='snap'){applySnap(m)}
  else if(NET.role=='guest'&&m.t=='pause'){onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}

@@ -4,7 +4,15 @@
 // Each player gets a proxy in E (the enemy list) so every weapon, skill, projectile and zone hits opponents without
 // per-weapon code. A proxy reads as dead to its own team (P is the acting player), so only opponents can target it,
 // and hurt() hands its damage to pvpHurt, which applies it to the real player through hurtP (dash, armor, shields...).
-const ARENA_DMG=.35,ARENA_CC=.5,ARENA_LV=5;
+const ARENA_DMG=.35,ARENA_CC=.5,ARENA_LV=5,ARENA_PTS=2;
+// PvP balance patch. The arena scales damage by ARENA_DMG but heals and shields are fractions of max health, so they would be
+// worth ~3x more than in the waves: ARENA_HEAL scales every heal/shield applied in the arena (arHeal()).
+// ARENA_CLS: outgoing damage multiplier per class (axe, shaman, bow, druid, claws, guardian, fire, alchemy), tuned with the 1v1 duel
+// simulation so every class lands near 50% against the rest. ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in the waves.
+// ARENA_POIS_AS / ARENA_POIS_T: the poisoned-arrows frenzy (attack interval multiplier, seconds in game time units, i.e. x TS).
+// ARENA_FIRE_MAX: fire totems alive per shaman (placing a new one past the cap replaces the oldest).
+const ARENA_HEAL=.6,ARENA_CLS=[1.05,1.2,1,1.1,1.05,1.15,.75,.75],ARENA_STANCE={melee:.3,proj:.5,skill:.2},ARENA_WARCUT=.25,ARENA_POIS_AS=.6,ARENA_POIS_T=5.4,ARENA_FIRE_MAX=4;
+const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // Crowd control lands at ARENA_CC strength: a 2 s stun on a monster is 1 s on a player.
 const ccSet=(o,k,v)=>{o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
 function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,_st:0,_rt:0,_dz:0,src:null,
@@ -15,7 +23,7 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
 function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
- d*=ARENA_DMG*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1);if(!q)e.src=A;
+ d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1);if(!q)e.src=A;
  const pool=()=>Vt.hp+(Vt.sh||0)+(Vt.skin&&Vt.skin.hp>0?Vt.skin.hp:0),b=pool();
  Vt.lastBy=A;withP(Vt,()=>hurtP(d,dist(A.p,Vt.p)<4?'melee':'proj'));
  const dealt=Math.max(0,b-pool());if(!dealt)return;
@@ -49,12 +57,12 @@ function arenaRound(){
  if(left.length<2)return arenaEnd(left.length?left[0]:0,'Los rivales abandonaron la arena');
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
  wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);fireReset();alcReset();
- const ffa=PL.filter(p=>!p.gone),spot=new Map();
- if(ARENA.mode==1)ffa.forEach((pl,i)=>{const a=PI+i/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*12,Math.sin(a)*12))});
- else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*12,(i-(tm.length-1)/2)*3.5)))}
+ const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=ARENA.map?FORT_SPAWN:12;
+ if(ARENA.mode==1)ffa.forEach((pl,i)=>{const a=PI+i/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*sd,Math.sin(a)*sd))});
+ else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
-   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];
+   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    if(P.chg){kill(P.chg.ind);P.chg=null}
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=0;e.pz=[];e.pa=0;e.dots=[];e.src=null}}
@@ -73,12 +81,23 @@ function arenaTick(dt){const rs=dt/TS;
 let arenaRing=null;
 function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){arenaRing=flat(geo('Ring',ARENA.R-.3,ARENA.R,96),fx(0xffc040,.6,{depthWrite:false}),0,.06,0);S.add(arenaRing)}}
 
+// Map 1, "Fuerte": a walled keep in the middle of the ring (the co-op wall/gate builders), 4 gates and 4 cover blocks inside.
+// It is built per match (not baked into the world), so collision, nav grid and minimap are refreshed when it appears or goes.
+const FORT_R=8.5,FORT_SPAWN=16;let fort=null,fortWL=[];
+function fortSet(on){if(!fort&&!on)return;
+ if(fort){kill(fort);fort=null;for(const w of fortWL){const i=WL.indexOf(w);if(i>=0)WL.splice(i,1)}fortWL=[]}
+ if(on){fort=new THREE.Group();S.add(fort);const k=wallKit(m=>{fort.add(m);return m},fortWL);
+  k.floor(0,0,FORT_R-.4);k.ring(0,0,FORT_R,[0,PI/2,PI,-PI/2],4.4);
+  for(let i=0;i<4;i++){const a=PI/4+i*PI/2,x=Math.cos(a)*3.8,z=Math.sin(a)*3.8,tx=-Math.sin(a)*1.7,tz=Math.cos(a)*1.7;k.line(x-tx,z-tz,x+tx,z+tz);k.deco(Math.cos(a)*6.6,Math.sin(a)*6.6)}
+  WL.push(...fortWL)}
+ OBW=OB.concat(WT,WL);[nOB,nWL,nWT,nOBW]=[OB,WL,WT,OBW].map(spatial);buildGrid();mmBuild();flowKey=null}
+
 (()=>{
- const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);if(!ARENA.on)return;
+ const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
-  // Everyone starts with all 3 skills learned (level 1 each) and the stat bonus of ARENA_LV levels; no leveling in the arena.
+  // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no leveling in the arena.
   for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=15;pl.dmg+=3;pl.mmp+=10}pl.hp=pl.max;pl.mp=pl.mmp;
-   pl.up=[1,1,1];pl.pend=0;if(pl.bot)pl.sk=.6
+   pl.up=[1,1,1];pl.pend=ARENA_PTS;if(pl.bot){pl.sk=.6;while(pl.pend>0){pl.up[Math.random()*3|0]++;pl.pend--}}
    pl.pvpE=pvpProxy(pl);E.push(pl.pvpE)}
   arenaRound()};
  const held=()=>ARENA.on&&(ARENA.frz>0||!!(P.pvpE&&P.pvpE._st>0));

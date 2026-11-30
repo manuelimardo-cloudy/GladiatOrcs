@@ -37,14 +37,14 @@ const TOTC=[0xff6a20,0x4cd964,0x9aa0a8];
 function totemFig(k,rad,tx,tz){const g=totemModel(k).clone();g.position.set(tx,0,tz);if(rad)g.add(flat(geo('Ring',rad-.15,rad,24),fx(TOTC[k],.5),0,.06,0));S.add(g);return g}
 function totem(i){const baseDur=i==0?15:3.6,dConf=[{c:0xff6a20,l:baseDur,r:0},{c:0x4cd964,l:baseDur*um(i),r:5.4*um(i)},{c:0x9aa0a8,l:baseDur*um(i),r:5.4*um(i)}][i],{x:tx,z:tz}=aimPoint(4.5,7),g=totemFig(i,dConf.r,tx,tz);
  V_('totem',i,tx,tz);
- if(i==0){const nd=P.dmg*WPN[1].dm*1.2;TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd)});fireNova(tx,tz,nd)}
+ if(i==0){const nd=P.dmg*WPN[1].dm*1.2;if(ARENA.on){const mine=TO.filter(t=>t.k==0&&t.ow===P);if(mine.length>=ARENA_FIRE_MAX)mine[0].life=0}else TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd)});fireNova(tx,tz,nd)}
  const t={g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,u:um(i),ow:P,hp:Math.max(60,P.max*.5),hpm:Math.max(60,P.max*.5)};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10)}
 // Totems are breakable in the arena: a proxy in E (like the player proxies) lets every weapon, skill and zone hit it through hurt().
 // It reads as dead to the owner's team, so only opponents can target it. Crate flag: no knockback, stun or lifesteal.
 function totProxy(t){return{tot:t,pvp:1,id:-100-(t.nid||(t.nid=++PID)),ti:-1,g:t.g,cr:.7,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
  get dead(){return !TO.includes(t)||t.hp<=0||!ARENA.on||state!='play'||!P||ally(P,t.ow)},set dead(v){},
  get hp(){return t.hp},set hp(v){},get max(){return t.hpm},set max(v){}}}
-function totHurt(e,d,crit,q){const t=e.tot;if(e.dead||ARENA.frz>0)return;d*=ARENA_DMG*(1+auraVal(P,'banner'));t.hp-=d;t.fl=.1;
+function totHurt(e,d,crit,q){const t=e.tot;if(e.dead||ARENA.frz>0)return;d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'));t.hp-=d;t.fl=.1;
  if(!q){burst(V(t.x,1,t.z),0xffd070,3);SFX.hit()}pop(V(t.x,1.5,t.z),Math.round(d),q?'#8be04a':crit?'#ffd24a':'',q?'dot':crit?'crit':'');
  if(t.hp<=0){t.life=0;burst(V(t.x,1,t.z),TOTC[t.k],18);SFX.die()}}
 

@@ -46,7 +46,7 @@ function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
  if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)?e.g.position:null,8*t.u);if(b){t.f=TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:P.dmg*WPN[1].dm*.4*um(0),ow:P})}}}
- else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*dt/(t.life_total||3.6);pl.inStone=t}}
+ else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){pl.hp=Math.min(pl.max,pl.hp+pl.max*.035*um(1)*arHeal()*dt/TS);pl.inHeal=t}else if(t.k==2){pl.sh+=60*um(2)*arHeal()*dt/(t.life_total||3.6);pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
  for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0?null:posP(pl))}}

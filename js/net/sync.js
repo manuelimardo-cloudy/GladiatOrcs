@@ -34,12 +34,12 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
-function beginOnline(roster,mode=0,win=3){
+function beginOnline(roster,mode=0,win=3,map=0){
  if(typeof lobbyClose=='function')lobbyClose();
  for(const o of GPR.values())S.remove(o.m);for(const o of GTO.values())kill(o.g);for(const o of GZN.values())kill(o.m);
  GM.clear();GPR.clear();GTO.clear();GZN.clear();GGD.clear();GS.q=0;GS.wave=0;GS.hostPaused=false;NET.started=true;
  $('pm').classList.add('h');$('up').classList.add('h');$('up').classList.remove('np');
- ARENA.on=mode>0;ARENA.mode=mode;ARENA.WIN=win;
+ ARENA.on=mode>0;ARENA.mode=mode;ARENA.WIN=win;ARENA.map=mode>0&&map==1?1:0;
  reset(0,roster.map(r=>({slot:r.slot,w:r.w,fem:r.fem,name:r.name,bot:r.bot,team:r.team|0,local:!r.bot&&r.slot==NET.slot})));
  paused=false;camF.copy(LP.p);dirty=true;
 }
