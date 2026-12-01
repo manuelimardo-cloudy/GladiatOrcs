@@ -180,20 +180,20 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab  base hab
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.2,  0.2,  0,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       0,       18.9   ],
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       0,       18.9   ],
   ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.88,  100,  100,    15,       10,      6,       30,       0,       30.24  ],
-  ['Arco de cazador',          1.8,       0,  16,      0,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      2,       10,       0,      17.01  ],
+  ['Arco de cazador',          1.4,       0,  16,      0.1,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      2,       10,       0,      17.01  ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     100,  100,    15,       10,      3,       16,       0,       15.54  ],
-  ['Garras',                   2,       120,   2.6,    0.1,  0.2,  0,      2,     0,  0,  0,   0.85,  100,  100,    15,       10,      4,       17,       0,       17.01  ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.85,  100,  100,    15,       10,      4,       17,       0,       17.01  ],
   ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.1,   100,  100,    15,       10,      2,       9,        0,       8.505  ],
   ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.52,  100,  100,    15,       10,      7,       32,       0,      32.2   ],
-  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   2.4,   100,  100,    15,       10,      5,       12,       0,       29.82  ],
+  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1,   100,  100,    15,       10,      2,       14,       0,       29.82  ],
   ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   0.95,  100,  100,    15,       10,      5,       24,      0,       23.66  ],
   ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       27,       0,      26.95  ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      7,       33,       0,       32.62  ],
   ['Vara de nigromante',       2.74234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      5,       21,       0,       21.49  ],
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       24,       0,         28     ],
-  ['Orbe de ilusiones',        1.2,     0,   6,      0,    0,    0,      2,     0,  0,  0,   0.65,  100,  100,    15,       10,      6,       28,       0,       28     ],
+  ['Orbe de ilusiones',        1.4,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.65,  100,  100,    15,       10,      6,       28,       0,       28     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -277,9 +277,9 @@ const TOTEMS = {
 
 // ===== ARCO DE CAZADOR =====
 const ARCO = {
-  flecha: { vel: 25, alcance: 15.3, frenaDur: 5 },
+  flecha: { vel: 25, alcance: 20.3, frenaDur: 5 },
   lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
-  penetrante: { dm: 3.3, vel: 60, alcance: 25 },
+  penetrante: { dm: 3.2, vel: 57, alcance: 25 },
   // impacto y dot son x (base + Poder de habilidad); no usan "base hab" ni el golpe básico. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
   veneno: { dur: 30, base: 14, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
 };
@@ -394,9 +394,9 @@ const ILUSION = {
 // ===== ARENA (PvP) =====
 //  El multiplicador de daño de cada clase está en la columna "arena" de CLASES.
 const AJUSTES_ARENA = {
-  dano: 0.35,                // multiplicador de todo el daño entre jugadores
+  dano: 0.45,                // multiplicador de todo el daño entre jugadores
   curacion: 0.6,             // multiplicador de curaciones y escudos
-  controles: 0.7,            // duración de aturdimientos e inmovilizaciones
+  controles: 0.8,            // duración de aturdimientos e inmovilizaciones
   nivelesExtra: 3,           // niveles de estadísticas con los que se empieza
   puntos: 2,                 // puntos de habilidad para repartir
   posicionDefensiva: { melee: 0.3, proj: 0.5, skill: 0.2 },
