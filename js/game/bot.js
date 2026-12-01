@@ -64,6 +64,15 @@ function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.15,1,botQ(sk)
   if(k=='a'&&nearN(me.p.x,me.p.z,4)>=(ARENA.on?1:Math.round(botL(4,2,sk)))){skill(i);return}
   if(k=='t'&&tg&&td<(WPN[me.w].bow?14:8)&&nearN(tg.g.position.x,tg.g.position.z,4)>=(ARENA.on?1:Math.round(botL(3,1,sk)))){skill(i);return}}}
 
+// Target hidden (stealth, ice cube): don't stand still. Close to a mid range of where it was, then circle it (ranged bots keep their distance).
+function botReposition(me,dt){const o=nearest(PL,me.p,pl=>pl===me||pl.team===me.team||pl.down||pl.gone?null:pl.p);if(!o)return;
+ const op=o.p,dx=op.x-me.p.x,dz=op.z-me.p.z,d=Math.hypot(dx,dz)||.01,want=botRanged(me.w)?9:3.5;
+ me.sfT=(me.sfT||0)-dt;if(me.sfT<=0){me.sfT=rnd(1,2.5);me.side=-me.side||1}
+ if(d>want+2)botGo(me,op,o,dt);
+ else if(d<want-2&&botRanged(me.w)){let bx=-dx/d,bz=-dz/d;const r=Math.hypot(me.p.x,me.p.z);
+  // Backing into the wall: slide along it toward the middle instead of pushing against it.
+  if(r>ARENA.R-5){const k=Math.min(1,(r-(ARENA.R-5))/3);bx=bx*(1-k)-me.p.x/r*k;bz=bz*(1-k)-me.p.z/r*k}me.inp.mv.set(bx,0,bz)}
+ else me.inp.mv.set(-dz/d*me.side*.7,0,dx/d*me.side*.7)}
 function botThink(dt){const me=P;me.inp.mv.set(0,0,0);if(me.sk==null)me.sk=BOT_SK0;const sk=me.sk;
  if(state=='play'&&me.bw!==wave){botAdapt(me);me.bw=wave}
  if(state=='shop'){if(!me.bShop){me.bShop=1;botShop(me)}}else me.bShop=0;
@@ -75,6 +84,7 @@ function botThink(dt){const me=P;me.inp.mv.set(0,0,0);if(me.sk==null)me.sk=BOT_S
  me.rT=(me.rT||0)-dt;const dec=me.rT<=0;
  if(dec){const q=botQ(sk);me.rT=botL(.8,.04,q)*rnd(.7,1.3);me.bt=sk>.7&&ARENA.on?botPick(me):nearest(E,me.p,posE);me.hes=Math.random()>botL(.55,1,q);const a=(1-q)*1.8;me.aim=V(rnd(-a,a),0,rnd(-a,a))}
  const tg=me.bt&&!me.bt.dead&&posE(me.bt)?me.bt:null,td=tg?dist(tg.g.position,me.p):1e9;
+ if(!tg&&ARENA.on&&state=='play'){botReposition(me,dt);return}
  if(state=='shop'||!tg||!ARENA.on&&(td>botL(9,18,sk)||ld>16)){if(ld>2.8)botGo(me,lp,lead,dt);return}
  const ep=tg.g.position,aim=me.aim||V(),op=tg.pvp?tg.pl:null;
  let lx=0,lz=0;if(op){botWatch(me,op,td,dt);if(sk>.5&&!BX().nolead&&me.ov){const k=Math.min(.5,td/20)*Math.max(0,botQ(sk)-.4)/.6;lx=me.ov.x*k;lz=me.ov.z*k}}
