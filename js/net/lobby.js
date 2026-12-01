@@ -1,7 +1,7 @@
 // Online menu (host/join) and waiting room. Player-provided text is always set via textContent.
 (()=>{
 function loadName(){try{return String(localStorage.getItem('gcsName')||'').slice(0,16)}catch(_){return''}}
-const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia','⚒️ Martillo a dos manos','🔱 Lanza a dos manos','❄️ Báculo de hielo','💀 Vara de nigromante','🗡️ Dagas dobles','🔮 Orbe de ilusiones'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
+const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','🌿 Báculo de druida','🐾 Garras','🛡️ Escudo de guardián','🔥 Báculo de fuego','⚗️ Pociones de alquimia','⚒️ Martillo a dos manos','🔱 Lanza a dos manos','❄️ Báculo de hielo','💀 Vara de nigromante','🗡️ Dagas dobles','🔮 Orbe de ilusiones','📕 Libro del brujo'],COL=['#40ff60','#40a0ff','#ffc040','#ff60e0'];
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.',name:'Nombre ya en uso en la sala.'};
 const me={name:loadName(),fem:0,w:0,ready:false,team:0};let live=false,players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
@@ -23,7 +23,8 @@ const CLS_INFO=[
 ['Mago de hielo: bola lenta que explota en área. Pasiva: +15% de daño a los enemigos enfriados. Gasta maná.',[['Ola de frío','Lanza 3 proyectiles seguidos hacia el cursor (se detienen en pilares y muros bajos) que dañan e inmovilizan en área; después quedan enfriados.'],['Ventisca','Tormenta de hielo en el cursor que daña, frena y enfría.'],['Cubo de hielo','Te encerrás en hielo, invulnerable y sin actuar, con una nova de frío al entrar y al salir.']]],
 ['Nigromante: estacas de hueso veloces e invocaciones. Gasta maná. Pasiva: en la arena se cura con el 10% del daño a otros orcos.',[['Escudo de hueso','Reduce el daño que recibís (mucho más con poca vida) y puede inmovilizar a quien te pegue cuerpo a cuerpo.'],['Invocar esqueletos','De 1 a 5 esqueletos veloces que atacan por vos.'],['Gancho espectral','Atrae a un enemigo, lo ralentiza y tus esqueletos saltan sobre él.']]],
 ['Asesino veloz: corta en arco de 80°. Pasiva: +35% de daño a los enemigos golpeados por la espalda.',[['Cuchilla maligna','Cuchilla arrojadiza: ganás velocidad, ralentiza al objetivo y le quita parte de su vida máxima.'],['Stealth','Te volvés invisible. Al salir, tu próximo ataque y tu próximo poder pegan mucho más.'],['Stab & slash','Tajo en cono; en PvP, si impacta aparecés a espaldas del rival.']]],
-['Ilusionista: tajo fino a distancia que tarda 1 s en pegar. Su clon repite sus golpes; si los dos tajos alcanzan a un enemigo, lo ralentizan.',[['Alma gemela','Invocás un clon inmóvil e indestructible que imita tu ataque y tus poderes con el 60% del daño. Volvé a usarla para moverlo.'],['Estrella fugaz','Estrella que explota en área y marca: +10% de daño recibido, hasta 4 veces. El clon lanza otra.'],['Nova de magia','Aura de daño alrededor tuyo y del clon. Enemigos dentro de las dos te curan.']]]];
+['Ilusionista: tajo fino a distancia que tarda 1 s en pegar. Su clon repite sus golpes; si los dos tajos alcanzan a un enemigo, lo ralentizan.',[['Alma gemela','Invocás un clon inmóvil e indestructible que imita tu ataque y tus poderes con el 60% del daño. Volvé a usarla para moverlo.'],['Estrella fugaz','Estrella que explota en área y marca: +10% de daño recibido, hasta 4 veces. El clon lanza otra.'],['Nova de magia','Aura de daño alrededor tuyo y del clon. Enemigos dentro de las dos te curan.']]],
+['Brujo: bolas de sangre rápidas que atraviesan paredes. Pasiva: cada impacto acumula una maldición que daña con el tiempo (hasta 6).',[['Bola de sangre','Bola gruesa que atraviesa a todos, daña en pulsos, aplica 2 maldiciones y deja un rastro de sangre que frena.'],['Detonar marcas','Canalizás y hacés explotar las maldiciones: cuantas más cargas, más daño.'],['Salto de miedo','Embestida que explota al chocar, maldice y atemoriza; deja un rastro de sangre que frena.']]]];
 let clsTip=null;
 function hideClassTip(){if(clsTip){clsTip.remove();clsTip=null}}
 function classTip(b,i){hideClassTip();const[d,sk]=CLS_INFO[i];
@@ -211,7 +212,7 @@ function toRoom(){live=false;NET.started=false;me.ready=false;players.forEach(p=
 window.lateJoin=()=>{if(NET.role!='host'||!NET.started||ARENA.on)return;
  for(const p of players.filter(q=>q.wait&&!q.bot)){const c=NET.conns.get(p.slot);if(!c||PL.length>=NET_MAXP||PL.some(o=>o.slot==p.slot))continue;
   p.wait=0;const hs=PL.filter(o=>!o.bot&&!o.gone),o={slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:0,team:0},pl=addPlayer(o,PL.length);
-  pl.gold=hs.length?Math.round(hs.reduce((s,x)=>s+(x.gold||0),0)/hs.length):0;pl.p.set(MX+(PL.length-1)*1.6,0,3);
+  pl.gold=hs.length?Math.round(hs.reduce((s,x)=>s+(x.gold||0),0)/hs.length):0;marketSpawn(pl,PL.length-1);
   const roster=PL.map(x=>({slot:x.slot,name:x.name,fem:x.fem?1:0,w:x.w,bot:x.bot?1:0,team:0}));
   for(const [s,k] of NET.conns)netSend(k,s==p.slot?{t:'start',roster,mode:0,win,map}:{t:'addp',p:o});
   showMsg(String(p.name||'Un jugador').replace(/[<>&"']/g,'')+' se unió a la partida',2500)}

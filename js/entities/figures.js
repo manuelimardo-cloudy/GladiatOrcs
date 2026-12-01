@@ -47,6 +47,13 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   const halo=dyn(mesh(geo('Icosahedron',.27,1),0,0,0,0,own(new THREE.MeshBasicMaterial({color:0xff9ad8,opacity:.35,transparent:true,depthWrite:false}))));
   const r1=dyn(mesh(geo('Torus',.31,.018,5,22),0,0,0,0,MB(0xe8c070))),r2=dyn(mesh(geo('Torus',.36,.012,5,22),0,0,0,0,MB(0xffd0ec)));r1.rotation.x=PI/2.4;r2.rotation.set(-PI/3,.6,0);
   orb.add(dyn(mesh(geo('Icosahedron',.17,1),0,0,0,0,MB(0xff6ab8))),dyn(mesh(geo('Octahedron',.09,0),0,.05,.06,.1,MB(0xfff2fa))),halo,r1,r2);g.add(orb)}
+ // Warlock grimoire: an open book floating beside the hand (dyn: bruFxTick bobs it and flips the pages).
+ if(k==19){const book=new THREE.Group(),dyn=m=>(m.userData.dyn=1,m);book.position.set(.22,y+.3,.34);book.rotation.x=-.5;book.userData.book=1;
+  for(const s of[-1,1]){const side=new THREE.Group();side.rotation.z=s*.32;side.add(dyn(B(.34,.05,.48,0x2a0c40,s*.17,0,0)),dyn(B(.3,.04,.43,0xe8d8c0,s*.165,.04,0)),dyn(B(.05,.06,.05,0xc9a24a,s*.32,.01,.22)),dyn(B(.05,.06,.05,0xc9a24a,s*.32,.01,-.22)));
+   for(let i=0;i<3;i++)side.add(dyn(mesh(geo('Box',.2,.006,.025),0,s*.16,.064,-.12+i*.11,MB(0xc01028))));book.add(side)}
+  book.add(dyn(B(.07,.08,.5,0x14061e,0,0,0)));
+  for(let i=0;i<3;i++){const pg=new THREE.Group();pg.userData.page=1;pg.position.y=.05;pg.add(dyn(B(.012,.24,.38,0xf2e6d0,0,.12,0)));book.add(pg)}
+  book.add(dyn(mesh(geo('Octahedron',.09,0),0,0,.38,0,MB(0xff2840))));g.add(book)}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));

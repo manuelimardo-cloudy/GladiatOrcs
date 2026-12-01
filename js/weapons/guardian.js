@@ -13,11 +13,12 @@ function bashTick(dt){const b=P.bash,c=GOLPE_ESCUDO;if(ARENA.on&&P.pvpE&&P.pvpE.
  if(!stop){P.p.x=x;P.p.z=z;solid(P.p,PCR)}
  if(stop||b.t<=0){P.bash=null;tmRun('s0',null,()=>bashHit(b))}}
 function bashHit(b){const w=WPN[P.w];P.g.rotation.y=b.a;slash(w);P.sw=.16;arcHit(GOLPE_ESCUDO.arco,w.rng,b.d,0,0,bashShove);V_('bash',pid())}
-// Knockback and stun. maceShove (hammer.js) moves the target and reports whether a wall, pillar or arena edge stopped it.
-function bashShove(e){const c=GOLPE_ESCUDO,wall=maceShove(e,P.p,c.empuje);
- if(e.dead||e.t.crate||e.pvp&&(e.pl.dash>0||e.pl.inv>0||ARENA.frz>0))return;
- const d=(wall?c.pared:c.stun)*TS;e.stun=Math.max(e.stun||0,d);e.dz=Math.max(e.dz||0,d);e.ap=0;
- if(wall){pop(e.g.position,'¡Contra la pared!','#ffe860');burst(e.g.position,0xfff6a0,14)}}
+// Knockback and stun. kbShove (knockback.js) throws the target and reports whether a wall, pillar or arena edge will stop it;
+// the longer wall stun lands when it crashes.
+function bashShove(e){const c=GOLPE_ESCUDO,free=!(e.dead||e.t.crate||e.pvp&&(e.pl.dash>0||e.pl.inv>0||ARENA.frz>0));
+ const stun=s=>{const d=s*TS;e.stun=Math.max(e.stun||0,d);e.dz=Math.max(e.dz||0,d);e.ap=0};
+ const wall=kbShove(e,P.p,c.empuje,()=>{if(!free)return;stun(c.pared);pop(e.g.position,'¡Contra la pared!','#ffe860');burst(e.g.position,0xfff6a0,14)});
+ if(free&&!wall)stun(c.stun)}
 // --- Parry: a click while the defensive circle is up sends back the projectiles that enter it at that moment ---
 function guardParry(){if(P.w!=5||!(P.gcR>0)||P.down||P.cube>0||ARENA.on&&(ARENA.frz>0||P.pvpE&&P.pvpE._st>0))return;
  if(P.parryT!=null&&T-P.parryT<DEVOLVER.espera*TS)return;P.parryT=T}

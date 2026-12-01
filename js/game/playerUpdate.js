@@ -4,18 +4,19 @@ function collide(){const L=[];if(state=='play')for(const pl of PL)if(!(pl.inv>0)
  for(const o of L){solid(o.p,o.r);const r=Math.hypot(o.p.x,o.p.z);if(r>AR-1){o.p.x*=(AR-1)/r;o.p.z*=(AR-1)/r}}}
 function updPlayer(dt){if(P.gone)return;
  for(let i=0;i<P.cd.length;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);P.atk-=dt;P.sw=Math.max(0,P.sw-dt);P.rgSw=Math.max(0,(P.rgSw||0)-dt);if(P.cast){P.cast.t-=dt;if(P.cast.t<=0)P.cast=null}P.hit=Math.max(0,(P.hit||0)-dt);P.pois-=dt;if(P.bone>0)P.bone-=dt;rejTick(dt);P.mp=Math.min(P.mmp,P.mp+manaRegen(P)*dt/TS);P.rvT=(P.rvT||0)-dt;pbar(dt);skinTick(dt);let mov=false;
- if(P.down){P.chan=null;P.ffOn=false;spearEnd(P);hammerEnd(P);downTick(dt);return}
+ // Feared (arena): P runs from the warlock on its own, slowed, and can't act.
+ const fe=feared(P)?P.pvpE.fearSrc:null;P.fearT=fe?P.pvpE._fear:0;
+ if(P.down){P.chan=null;P.wj=null;P.ffOn=false;spearEnd(P);hammerEnd(P);downTick(dt);return}
  if(P.ffOn)feetTick(dt);
  dagTick(dt);
  guardTick(dt);itemTick(dt);if(P.cube>0)tmRun('s2',null,()=>cubeTick(dt));
- if(P.bot)botThink(dt);
- if(ONLINE()&&!P.bot&&P.pend>0){P.lvT=(P.lvT||0)+dt;if(P.lvT>=15*TS)applyLvl(Math.random()*3|0)}else P.lvT=0;
- if(P.inp.atk&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
+ if(P.bot){if(fe)P.inp.mv.set(0,0,0);else botThink(dt)}
+ if(P.inp.atk&&!fe&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
  if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;tmRun('s0',null,()=>whirlTick(dt))}
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;
   const kd=P.inp.mv;if(kd.x||kd.z){tgt=V(P.p.x+kd.x,0,P.p.z+kd.z);P.dest=null}
-  else if(P.dest)tgt=P.dest;if(P.chan||P.bash)tgt=null;if(P.cube>0){tgt=P.dest=null;P.aimT=0}
-  let spd=PERSONAJE.velocidad*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?GARRAS.punzante.velCargando:1)*(P.stl>0?DAGAS.sigilo.vel:1)*(P.mvB>0?1+DAGAS.cuchilla.vel:1)*(1+spearMs(P))*(P.rupT>0?1+HAMMER.rupture.ms:1);if(P.lzT>0)P.lzT-=dt;if(P.rupT>0)P.rupT-=dt;
+  else if(P.dest)tgt=P.dest;const dch=!!P.chan&&P.chan.k=='deton';if((P.chan&&!dch)||P.bash||P.wj)tgt=null;if(fe){tgt=V(2*P.p.x-fe.p.x,0,2*P.p.z-fe.p.z);P.dest=null;P.aimT=0}if(P.cube>0){tgt=P.dest=null;P.aimT=0}
+  let spd=PERSONAJE.velocidad*(1+(P.msB||0))*(P.ffOn?1+FIRE.feet.ms:1)*(P.trT>0?1+TRANCE.ms:1)*(1+(WPN[P.w].ms||0))*(P.sw>0?.3:1)*(P.chg?GARRAS.punzante.velCargando:1)*(P.stl>0?DAGAS.sigilo.vel:1)*(P.mvB>0?1+DAGAS.cuchilla.vel:1)*(1+spearMs(P))*(P.rupT>0?1+HAMMER.rupture.ms:1)*(fe?BRUJO.salto.fearVel:1)*(dch?BRUJO.detonar.vel:1);if(P.lzT>0)P.lzT-=dt;if(P.rupT>0)P.rupT-=dt;
   if(tgt){const dx=tgt.x-P.p.x,dz=tgt.z-P.p.z,d=Math.hypot(dx,dz);if(d>.15){spd*=1+chargeMs(dx/d,dz/d);tryMove(P,P.p,PCR,dx/d*spd*dt,dz/d*spd*dt);P.g.rotation.y=Math.atan2(dx,dz);mov=true}else if(!P.tg)P.dest=null}if(P.aimT>0){P.aimT-=dt;faceCur()}if(P.spin>0)P.g.rotation.y=P.spinA}
  P.dc-=dt;P.inv=(P.inv||0)-dt;if(P.ls>0)P.ls-=dt;if(P.trT>0)P.trT-=dt;if(P.warT>0)P.warT-=dt;if(P.rg)tmRun('s1',null,()=>rendTick(dt));if(P.chg)tmRun('s2',null,()=>chgTick(dt));if(P.chan)tmRun(P.chan.k=='lunge'?'s0':'s1',null,()=>chanTick(dt));if(P.flur)tmRun('s1',null,()=>flurryTick(dt));P.g.visible=!(P.inv>0&&Math.sin(T*60)>0);if(P.st<P.sm){P.stt+=dt;if(P.stt>=stRT()){P.st++;P.stt=0}}else P.stt=0;
  P.poisAtkBoost=(P.poisAtkBoost||0)-dt;
@@ -23,6 +24,7 @@ function updPlayer(dt){if(P.gone)return;
  if(P.berserk>0){P.berserk-=dt;if(P.berserk<=0){P.dmg-=15;P.berserk=0}}
  auraTick(dt);
  if(P.dash>0){P.dash-=dt;P.p.x+=P.dashV.x*22*dt;P.p.z+=P.dashV.z*22*dt;mov=true}
+ if(P.wj){tmRun('s2',null,()=>bruLeapTick(dt));mov=true}
  if(P.emb>0)tmRun('s2',null,()=>chargeTick(dt,mov||!!(P.chan&&P.chan.left>0)));
  solid(P.p,.5);
  if(state!='shop')clampArena(P.p,1);

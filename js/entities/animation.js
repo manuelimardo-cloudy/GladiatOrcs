@@ -34,6 +34,11 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  let dz=null;if(o&&o.dz){const a=T*5+(o.ph||0);dz=a;lean=.2+Math.sin(a)*.12;sway=Math.cos(a)*.2;twist=Math.sin(a*.5)*.25;bob=-.05+Math.abs(Math.sin(a))*.03;
   aLx=.35+Math.sin(a+1)*.15;aLz=-.4+Math.cos(a)*.12;wpx=.45+Math.sin(a+2)*.15;wpz=.4-Math.cos(a)*.12;u.lL.rotation.x=Math.sin(a)*.18;u.lR.rotation.x=-Math.sin(a)*.18;
   eL=-.15-Math.max(0,Math.sin(a+1))*.3;eR=-.15-Math.max(0,Math.sin(a+2))*.3;kL=.2+Math.max(0,Math.sin(a))*.35;kR=.2+Math.max(0,-Math.sin(a))*.35}
+ // Knocked back: torso thrown backwards, limbs trailing forward. Crashed into a wall: pinned spread-eagle, then sliding down.
+ u.lL.rotation.z=u.lR.rotation.z=0;
+ if(u.kbT>T){g.rotation.y=u.kbA;dz=null;lean=-.75;twist=0;sway=Math.sin(T*18)*.08;bob=.12;aLx=wpx=-1.5;aLz=-.7;wpz=.7;eL=eR=-.35;u.lL.rotation.x=-.95;u.lR.rotation.x=-.55;kL=.5;kR=.9}
+ else if(u.slamT>T){const q=Math.min(1,Math.max(0,1-(u.slamT-T)/(.45*TS))),d=Math.max(0,(q-.45)/.55);g.rotation.y=u.kbA;dz=null;lean=-.3+.8*d;twist=0;sway=Math.sin(q*40)*.1*(1-q);bob=.25*(1-d)-.3*d;
+  aLx=wpx=-.2;aLz=-1.5+1.1*d;wpz=1.5-1.1*d;eL=eR=-.1;u.lL.rotation.x=u.lR.rotation.x=-.2-.5*d;u.lL.rotation.z=-.4*(1-d);u.lR.rotation.z=.4*(1-d);kL=kR=.15+d}
  u.aL.rotation.x=aLx-eL;u.aL.rotation.z=aLz;u.wp.rotation.x=wpx-eR;u.wp.rotation.z=wpz;
  if(u.fL){u.fL.rotation.x=eL;u.fR.rotation.x=eR;u.sL.rotation.x=kL;u.sR.rotation.x=kR}
  // Bent knees shorten the legs: lower hips and torso together so the planted foot stays on the ground.

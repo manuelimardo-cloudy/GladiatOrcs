@@ -20,7 +20,9 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  if(EM.visible)for(let i=0;i<EMN;i++){EP[i*3+1]+=dt*(.6+(i%5)*.15);EP[i*3]+=Math.sin(T+i)*dt*.4;if(EP[i*3+1]>8||Math.abs(EP[i*3]-FP.x)>20||Math.abs(EP[i*3+2]-FP.z)>20){EP[i*3+1]=0;EP[i*3]=FP.x+rnd(-18,18);EP[i*3+2]=FP.z+rnd(-18,18)}}EG.attributes.position.needsUpdate=true;
  WMAT.emissive.setRGB(.02,.1+Math.sin(T*2)*.03,.16+Math.sin(T*2)*.04);wtex.offset.set(T*.035,Math.sin(T*.4)*.06);
  vfx(dt);
- camF.lerp(FP,1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
+ // The market is framed wider and a bit up-screen so all five shops fit.
+ const inShop=state=='shop',zm=inShop?.8:1;if(cam.zoom!==zm){cam.zoom=zm;cam.updateProjectionMatrix()}
+ camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):FP,1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
  camCull()}
 function upd(dt){
@@ -33,7 +35,7 @@ function upd(dt){
  rjTick(dt);SPARKS.tick(dt);
  slTick(dt);totemsTick(dt);projTick(dt);
  if(state=='shop')marketTick();
- enemiesTick(dt);collide();wallTick(dt);necroTick(dt);dagWorldTick(dt);
+ enemiesTick(dt);collide();kbTick(dt);wallTick(dt);necroTick(dt);dagWorldTick(dt);
  waveTick(dt);
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
@@ -56,7 +58,7 @@ function enemyBar(e,p,vis){const b=e.bar,on=vis&&e.hp<e.max&&e.hp>0;b.visible=on
 // Off-screen enemies are hidden: no animation, no matrix updates, no culling tests for their parts.
 function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!e.g._cull)cullable(e.g)._cull=1;e.g.visible=v}return v}
 // One enemy's simulation step, run as its target player (P).
-function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
+function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);bruStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
   // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}});else if(o)skelDamage(o,e.dmg,'#fff');e.apT=null}}
@@ -64,9 +66,9 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   const blind=P.stl>0||!e.tgt&&PL.some(o=>o.stl>0);
   // Roots only pin the enemy in place: it keeps attacking, but can't leap.
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
-  const busy=(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
-  if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1)*iceStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
+  const busy=!e.kb&&(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)&&!(e.fear>0)?specialAI(e,dt):false;if(e.dead)return;
+  if(e.kb){e.ap=0;if(e.stun>0)e.stun-=dt}else if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.fear>0){e.ap=0;mov=bruFlee(e,dt)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?BRUJO.salto.rastroSlow:1)*iceStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

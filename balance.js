@@ -20,7 +20,7 @@ const ENEMIGOS = [
   ['Slime',                12,    5,    60,    1,   200,   10,    4,     8],
   ['Espectro',             12,    4,    55,    1,   140,   18,    4,     8],
   ['Escorpión',            10,    3,    55,    1,   300,   25,    6.1,  8],
-  ['Bruto',                12,    3,    35,    1,   420,   30,    4,    12],
+  ['Bruto',                11,    3,    35,    1,   420,   30,    4,    12],
   ['Hechicero sombrío',    7,    4,    50,    1,   180,   11,    3.9,  2.6],
   ['Minotauro',            18,    3,    30,    1,   500,   30,    5,    15],
 ];
@@ -180,20 +180,21 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab  base hab
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.78,  100,  100,    15,       10,      4,       19,       0,       18.9   ],
-  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.88,  100,  100,    15,       10,      6,       30,       0,       30.24  ],
-  ['Arco de cazador',          1.4,       0,  16,      0.1,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      2,       10,       0,      17.01  ],
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.74,  100,  100,    15,       10,      4,       19,       0,       18.9   ],
+  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  100,    15,       10,      6,       30,       0,       30.24  ],
+  ['Arco de cazador',          1.4,       0,  16,      0.1,    0,    0,      2,     0,  0,  0,   1.05,  100,  100,    15,       10,      3.8,       10,       0,      17.01  ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     100,  100,    15,       10,      3,       16,       0,       15.54  ],
-  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.85,  100,  100,    15,       10,      4,       17,       0,       17.01  ],
-  ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.1,   100,  100,    15,       10,      2,       9,        0,       8.505  ],
-  ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.52,  100,  100,    15,       10,      7,       32,       0,      32.2   ],
-  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1,   100,  100,    15,       10,      2,       14,       0,       29.82  ],
-  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   0.95,  100,  100,    15,       10,      5,       24,      0,       23.66  ],
-  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       27,       0,      26.95  ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  100,  100,    15,       10,      4,       17,       0,       17.01  ],
+  ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   100,  100,    15,       10,      2,       9,        0,       8.505  ],
+  ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  100,  100,    15,       10,      7,       32,       0,      32.2   ],
+  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   100,  100,    15,       10,      2.5,       18,       0,       29.82  ],
+  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  100,  100,    15,       10,      6,       24,      0,       23.66  ],
+  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   100,  100,    15,       10,      6,       27,       0,      26.95  ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      7,       33,       0,       32.62  ],
-  ['Vara de nigromante',       2.74234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      5,       21,       0,       21.49  ],
-  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       24,       0,         28     ],
-  ['Orbe de ilusiones',        1.4,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.65,  100,  100,    15,       10,      6,       28,       0,       28     ],
+  ['Vara de nigromante',       2.64234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      4.5,       21,       0,       21.49  ],
+  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.35,   100,  100,    15,       10,      5,       23,       0,         28     ],
+  ['Orbe de ilusiones',        1.4,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  100,  100,    15,       10,      6,       34,       0,       28     ],
+  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  100,  100,    15,       10,      2,       1,        0,       20     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -234,7 +235,7 @@ const HABILIDADES = [
   ['Poción de guerra',           9,       20   ],
   // Martillo
   ['Pisotón eléctrico',          9,       17   ],
-  ['Golpe de mazo',              5,       15   ],
+  ['Golpe de mazo',              5,       12   ],
   ['Ruptura',                   14,       20   ],
   // Lanza
   ['Lounge attack',              6,       18   ],
@@ -255,8 +256,12 @@ const HABILIDADES = [
   // Ilusionista. Con la mejora de nivel 1 quedan: recarga 6 / 4 / 13 s y maná 45 / 18 / 22
   // (el maná de MOVER el clon se configura en ILUSION.clon.manaMover)
   ['Alma gemela',                6.52174, 37.5 ],
-  ['Estrella fugaz',             4.34783, 15   ],
-  ['Nova de magia',             14.13044, 18.33333],
+  ['Estrella fugaz',             4.34783, 11   ],
+  ['Nova de magia',             14.13044, 20.33333],
+  // Brujo. Con la mejora de nivel 1 quedan: recarga 6.5 / 25 / 11 s y maná 20 / 25 / 35
+  ['Bola de sangre',             7.06522, 16.66667],
+  ['Detonar marcas',            27.17391, 20.83333],
+  ['Salto de miedo',            11.95652, 29.16667],
 ];
 
 // ===== HACHA GUERRERA =====
@@ -329,7 +334,7 @@ const ALC = {
 const HAMMER = {
   stomp: { r: 3, stun: 3, dm: 2 },
   // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
-  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5, empuje: 2, stunPared: 1 },
+  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5, empuje: 4.5, stunPared: 3.5 },
   // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
   rupture: { len: 12, r: 2, dm: 4, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
 };
@@ -380,15 +385,32 @@ const DAGAS = {
 const ILUSION = {
   // golpe básico: tajo fino en línea recta hacia el cursor que pega "demora" segundos después. ancho = medio ancho.
   // Si el tajo propio y el del clon golpean al mismo enemigo, lo ralentizan (slow = velocidad que CONSERVA)
-  corte: { largo: 6, ancho: 0.45, demora: 1, dm: 1, slow: 0.5, slowDur: 0.6 },
+  corte: { largo: 6, ancho: 0.45, demora: 0.7, dm: 1, slow: 0.5, slowDur: 0.6 },
   // Alma gemela. dm = fracción del daño que imita el clon (ataque básico, Estrella y Nova). def / max = distancia a la que se coloca.
   // manaMover = maná para moverlo, antes de la mejora de nivel (8.33 = 10 en nivel 1)
-  clon: { dm: 0.6, def: 6, max: 12, manaMover: 8.33333 },
+  clon: { dm: 0.55, def: 6, max: 12, manaMover: 8.33333 },
   // dano = daño en NIVEL 1 (suma además el Poder de habilidad). extra = daño recibido de más por cada marca
-  estrella: { dano: 70, alcance: 14, vel: 24, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
+  estrella: { dano: 45, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
   // dano = daño por segundo en NIVEL 1; ap = parte del Poder de habilidad que suma por segundo.
   // cura = vida máxima por segundo que recupera mientras algún enemigo esté dentro de las DOS auras a la vez
-  nova: { dano: 20, ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.03 },
+  nova: { dano: 20, ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.6 },
+};
+
+// ===== BRUJO (libro flotante) =====
+//  "dano" = daño en NIVEL 1; "ap" = parte del Poder de habilidad que suma (0.2 = 20 %). El golpe básico usa la columna "AD".
+const BRUJO = {
+  // golpe básico: bola de sangre pequeña que atraviesa enemigos, paredes y pilares. Cada impacto aplica 1 carga de maldición
+  orbe: { vel: 22, alcance: 14, radio: 0.3 },
+  // pasiva: cada carga hace "dano" a lo largo de "dur" segundos (en un golpe cada "tick"). Una carga nueva renueva la duración
+  maldicion: { dano: 40, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
+  // Bola de sangre: atraviesa enemigos (los pilares la detienen). dano = total, repartido en "pulsos" durante "dur" segundos
+  bola: { dano: 60, ap: 0, dur: 3, pulsos: 10, vel: 13, alcance: 16, radio: 1.6, cargas: 2 },
+  // Detonar marcas: canal = segundos de canalización; vel = velocidad que CONSERVA mientras canaliza; con 1 carga hace "dano" y cada carga extra suma "extra" (0.8 = 80 % de ese daño)
+  detonar: { dano: 70, ap: 0.65, extra: 0.8, canal: 1.5, vel: 0.6 },
+  // Salto de miedo: dist = recorrido; vel = x velocidad de movimiento; radio = explosión; fear = segundos de miedo;
+  // fearVel = velocidad que CONSERVA el atemorizado (0.2 = ralentiza 80 %). rastroSlow = velocidad que CONSERVA quien pisa la sangre
+  salto: { dist: 9, vel: 10, radio: 5, dano: 10, ap: 1, cargas: 2, fear: 3, fearVel: 0.3,
+    rastroDur: 4, rastroAncho: 1.6, rastroSlow: 0.65, rastroSlowDur: 1, rastroCargas: 1 },
 };
 
 // ===== ARENA (PvP) =====

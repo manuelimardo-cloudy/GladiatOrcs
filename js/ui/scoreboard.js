@@ -2,7 +2,7 @@
 const tbEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const tbHex=c=>'#'+(c||0xffffff).toString(16).padStart(6,'0');
 let tabOn=false;
-const TB_WN=[['🪓','Hacha guerrera'],['🔨','Mazo de chamán'],['🏹','Arco de cazador'],['🌿','Báculo de druida'],['🐾','Garras'],['🛡️','Escudo de guardián'],['🔥','Báculo de fuego'],['⚗️','Pociones de alquimia'],['⚒️','Martillo a dos manos'],['🔱','Lanza a dos manos'],['❄️','Báculo de hielo'],['💀','Vara de nigromante'],['🗡️','Dagas dobles'],['🔮','Orbe de ilusiones']];
+const TB_WN=[['🪓','Hacha guerrera'],['🔨','Mazo de chamán'],['🏹','Arco de cazador'],['🌿','Báculo de druida'],['🐾','Garras'],['🛡️','Escudo de guardián'],['🔥','Báculo de fuego'],['⚗️','Pociones de alquimia'],['⚒️','Martillo a dos manos'],['🔱','Lanza a dos manos'],['❄️','Báculo de hielo'],['💀','Vara de nigromante'],['🗡️','Dagas dobles'],['🔮','Orbe de ilusiones'],['📕','Libro del brujo']];
 function tabBar(k,cls,label){return'<div class="tb-bar '+cls+'"><i style="width:'+(Math.max(0,Math.min(1,k))*100).toFixed(1)+'%"></i><span>'+label+'</span></div>'}
 function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return'Bot '+(i+1);return pl===LP?'Vos':'Gladiador '+(i+1)}
 function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;

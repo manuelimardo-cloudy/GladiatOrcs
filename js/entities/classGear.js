@@ -189,6 +189,30 @@ const CLASS_GEAR=[
   up.add(gGlow(I(.085,0,0,.74,(K.f?.46:.5)),GM),TC(.12,.12,.035,GD,0,.74,(K.f?.43:.47),8,null,[PI/2-.3,0,0]));
   for(const sx of[-1,1])bend(up,[[sx*.34*W,1.06,.22*Z],[sx*.16,.9,.44*Z],[0,.76,.45*Z]],.022,.022,GD,5);
   K.sleeves(RB,RL);for(const a of K.arms)a.add(TC(.285*K.th,.285*K.th,.035,GD,0,-.59,0,8));
-  K.gloves(PL,1.05);K.pants(PL);K.boots(PL)}];
+  K.gloves(PL,1.05);K.pants(PL);K.boots(PL)},
+ // 14 · Libro del brujo — warlock: barely dressed (bare chest, very dark violet loincloth, collar and wraps), with tattoos
+ //     on face and skin. The tattoo meshes are tagged userData.tat (dyn: not baked) so bruFxTick can light them up.
+ (K,o,up,hd,aL)=>{const VI=0x1e0a30,VL=0x34144e,GD=0x6a5a80,Z=K.Z,W=K.W,f=K.f;
+  const tat=m=>(m.userData.dyn=1,m.userData.tat=1,m.material=MB(0x6a1038),m),line=(par,w,h,x,y,z,rz=0,rx=0)=>{const m=tat(B(w,h,.016,0,x,y,z));m.rotation.set(rx,0,rz);par.add(m)};
+  // Face: forehead sigil, tear lines under the eyes and cheek hooks.
+  line(hd,.022,.1,0,.2,.245);line(hd,.075,.02,0,.215,.248);line(hd,.05,.018,0,.17,.255,.8);
+  for(const sx of[-1,1]){line(hd,.02,.13,sx*.11,-.05,.258);line(hd,.018,.09,sx*.19,-.03,.222,sx*.6);line(hd,.06,.018,sx*.16,.13,.252,sx*.4);line(hd,.016,.06,sx*.06,-.17,f?.26:.34,-sx*.3)}
+  // Chest and belly.
+  const cz=f?.34:.43,bz=f?.245:.3;
+  for(const sx of[-1,1]){line(up,.028,.2,sx*.14*W,.82,cz,sx*.7,.2);line(up,.026,.13,sx*.27*W,.76,cz-.04,-sx*.9,.2);line(up,.022,.22,sx*.12*W,.34,bz,-sx*.28);line(up,.1,.022,sx*.15*W,.24,bz,sx*.5)}
+  line(up,.03,.2,0,.5,bz+.03);line(up,.11,.024,0,.55,bz+.035);
+  up.add(tat(mesh(geo('Octahedron',.06,0),0,0,.72,cz+.03)));
+  // Back, arms and thighs.
+  line(up,.03,.5,0,.62,-.34*Z);for(const sx of[-1,1])line(up,.026,.22,sx*.15,.72,-.33*Z,sx*.8);
+  for(const a of K.arms){for(const y of[-.17,-.28])a.add(tat(TC(.15*K.th-(y+.17)*-.05,.15*K.th-(y+.17)*-.05,.022,0,0,y,0,8)));line(a,.022,.14,0,-.5,.17*K.th);line(a,.07,.018,0,-.55,.172*K.th,.5)}
+  for(const l of K.legs){l.add(tat(TC(.168*K.th,.168*K.th,.022,0,0,-.16,0,8)));line(l,.02,.14,0,-.25,.155*K.th)}
+  // Very little clothing: choker, hip cord, long narrow loincloth, wrist and ankle wraps.
+  up.add(TC(.25*W,.27*W,.08,VI,0,1.15,.01,10,[1.05,1,.95]),SP(.055,0xc01028,0,1.1,.27*Z));
+  up.add(TC(.47*W,.46*W,.12,VI,0,.08,0,10,[1,1,.66]),TC(.475*W,.475*W,.028,GD,0,.13,0,10,[1,1,.66]),SP(.07,0xe8dcc0,0,.07,.33*Z,[1,.9,.7]));
+  up.add(B(.3,.66,.04,VI,0,-.3,.33),B(.34,.07,.045,VL,0,-.6,.332),B(.4,.55,.04,VI,0,-.24,-.32));
+  for(const sx of[-1,1])up.add(B(.1,.34,.18,VL,sx*.4*W,-.13,.02).rotateZ(sx*.12));
+  up.add(TC(.19*W,.19*W,.07,VL,-.6*W,.97,0,8,null,[0,0,.5]),CN(.045,.22,5,0xc8b8d8,-.66*W,1.13,0).rotateZ(.45));
+  K.bracers(VI,-.52,.16);for(const a of K.arms)a.add(TC(.19*K.th,.19*K.th,.025,VL,0,-.46,0,8));
+  for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.12,VI,0,-.5,0,8))}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
-const CLASS_BARE={5:1,9:1};
+const CLASS_BARE={5:1,9:1,14:1};

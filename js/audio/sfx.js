@@ -22,6 +22,8 @@ SFX.pdie=(v=1)=>{if(!AC||mute)return;sNoise(0,.16,4000,300,.32*v);sTone(0,95,32,
 SFX.thud=(v=1)=>{if(!AC||mute)return;sNoise(0,.32,700,60,.45*v);sTone(0,72,28,.38,'sine',.45*v);sNoise(.04,.55,2200,500,.05*v,'highpass')};
 // Level-up fanfare: rising arpeggio with a shimmer, distinct from the generic 'lvl' blip.
 SFX.lvlUp=()=>{if(!AC||mute)return;[523,659,784,1047].forEach((f,i)=>sTone(i*.09,f,f,.28,'triangle',.13));sTone(.36,1568,1568,.45,'sine',.07,.01,6)};
+// Shop closing soon: three double bell strikes, in step with the screen flashes (#shopflash).
+SFX.shopWarn=()=>{if(!AC||mute)return;for(let i=0;i<3;i++){const t=i*.5;sTone(t,988,980,.3,'triangle',.2);sTone(t+.14,1319,1308,.34,'triangle',.18);sTone(t,2637,2610,.2,'sine',.05)}};
 SFX.chat=()=>{if(!AC||mute)return;sTone(0,880,880,.09,'sine',.09);sTone(.08,1320,1320,.16,'sine',.08)};
 SFX.beat=()=>{if(!AC||mute)return;sTone(0,62,40,.13,'sine',.28);sTone(.2,58,38,.15,'sine',.2)};
 SFX.rage=()=>{if(!AC||mute)return;sTone(0,90,190,.5,'sawtooth',.16,.05,11,900);sTone(.04,135,70,.6,'square',.07,.04,8,600);sNoise(0,.55,500,1400,.12,'bandpass',3);
@@ -83,7 +85,12 @@ Object.entries({
  w8_0:(T,N)=>{T(0,90,30,.45,'sine',.4);N(0,.4,6000,900,.2,'bandpass',3);T(0,1200,200,.2,'square',.07,.008,40)},
  w8_1:(T,N)=>{N(0,.2,500,2200,.14,'bandpass',2);T(.08,120,35,.4,'sine',.4);N(.08,.3,1400,120,.28)},
  w8_2:(T,N)=>{N(0,.8,1800,70,.4);T(0,80,26,.7,'sine',.4);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.12,'bandpass',5)},
- // Two-handed spear: lunge, multi thrust, lancer's charge.
+ // Hammer victim crashing into a wall: anvil clang, stone crunch, falling rubble and a wobbling "boing".
+ wallslam:(T,N)=>{N(0,.06,7000,2500,.5,'highpass');T(0,130,28,.7,'sine',.55);N(0,.45,1100,60,.5);
+  [[523,.2],[1244,.13],[2093,.08],[3322,.04]].forEach(([f,v])=>T(0,f,f*.985,1.1,'triangle',v,.003));
+  for(let i=0;i<9;i++)N(.07+i*.055,.05,rnd(700,2600),300,.2*(1-i/11),'bandpass',6);
+  T(.18,420,90,.7,'sine',.16,.02,13)},
+ // Two-handed spear: lunge,multi thrust, lancer's charge.
  w9_0:(T,N)=>{N(0,.2,900,3500,.16,'bandpass',2);T(0,220,520,.18,'sawtooth',.08)},
  w9_1:(T,N)=>{for(let i=0;i<4;i++)N(i*.07,.08,2200,4200,.1,'bandpass',4)},
  w9_2:(T,N)=>{T(0,150,330,.5,'sawtooth',.14,.05,12,1400);N(0,.45,400,2600,.1,'bandpass',2)},
@@ -113,6 +120,14 @@ Object.entries({
  illucast:(T,N)=>{T(0,700,1100,.18,'sine',.05,.02,12)},
  illuhit:(T,N)=>{N(0,.12,6000,2500,.12,'bandpass',4);T(0,1200,400,.12,'triangle',.06)},
  starboom:(T,N)=>{N(0,.35,5000,400,.2);T(0,900,200,.3,'triangle',.1);[1318,1760].forEach((f,i)=>T(.05+i*.05,f,f,.3,'sine',.05))},
+ // Warlock: blood orb, detonation channel (1.5 s warning: quickening heartbeat, rising growl, chattering teeth), dread leap.
+ w14_0:(T,N)=>{N(0,.35,900,200,.2);T(0,260,70,.4,'sawtooth',.09,.02,11,900)},
+ w14_1:(T,N)=>{[0,.4,.72,.98,1.18,1.33].forEach(t=>{T(t,85,45,.12,'sine',.4);N(t+.05,.04,2600,1400,.16,'bandpass',9)});T(0,70,520,1.5,'sawtooth',.11,1.2,14,1800);N(0,1.5,200,3200,.1,'bandpass',3)},
+ w14_2:(T,N)=>{N(0,.3,500,3000,.2,'bandpass',2);T(0,200,60,.3,'sawtooth',.1)},
+ brushot:(T,N)=>{N(0,.09,1100,350,.09,'bandpass',3);T(0,300,110,.1,'sine',.07)},
+ brublast:(T,N)=>{N(0,.5,1600,80,.35);T(0,130,35,.45,'sine',.35);T(.08,900,300,.7,'sawtooth',.06,.05,13,1500)},
+ // The jaws snapping shut, then the burst.
+ bruboom:(T,N)=>{N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
  knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},

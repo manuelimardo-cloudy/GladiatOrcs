@@ -8,6 +8,12 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #lowhp{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;background:radial-gradient(ellipse at center,transparent 52%,rgba(170,10,5,.22) 72%,rgba(190,12,6,.55) 100%)}
 #lowhp.on{opacity:1;visibility:visible;animation:lowhp 1.2s ease-in-out infinite}
 @keyframes lowhp{50%{opacity:.55}}
+/* Shop closing soon: three golden flashes, then the market bar keeps blinking until it closes. */
+#shopflash{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,220,120,.08) 30%,rgba(255,180,40,.4) 70%,rgba(255,140,10,.75) 100%)}
+#shopflash.on{animation:shopflash .5s ease-out 3}
+@keyframes shopflash{15%{opacity:1}}
+#shopbar.warn{animation:shopwarn 1s ease-in-out infinite}
+@keyframes shopwarn{50%{border-color:#ff6a2a;box-shadow:0 0 18px 4px rgba(255,120,30,.7)}}
 #top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:0;right:0;display:flex;justify-content:center;gap:14px;padding-left:80px;box-sizing:border-box;font-size:15px;text-shadow:0 1px 3px #000}
 #hint{position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);left:0;right:0;text-align:center;font-size:12px;opacity:.85;animation:fade 1s 9s forwards}
 @keyframes fade{to{opacity:0}}
@@ -172,3 +178,20 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #main #rplist .rs-open{width:100%;padding:10px}
 #tip .tip-t{font-size:15px;color:#ffd24a}
 #vt button{width:auto;height:auto;min-width:90px;padding:8px 18px;font-size:16px;white-space:nowrap}
+/* Market (Warcraft 3 look): carved dark stone panels framed in gold. */
+#shopbar,#vendor .shop-cat,#vendor-close,.vl{background:linear-gradient(180deg,#3a3430,#1c1815);border:2px solid #b8964e;box-shadow:inset 0 0 0 2px #14100c,inset 0 0 0 3px #6a5426,0 3px 10px rgba(0,0,0,.7)}
+#shopbar{padding:8px 14px}
+#vendor{width:min(330px,88vw);scrollbar-width:thin;scrollbar-color:#8a6e36 #1c1815}
+#vendor .shop-cat{--shop:#c9a24a;padding:10px;gap:6px;flex:none;border-radius:6px}
+#vendor .shop-cat h3{margin:0 0 4px;padding:6px 4px 7px;font-size:18px;letter-spacing:1px;color:#ffe9a8;text-shadow:0 2px 2px #000;background:linear-gradient(90deg,transparent,var(--shop),transparent);border:0;border-bottom:2px solid #b8964e}
+#vendor .shop-item{display:grid;grid-template-columns:44px 1fr;column-gap:9px;align-content:start;padding:6px;border-radius:3px;border:1px solid #57472a;background:linear-gradient(180deg,rgba(90,74,52,.35),rgba(20,16,12,.5))}
+#vendor .shop-item:hover{border-color:#ffd96a;background:linear-gradient(180deg,rgba(140,110,50,.45),rgba(50,36,16,.6));box-shadow:0 0 8px rgba(255,200,80,.35)}
+#vendor .shop-item .ic{grid-row:1/span 3;align-self:start;width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:25px;border:2px solid;border-color:#e8cc84 #6a5426 #4a3a1a #c9a85a;border-radius:3px;background:radial-gradient(circle at 40% 30%,var(--shop),#120e0a 85%)}
+#vendor .shop-item b{font-size:14px;color:#ffe9a8}
+#vendor .shop-item span{color:#cfc3ac}
+#vendor .shop-item .price{grid-column:2;color:#ffd24a;font-size:13px}
+#vendor .shop-item .price.cant{color:#e05a48}
+#vendor .shop-item.bought:hover{border-color:#57472a;box-shadow:none}
+#vendor .sell-h{margin-top:2px!important}
+.vl{padding:3px 12px 4px;border-radius:4px;font-size:15px;color:#ffe9a8}
+.vl.near{border-color:#ffe070;box-shadow:inset 0 0 0 2px #14100c,0 0 14px rgba(255,200,70,.8)}

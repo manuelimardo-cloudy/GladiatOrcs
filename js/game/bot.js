@@ -6,9 +6,9 @@ const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
 // A new bot in the room gets one of the first 5 weapons at random; the host can switch it to any of them.
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
- ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a']];
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
-const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu)};
+const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu||x.lock)};
 
 function botGo(me,g,goal,dt){const p=me.p,dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz)||.01;let ux=dx/d,uz=dz/d;if(!me.side)me.side=1;me.nvT=(me.nvT||0)-dt;
  if(d>2&&!navLOS(p.x,p.z,g.x,g.z,navNeed(p,PCR))){const gc=cellOf(g.x,g.z);if(!me.FD)me.FD=new Int32Array(GN2);
@@ -35,6 +35,8 @@ function botShop(me){const all=SHOP_CATS.flatMap(c=>c.items).filter(it=>!it.rep)
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.2,.85,sk))return;
  for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
+  // The warlock only detonates a well cursed target.
+  if(me.w==14&&i==1&&!(tg&&curseOf(tg,me)>=3))continue;
   if(k=='b'&&tg&&td<(botRanged(me.w)?12:6)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
   if(k=='h'&&me.hp<me.max*botL(.3,.55,sk)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
   if(k=='a'&&nearN(me.p.x,me.p.z,4)>=(ARENA.on?1:Math.round(botL(4,2,sk)))){skill(i);return}
