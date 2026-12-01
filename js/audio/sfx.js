@@ -3,7 +3,7 @@ let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
 // Recorded one-shots (name -> file); SREC[name] holds the decoded buffer once loaded.
 // SAUD: plain <audio> elements, used when fetch() is blocked (game opened by double-click = file://) so no buffer can be decoded.
-const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.mp3',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.mp3',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.mp3',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.mp3',cwave:'OLA DE FRIO AL DESLIZAR.mp3',chit:'OLA DE FRIO AL IMPACTAR.mp3',cube:'CUBO DE HIELO.mp3',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.mp3'};
+const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.mp3',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.mp3',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.mp3',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.mp3',cwave:'OLA DE FRIO AL DESLIZAR.mp3',chit:'OLA DE FRIO AL IMPACTAR.mp3',cube:'CUBO DE HIELO.mp3',knife:'CUCHILLA MALIGNA AL IMPACTAR.mp3',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.mp3'};
 let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d);ld('audio/grrrrr.m4a',d=>GRRB=d);for(const[k,f]of Object.entries(SRECF)){const u=encodeURI('audio/'+f);const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
@@ -137,7 +137,7 @@ Object.entries({
  brufear:(T,N)=>{if(recSnd('fear',.7))return;T(0,500,160,.4,'sawtooth',.08,.02,14,1200);N(0,.4,2500,500,.1,'bandpass',3)},
  bruhop:(T,N)=>{N(0,.1,500,1800,.12,'bandpass',3);T(0,180,520,.14,'sine',.16)},
  bruland:(T,N)=>{N(0,.09,900,200,.2);T(0,160,60,.16,'sine',.3)},
- knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
+ knifehit:(T,N)=>{if(recSnd('knife',.8))return;N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Stealth: a soft puff of smoke with a rising-then-falling whistle.
  stealth:(T,N)=>{N(0,.5,2200,300,.22,'bandpass',1.5);N(.05,.7,900,150,.16);T(0,500,1900,.22,'sine',.09,.03,6);T(.2,1900,700,.4,'sine',.07,.01,5)},
  // Windblade Master: dash with clone, wind cuts buff, leap; plus the flying cut and the landing.

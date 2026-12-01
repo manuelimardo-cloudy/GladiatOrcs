@@ -32,4 +32,4 @@ function updPlayer(dt){if(P.gone)return;
  if(state!='shop')clampArena(P.p,1);
  const rv=P.rvT>0&&!mov&&!P.chan&&P.rvTo&&P.rvTo.down;if(rv&&!(P.sw>0))P.g.rotation.y=Math.atan2(P.rvTo.p.x-P.p.x,P.rvTo.p.z-P.p.z);
  anim(P.g,mov,Math.max(P.sw,P.rgSw||0),{dual:P.w==12,rev:rv,bow:P.w==2,shield:P.w==5,cast:P.cast,wind:lungeW(P),dash:P.dash,hit:P.hit,spin:P.spin,chgOn:!!P.chg,chg:P.chg?Math.min(1,P.chg.t/(nv(GARRAS.punzante,2).carga*TS)):0})}
-function pbar(dt=0){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);setBar(b,b.fg,Math.max(0,P.hp/P.max));setBar(b,b.mg,Math.max(0,P.mp/P.mmp));b.mg.visible=P.w!=14;if(P===LP)stPips(b,P);revFx(dt);itemFx(dt)}
+function pbar(dt=0){const b=P.bar;b.visible=state!='menu';placeBar(b,P.p,2.9);{const sh=Math.max(0,P.sh||0),den=Math.max(P.max,P.hp+sh),a=Math.max(0,P.hp)/den,k=sh/den;setBar(b,b.fg,a);b.sg.visible=sh>=1;if(sh>=1){b.sg.scale.x=Math.max(.001,k);b.sg.position.x=(2*a+k-1)*b.half}}setBar(b,b.mg,Math.max(0,P.mp/P.mmp));b.mg.visible=P.w!=14;if(P===LP)stPips(b,P);revFx(dt);itemFx(dt)}

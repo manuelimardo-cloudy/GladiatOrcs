@@ -31,6 +31,7 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #wbnowind{position:absolute;left:0;right:0;top:calc(100% + 4px);display:none;font-style:normal;font-weight:bold;font-size:15px;color:#ff9a50;text-shadow:0 1px 3px #000,0 0 6px #000}
 .bar{height:12px;background:var(--panel);border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:4px}
 .bar{position:relative}.bar span{position:absolute;inset:0;text-align:center;font:bold 10px/12px var(--fb);text-shadow:0 1px 2px #000}#st{display:flex;gap:4px;margin-top:4px}#st i{flex:1;height:9px;border:1px solid #000;border-radius:2px;background:#4a4038}.bar i{display:block;height:100%;width:100%;background:var(--hp)}
+#hps{position:absolute;top:0;left:0;width:0;background:#b4bcc6}
 .bar.xp{height:12px}.bar.xp i{background:var(--xp);width:0}
 #skills{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:0;right:0;display:flex;justify-content:center;gap:12px}
 button{pointer-events:auto;position:relative;width:68px;height:68px;border:2px solid #9a7e4c;border-radius:8px;background:var(--panel);color:var(--fg);font:bold 18px var(--fb);overflow:hidden}
