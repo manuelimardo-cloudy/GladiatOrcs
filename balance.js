@@ -336,11 +336,11 @@ const HAMMER = {
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
-  passive: { ms: 0.09, dur: 6, max: 6 },                                // vel. de mov. por stack al golpear a un orco rival
-  basic: { len: 4, w: 0.8 },
-  lunge: { dash: 5, speed: 80, delay: 1, len: 12, w: 1, dm: 3.5 },
-  multi: { arc: 100, r: 6, dur: 4, n: 12, dm: 6, stacks: 3 },                       // dm = daño total
-  charge: { dur: 7, ms: 0.25, msIn: 0.55, seek: 12, cone: 35, r: 3, stun: 0.9, dm: 1.8, spin: 0.35 },
+  passive: { ms: 0.14, dur: 8, max: 6 },                                // vel. de mov. por stack al golpear a un orco rival
+  basic: { len: 4, w: 1.2 },
+  lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dm: 4 },
+  multi: { arc: 90, r: 7, dur: 4, n: 16, dm: 8, stacks: 3 },                       // dm = daño total
+  charge: { dur: 15, ms: 0.25, msIn: 0.85, seek: 12, cone: 180, r: 5, stun: 2.9, dm: 2, spin: 0.45 },
 };
 
 // ===== MAGO DE HIELO =====
