@@ -19,9 +19,9 @@ function fireSkill(i){const p=P.p,sk=skillDmgMult();
  if(i==0){const c=nv(FIRE.big,0),t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,habDmg(c.dano,c.ap)*sk,d/c.sp,habDmg(c.burn.dano,c.burn.ap)*sk)}
  if(i==1){const c=nv(FIRE.nova,1),iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,r:c.r,d:habDmg(c.dano,c.ap)*sk};P.dest=null;pop(p,'Canalizando…','#ffb040')}
  if(i==2){if(P.ffOn)feetOff('Pies apagados');else{P.ffOn=true;P.ffT=0;P.cd[2]=0;feetClear();pop(p,'¡Pies en llamas!','#ff8a30')}}}
-// Burning feet last at most FIRE.feet.dur s; the cooldown starts when they go out (by hand, timeout or no mana). They also break every root.
+// Burning feet last at most FIRE.feet.dur s; the cooldown starts when they go out (by hand, timeout or no mana). They also break every root and remove every movement slow.
 function feetOff(msg){P.ffOn=false;P.cd[2]=P.cmx[2]=nv(FIRE.feet,2).cd*TS;if(msg)pop(P.p,msg,'#c0a080')}
-function feetClear(){const e=P.pvpE;if(e&&e._rt>0){e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}}
+function feetClear(){const e=P.pvpE;if(!e)return;if(e._rt>0){e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.slowW=e.slowC=e.wbsT=e.alcT=e.alcN=0}
 // Burning feet: drains mana every frame while on and switches itself off when mana runs out.
 const feetRate=()=>{const c=nv(FIRE.feet,2);return Math.min(c.max,c.drain+c.ramp*Math.floor(P.ffT||0))};
 function feetTick(dt){P.ffT=(P.ffT||0)+dt/TS;feetClear();if(P.ffT>=nv(FIRE.feet,2).dur){feetOff('Pies apagados');return}P.mp-=P.mmp*feetRate()*dt/TS;if(P.mp<=0){P.mp=0;feetOff();if(P===LP)pop(P.p,'Sin maná','#7fb0ff')}}
