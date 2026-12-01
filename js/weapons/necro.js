@@ -18,7 +18,7 @@ function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
- if(i==0){P.bone=nv(NECRO.shield,0).dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,18);pop(p,'¡Escudo de hueso!','#f0e8d0')}
+ if(i==0){P.bone=nv(NECRO.shield,0).dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,'¡Escudo de hueso!','#f0e8d0')}
  if(i==1)summonSkels(nv(NECRO.skel,1).cantidad);
  if(i==2){const c=nv(NECRO.hook,2),a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
   NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dano,c.ap)*skillDmgMult(),c,ow:P})}}

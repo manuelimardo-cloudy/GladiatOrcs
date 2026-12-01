@@ -14,7 +14,8 @@ function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotat
  if(hit)spearStack()}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
 function spearSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
- // The lunge uses the channel slot: no walking, attacking or casting until it strikes; dashing cancels it.
+ // The lunge uses the channel slot: no casting until it strikes. The caster can attack, and walk once the dash ends.
+ // Dashing cancels it, and so does being stunned, rooted or feared (see ccSet).
  if(i==0){const c=nv(SPEAR.lunge,0),t=aimPoint(c.dash,c.dash),dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz);
   P.chan={k:'lunge',x:l?dx/l:0,z:l?dz/l:0,left:l,t:c.delay*TS,d:D(c)};P.dest=null;P.cast=null}
  // The flurry doesn't pin the caster: it can walk, and every thrust goes toward the cursor.
