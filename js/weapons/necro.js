@@ -1,5 +1,5 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
 // passive: fraction of the damage dealt to rival orcs that heals the necromancer (arena only, see pvpHurt).
 // NECRO is defined in balance_orcos.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
 // hook.w is the half-width of the hitbox. The bolt stops on the first target.
@@ -18,17 +18,17 @@ function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
- if(i==0){P.bone=NECRO.shield.dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,18);pop(p,'¡Escudo de hueso!','#f0e8d0')}
- if(i==1)summonSkels(Math.min(NECRO.skel.max,P.up[1]));
- if(i==2){const c=NECRO.hook,a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
-  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dm,c.ap,um(2))*skillDmgMult(),ow:P})}}
+ if(i==0){P.bone=nv(NECRO.shield,0).dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,18);pop(p,'¡Escudo de hueso!','#f0e8d0')}
+ if(i==1)summonSkels(nv(NECRO.skel,1).cantidad);
+ if(i==2){const c=nv(NECRO.hook,2),a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
+  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dano,c.ap)*skillDmgMult(),c,ow:P})}}
 
 // --- Bone shield ---
-const boneCut=low=>Math.min(1,(low?NECRO.shield.lowCut:NECRO.shield.cut)+apAdd(NECRO.shield.apReduccion));
-const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*NECRO.shield.low):1;
+const boneCut=low=>{const c=nv(NECRO.shield,0);return Math.min(1,(low?c.lowCut:c.cut)+apAdd(c.apReduccion))};
+const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*nv(NECRO.shield,0).low):1;
 // Called as the player being hit in melee by e (a monster or a rival's proxy), before or after the damage.
-function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=NECRO.shield.chance)return;
- e.root=Math.max(e.root||0,NECRO.shield.root*TS); // halved on players by the proxy
+function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=nv(NECRO.shield,0).chance)return;
+ e.root=Math.max(e.root||0,nv(NECRO.shield,0).root*TS); // halved on players by the proxy
  const q=e.g.position;V_('bonegrip',q.x,q.z,e.cr);pop(q,'¡Inmovilizado!','#f0e8d0')}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
 function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
@@ -37,37 +37,37 @@ function necroEnd(pl){pl.bone=0;pl.nfoc=null}
 // --- Skeletons ---
 function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
  g.add(flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0));S.add(g);
- const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;return g}
+ const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;g.userData.hpMax=nv(NECRO.skel,1,pl||null).hp;return g}
 // Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
-function skelBar(g,hp){const b=g.userData.hpBar,max=NECRO.skel.hp,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
+function skelBar(g,hp){const b=g.userData.hpBar,max=g.userData.hpMax,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
 function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
-function summonSkels(n){const c=NECRO.skel,p=P.p,d=habDmg(c.dm,c.ap)*skillDmgMult();
+function summonSkels(n){const c=nv(NECRO.skel,1),p=P.p,d=habDmg(c.dano,c.ap)*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
  for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,g=skelFig(pid());g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
-  const s={nid:++NSKID,g,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
+  const s={nid:++NSKID,g,c,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
 function skelRemove(i){const s=NSK[i],q=s.g.position;V_('bonerise',q.x,q.z);skelKill(s.g);NSK.splice(i,1);if(s.proxy){const j=E.indexOf(s.proxy);if(j>=0)E.splice(j,1)}}
 
 // --- Skeleton health ---
 // A skeleton at hp<=0 is removed by the next necroTick, so no list changes while it is being iterated.
 function skelDamage(s,d,col){if(s.hp<=0)return;s.hp-=d;const q=s.g.position;pop(V(q.x,1.5,q.z),Math.round(d),col);if(s.hp<=0){burst(V(q.x,.8,q.z),0xe3dcc8,14);SFX.die()}}
 // Waves: monsters' area attacks, and the skeleton within a monster's melee reach (extra = margin).
-function skelArea(x,z,r,d){for(const s of NSK)if(Math.hypot(s.g.position.x-x,s.g.position.z-z)<r+NECRO.skel.rad)skelDamage(s,d,'#fff')}
-const skelNear=(e,extra)=>NSK.find(s=>s.hp>0&&!s.leap&&Math.hypot(s.g.position.x-e.g.position.x,s.g.position.z-e.g.position.z)<e.cr+NECRO.skel.rad+extra);
+function skelArea(x,z,r,d){for(const s of NSK)if(Math.hypot(s.g.position.x-x,s.g.position.z-z)<r+s.c.rad)skelDamage(s,d,'#fff')}
+const skelNear=(e,extra)=>NSK.find(s=>s.hp>0&&!s.leap&&Math.hypot(s.g.position.x-e.g.position.x,s.g.position.z-e.g.position.z)<e.cr+s.c.rad+extra);
 // Arena: a proxy in E (like the totem ones) lets rivals' weapons, skills and zones hit a skeleton through hurt().
 // It reads as dead to the owner's team. Crate flag: not auto-targeted, no stun, knockback or lifesteal.
-function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:NECRO.skel.rad,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
+function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
  get dead(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'||!P||ally(P,s.ow)},set dead(v){},
- get hp(){return s.hp},set hp(v){},get max(){return NECRO.skel.hp},set max(v){}}}
+ get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
 function skelHurt(e,d,crit,q){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}
  skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner')),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
-function skelStep(s,dt){const c=NECRO.skel,h=NECRO.hook,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
+function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;
   if(k>=1){s.leap=null;p.y=0;solid(p,c.rad)}anim(s.g,false,.15);return}
  const valid=e=>e&&!e.dead&&E.includes(e)&&!(e.pvp&&e.pl.stl>0);
  let e=s.boost>0&&valid(s.mark)?s.mark:nearest(E,p,posE,c.seek);
  if(!e&&valid(P.nfoc))e=P.nfoc;
- const mult=s.boost>0&&e&&e===s.mark?1+h.boostBy:1,goal=e?e.g.position:P.p,dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,stop=e?e.cr+c.rad+c.reach:2;
+ const mult=s.boost>0&&e&&e===s.mark?1+s.boostBy:1,goal=e?e.g.position:P.p,dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,stop=e?e.cr+c.rad+c.reach:2;
  let mov=false;
  if(d>stop+.05){const spd=PERSONAJE.velocidad*(1+(P.msB||0))*c.spd*mult,u0=stuckDir(s,p,dt,dx/d,dz/d,spd),u=steerP(p,c.rad,s.side,u0.x,u0.z),step=Math.min(spd*dt,d-stop);
   p.x+=u.x*step;p.z+=u.z*step;solid(p,c.rad);if(state!='shop')clampArena(p,1);s.g.rotation.y=Math.atan2(u.x,u.z);mov=true}
@@ -78,17 +78,17 @@ function skelStep(s,dt){const c=NECRO.skel,h=NECRO.hook,p=s.g.position;s.atk-=dt
 // --- Spectral hook ---
 function hookMesh(x,y,z){const g=new THREE.Group(),m=MB(0x60ffb0),part=(w,h,d,px,pz,ry=0)=>{const o=mesh(geo('Box',w,h,d),0,px,0,pz,m);o.rotation.y=ry;g.add(o)};
  part(1.5,.16,.2,0,0);for(const s of[-1,1]){part(.18,.16,.8,s*.82,-.28,s*.35);part(.14,.14,.4,s*.78,-.7,-s*.7)}part(.16,.16,.7,0,-.35);g.position.set(x,y,z);return g}
-function hookHit(h,e){const c=NECRO.hook,p=P.p,t=e.g.position;V_('hookhit',p.x,p.z,t.x,t.z);SFX.hookhit();
+function hookHit(h,e){const c=h.c,p=P.p,t=e.g.position;V_('hookhit',p.x,p.z,t.x,t.z);SFX.hookhit();
  hurt(e,h.d*rnd(.95,1.05),false);if(e.dead)return;
  const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz)||.01,ux=dx/d,uz=dz/d,len=Math.max(0,Math.min(c.pull,d-e.cr-PCR));
  e.slow2=Math.max(e.slow2||0,c.slow*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);
  NPL.push({e,ux,uz,left:len,v:len/(c.pullTime*TS),ow:P});
  // Every skeleton of this necromancer leaps to where the target will end up.
  const lx=t.x+ux*len,lz=t.z+uz*len,mine=NSK.filter(s=>s.ow===P);
- mine.forEach((s,k)=>{const a=k/mine.length*PI*2,r=e.cr+NECRO.skel.rad+.2,q=s.g.position;s.mark=e;s.boost=c.boost*TS;
+ mine.forEach((s,k)=>{const a=k/mine.length*PI*2,r=e.cr+s.c.rad+.2,q=s.g.position;s.mark=e;s.boost=c.boost*TS;s.boostBy=c.boostBy;
   s.leap={t:0,d:c.leap*TS,x0:q.x,z0:q.z,x1:lx+Math.sin(a)*r,z1:lz+Math.cos(a)*r}})}
 // Advances the hook and catches the first enemy inside the strip it swept this frame.
-function hookStep(h,dt){const c=NECRO.hook,p=h.m.position,s0=h.s,want=Math.min(c.rng,s0+c.sp*dt);let wall=false;
+function hookStep(h,dt){const c=h.c,p=h.m.position,s0=h.s,want=Math.min(c.rng,s0+c.sp*dt);let wall=false;
  while(h.s<want&&!wall){h.s=Math.min(want,h.s+.4);p.x=h.x+h.sx*h.s;p.z=h.z+h.sz*h.s;wall=inPillar(p)}
  let hit=null,best=1e9;
  for(const e of E){if(e.dead||e.t.crate||(e.pl&&(e.pl.dash>0||e.pl.inv>0)))continue;const rx=e.g.position.x-h.x,rz=e.g.position.z-h.z,al=rx*h.sx+rz*h.sz;

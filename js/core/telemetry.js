@@ -6,7 +6,7 @@
 // Fill url and key with the project's URL and anon key (Supabase > Project Settings > API). Both are public by design: the
 // table only accepts inserts (see supabase/schema.sql). Never put the service_role key here.
 const TM_CFG={url:'https://kjnrqejxnxqutqpvyzuq.supabase.co',key:'sb_publishable_ExQXKWzH9v6ia5kQtLpsJQ_bYp1STPn',table:'match_results'};
-const TM_BUILD='2026.11.30'; // bump by hand on each release; `bal` below changes on its own whenever a balance number changes
+const TM_BUILD='2026.12.01'; // bump by hand on each release; `bal` below changes on its own whenever a balance number changes
 const TM_MIN=20; // matches shorter than this (in seconds of play) are not sent
 // On localhost nothing is sent unless the URL has ?tm=1; those rows are marked test=true.
 const TM_LOCAL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.hostname),TM_FORCE=/[?&]tm=1\b/.test(location.search);
@@ -45,8 +45,8 @@ const tmUid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toStr
 // Anonymous id of this browser (no names or personal data are sent).
 function tmCid(){try{let c=localStorage.getItem('gcsTid');if(!c){c=tmUid();localStorage.setItem('gcsTid',c)}return c}catch(e){return''}}
 // Fingerprint of the balance tables: rows from different numbers never mix even if TM_BUILD isn't bumped.
-function tmBal(){try{const s=JSON.stringify([WPN,MC,CDM_BASE,CLASS_ATTRS,CLASS_BASE,ARENA_CLS,ARENA_SKL,ARENA_DMG,ARENA_HEAL,ARENA_CC,ARENA_STANCE,ARENA_WARCUT,ARENA_POIS_AS,ARENA_POIS_T,
-  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,PERSONAJE,ATTR_PER,HACHA,TOTEMS,ARCO,DRUIDA,GARRAS,GOLPE_ESCUDO,DEVOLVER,DAGAS,ILUSION,BRUJO,VIENTO,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
+function tmBal(){try{const s=JSON.stringify([WPN,MC_LV,CD_LV,CLASS_ATTRS,CLASS_BASE,ARENA_CLS,ARENA_SKL,ARENA_DMG,ARENA_HEAL,ARENA_CC,ARENA_STANCE,ARENA_WARCUT,ARENA_POIS_AS,ARENA_POIS_T,
+  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,PERSONAJE,ATTR_PER,HACHA,TOTEMS,ARCO,DRUIDA,GARRAS,GOLPE_ESCUDO,DEVOLVER,DAGAS,ILUSION,BRUJO,VIENTO,AJUSTES_ARENA,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
 
 // Match start (end of reset). Host or solo only, never while watching a replay.
 function tmStart(){TM.on=NET.role!='guest'&&!(typeof REPLAY!='undefined'&&REPLAY.on);TM.id=tmUid();TM.dur=0;TM.dev=false;for(const pl of PL)pl.tm=tmNew()}

@@ -1,18 +1,18 @@
 // Two-handed hammer (weapon 8): electric stomp, mace blow and rupture, plus the stone wall rupture leaves behind.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). Rupture hits half-width r on each side of the line.
 // HAMMER is defined in balance_orcos.js.
 // SWALLS: live walls (host/solo only), HWV: wall visuals (everyone).
 const SWALLS=[],HWV=[];
-function hammerSkill(i){const p=P.p,u=um(i),D=c=>habDmg(c.dm,c.ap,u)*skillDmgMult();
- if(i==0){const c=HAMMER.stomp;ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
+function hammerSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
+ if(i==0){const c=nv(HAMMER.stomp,0);ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
   eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
- if(i==1){const c=HAMMER.mace,a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
+ if(i==1){const c=nv(HAMMER.mace,1),a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
-   e.slowH=Math.max(e.slowH||0,c.dur*TS);hurt(e,D(c)*rnd(.95,1.05),false);
-   kbShove(e,p,c.empuje,(ux,uz)=>hammerSlam(e,ux,uz))}}
- if(i==2){const c=HAMMER.rupture,a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
+   e.slowH=Math.max(e.slowH||0,c.dur*TS);e.slowHk=c.slow;hurt(e,D(c)*rnd(.95,1.05),false);
+   kbShove(e,p,c.empuje,(ux,uz)=>hammerSlam(e,ux,uz,c.stunPared))}}
+ if(i==2){const c=nv(HAMMER.rupture,2),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
   let orc=false;
   const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
@@ -22,17 +22,17 @@ function hammerSkill(i){const p=P.p,u=um(i),D=c=>habDmg(c.dm,c.ap,u)*skillDmgMul
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
   if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
   const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
-  if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
+  if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,thick:c.thick,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // The mace blow threw e into a wall: long stun, with its own sound and crash so it can't be mistaken.
-function hammerSlam(e,ux,uz){e.stun=Math.max(e.stun||0,HAMMER.mace.stunPared*TS);e.ap=0;
+function hammerSlam(e,ux,uz,secs){e.stun=Math.max(e.stun||0,secs*TS);e.ap=0;
  const a=[e.pvp?1:0,e.pvp?PL.indexOf(e.pl):e.id,r2(ux),r2(uz)];slamFx(...a);emit('slam',a);
  SFX.wallslam();pop(e.g.position,'¡CRAAAC!','#ffe040');burst(e.g.position,0xfff6a0,10)}
 // Whether moving from (ox,oz) to p runs into the rupture wall w.
 function crossesWall(w,ox,oz,p,rad){const al=(p.x-w.x)*w.sx+(p.z-w.z)*w.sz;if(al<=-rad||al>=w.len+rad)return false;
  const a=(ox-w.x)*w.sz-(oz-w.z)*w.sx,b=(p.x-w.x)*w.sz-(p.z-w.z)*w.sx;
- return a*b<0||Math.abs(b)<HAMMER.rupture.thick+rad&&Math.abs(b)<Math.abs(a)}
+ return a*b<0||Math.abs(b)<w.thick+rad&&Math.abs(b)<Math.abs(a)}
 // Keeps one body on the side of the wall it was on: walking, dashing, leaping or blinking never crosses it.
-function wallBlock(w,key,p,rad){const rx=p.x-w.x,rz=p.z-w.z,al=rx*w.sx+rz*w.sz,pp=rx*w.sz-rz*w.sx,gap=HAMMER.rupture.thick+rad,
+function wallBlock(w,key,p,rad){const rx=p.x-w.x,rz=p.z-w.z,al=rx*w.sx+rz*w.sz,pp=rx*w.sz-rz*w.sx,gap=w.thick+rad,
   was=w.side.get(key),side=was||(pp<0?-1:1);
  if(al>-rad&&al<w.len+rad&&pp*side<gap){const push=side*gap-pp;p.x+=push*w.sz;p.z-=push*w.sx;w.side.set(key,side)}
  else w.side.set(key,pp<0?-1:1)}

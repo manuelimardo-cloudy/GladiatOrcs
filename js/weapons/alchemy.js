@@ -1,32 +1,29 @@
 // Alchemy potions (weapon 7): thrown potion basic attack, healing, stun and war potions.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
 // ALC is defined in balance_orcos.js.
 // Potion kinds: 0 basic, 1 healing, 2 stun, 3 war.
 const POTC=[0xb060ff,0x50e070,0xffe040,0xff5040];
 // PTL: potions in flight, PHZ: healing clouds (host/solo only), PSM: smoke visuals (everyone).
 const PTL=[],PHZ=[],PSM=[];
 // War potion buff on the acting player's attack speed and basic attack damage.
-// Damage cut of the war potion: weaker in the arena.
-const warCut=()=>ARENA.on?ARENA_WARCUT:ALC.war.cut;
-const warAs=()=>P.warT>0?1+ALC.war.as:1,atkDmg=()=>P.dmg*(P.warT>0?1+ALC.war.dmg:1);
-// What each level of a skill improves, for the level-up panel and tooltips.
-const upFx=(w,i)=>w==15&&i==1?upPct()+' bonus de sangrado':w==12&&i==1||w==6&&i==2||w==13&&i==0?'sin mejora de efecto':w==2&&i==0?'+'+Math.round(ARCO.lluvia.mejora*100)+'% daño y duración':w==11?['sin mejora de efecto','+1 esqueleto (máx. '+NECRO.skel.max+')',upPct()+' daño base'][i]:w>=8?upPct()+' daño base':w==7?upPct()+' '+['curación base','daño base','duración'][i]:upPct()+' efecto base';
-const upPct=()=>'+'+Math.round(PERSONAJE.mejoraPorNivel*100)+'%';
+// Damage cut of the war potion: weaker in the arena. warL = level of the potion that buffed this player (the thrower's).
+const warC=()=>lvAt(ALC.war,P.warL),warCut=()=>ARENA.on?lvAt(AJUSTES_ARENA,P.warL).pocionGuerraReduccion:warC().cut;
+const warAs=()=>P.warT>0?1+warC().as:1,atkDmg=()=>P.dmg*(P.warT>0?1+warC().dmg:1);
 function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
  g.add(mesh(geo('Sphere',.24,8,6),0,0,0,0,MB(POTC[k])),mesh(geo('Cylinder',.08,.08,.2,6),0xd8f0ff,0,.28,0),mesh(geo('Cylinder',.095,.095,.09,6),0x8a5a2a,0,.41,0));
  g.scale.setScalar(s);g.position.set(x,y,z);return g}
 // Lobs a potion to the cursor; it flies over enemies and breaks where it lands.
 function throwPotion(k,d){const t=aimFar(ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
- PTL.push({m,k,d,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
+ PTL.push({m,k,d,lv:k?skLv(k-1):1,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
 function alcAttack(){throwPotion(0,atkDmg());SFX.flask()}
-function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?habDmg(ALC.stun.dm,ALC.stun.ap,um(1))*skillDmgMult():ALC.war.dur*um(2))}
+function alcSkill(i){const c=nv([ALC.heal,ALC.stun,ALC.war][i],i);throwPotion(i+1,i==0?c.pct:i==1?habDmg(c.dano,c.ap)*skillDmgMult():c.dur)}
 // Runs as the thrower (P) when the potion lands.
-function potionBreak(f){const{tx:x,tz:z,k}=f,r=[ALC.basic,ALC.heal,ALC.stun,ALC.war][k].r,at=V(x,0,z);
+function potionBreak(f){const{tx:x,tz:z,k}=f,c=lvAt([ALC.basic,ALC.heal,ALC.stun,ALC.war][k],f.lv),r=c.r,at=V(x,0,z);
  ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();
  if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit)},true);
- if(k==1){const c=ALC.heal,dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(ALC.heal.apCura),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
- if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,ALC.stun.dur*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false)},true);
- if(k==3)for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}
+ if(k==1){const dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(c.apCura),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
+ if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false)},true);
+ if(k==3)for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}
 function alcTick(dt){
  for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);
   f.m.position.set(f.fx+(f.tx-f.fx)*u,1.6-1.4*u+Math.sin(u*PI)*f.h,f.fz+(f.tz-f.fz)*u);f.m.rotation.x+=dt*9;

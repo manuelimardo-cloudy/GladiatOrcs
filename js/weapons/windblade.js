@@ -1,15 +1,15 @@
 // Windblade Master (weapon 15): three-hit combo with a piercing wind cut, wind clones and an airborne leap.
-// VIENTO is defined in balance_orcos.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage at skill level 1.
+// VIENTO is defined in balance_orcos.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage (a list per level for skills).
 // "Orcos" are rival players (arena proxies, e.pvp); everything else is a monster.
 // Bleeds live on the target, one entry per stack: e.wbb=[{ow,src,n,iv,t,per}]. Stolen speed is e.wbsT / e.wbsK.
 // WBS: wind cuts in flight, WBK: returning dash clones, WBG: leap clones (host/solo only). WBV, WBM: visuals (everyone).
 const WBS=[],WBK=[],WBG=[],WBV=new Map(),WBM=new Map();
 const WIND=0x80ffd0,WINDL=0xe8fff6,WINDD=0x2aa882,WRED=0xff4050,WGRN=0x50ff80;
 
-const wbDmg=(base,ap,i)=>(base*um(i)+(P.ap||0)*ap)*skillDmgMult();
+const wbDmg=(base,ap)=>(base+(P.ap||0)*ap)*skillDmgMult();
 // Total damage of one bleed stack; empowered cuts (skill 2) multiply it.
 const windBleedTot=(emp=false)=>(VIENTO.sangrado.dano+(P.ap||0)*VIENTO.sangrado.ap)*(emp?1+(P.wbB||0):1);
-const windBuffExtra=()=>VIENTO.cortes.extra*um(1)+apAdd(VIENTO.cortes.apExtra);
+const windBuffExtra=()=>{const c=nv(VIENTO.cortes,1);return c.extra+apAdd(c.apExtra)};
 const windStealK=(pl=P)=>Math.min(.9,VIENTO.pasiva.robo+(pl.ap||0)*VIENTO.pasiva.apRobo);
 // Movement speed bonus: the passive (AP) plus whatever speed is currently stolen.
 const windMs=pl=>(pl.w==15?(pl.ap||0)*VIENTO.pasiva.apVel:0)+(pl.wbsT>0?pl.wbsK||0:0);
@@ -74,28 +74,28 @@ const windCloneMat=new THREE.MeshLambertMaterial({color:0x9cffe0,emissive:0x1c7a
 function windCloneFig(x,z,ry){const g=fig({skin:0x6b8f45,cloth:0x1e4a44,eye:0xffffff,w:20,tusk:1,cls:15,s:.95});
  g.traverse(m=>{if(m.isMesh&&m.material!==SHADOW_MAT)m.material=windCloneMat});g.rotation.order='YXZ';g.position.set(x,0,z);g.rotation.y=ry;return g}
 // Hits every enemy near (x,z) not hit yet on this pass, and slows it.
-function windSweep(x,z,hit,d){const c=VIENTO.clon;
+function windSweep(x,z,hit,d){const c=nv(VIENTO.clon,0);
  for(const e of E){if(e.dead||hit.has(e)||bruDodged(e))continue;const p=e.g.position;if(Math.hypot(p.x-x,p.z-z)>c.ancho+e.cr)continue;
-  hit.add(e);V_('windhit',p.x,p.z);hurt(e,d,false);if(!e.dead&&!e.t.crate)e.slowC=c.slowDur*TS}}
+  hit.add(e);V_('windhit',p.x,p.z);hurt(e,d,false);if(!e.dead&&!e.t.crate){e.slowC=c.slowDur*TS;e.slowCk=c.slow}}}
 
 // --- Skills ---
 function windSkill(i){
- if(i==0){const c=VIENTO.clon,a=P.g.rotation.y,{x,z}=P.p;
-  P.wbd={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:x,z0:z,d:wbDmg(c.dano1,c.ap1,0),hit:new Set()};P.dest=null;P.dash=0;
+ if(i==0){const c=nv(VIENTO.clon,0),a=P.g.rotation.y,{x,z}=P.p;
+  P.wbd={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:x,z0:z,d:wbDmg(c.dano1,c.ap1),hit:new Set()};P.dest=null;P.dash=0;
   const m=windCloneFig(x,z,a);S.add(m);
-  WBK.push({m,t:c.demora*TS,d:wbDmg(c.dano2,c.ap2,0),hit:new Set(),far:0,ow:P,src:'s0'});return}
- if(i==1){const c=VIENTO.cortes;P.wbN=c.ataques;P.wbBT=c.dur*TS;P.wbB=windBuffExtra();V_('windbuff',pid());return}
- const c=VIENTO.salto,t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
+  WBK.push({m,t:c.demora*TS,d:wbDmg(c.dano2,c.ap2),hit:new Set(),far:0,ow:P,src:'s0'});return}
+ if(i==1){const c=nv(VIENTO.cortes,1);P.wbN=c.ataques;P.wbBT=c.dur*TS;P.wbB=windBuffExtra();V_('windbuff',pid());return}
+ const c=nv(VIENTO.salto,2),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
- P.wbj={x0:P.p.x,z0:P.p.z,x1:q.x,z1:q.z,a:Math.hypot(q.x-P.p.x,q.z-P.p.z)>.1?Math.atan2(q.x-P.p.x,q.z-P.p.z):P.g.rotation.y,t:0,dur:c.aire*TS,d:wbDmg(c.dano,c.ap,2),
-  cd:wbDmg(c.clonDano,c.clonAp,2),hits:c.golpes+Math.floor((P.ap||0)*c.apGolpes)};
+ P.wbj={x0:P.p.x,z0:P.p.z,x1:q.x,z1:q.z,a:Math.hypot(q.x-P.p.x,q.z-P.p.z)>.1?Math.atan2(q.x-P.p.x,q.z-P.p.z):P.g.rotation.y,t:0,dur:c.aire*TS,d:wbDmg(c.dano,c.ap),
+  cd:wbDmg(c.clonDano,c.clonAp),hits:c.golpes+Math.floor((P.ap||0)*c.apGolpes)};
  P.dest=null;P.dash=0;P.wbd=null;
  // Takes off even if rooted.
  if(P.pvpE)P.pvpE._rt=0;
  V_('windjump',P.p.x,P.p.z,q.x,q.z,c.radio,c.aire)}
 
 // Skill 1 dash: cuts everything on the way; walls and pillars stop it.
-function windDashTick(dt){const j=P.wbd,c=VIENTO.clon,p=P.p,step=Math.min(j.left,c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let stop=false;
+function windDashTick(dt){const j=P.wbd,c=nv(VIENTO.clon,0),p=P.p,step=Math.min(j.left,c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let stop=false;
  for(let s=0;s<n&&!stop;s++){p.x+=j.sx*step/n;p.z+=j.sz*step/n;
   const q={x:p.x,z:p.z};pushOut(nWL(q.x,q.z),q,.45);pushOut(nOB(q.x,q.z),q,.45);
   if(Math.hypot(q.x-p.x,q.z-p.z)>.02){p.x=q.x;p.z=q.z;stop=true}
@@ -107,11 +107,11 @@ function windDashTick(dt){const j=P.wbd,c=VIENTO.clon,p=P.p,step=Math.min(j.left
 function windJumpTick(dt){const j=P.wbj;j.t+=dt;const u=Math.min(1,j.t/j.dur);
  P.p.x=j.x0+(j.x1-j.x0)*u;P.p.z=j.z0+(j.z1-j.z0)*u;P.g.rotation.y=j.a;
  if(u<1)return;P.wbj=null;windLand(j)}
-function windLand(j){const c=VIENTO.salto,{x,z}=P.p;V_('windland',x,z,c.radio);SFX.windland();P.sw=.3;
+function windLand(j){const c=nv(VIENTO.salto,2),{x,z}=P.p;V_('windland',x,z,c.radio);SFX.windland();P.sw=.3;
  for(const e of E){if(e.dead||bruDodged(e))continue;const p=e.g.position;if(Math.hypot(p.x-x,p.z-z)>c.radio+e.cr)continue;
   const orc=e.pvp;hurt(e,j.d,false);
   if(orc)windCloneSpawn(e,j)}}
-function windCloneSpawn(e,j){const c=VIENTO.salto,n=WBG.length,a=n*2.4,x=P.p.x+Math.cos(a)*1.2,z=P.p.z+Math.sin(a)*1.2,m=windCloneFig(x,z,j.a);S.add(m);
+function windCloneSpawn(e,j){const c=nv(VIENTO.salto,2),n=WBG.length,a=n*2.4,x=P.p.x+Math.cos(a)*1.2,z=P.p.z+Math.sin(a)*1.2,m=windCloneFig(x,z,j.a);S.add(m);
  WBG.push({m,tg:e,hits:j.hits,d:j.cd,t:.25*TS,sw:0,life:c.clonVida*TS,ow:P,src:'s2'});V_('windpuff',x,z)}
 
 function windEnd(pl){pl.wbd=pl.wbj=null;pl.wbN=pl.wbBT=pl.wbsT=pl.wbsD=pl.wbR=pl.wbT=pl.wbC=pl.wbP=pl.wbDef=0}
@@ -132,12 +132,12 @@ function windTick(dt){
  // The clone left behind by the dash flies back to its owner, cutting on the way.
  for(let i=WBK.length-1;i>=0;i--){const k=WBK[i];if(k.ow.down||k.ow.gone){kill(k.m);WBK.splice(i,1);continue}
   if(k.t>0){k.t-=dt;continue}
-  withPS(k.ow,k.src,()=>{const c=VIENTO.clon,p=k.m.position,dx=P.p.x-p.x,dz=P.p.z-p.z,d=Math.hypot(dx,dz),step=Math.min(d,c.velClon*dt),n=Math.max(1,Math.ceil(step/.25)),x0=p.x,z0=p.z;
+  withPS(k.ow,k.src,()=>{const c=nv(VIENTO.clon,0),p=k.m.position,dx=P.p.x-p.x,dz=P.p.z-p.z,d=Math.hypot(dx,dz),step=Math.min(d,c.velClon*dt),n=Math.max(1,Math.ceil(step/.25)),x0=p.x,z0=p.z;
    if(d>.01){k.m.rotation.y=Math.atan2(dx,dz);for(let s=0;s<n;s++){p.x+=dx/d*step/n;p.z+=dz/d*step/n;windSweep(p.x,p.z,k.hit,k.d)}}
    k.far+=step;if(step>.05)V_('winddash',x0,z0,p.x,p.z);
    if(d-step<.4||k.far>60){V_('windpuff',p.x,p.z);kill(k.m);WBK.splice(i,1)}})}
  // Leap clones chase their orc (or the closest one) and strike a few times before fading.
- for(let i=WBG.length-1;i>=0;i--){const k=WBG[i];withPS(k.ow,k.src,()=>{const c=VIENTO.salto,p=k.m.position;k.life-=dt;k.t-=dt;k.sw=Math.max(0,k.sw-dt);
+ for(let i=WBG.length-1;i>=0;i--){const k=WBG[i];withPS(k.ow,k.src,()=>{const c=nv(VIENTO.salto,2),p=k.m.position;k.life-=dt;k.t-=dt;k.sw=Math.max(0,k.sw-dt);
   if(!k.tg||k.tg.dead)k.tg=nearest(E,p,posE);
   const e=k.tg;let mov=false;
   if(e&&!e.dead){const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,d=Math.hypot(dx,dz)||.01,reach=c.alcanceClon+e.cr;k.m.rotation.y=Math.atan2(dx,dz);

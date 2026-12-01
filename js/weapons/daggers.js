@@ -1,5 +1,5 @@
 // Dual daggers (weapon 12): backstab passive, malign blade, stealth and stab & slash.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
 // DAGAS is defined in balance_orcos.js.
 // DKN: thrown blades in flight (host/solo only). DSKULL: skulls over marked targets (everyone).
 // DGPURE: set while the malign blade's damage ticks, so the arena multipliers don't shrink a "% of max health".
@@ -10,7 +10,7 @@ let DGPURE=false;
 const isStl=pl=>NET.role=='guest'?!!(pl.fxb&FXB.stl):pl.stl>0;
 // Invisible to everyone but the player whose view is on screen.
 const stlHidden=pl=>isStl(pl)&&pl!==viewPl();
-function stealthOn(){const{x,z}=P.p;P.stl=DAGAS.sigilo.dur*TS;P.ambAtk=P.ambSk=0;V_('shadow',x,z)}
+function stealthOn(){const{x,z}=P.p;P.stl=nv(DAGAS.sigilo,1).dur*TS;P.ambAtk=P.ambSk=0;V_('shadow',x,z)}
 // Leaving stealth (attacking, using a power or running out) arms one empowered attack and one empowered power.
 function stealthOff(){if(!(P.stl>0))return;P.stl=0;P.ambAtk=P.ambSk=1;V_('shadow',P.p.x,P.p.z)}
 // Forced out of stealth by damage, stun or root: no ambush bonus.
@@ -24,15 +24,15 @@ function backstab(A,e){if(A.w!=12||e.t.crate)return false;const p=e.g.position,d
  return(dx*Math.sin(ry)+dz*Math.cos(ry))/l<=-Math.cos(DAGAS.espalda.arco*PI/360)}
 
 // --- Basic attack ---
-function dagAttack(){const w=WPN[12];stealthOff();const m=P.ambAtk?DAGAS.sigilo.ataque:1;P.ambAtk=0;
+function dagAttack(){const w=WPN[12];stealthOff();const m=P.ambAtk?nv(DAGAS.sigilo,1).ataque:1;P.ambAtk=0;
  slash(w);SFX.swing();arcHit(w.arc,w.rng,atkDmg()*m,.15,.3)}
 
 // --- Skills ---
 // 0: malign blade · 1: stealth · 2: stab & slash. Attacking powers leave stealth and spend the power bonus.
 function dagSkill(i){if(i==1){stealthOn();return}
- stealthOff();const m=P.ambSk?DAGAS.sigilo.poder:1;P.ambSk=0;
+ stealthOff();const m=P.ambSk?nv(DAGAS.sigilo,1).poder:1;P.ambSk=0;
  if(i==0)dagThrow(m);else dagStab(m)}
-function dagStab(mult){const c=DAGAS.tajo,{x,z}=P.p,a=P.g.rotation.y,d=habDmg(c.dm,c.ap,um(2))*skillDmgMult()*mult;P.sw=.3;V_('tajo',x,z,a,c.alcance,c.arco);
+function dagStab(mult){const c=nv(DAGAS.tajo,2),{x,z}=P.p,a=P.g.rotation.y,d=habDmg(c.dano,c.ap)*skillDmgMult()*mult;P.sw=.3;V_('tajo',x,z,a,c.alcance,c.arco);
  let best=null,bd=1e9;
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-x,dz=e.g.position.z-z,q=Math.atan2(dx,dz)-a,r=Math.hypot(dx,dz);
   if(r>=c.alcance+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arco*PI/360)continue;
@@ -50,18 +50,18 @@ function dagBlink(t){const gap=PCR*2+.2,ry=t.g.rotation.y;
 function knifeMesh(x,y,z){const g=new THREE.Group(),tip=mesh(geo('Cone',.14,.55,4),0,0,0,.38,MB(0x80ff50));tip.rotation.x=PI/2;
  g.add(tip,B(.08,.05,.45,0xb050ff,0,0,-.05),B(.34,.08,.09,0x6a2a9a,0,0,-.3),B(.08,.08,.28,0x2a1a30,0,0,-.46));g.position.set(x,y,z);return g}
 function dagThrow(mult){const a=P.g.rotation.y,m=knifeMesh(P.p.x,1.3,P.p.z);m.rotation.y=a;S.add(m);P.sw=.3;
- DKN.push({m,x:P.p.x,z:P.p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,lv:um(0),pow:skillDmgMult()*mult,ow:P})}
+ DKN.push({m,x:P.p.x,z:P.p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,c:nv(DAGAS.cuchilla,0),pow:skillDmgMult()*mult,ow:P})}
 // Marks the target: slowed for the whole debuff, and a share of its max health spread over the first seconds.
-function malApply(e,pow,lv){const c=DAGAS.cuchilla,iv=c.danoDur*TS/c.pulsos;
- e.slowD=c.dur*TS;e.mal={t:c.dur*TS,n:c.pulsos,iv,nx:iv,per:e.max*c.vidaMax*lv*pow/c.pulsos,apPer:apAdd(c.ap)*pow/c.pulsos,ow:P}}
+function malApply(e,pow,c){const iv=c.danoDur*TS/c.pulsos;
+ e.slowD=c.dur*TS;e.slowDk=c.slow;e.mal={t:c.dur*TS,n:c.pulsos,iv,nx:iv,per:e.max*c.vidaMax*pow/c.pulsos,apPer:apAdd(c.ap)*pow/c.pulsos,ow:P}}
 // Called for every marked enemy and rival (enemyStep / arenaTick).
 function malTick(e,dt){if(e.slowD>0)e.slowD-=dt;const m=e.mal;if(!m)return;m.t-=dt;m.nx-=dt;
  while(m.n>0&&m.nx<=1e-6){m.n--;m.nx+=m.iv;DGPURE=true;try{withPS(m.ow,'s0',()=>hurt(e,m.per,false,1))}finally{DGPURE=false}if(m.apPer>0&&!e.dead)withPS(m.ow,'s0',()=>hurt(e,m.apPer,false,1))}
  if(m.t<=0)e.mal=null}
-function knifeHit(k,e){const{x,z}=e.g.position;P.mvB=DAGAS.cuchilla.dur*TS;V_('malhit',x,z);SFX.knifehit();
- if(!e.t.crate)malApply(e,k.pow,k.lv)}
+function knifeHit(k,e){const{x,z}=e.g.position;P.mvB=k.c.dur*TS;V_('malhit',x,z);SFX.knifehit();
+ if(!e.t.crate)malApply(e,k.pow,k.c)}
 // Advances a blade and stops it on the first enemy inside the strip it swept this frame.
-function knifeStep(k,dt){const c=DAGAS.cuchilla,p=k.m.position,s0=k.s,want=Math.min(c.alcance,s0+NECRO.bolt.sp*dt);let wall=false;
+function knifeStep(k,dt){const c=k.c,p=k.m.position,s0=k.s,want=Math.min(c.alcance,s0+NECRO.bolt.sp*dt);let wall=false;
  while(k.s<want&&!wall){k.s=Math.min(want,k.s+.4);p.x=k.x+k.sx*k.s;p.z=k.z+k.sz*k.s;wall=inPillar(p)}
  let hit=null,best=1e9;
  for(const e of E){if(e.dead||e.t.crate||(e.pl&&(e.pl.dash>0||e.pl.inv>0)))continue;const rx=e.g.position.x-k.x,rz=e.g.position.z-k.z,al=rx*k.sx+rz*k.sz;

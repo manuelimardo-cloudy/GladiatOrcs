@@ -1,13 +1,13 @@
 // Warlock grimoire (weapon 14): piercing blood bolt, curse stacks, blood orb, mark detonation and dread leap (fear).
-// BRUJO is defined in balance_orcos.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage at skill level 1.
+// BRUJO is defined in balance_orcos.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage (a list per level for skills).
 // Curses live on the target, one entry per warlock: e.cu=[{ow,n,t,nx}]. The blood orb's damage over time is e.bdot.
 // Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer.
 // BRB: blood shots in flight, BRT: blood trails (host/solo only). BRV: per player visuals, BRS: skulls over targets (everyone).
 const BRB=[],BRT=[],BRV=new Map(),BRS=new Map();
 const BLOOD=0xc01020,BLOODL=0xff4050,BLOODD=0x5a0410,VIOLET=0x3a1250;
 
-// Level-1 value in balance_orcos.js -> value at the skill's current level (acting player).
-const bruDmg=(base,ap,i)=>(base*um(i)+(P.ap||0)*ap)*skillDmgMult();
+// Skill damage ("dano" already at the skill's level) plus AP, for the acting player.
+const bruDmg=(base,ap)=>(base+(P.ap||0)*ap)*skillDmgMult();
 // A rival dashing, invulnerable or frozen by the countdown isn't hit by anything.
 const bruDodged=e=>!!(e.pvp&&e.pl&&(e.pl.dash>0||e.pl.inv>0||e.pl.cube>0||ARENA.frz>0));
 
@@ -40,35 +40,35 @@ function bloodMesh(x,y,z,big){const g=new THREE.Group(),r=big?.72:.2;
  const orb=new THREE.Group();orb.name='orbit';
  for(let i=0;i<(big?9:3);i++){const a=i/(big?9:3)*PI*2;orb.add(mesh(geo('Sphere',r*(.12+(i%3)*.05),6,5),Math.cos(a)*r*1.45,Math.sin(a*2)*r*.5,Math.sin(a)*r*1.45,0,MB(i%2?BLOODL:BLOOD)))}
  g.add(orb);g.position.set(x,y,z);return g}
-function bruShot(big,d){const c=big?BRUJO.bola:BRUJO.orbe,a=P.g.rotation.y,m=bloodMesh(P.p.x,1.4,P.p.z,big);m.rotation.y=a;S.add(m);
- BRB.push({m,k:big?23:22,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.alcance/c.vel,r:c.radio,big,d,h:new Set(),ow:P,src:big?'s0':'b',tx:m.position.x,tz:m.position.z})}
+function bruShot(big,d){const c=big?nv(BRUJO.bola,0):BRUJO.orbe,a=P.g.rotation.y,m=bloodMesh(P.p.x,1.4,P.p.z,big);m.rotation.y=a;S.add(m);
+ BRB.push({m,k:big?23:22,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.alcance/c.vel,r:c.radio,big,d,c,h:new Set(),ow:P,src:big?'s0':'b',tx:m.position.x,tz:m.position.z})}
 // Stretch of blood on the floor. It always slows; it only curses (once per target) when given a "hit" set.
 // caps: which rounded ends the area indicator draws (1 = start, 2 = end, 3 = both).
-function bruTrail(x0,z0,x1,z1,hit,caps){const c=BRUJO.salto;BRT.push({x0,z0,x1,z1,t:c.rastroDur*TS,hit,ow:P});V_('brutrail',x0,z0,x1,z1,c.rastroDur,caps)}
+function bruTrail(x0,z0,x1,z1,hit,caps){const c=nv(BRUJO.salto,2);BRT.push({x0,z0,x1,z1,t:c.rastroDur*TS,c,hit,ow:P});V_('brutrail',x0,z0,x1,z1,c.rastroDur,caps,c.rastroAncho)}
 function bruAttack(){bruShot(0,atkDmg());V_('brulit',pid(),.35);SFX.brushot()}
 function bruHit(f,e){const p=e.g.position;V_('bruhit',p.x,p.z,f.big);
- if(f.big){const c=BRUJO.bola,iv=c.dur*TS/c.pulsos;(e.bdot||(e.bdot=[])).push({n:c.pulsos,iv,t:iv,per:f.d/c.pulsos,ow:f.ow});curseAdd(e,c.cargas)}
+ if(f.big){const c=f.c,iv=c.dur*TS/c.pulsos;(e.bdot||(e.bdot=[])).push({n:c.pulsos,iv,t:iv,per:f.d/c.pulsos,ow:f.ow});curseAdd(e,c.cargas)}
  else{const crit=Math.random()<PERSONAJE.critico;curseAdd(e,1);hurt(e,f.d*rnd(.9,1.1)*(crit?PERSONAJE.criticoMult:1),crit)}}
 
 // --- Skills ---
 const bruMarked=pl=>E.filter(e=>!e.dead&&curseOf(e,pl)>0);
 function bruSkill(i){
- if(i==0){const c=BRUJO.bola;bruShot(1,bruDmg(c.dano,c.ap,0));return}
- if(i==1){const c=BRUJO.detonar,dur=c.canal*TS,ch={k:'deton',t:dur,dur,ow:P,list:bruMarked(P),d:bruDmg(c.dano,c.ap,1)};
+ if(i==0){const c=nv(BRUJO.bola,0);bruShot(1,bruDmg(c.dano,c.ap));return}
+ if(i==1){const c=nv(BRUJO.detonar,1),dur=c.canal*TS,ch={k:'deton',t:dur,dur,ow:P,list:bruMarked(P),extra:c.extra,d:bruDmg(c.dano,c.ap)};
   for(const e of ch.list)e.det=ch;P.chan=ch;P.dest=null;pop(P.p,'Canalizando…','#ff5060');return}
- const c=BRUJO.salto,a=P.g.rotation.y;P.wj={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:P.p.x,z0:P.p.z,d:bruDmg(c.dano,c.ap,2)};P.dest=null;P.dash=0;V_('brulit',pid(),.6)}
+ const c=nv(BRUJO.salto,2),a=P.g.rotation.y;P.wj={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:P.p.x,z0:P.p.z,d:bruDmg(c.dano,c.ap)};P.dest=null;P.dash=0;V_('brulit',pid(),.6)}
 
 // Detonation channel (called from chanTick). Dashing, falling or being feared cancels it.
 function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.dur*.5,ch.t),d:ch.dur};if(ch.t>0)return;
- P.chan=null;P.cast=null;const c=BRUJO.detonar;let any=false;
+ P.chan=null;P.cast=null;let any=false;
  for(const e of ch.list){if(e.det===ch)e.det=null;const n=curseOf(e,P);
   // Dodged: the marks stay on the target.
   if(!n||e.dead||bruDodged(e))continue;
-  const p=e.g.position;V_('brudet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;hurt(e,ch.d*(1+c.extra*(n-1)),false)}
+  const p=e.g.position;V_('brudet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;hurt(e,ch.d*(1+ch.extra*(n-1)),false)}
  if(any)SFX.bruboom()}
 
 // Dread leap: a fast charge that bursts on the first enemy or wall; if it touches nothing it just stops at full range.
-function bruLeapTick(dt){const j=P.wj,c=BRUJO.salto,p=P.p,step=Math.min(j.left,PERSONAJE.velocidad*c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let hit=false;
+function bruLeapTick(dt){const j=P.wj,c=nv(BRUJO.salto,2),p=P.p,step=Math.min(j.left,PERSONAJE.velocidad*c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let hit=false;
  for(let s=0;s<n&&!hit;s++){p.x+=j.sx*step/n;p.z+=j.sz*step/n;
   hit=E.some(e=>!e.dead&&!e.t.crate&&!bruDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<e.cr+PCR+.15);
   const q={x:p.x,z:p.z};pushOut(nWL(q.x,q.z),q,.45);pushOut(nOB(q.x,q.z),q,.45);
@@ -77,18 +77,18 @@ function bruLeapTick(dt){const j=P.wj,c=BRUJO.salto,p=P.p,step=Math.min(j.left,P
  j.left-=step;if(hit)bruBlast(j.d);if(hit||j.left<=1e-6)bruLand()}
 function bruLand(){const j=P.wj,{x,z}=P.p;P.wj=null;
  bruTrail(j.x0,j.z0,x,z,new Set(),3)}
-function bruBlast(d){const c=BRUJO.salto,{x,z}=P.p;V_('brublast',x,z,c.radio);SFX.brublast();
+function bruBlast(d){const c=nv(BRUJO.salto,2),{x,z}=P.p;V_('brublast',x,z,c.radio);SFX.brublast();
  eachE(x,z,c.radio,e=>{if(bruDodged(e))return;curseAdd(e,c.cargas);hurt(e,d,false);if(!e.dead)fearApply(e,P,c.fear)},true)}
 
 // --- Fear ---
 const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
-function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;const p=e.g.position;V_('brufear',p.x,p.z);pop(p,'¡Miedo!','#c070ff');
+function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(BRUJO.salto,2,src).fearVel;const p=e.g.position;V_('brufear',p.x,p.z);pop(p,'¡Miedo!','#c070ff');
  // Whatever the target was doing is interrupted.
  if(e.pvp){withP(e.pl,()=>{P.chan=null;P.cast=null;P.chg=null;P.rg=null;P.flur=null;P.bash=null;P.wh=null;P.wj=null;P.spin=0;P.dash=0;P.dest=null;P.aimT=0});return}
  e.ap=0;e.apT=null;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
  if(e.ws){if(e.t.mino)minoEnd(e);else{cancelW(e);e.wc=TS}}}
 // A feared monster runs from the warlock, slowed. Returns whether it moved.
-function bruFlee(e,dt){const p=e.g.position,s=e.fearSrc.p,dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||.01,u=steer(e,dx/d,dz/d),sp=e.t.sp*BRUJO.salto.fearVel*(e.root>0?0:1)*dt;
+function bruFlee(e,dt){const p=e.g.position,s=e.fearSrc.p,dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||.01,u=steer(e,dx/d,dz/d),sp=e.t.sp*e.fearK*(e.root>0?0:1)*dt;
  e.g.rotation.y=Math.atan2(u.x,u.z);return sp>0&&tryMove(e,p,e.cr,u.x*sp,u.z*sp)}
 
 function bruEnd(pl){pl.wj=null}
@@ -102,10 +102,10 @@ function bruTick(dt){
   // The blood orb paints a slow-only trail behind it (same look as the leap's), in short stretches as it advances.
   if(f.big&&(end||Math.hypot(p.x-f.tx,p.z-f.tz)>=1.6)){bruTrail(f.tx,f.tz,p.x,p.z,null,(f.joined?0:1)|(end?2:0));f.tx=p.x;f.tz=p.z;f.joined=true}
   if(end){kill(f.m);BRB.splice(i,1)}})}
- for(let i=BRT.length-1;i>=0;i--){const q=BRT[i],c=BRUJO.salto;withPS(q.ow,'s2',()=>{const vx=q.x1-q.x0,vz=q.z1-q.z0,l2=vx*vx+vz*vz||1;
+ for(let i=BRT.length-1;i>=0;i--){const q=BRT[i],c=q.c;withPS(q.ow,'s2',()=>{const vx=q.x1-q.x0,vz=q.z1-q.z0,l2=vx*vx+vz*vz||1;
   for(const e of E){if(e.dead||e.t.crate||bruDodged(e))continue;const ex=e.g.position.x,ez=e.g.position.z,u=Math.max(0,Math.min(1,((ex-q.x0)*vx+(ez-q.z0)*vz)/l2));
    if(Math.hypot(ex-q.x0-vx*u,ez-q.z0-vz*u)>c.rastroAncho+e.cr)continue;
-   e.slowW=c.rastroSlowDur*TS;
+   e.slowW=c.rastroSlowDur*TS;e.slowWk=c.rastroSlow;
    // One curse stack per target and trail; the slow is refreshed while it stays on the blood.
    if(q.hit&&!q.hit.has(e)){q.hit.add(e);curseAdd(e,c.rastroCargas)}}});
   q.t-=dt;if(q.t<=0)BRT.splice(i,1)}}
@@ -212,7 +212,7 @@ const BRPOOL=[0,1,2].map(v=>canvasTex(256,(g,r)=>{
  for(let i=0;i<16;i++){const a=hsh(i,v+4)*Math.PI*2,d=r*(.68+.24*hsh(i,v+5));blob(Math.cos(a)*d,Math.sin(a)*d,r*(.025+.06*hsh(i,v+6)),'rgba(80,2,8,.9)',.15,i+7)}
  for(let i=0;i<7;i++){g.fillStyle='rgba(255,150,150,'+(.25+.35*hsh(i,v+8))+')';g.beginPath();g.arc((hsh(i,v+9)-.5)*r*.8,(hsh(i,v+10)-.5)*r*.8,r*(.012+.022*hsh(i,v+11)),0,7);g.fill()}}));
 // Trail on the floor: pools plus a translucent strip (and rounded ends) that marks exactly where it takes effect.
-function bruTrailMesh(x0,z0,x1,z1,dur,caps){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),w=BRUJO.salto.rastroAncho,g=new THREE.Group();
+function bruTrailMesh(x0,z0,x1,z1,dur,caps,wid=BRUJO.salto.rastroAncho){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),w=wid,g=new THREE.Group();
  g.position.set((x0+x1)/2,0,(z0+z1)/2);g.rotation.y=Math.atan2(dx,dz);
  const mat=(c,op,extra)=>fx(c,op,{depthWrite:false,...extra}),fill=mat(0xff2438,.28),edge=mat(0xffd0d8,.85),pools=BRPOOL.map(map=>mat(0xffffff,1,{map}));
  const add=(ge,m,x,y,z,order,sx=1,sy=1)=>{const q=flat(ge,m,x,y,z);q.scale.set(sx,sy,1);q.renderOrder=order;g.add(q);return q};
@@ -253,5 +253,5 @@ Object.assign(VX,{
   decal('rune',x,z,r,0x9030c0,{life:1.1,spin:7,from:.3});decal('wave',x,z,r*1.1,0xc070ff,{from:.05,life:.7,alpha:.8});
   bruSpikes(x,z,r*.45,9,1.3,.9);bruSpikes(x,z,r*.85,16,1,1.1);bruSoul(x,z,1.7,1.8,2.2,.9);bruGore(x,z,r*.7,10);
   puff(x,z,r*.4,0x4a0810,26);for(let i=0;i<26;i++){const a=i/26*PI*2;smoke(x+Math.cos(a)*r*.3,.4,z+Math.sin(a)*r*.3,i%2?0x2a0630:0x3a040a,{vx:Math.cos(a)*r*1.2,vz:Math.sin(a)*r*1.2,size:1.2,life:.65,vy:.8})}quake(x,z,.4)},
- brutrail(x0,z0,x1,z1,dur,caps){bruTrailMesh(x0,z0,x1,z1,dur,caps);spray((x0+x1)/2,.3,(z0+z1)/2,BLOOD,5,4,{grav:18})},
+ brutrail(x0,z0,x1,z1,dur,caps,wid){bruTrailMesh(x0,z0,x1,z1,dur,caps,wid);spray((x0+x1)/2,.3,(z0+z1)/2,BLOOD,5,4,{grav:18})},
  brufear(x,z){implode(V(x,0,z),0x7030a0,18,1.8);glow(x,2.4,z,0xc070ff,{size:2,life:.35});bruSoul(x,z,.6,2.4,1.3,.8);decal('rune',x,z,1.3,0x9030c0,{life:.8,spin:-8,from:1.5})}});

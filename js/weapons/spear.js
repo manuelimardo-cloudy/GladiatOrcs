@@ -1,5 +1,5 @@
 // Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
 // w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
 // SPEAR is defined in balance_orcos.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
@@ -13,13 +13,13 @@ function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotat
   if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<PERSONAJE.critico;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?PERSONAJE.criticoMult:1),c))hit=true;knock(e,P.p,kb)}}
  if(hit)spearStack()}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
-function spearSkill(i){const p=P.p,D=c=>habDmg(c.dm,c.ap,um(i))*skillDmgMult();
+function spearSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
  // The lunge uses the channel slot: no walking, attacking or casting until it strikes; dashing cancels it.
- if(i==0){const c=SPEAR.lunge,t=aimPoint(c.dash,c.dash),dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz);
+ if(i==0){const c=nv(SPEAR.lunge,0),t=aimPoint(c.dash,c.dash),dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz);
   P.chan={k:'lunge',x:l?dx/l:0,z:l?dz/l:0,left:l,t:c.delay*TS,d:D(c)};P.dest=null;P.cast=null}
  // The flurry doesn't pin the caster: it can walk, and every thrust goes toward the cursor.
- if(i==1){const c=SPEAR.multi;P.flur={n:c.n,iv:c.dur*TS/c.n,t:.001,d:D(c)/c.n,st:0}}
- if(i==2){P.emb=SPEAR.charge.dur*TS;P.embD=D(SPEAR.charge);ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,'¡Embestida!','#80e8ff')}}
+ if(i==1){const c=nv(SPEAR.multi,1);P.flur={n:c.n,iv:c.dur*TS/c.n,t:.001,d:D(c)/c.n,st:0}}
+ if(i==2){const c=nv(SPEAR.charge,2);P.emb=c.dur*TS;P.embD=D(c);ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,'¡Embestida!','#80e8ff')}}
 // Faces the cursor during the lunge. The dash usually ends right on top of the cursor, where the angle is erratic, so
 // a cursor that close keeps the dash direction. Clearing aimT stops the regular aiming from overriding it.
 function lungeFace(c){let x=c.x,z=c.z;
@@ -27,12 +27,12 @@ function lungeFace(c){let x=c.x,z=c.z;
  if(x||z)P.g.rotation.y=Math.atan2(x,z);P.aimT=0}
 // Called from chanTick: dash first, then wind up and strike toward wherever the cursor is by then.
 // The dash moves in short steps so a slow frame can't carry it through a wall.
-function lungeTick(dt){const c=P.chan,k=SPEAR.lunge;
+function lungeTick(dt){const c=P.chan,k=nv(SPEAR.lunge,0);
  if(c.left>0){let s=Math.min(c.left,k.speed*dt);c.left-=s;for(;s>0;s-=.4){const q=Math.min(s,.4);P.p.x+=c.x*q;P.p.z+=c.z*q;solid(P.p,.5)}lungeFace(c);return}
  c.t-=dt;lungeFace(c);if(c.t>0)return;
  P.chan=null;P.sw=.3;SFX.pierce();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,k.len);lineHit(k.len,k.w,c.d,1,false)}
 // Wind-up progress (0 = not lunging). The host reads it from the channel; guests and replays get it in the snapshot (lgW).
-const lungeW=pl=>pl.chan&&pl.chan.k=='lunge'?Math.max(.01,Math.min(1,1-pl.chan.t/(SPEAR.lunge.delay*TS))):pl.lgW||0;
+const lungeW=pl=>pl.chan&&pl.chan.k=='lunge'?Math.max(.01,Math.min(1,1-pl.chan.t/(nv(SPEAR.lunge,0,pl).delay*TS))):pl.lgW||0;
 // Ground telegraph of the coming thrust, seen by everyone: the whole hit area, a fill that reaches the tip when it strikes, and its edges.
 const LUNGE_IND=new Map();
 function lungeMark(){const g=new THREE.Group(),L=SPEAR.lunge.len;
@@ -44,9 +44,9 @@ function lungeFx(){for(const[pl,g]of LUNGE_IND)if(!PL.includes(pl)){kill(g);LUNG
  for(const pl of PL){const q=state=='over'||pl.down||pl.gone?0:lungeW(pl);let g=LUNGE_IND.get(pl);
   if(!q){if(g){kill(g);LUNGE_IND.delete(pl)}continue}
   if(!g)LUNGE_IND.set(pl,g=lungeMark());
-  g.position.set(pl.p.x,.12,pl.p.z);g.rotation.y=pl.g.rotation.y;
+  const c=nv(SPEAR.lunge,0,pl);g.position.set(pl.p.x,.12,pl.p.z);g.rotation.y=pl.g.rotation.y;g.scale.x=c.w*2;g.scale.z=c.len/SPEAR.lunge.len;
   const f=g.userData.fill,l=SPEAR.lunge.len*q;f.position.set(0,.005,l/2);f.scale.y=l}}
-function flurryTick(dt){const f=P.flur,c=SPEAR.multi;f.t-=dt;
+function flurryTick(dt){const f=P.flur,c=nv(SPEAR.multi,1);f.t-=dt;
  while(f.t<=0&&f.n>0){f.n--;f.t+=f.iv;aimCur(f.iv+.05);P.rgSw=.3;const a=P.g.rotation.y;SFX.swing();V_('stab',P.p.x,P.p.z,a,c.r,c.arc);let hit=false;
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
@@ -55,12 +55,12 @@ function flurryTick(dt){const f=P.flur,c=SPEAR.multi;f.t-=dt;
   if(hit&&f.st<c.stacks){f.st++;spearStack()}}
  if(f.n<=0)P.flur=null}
 // Move speed bonus of the charge while walking in direction (ux,uz).
-function chargeMs(ux,uz){if(!(P.emb>0))return 0;const c=SPEAR.charge,min=Math.cos(c.cone*PI/180);
+function chargeMs(ux,uz){if(!(P.emb>0))return 0;const c=nv(SPEAR.charge,2),min=Math.cos(c.cone*PI/180);
  for(const e of E){if(e.dead||e.t.crate||e.pvp&&e.pl.stl>0)continue;const dx=e.g.position.x-P.p.x,dz=e.g.position.z-P.p.z,d=Math.hypot(dx,dz);
   if(d<c.seek&&dx*ux+dz*uz>=d*min)return c.msIn}
  return c.ms}
 // Runs after the player's movement. Bumping into an enemy while moving spends the charge on a stunning spin.
-function chargeTick(dt,mov){P.emb-=dt;if(!mov)return;const c=SPEAR.charge,p=P.p;
+function chargeTick(dt,mov){P.emb-=dt;if(!mov)return;const c=nv(SPEAR.charge,2),p=P.p;
  if(!E.some(e=>!e.dead&&!e.t.crate&&Math.hypot(e.g.position.x-p.x,e.g.position.z-p.z)<e.cr+PCR+.2))return;
  P.emb=0;P.spin=c.spin;P.spinA=P.g.rotation.y;ring(p.x,p.z,c.r,0x60e0ff);V_('lancespin',p.x,p.z,c.r);SFX.whirl();
  let hit=false;eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0}if(spearHurt(e,P.embD*rnd(.95,1.05),false))hit=true},true);if(hit)spearStack()}

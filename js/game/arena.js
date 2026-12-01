@@ -124,7 +124,7 @@ function fortSet(on){if(!fort&&!on)return;
   ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no leveling in the arena.
   for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=CLASS_BASE[pl.w].hpLv;pl.dmg+=CLASS_BASE[pl.w].dmgLv;pl.mmp+=CLASS_BASE[pl.w].mpLv}pl.hp=pl.max;pl.mp=pl.mmp;
-   pl.up=[1,1,1];pl.pend=ARENA_PTS;if(pl.bot){pl.sk=.6;while(pl.pend>0){pl.up[Math.random()*3|0]++;pl.pend--}}
+   pl.up=[1,1,1];pl.pend=ARENA_PTS;capPend(pl);if(pl.bot){pl.sk=.6;autoSpend(pl)}
    pl.pvpE=pvpProxy(pl);E.push(pl.pvpE)}
   arenaRound()};
  const held=()=>ARENA.on&&(ARENA.frz>0||kbOn(P)||!!(P.pvpE&&P.pvpE._st>0));
@@ -135,6 +135,6 @@ function fortSet(on){if(!fort&&!on)return;
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
   const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0);_upd(dt);
-  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.wbsT>0||e.iceT>0)&&!(P.dash>0||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?BRUJO.salto.rastroSlow:1,e.slowC>0?VIENTO.clon.slow:1)*iceStk(e)*(e.wbsT>0?1-e.wbsK:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
+  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.wbsT>0||e.iceT>0)&&!(P.dash>0||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?e.slowWk??BRUJO.salto.rastroSlow:1,e.slowC>0?e.slowCk??VIENTO.clon.slow:1)*iceStk(e)*(e.wbsT>0?1-e.wbsK:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();

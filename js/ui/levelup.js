@@ -1,14 +1,17 @@
 // Level-up panel and skill tooltips.
-function levelUp(){if(ONLINE())return;
- paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+P.up[i]+' → '+(P.up[i]+1)+' · '+(P.up[i]?upFx(P.w,i)+' · −'+Math.round(PERSONAJE.recargaPorNivel*100)+'% recarga · maná '+mtxt(P.w,i,P.up[i])+' → ':'maná ')+mtxt(P.w,i,P.up[i]+1)+'</small></button>').join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg(P.up.every(u=>!u)?'¡Elegí tu primera habilidad!':'¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>'+lvlGainTxt()+'</small>',0)}
-function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3))return;P.up[i]++;P.pend--;if(P===LP&&!ONLINE()){$('up').classList.add('h');hideTip();$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
+// One button of the level-up panel; a maxed skill is shown disabled.
+const lvBtn=(pl,t,i)=>{const u=pl.up[i],max=u>=SK_MAX,cdAt=l=>rt(CD_LV[pl.w][i][lvClamp(l)-1]);
+ return'<button data-i="'+i+'"'+(max?' disabled style="opacity:.45;cursor:default"':'')+'>'+t+'<small>'+(max?'Nv '+u+' · MÁX':'Nv '+u+' → '+(u+1)+' · '+(u?'recarga '+cdAt(u)+' → '+cdAt(u+1)+' s · maná '+mtxt(pl.w,i,u)+' → ':'maná ')+mtxt(pl.w,i,u+1))+'</small></button>'};
+function levelUp(){if(ONLINE())return;capPend(P);if(!P.pend)return;
+ paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>lvBtn(P,t,i)).join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg(P.up.every(u=>!u)?'¡Elegí tu primera habilidad!':'¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>'+lvlGainTxt()+'</small>',0)}
+function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3)||P.up[i]>=SK_MAX)return;P.up[i]++;P.pend--;capPend(P);if(P===LP&&!ONLINE()){$('up').classList.add('h');hideTip();$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
 function lvlSync(){if(!ONLINE()||!LP)return;const up=$('up'),shown=!up.classList.contains('h'),on=LP.pend>0&&state!='over'&&state!='menu';
- if(on){const sg=LP.up.join()+LP.pend;if(!shown||up._sg!=sg){up._sg=sg;$('upb').innerHTML=SN[LP.w].map((t,i)=>'<button data-i="'+i+'">'+t+'<small>Nv '+LP.up[i]+' → '+(LP.up[i]+1)+' · maná '+mtxt(LP.w,i,LP.up[i])+' → '+mtxt(LP.w,i,LP.up[i]+1)+'</small></button>').join('');up.classList.add('np');up.classList.remove('h')}}
+ if(on){const sg=LP.up.join()+LP.pend;if(!shown||up._sg!=sg){up._sg=sg;$('upb').innerHTML=SN[LP.w].map((t,i)=>lvBtn(LP,t,i)).join('');up.classList.add('np');up.classList.remove('h')}}
  else if(shown&&up.classList.contains('np')){up.classList.add('h');hideTip()}}
-$('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;hideTip();command(LP,'lvl',+b.dataset.i)});
-// Level-up hover tooltip: the skill's tooltip at its next level; for a skill already learned, every number that
+$('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;hideTip();command(LP,'lvl',+b.dataset.i)});
+// Level-up hover tooltip: the skill's tooltip at its next level (a maxed one just shows what it does now); for a skill already learned, every number that
 // changes shows its delta like the stats preview ("30 (+5)"): green if better, red if worse (mana, cooldowns, "cada X s").
-function tipUp(i){const lv=P.up[i],cur=tipS2(i);P.up[i]++;let nx;try{nx=tipS2(i)}finally{P.up[i]--}
+function tipUp(i){const lv=P.up[i],cur=tipS2(i);if(lv>=SK_MAX)return'<i style="color:#f5d58a">Nivel máximo</i><br>'+cur;P.up[i]++;let nx;try{nx=tipS2(i)}finally{P.up[i]--}
  const head='<i style="color:#f5d58a">'+(lv?'Mejora: nivel '+lv+' → '+(lv+1):'Nueva habilidad')+'</i><br>';if(!lv)return head+nx;
  const R=/\d+(?:,\d+)?/g,ta=cur.split(R),tb=nx.split(R),na=cur.match(R)||[],nb=nx.match(R)||[];
  if(ta.length!=tb.length||ta.some((t,k)=>t!==tb[k]))return head+nx;

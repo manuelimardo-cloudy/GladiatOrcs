@@ -37,21 +37,21 @@ function rjTick(dt){rootsTick(dt);const s=dt/TS;
    g.position.set(tp.x+Math.cos(q)*rad,y,tp.z+Math.sin(q)*rad);g.scale.setScalar(sc);g.rotation.y+=s*7;g.rotation.x+=s*5;
    if(em&&sc>.2)spark(g.position.x,y,g.position.z,k?0xe0ff90:0x6fe04a,0,.35)})}}
 function druidSkill(i){const p=P.p,sm=skillDmgMult();
- if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=habDmg(c.dm,c.ap,um(0),3)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);V_('rootZone',tx,tz,r,c.cast,pid());burst(tp,0x7a5a2a,10);
+ if(i==0){const c=nv(DRUIDA.raices,0),r=c.radio,n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS,per=habDmg(c.dano,c.ap)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);V_('rootZone',tx,tz,r,c.cast,pid());burst(tp,0x7a5a2a,10);
   RTP.push({t:c.cast*TS,tp,r,hold,n,iv,per,ow:P})}
  if(i==1){const tg=allyAim();
-  const c=DRUIDA.rejuvenecer,n=c.pulsos,iv=c.dur*TS/n,tot=((tg.max-tg.hp)*c.cura*um(1)+apAdd(c.apCura))*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
+  const c=nv(DRUIDA.rejuvenecer,1),n=c.pulsos,iv=c.dur*TS/n,tot=((tg.max-tg.hp)*c.cura+apAdd(c.apCura))*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{burst(tg.p,0x9cff7a,14);ring(tg.p.x,tg.p.z,2.5,0x9cff7a);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
- if(i==2){const tg=allyAim(),hp=(STONESKIN.shield*um(2)+apAdd(STONESKIN.apEscudo))*sm*arHeal(),du=STONESKIN.dur*TS;
-  tg.skin={hp,max:hp,t:du,dur:du,r:STONESKIN.r,d:habDmg(STONESKIN.dm,STONESKIN.ap,um(2),3)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
+ if(i==2){const c=nv(STONESKIN,2),tg=allyAim(),hp=(c.shield+apAdd(c.apEscudo))*sm*arHeal(),du=c.dur*TS;
+  tg.skin={hp,max:hp,t:du,dur:du,r:c.r,d:habDmg(c.dano,c.ap)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
 function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||(P.cd[i]>0&&!(P.w==6&&i==2&&P.ffOn))||P.down||P.chan||P.wj||windBusy(P)||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(P.w==14&&i==1&&P.up[i]&&!bruMarked(P).length){if(P===LP)pop(P.p,'Sin marcas','#c9a0ff');return}if(P.w==13&&i==0&&state=='shop'){if(P===LP)pop(P.p,'No en el mercado','#c9a0ff');return}if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;if(P.w==12&&i==1&&P.noStl>0){if(P===LP)pop(P.p,'Recibiste daño hace poco','#c9a0ff');return}{const mc=mcost(P.w,i,P.up[i]);if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0],[0,0,0],['raise','raise','shout'],['raise',0,0],[0,'raise',0]][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}if(P.w==12){dagSkill(i);return}if(P.w==13){illuSkill(i);return}if(P.w==14){bruSkill(i);return}if(P.w==15){windSkill(i);return}
- if(i==0){const c=HACHA.torbellino;P.spin=c.dur*TS*um(0);P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:habDmg(c.dm,c.ap,um(0),0)*sm}}
- if(i==1){P.trT=TRANCE.dur*TS;P.trH=TRANCE.heal*um(1)+apAdd(TRANCE.apRobo);P.trD=TRANCE.dealt*um(1);ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
- if(i==2){const c=HACHA.grito,r=c.radio*um(2);ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*um(2)*sm;kbShove(e,p,c.empuje*Math.sqrt(e.ms||1))}}}}
+ if(i==0){const c=nv(HACHA.torbellino,0);P.spin=c.dur*TS;P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:habDmg(c.dano,c.ap)*sm}}
+ if(i==1){const c=nv(TRANCE,1);P.trT=c.dur*TS;P.trH=c.heal+apAdd(c.apRobo);P.trD=c.dealt;ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
+ if(i==2){const c=nv(HACHA.grito,2),r=c.radio;ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*sm;kbShove(e,p,c.empuje*Math.sqrt(e.ms||1))}}}}
 const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
 function skillButtons(w){shownKit=w;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mtxt(w,i)+'</em><u></u>')}
-function fireNova(tx,tz,dmg){V_('totemNova',tx,tz);eachE(tx,tz,NOVA_R,e=>{if(!blocked({x:tx,z:tz},e.g.position))hurt(e,dmg,false)});ring(tx,tz,NOVA_R,0xff6a20);burst(V(tx,1,tz),0xff6a20,16);SFX.fire()}
+function fireNova(tx,tz,dmg,r=NOVA_R){V_('totemNova',tx,tz,r);eachE(tx,tz,r,e=>{if(!blocked({x:tx,z:tz},e.g.position))hurt(e,dmg,false)});ring(tx,tz,r,0xff6a20);burst(V(tx,1,tz),0xff6a20,16);SFX.fire()}

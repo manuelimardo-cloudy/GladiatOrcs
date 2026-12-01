@@ -5,8 +5,8 @@
 const ISL=[],ISS=[],ICV=new Map();
 const PINK=0xff8ac8,PINKL=0xffd0ec,PINKD=0xb0407c;
 // Damage taken multiplier from the star marks.
-const illuAmp=e=>e.starT>0?1+ILUSION.estrella.extra*e.starN:1;
-function starMark(e){if(e.t.crate)return;const c=ILUSION.estrella;e.starN=Math.min(c.max,(e.starT>0?e.starN||0:0)+1);e.starT=c.dur*TS}
+const illuAmp=e=>e.starT>0?1+e.starX*e.starN:1;
+function starMark(e,c){if(e.t.crate)return;e.starX=c.extra;e.starN=Math.min(c.max,(e.starT>0?e.starN||0:0)+1);e.starT=c.dur*TS}
 // Enemy timers: star marks and the double-cut slow.
 function illuStatus(e,dt){if(e.starT>0)e.starT-=dt;if(e.slowI>0)e.slowI-=dt}
 // The clone only exists in the arena grounds: it waits (hidden) while its owner is at the market.
@@ -19,7 +19,7 @@ function cloneAct(a){P.clr=a;V_('illuact',pid())}
 function illuAttack(){const c=ILUSION.corte,a=P.g.rotation.y,hits=new Set(),t=illuAim(c.largo),d=atkDmg()*c.dm;
  const add=(x,z,a,d,cl)=>{ISL.push({x,z,a,d,cl,hits,t:c.demora*TS,ow:P});V_('illumark',x,z,a,c.largo,c.demora)};
  add(P.p.x,P.p.z,a,d,0);
- if(cloneOn(P)){const ca=Math.atan2(t.x-P.clx,t.z-P.clz);cloneAct(ca);add(P.clx,P.clz,ca,d*ILUSION.clon.dm,1)}
+ if(cloneOn(P)){const ca=Math.atan2(t.x-P.clx,t.z-P.clz);cloneAct(ca);add(P.clx,P.clz,ca,d*nv(ILUSION.clon,0).dm,1)}
  SFX.illucast()}
 function illuCut(s){const c=ILUSION.corte,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('illucut',s.x,s.z,s.a,c.largo,s.cl);SFX.illuhit();
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-s.x,dz=e.g.position.z-s.z,u=dx*fx+dz*fz,v=Math.abs(dx*fz-dz*fx);
@@ -29,27 +29,27 @@ function illuCut(s){const c=ILUSION.corte,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('
   if(!s.hits.has(e))s.hits.add(e);else if(!e.dead&&!e.t.crate){e.slowI=c.slowDur*TS;burst(e.g.position,PINK,5)}}}
 
 // --- Skills
-function starShot(x,z,t,d){const c=ILUSION.estrella;let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
- const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,ow:P,src:'s1'})}
-function starBoom(f){const c=ILUSION.estrella,{x,z}=f.m.position;V_('starboom',x,z,c.radio);SFX.starboom();
- eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e)},true)}
+function starShot(x,z,t,d,c){let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
+ const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,c,ow:P,src:'s1'})}
+function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radio);SFX.starboom();
+ eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c)},true)}
 // Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
-function clonePlace(){const c=ILUSION.clon,t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
+function clonePlace(){const c=nv(ILUSION.clon,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
  const moved=P.clOn;if(moved)V_('illupuff',P.clx,P.clz);
  P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
  if(!moved)pop(q,'Alma gemela',"#ffa0d8")}
-function illuSkill(i){const lv=um(i),sk=skillDmgMult(),k=ILUSION.clon.dm;
+function illuSkill(i){const sk=skillDmgMult(),k=nv(ILUSION.clon,0).dm;
  if(i==0){clonePlace();return}
- if(i==1){const c=ILUSION.estrella,d=(c.dano*lv+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
-  starShot(P.p.x,P.p.z,t,d);
-  if(cloneOn(P)){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k)}}
- if(i==2){const c=ILUSION.nova;P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.dano*lv+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
+ if(i==1){const c=nv(ILUSION.estrella,1),d=(c.dano+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
+  starShot(P.p.x,P.p.z,t,d,c);
+  if(cloneOn(P)){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k,c)}}
+ if(i==2){const c=nv(ILUSION.nova,2);P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.dano+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
   V_('novacast',P.p.x,P.p.z,c.radio);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radio)}}}
 // One nova tick for P: its own aura and the clone's; enemies inside both heal the illusionist.
-function novaPulse(){const c=ILUSION.nova,r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
+function novaPulse(){const c=nv(ILUSION.nova,2),r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
  for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
-  if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*ILUSION.clon.dm,false)}
+  if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILUSION.clon,0).dm,false)}
  if(both&&P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
@@ -61,7 +61,7 @@ function illuTick(dt){
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.4+e.cr)}
   f.life-=dt;if(hit||f.life<=0){starBoom(f);kill(f.m);ISS.splice(i,1)}})}
  for(const pl of PL){if(!(pl.nvT>0))continue;if(pl.down||pl.gone){illuEnd(pl);continue}
-  withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=ILUSION.nova.tick*TS;novaPulse()}
+  withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=nv(ILUSION.nova,2).tick*TS;novaPulse()}
    if(P.nvT<=0&&P.nvN<=0)illuEnd(P)})}}
 
 // --- Visuals (host and guests) ---
@@ -74,10 +74,10 @@ function auraMesh(){const g=new THREE.Group(),R=ILUSION.nova.radio,mat=o=>own(ne
  const fill=flat(geo('Circle',R,48),mat(.08),0,.08,0),edge=flat(geo('Ring',R-.14,R,64),mat(.5),0,.1,0),mid=flat(geo('Ring',R*.62,R*.68,5),mat(.18),0,.09,0);
  g.add(fill,edge,mid);g.userData={fill,edge,mid};S.add(g);return g}
 // Cosmic violet-pink for the owner and allies, red for enemies of the owner.
-function auraStep(m,x,z,foe,dt){m.position.set(x,0,z);const u=m.userData,c=foe?0xff3020:0xc070ff;
+function auraStep(m,x,z,foe,dt,R){m.position.set(x,0,z);m.scale.set(R/ILUSION.nova.radio,1,R/ILUSION.nova.radio);const u=m.userData,c=foe?0xff3020:0xc070ff;
  u.fill.material.color.setHex(c);u.edge.material.color.setHex(foe?0xff5040:PINK);u.mid.material.color.setHex(c);
  u.mid.rotation.z=T/TS*.8;u.fill.material.opacity=.08+Math.sin(T/TS*4)*.025;
- const R=ILUSION.nova.radio;
+
  if(often(30,dt)){const a=rnd(0,PI*2),d=R*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,rnd(.2,1.8),z+Math.sin(a)*d,Math.random()<.35?0xffffff:c,{vy:rnd(.1,.7),size:rnd(.12,.3),life:rnd(.4,.9),alpha:.7})}
  if(often(18,dt)){const a=T/TS*1.6+rnd(-.2,.2);glow(x+Math.cos(a)*R,.35,z+Math.sin(a)*R,foe?0xff6040:0xffa0e0,{size:.5,life:.5,alpha:.7})}}
 function illuVis(pl){let v=ICV.get(pl);if(!v)ICV.set(pl,v={});return v}
@@ -98,8 +98,8 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
    if(often(8,dt))rise(pl.clx,pl.clz,.6,PINK,1)}
   else{illuDrop(v,'fig');illuDrop(v,'tether')}
   if(pl.nvOn&&!pl.down&&!pl.gone){const viewer=viewPl(),foe=!!viewer&&viewer!==pl&&!ally(viewer,pl);
-   if(!v.aura)v.aura=auraMesh();auraStep(v.aura,p.x,p.z,foe,dt);
-   if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,pl.clx,pl.clz,foe,dt)}else illuDrop(v,'aura2')}
+   if(!v.aura)v.aura=auraMesh();const R=nv(ILUSION.nova,2,pl).radio;auraStep(v.aura,p.x,p.z,foe,dt,R);
+   if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,pl.clx,pl.clz,foe,dt,R)}else illuDrop(v,'aura2')}
   else{illuDrop(v,'aura');illuDrop(v,'aura2')}}
  for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ICV.delete(pl)}
  // Star marks: one orbiting spark per stack.
