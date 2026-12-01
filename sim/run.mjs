@@ -15,6 +15,8 @@ import {ROOT,SLUG,startServer,launch,openPage} from './lib.mjs';
 
 const args=Object.fromEntries(process.argv.slice(2).reduce((a,x,i,all)=>{if(x.startsWith('--'))a.push([x.slice(2),all[i+1]&&!all[i+1].startsWith('--')?all[i+1]:'1']);return a},[]));
 const mode=args.mode||'duel',games=+args.games||20,win=+args.win||3,map=+args.map||0,hz=+args.hz||60,seed0=+args.seed||1,sk=args.sk!=null?+args.sk:null;
+const sks=args.sks?args.sks.split(',').map(Number):null; // --sks .15,.85: skill per side in duels (sides swap with the classes)
+const bx=Object.fromEntries((args.bx||'').split(',').filter(Boolean).map(x=>x.split('=')).map(([k,v])=>[k,+v])); // --bx k=v,...: experiment flags read by bot.js (window.BX)
 const workers=Math.max(1,+args.workers||Math.max(1,Math.floor(os.cpus().length/2)));
 const classes=(args.classes?args.classes.split(',').map(Number):SLUG.map((_,i)=>i)).filter(i=>SLUG[i]);
 const skills=args.skills!='off';
@@ -32,7 +34,7 @@ const jobs=[];let id=0;
 if(mode=='duel'){
  for(let a=0;a<classes.length;a++)for(let b=a;b<classes.length;b++)for(let g=0;g<games;g++){
   const A=classes[a],B=classes[b],swap=g%2==1&&A!=B; // alternate the side each class starts on
-  jobs.push({n:id++,key:`${SLUG[A]}-vs-${SLUG[B]}`,g,cls:swap?[B,A]:[A,B],team:[0,1],mode:2})}}
+  jobs.push({n:id++,key:`${SLUG[A]}-vs-${SLUG[B]}`,g,cls:swap?[B,A]:[A,B],sks:sks&&(swap?sks.slice().reverse():sks),team:[0,1],mode:2})}}
 else if(mode=='ffa'||mode=='teams'){
  const per={};
  for(let g=0;g<games;g++){const cls=Array.from({length:4},()=>classes[rng()*classes.length|0]);
@@ -62,7 +64,7 @@ async function worker(w){
   const job=queue.pop();
   try{
    if(!page||played>=120){if(page)await page.ctx.close();page=await openPage(browser,url,m=>log(`[w${w}] ${m}`));played=0;if(!info)info=await page.evaluate(()=>SIM.info())}
-   const r=await page.evaluate(c=>SIM.match(c),{cls:job.cls,team:job.team,mode:job.mode,map,win,hz,sk,seed:job.seed,mult,skills,replay:job.replay,replayStall:true});
+   const r=await page.evaluate(c=>SIM.match(c),{cls:job.cls,sks:job.sks,bx,team:job.team,mode:job.mode,map,win,hz,sk,seed:job.seed,mult,skills,replay:job.replay,replayStall:true});
    played++;save(job,r)}
   catch(e){errors++;log(`[w${w}] fallo en ${job.key} seed ${job.seed}: ${String(e.message).split('\n')[0]}`);
    fs.appendFileSync(path.join(out,'errors.log'),`${job.key} seed ${job.seed}: ${e.message}\n`);try{await page.ctx.close()}catch{}page=null}

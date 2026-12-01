@@ -56,7 +56,7 @@ function devSync(){if(!devEl||devEl.style.display=='none')return;
  for(const k of['god','noCd','mana','perf','prof'])devEl.querySelector('[data-a="'+k+'"]').classList.toggle('on',!!DEV[k]);
  devEl.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',+x.dataset.spd==DEV.spd));
  $('dev-st').textContent='estado: '+state+' · oleada '+(wave||0)+' · '+(NET.role)+(LP?' · 🪙'+LP.gold+' · nv '+LP.lvl:'');
- const bots=state!='menu'?PL.filter(p=>p.bot):[];$('dev-bots').textContent=bots.length?bots.map(p=>'🤖 '+(p.name||'IA')+': '+botLvl(p)+' '+Math.round((p.sk??BOT_SK0)*100)+'%').join('\n'):'Se agregan desde la sala de espera. Arrancan en '+BOT_LV[0][1]+' y se ajustan cada oleada.'}
+ const bots=state!='menu'?PL.filter(p=>p.bot):[];$('dev-bots').textContent=bots.length?bots.map(p=>'🤖 '+(p.name||'IA')+': '+botLvl(p)+' '+Math.round((p.sk??BOT_SK0)*100)+'%').join('\n'):'Se agregan desde la sala de espera. Se elige el nivel en la sala (arrancan en '+BOT_LV[1][1]+') y se ajustan cada oleada.'}
 
 const devOpen=()=>!!devEl&&devEl.style.display=='block';
 function devToggle(){if(!devEl)devBuild();const on=!devOpen();devEl.style.display=on?'block':'none';

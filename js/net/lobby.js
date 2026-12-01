@@ -45,6 +45,7 @@ function arenaErr(){if(!mode)return'';if(players.length<2)return'Se necesitan al
 // Host: switching mode deals players into alternating teams by slot.
 function setMode(m){if(NET.role!='host'||NET.started)return;mode=m;players.slice().sort((a,b)=>a.slot-b.slot).forEach((p,i)=>p.team=i%2);const h=players.find(p=>p.slot==0);if(h)me.team=h.team;pubLobby()}
 function setTeam(slot,t){if(NET.role=='host'){const p=players.find(q=>q.slot==slot);if(!p)return;p.team=t;if(slot==0)me.team=t;pubLobby()}else if(slot==NET.slot){me.team=t;sendPick();if(roomScreen.draw)roomScreen.draw()}}
+function setBotLevel(slot,lv){const p=players.find(q=>q.slot==slot&&q.bot);if(NET.role!='host'||NET.started||!p||!BOT_LV[lv])return;p.lv=lv;pubLobby()}
 function setBotClass(slot,w){const p=players.find(q=>q.slot==slot&&q.bot);if(NET.role!='host'||NET.started||!p)return;p.w=w;pubLobby()}
 const myName=()=>me.name.trim()||'Gladiador';
 // The name is chosen on the main menu and kept in localStorage; every name field writes back to it.
@@ -134,7 +135,7 @@ function roomScreen(){setUrl(NET.code);
  const gs=['♂️ Orco','♀️ Orca'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
  const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;sendPick();draw()});b.append(el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm'));
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
- const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
+ const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,lv:p.lv|0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
  // Own name is edited in place: click it, type, Enter or click away to save.
  const editName=()=>{editing=true;draw();const n=nameField();n.className='pl-name';
@@ -146,12 +147,16 @@ function roomScreen(){setUrl(NET.code);
   // The host is always ready: starting the match is their confirmation.
   // Ready state (the host shows a crown instead: always ready): green ✓ LISTO or red NO LISTO; on your own row (non-host) clicking toggles it.
   const rd=(on,e)=>{e.classList.add('rd',on?'on':'off');e.textContent=on?'✓ LISTO':'NO LISTO';return e};
-  const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):s==0?el('span','👑','pl-host'):mine?rd(me.ready,btn('',togRd,'rdy')):rd(p.ready,el('span',null,'pl-st'));
+  const st=p.bot?el('span','IA · '+BOT_LV[p.lv|0][1],'pl-st'):s==0?el('span','👑','pl-host'):mine?rd(me.ready,btn('',togRd,'rdy')):rd(p.ready,el('span',null,'pl-st'));
   const cls=el('span',null,'pl-cls',[el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0],'cl-a')]);
   // Host picks each bot's class from a dropdown on its row.
   if(isH&&p.bot){const sel=el('select',null,'pl-sel',WN.map((t,i)=>{const o=el('option',t);o.value=i;return o}));sel.value=p.w;sel.title='Clase de la IA';
    sel.addEventListener('pointerdown',e=>e.stopPropagation());sel.addEventListener('keydown',e=>e.stopPropagation());sel.addEventListener('change',()=>{sel.blur();setBotClass(s,+sel.value)});
    cls.replaceChildren(el('span',p.fem?'♀️ ':'♂️ '),sel)}
+  // ...and its level (Principiante / Intermedio / Avanzado) from another one.
+  if(isH&&p.bot){const lv=el('select',null,'pl-sel',BOT_LV.map((t,i)=>{const o=el('option',t[1]);o.value=i;return o}));lv.value=p.lv|0;lv.title='Nivel de la IA';
+   lv.addEventListener('pointerdown',e=>e.stopPropagation());lv.addEventListener('keydown',e=>e.stopPropagation());lv.addEventListener('change',()=>{lv.blur();setBotLevel(s,+lv.value)});
+   st.replaceChildren(lv)}
   if(mine){cls.classList.add('mine');cls.append(el('span','Cambiar clase','cl-h'));cls.addEventListener('pointerdown',e=>{e.stopPropagation();classes.scrollIntoView({behavior:'smooth',block:'start'});classes.classList.remove('flash');void classes.offsetWidth;classes.classList.add('flash')})}
   const canT=mine||isH&&p.bot,tch=mode!=2?[]:[canT?btn(TEAMI[p.team]+' '+TEAMN[p.team],()=>setTeam(s,p.team?0:1),'pl-team t'+p.team):el('span',TEAMI[p.team]+' '+TEAMN[p.team],'pl-team t'+p.team)];
   if(canT&&mode==2)tch[0].title='Clic para cambiar de equipo';
@@ -198,7 +203,7 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='host'&&m.t=='chat'){chatHost(slot,m.x)}
  else if(NET.role=='guest'&&m.t=='chat'&&Number.isInteger(m.s)&&m.s>=0&&m.s<NET_MAXP){const x=cleanChat(m.x);if(x)chatAdd({s:m.s,n:String(m.n||'Gladiador').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),x})}
  else if(NET.role=='host'&&m.t=='pick'){const p=players.find(x=>x.slot==slot);if(p){const q=clean(m);if(!q.name)q.name=p.name;Object.assign(p,q);pubLobby()}}
- else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0}));live=!!m.live;mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
+ else if(NET.role=='guest'&&m.t=='lobby'&&Array.isArray(m.players)){const old=players;players=m.players.slice(0,NET_MAXP).filter(p=>p&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,lv:p.lv|0}));live=!!m.live;mode=[0,1,2].includes(m.mode)?m.mode:0;win=WINS.includes(m.win)?m.win:3;map=m.map==1?1:0;const mine=players.find(p=>p.slot==NET.slot);if(mine)me.team=mine.team;for(const o of old)if(!players.some(p=>p.slot==o.slot))chatLeft(o);if(roomScreen.draw)roomScreen.draw()}
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3,m.map==1?1:0)}
  else if(NET.role=='guest'&&m.t=='addp'){addLate(m.p)}
  else if(NET.role=='guest'&&m.t=='snap'){if(NET.started){applySnap(m);recSnap(m)}}
@@ -225,10 +230,10 @@ function addLate(p){if(!NET.started||!p||state=='menu'||!Number.isInteger(p.slot
 NET.isBot=s=>players.some(p=>p.slot==s&&p.bot);
 window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)return'Abrí una sala como anfitrión';
  if(add){let s=1;while(s<NET_MAXP&&players.some(p=>p.slot==s))s++;if(s>=NET_MAXP)return'La sala está llena';
-  players.push({slot:s,name:'IA '+(s+1),fem:Math.random()<.5?1:0,w:Math.random()*5|0,ready:true,bot:1,team:lessTeam()});pubLobby();return'IA agregada ('+BOT_LV[0][1]+')'}
+  players.push({slot:s,name:'IA '+(s+1),fem:Math.random()<.5?1:0,w:Math.random()*5|0,ready:true,bot:1,lv:1,team:lessTeam()});pubLobby();return'IA agregada ('+BOT_LV[1][1]+')'}
  const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return'No hay IA en la sala';
  players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
-window.remakeNow=()=>{if(NET.role!='host'||!NET.started)return;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)};
+window.remakeNow=()=>{if(NET.role!='host'||!NET.started)return;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,lv:p.lv|0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};
 $('m-host').addEventListener('pointerdown',e=>{if(needName())return e.preventDefault();if(typeof Peer=='undefined')return soloMenu();hostScreen()});
 // Main-menu join field: 5-char room code only (links are opened in the browser); Enter or the arrow joins.

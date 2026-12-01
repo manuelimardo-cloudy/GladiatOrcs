@@ -155,6 +155,10 @@ function rpListShow(on){rpList.hidden=!on;$('m-rpl').classList.toggle('on',on);i
  addEventListener('keydown',e=>{if(e.key=='Escape'&&!rpList.hidden)rpListShow(false)});
  fi.addEventListener('change',()=>{const f=fi.files[0];fi.value='';if(f){rpListShow(false);replayLoad(f)}})}
 function rpMenuSync(){if(rpList&&!rpList.hidden)rpListDraw()}
-addEventListener('dragover',e=>{if(state=='menu'&&!REPLAY.on)e.preventDefault()});
-addEventListener('drop',e=>{if(state!='menu'||REPLAY.on)return;e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)replayLoad(f)});
+// While a file is dragged over the menu the history icon lights up as the drop target; dropping it anywhere (icon included) plays it right away.
+const rpFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'),rpDrop=on=>{const b=$('m-rpl');if(b){b.classList.toggle('drop',on);b.dataset.tip=on?'Soltá para ver la grabación':'Últimas partidas'}};
+addEventListener('dragenter',e=>{if(state=='menu'&&!REPLAY.on&&rpFiles(e))rpDrop(true)});
+addEventListener('dragover',e=>{if(state=='menu'&&!REPLAY.on){e.preventDefault();if(rpFiles(e))rpDrop(true)}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)rpDrop(false)});
+addEventListener('drop',e=>{rpDrop(false);if(state!='menu'||REPLAY.on)return;e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){rpListShow(false);replayLoad(f)}});
 rpMenuSync();

@@ -4,7 +4,7 @@ function reset(w=0,ros){tmEnd('quit');fireReset();alcReset();hammerReset();iceRe
  roster.forEach((o,i)=>addPlayer(o,i));
  P=LP;gI=0;wave=0;kills=0;collectT=0;state='play';setKit(LP.w);LP.CDM=CDM;renderInv();goldHud();EID=0;tmStart();if(NET.role!='guest'&&!ARENA.on)nextWave()}
 // Builds one player from a roster entry and appends it to PL (also used to add late joiners mid-match).
-function addPlayer(o,i){const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,ARENA.on?teamCol(o.team|0):PCOL[i]);pl.id=i;pl.team=o.team|0;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot';pl.up[Math.random()*3|0]++;pl.pend=0}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl;return pl}
+function addPlayer(o,i){const pl=makeOrc(o.w,!!o.fem,PCLOTH[i],!!o.local,ARENA.on?teamCol(o.team|0):PCOL[i]);pl.id=i;pl.team=o.team|0;pl.slot=o.slot!=null?o.slot:i;pl.name=o.name||'';if(o.bot){pl.bot=1;pl.ptype='bot';if(o.lv!=null)pl.sk=BOT_SKL[o.lv|0]??BOT_SK0;pl.up[Math.random()*3|0]++;pl.pend=0}if(i)pl.p.set(i*2.5,0,0);PL.push(pl);if(o.local)LP=pl;return pl}
 const GATES=[[0,-(AR-3)],[0,AR-3],[-(AR-3),0],[AR-3,0]];let gI=0;
 function gatePt(){for(let k=0;k<GATES.length;k++){const g=GATES[(gI+k)%GATES.length];if(!E.some(e=>!e.dead&&Math.hypot(e.g.position.x-g[0],e.g.position.z-g[1])<2.6)){gI=(gI+k+1)%GATES.length;return{x:g[0]+rnd(-.5,.5),z:g[1]+rnd(-.5,.5)}}}return null}
 // Human players beyond the first (enemy stats scale with them).

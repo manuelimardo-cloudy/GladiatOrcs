@@ -34,6 +34,8 @@ SIM.match=async cfg=>{
  ARENA.on=true;ARENA.mode=c.mode;ARENA.WIN=c.win;ARENA.map=c.map==1?1:0;
  reset(0,c.cls.map((w,i)=>({slot:i,w,fem:i%2==1,name:TB_WN[w][1],bot:1,team:c.mode==1?i:c.team[i]|0,local:i==0})));
  if(c.sk!=null)for(const pl of PL)pl.sk=c.sk;
+ window.BX=c.bx||{};
+ if(c.sks)PL.forEach((pl,i)=>{if(c.sks[i]!=null)pl.sk=c.sks[i]});
  paused=false;
  const dt=TS/c.hz,rounds=[];let ticks=0,roundNo=ARENA.round,roundT0=0,roundLogged=false,stalls=0,reason=null;
  const hpOf=()=>PL.map(p=>[p.team|0,p.w,+(p.down?0:p.hp/p.max).toFixed(2)]);
