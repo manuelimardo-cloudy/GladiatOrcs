@@ -196,8 +196,8 @@ const ARCO = {
 
 // ===== BÁCULO DE DRUIDA =====
 const DRUIDA = {
-  orbe: { dm: 0.68, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.6 },
-  raices: { def: 7, max: 14, radio: 3, dm: 3, ap: 3, dur: 6, pulsos: 10, inmoviliza: 3, cast: 2 },      // dm y ap = daño total
+  orbe: { dm: 0.68, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.2 },
+  raices: { def: 7, max: 14, radio: 3, dm: 3, ap: 3, dur: 6, pulsos: 10, inmoviliza: 3, cast: 1.7 },      // dm y ap = daño total
   rejuvenecer: { cura: 0.2, apCura: 0, dur: 10, pulsos: 60 },                           // cura = % de vida faltante; apCura = puntos totales
 };
 const STONESKIN = { dur: 3.5, shield: 40, apEscudo: 0, r: 6, dm: 2.5, ap: 2.5 };   // shield y apEscudo = puntos de escudo; r, dm y ap = explosión
@@ -220,7 +220,7 @@ const DSTANCE = { dur: 13, regen: 5, apCura: 0, cut: { melee: 0.40, proj: 0.7, s
 
 // ===== MAGO DE FUEGO =====
 const FIRE = {
-  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.03 },   // golpe básico; mp = % del maná máx por disparo; slow = ralentización por impacto (acumulable hasta stacks), slowDur = segundos
+  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico; mp = % del maná máx por disparo; slow = ralentización por impacto (acumulable hasta stacks), slowDur = segundos
   big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, ap: 1, burn: { dur: 3, dm: 2, ap: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
   nova: { r: 10, n: 4, chan: 1.5, dm: 1.7, ap: 1.7 },                     // n novas en chan segundos; dm y ap cada una
   feet: { ms: 0.4, drain: 0.0375, ramp: 0.01, max: 0.075, dur: 5, cd: 15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
@@ -257,7 +257,7 @@ const SPEAR = {
 const ICE = {
   passive: 0.15,                                        // daño extra a enemigos enfriados
   chill: { dur: 8, slow: 0.85 },
-  ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1, mp: 0.03, slow: 0.05, stacks: 3, slowDur: 4 },   // golpe básico; mp = % del maná máx por disparo
+  ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1, mp: 0.025, slow: 0.05, stacks: 3, slowDur: 4 },   // golpe básico; mp = % del maná máx por disparo
   // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dm y ap = daño de CADA uno, root = segundos inmovilizado
   wave: { golpes: 3, cada: 1, sp: 24, rng: 18, size: 0.6, r: 2.5, dm: 0.65, ap: 0.65, root: 1.1 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm y ap = por segundo
@@ -267,7 +267,7 @@ const ICE = {
 // ===== NIGROMANTE =====
 const NECRO = {
   passive: 0.1,                                         // robo de vida (solo en la arena)
-  bolt: { sp: 50, rng: 15, mp: 0.03 },   // mp = % del maná máx por disparo
+  bolt: { sp: 50, rng: 15, mp: 0.01 },   // mp = % del maná máx por disparo
   shield: { dur: 10, cut: 0.15, lowCut: 0.4, apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
   skel: { max: 5, hp: 45, dur: 16, dm: 1.4, ap: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // hp = vida de cada esqueleto; iv = segundos entre golpes
   hook: { sp: 18, rng: 12, w: 1, dm: 4.5, ap: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
@@ -335,7 +335,7 @@ const VIENTO = {
   // pasiva. apVel = velocidad de movimiento por punto de AP (0.001 = +0.1 %); robo = velocidad robada con básicos a orcos (+ apRobo por AP)
   pasiva: { apVel: 0.001, robo: 0.05, apRobo: 0.001, roboDur: 3 },
   // los dos tajos devuelven UN proyectil. activo: false lo apaga; recarga = segundos hasta poder devolver otro; ventana = segundos que dura; dm = multiplicador del daño devuelto
-  devolver: { activo: true, recarga: 3, ventana: 0.18, alcanceExtra: 0.4, dm: 1 },
+  devolver: { activo: true, recarga: 4, ventana: 0.16, alcanceExtra: 0.4, dm: 1 },
   // Clon de corte: dist = largo del dash; demora = segundos antes de que el clon salga a buscarte; slow = velocidad que CONSERVA
   clon: { dist: 12, vel: 60, ancho: 1.2, demora: 1, velClon: 40, dano1: 60, ap1: 0.2, dano2: 65, ap2: 0.45, slow: 0.8, slowDur: 2 },
   // Cortes de viento: extra = daño de sangrado de más (+ apExtra por punto de AP: 0.003 = +0.3 %)
