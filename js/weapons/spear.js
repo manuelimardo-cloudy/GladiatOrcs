@@ -1,7 +1,7 @@
 // Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
-// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
 // w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
-// SPEAR is defined in balance.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
+// SPEAR is defined in balance_orcos.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
 // spearHurt returns whether the hit landed on a rival orc (not dodged or immune).
 function spearHurt(e,d,crit){const b=P.dd||0;hurt(e,d,crit);return !!e.pvp&&(P.dd||0)>b}
@@ -13,13 +13,13 @@ function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotat
   if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<PERSONAJE.critico;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?PERSONAJE.criticoMult:1),c))hit=true;knock(e,P.p,kb)}}
  if(hit)spearStack()}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
-function spearSkill(i){const p=P.p,D=habDmg()*um(i)*skillDmgMult();
+function spearSkill(i){const p=P.p,D=c=>habDmg(c.dm,c.ap,um(i))*skillDmgMult();
  // The lunge uses the channel slot: no walking, attacking or casting until it strikes; dashing cancels it.
  if(i==0){const c=SPEAR.lunge,t=aimPoint(c.dash,c.dash),dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz);
-  P.chan={k:'lunge',x:l?dx/l:0,z:l?dz/l:0,left:l,t:c.delay*TS,d:D*c.dm};P.dest=null;P.cast=null}
+  P.chan={k:'lunge',x:l?dx/l:0,z:l?dz/l:0,left:l,t:c.delay*TS,d:D(c)};P.dest=null;P.cast=null}
  // The flurry doesn't pin the caster: it can walk, and every thrust goes toward the cursor.
- if(i==1){const c=SPEAR.multi;P.flur={n:c.n,iv:c.dur*TS/c.n,t:.001,d:D*c.dm/c.n,st:0}}
- if(i==2){P.emb=SPEAR.charge.dur*TS;P.embD=D*SPEAR.charge.dm;ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,'¡Embestida!','#80e8ff')}}
+ if(i==1){const c=SPEAR.multi;P.flur={n:c.n,iv:c.dur*TS/c.n,t:.001,d:D(c)/c.n,st:0}}
+ if(i==2){P.emb=SPEAR.charge.dur*TS;P.embD=D(SPEAR.charge);ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,'¡Embestida!','#80e8ff')}}
 // Faces the cursor during the lunge. The dash usually ends right on top of the cursor, where the angle is erratic, so
 // a cursor that close keeps the dash direction. Clearing aimT stops the regular aiming from overriding it.
 function lungeFace(c){let x=c.x,z=c.z;

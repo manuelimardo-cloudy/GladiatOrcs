@@ -54,6 +54,14 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   book.add(dyn(B(.07,.08,.5,0x14061e,0,0,0)));
   for(let i=0;i<3;i++){const pg=new THREE.Group();pg.userData.page=1;pg.position.y=.05;pg.add(dyn(B(.012,.24,.38,0xf2e6d0,0,.12,0)));book.add(pg)}
   book.add(dyn(mesh(geo('Octahedron',.09,0),0,0,.38,0,MB(0xff2840))));g.add(book)}
+ // Wind sword: only a hilt; the blade is see-through wind (userData.wblade: windFxTick spins it and hides it while recharging).
+ if(k==20){g.add(TC(.05,.055,.34,0x1e4a44,0,y,.06,6,null,ZR),TC(.07,.07,.06,0xd8ece6,0,y,-.13,6,null,ZR),B(.3,.07,.08,0xd8ece6,0,y,.27));
+  for(const s of[-1,1])g.add(CN(.045,.2,4,0xd8ece6,s*.19,y,.34).rotateX(PI/2).rotateZ(-s*.6));
+  const blade=new THREE.Group();blade.position.set(0,y,.3);blade.userData.wblade=1;
+  const wm=(c,op)=>memo('wblade'+c,()=>new THREE.MeshBasicMaterial({color:c,opacity:op,transparent:true,depthWrite:false}));
+  for(const[r,len,c,op]of[[.14,1.75,0xf4fffc,.95],[.24,1.6,0x58ffd0,.6],[.34,1.3,0x18c8a0,.3]]){const m=mesh(geo('Cone',r,len,4),0,0,0,len/2,wm(c,op));m.rotation.x=PI/2;m.scale.z=.35;blade.add(m)}
+  for(const z of[.4,.8,1.2]){const m=mesh(geo('Torus',.3-z*.1,.018,4,14,PI*1.5),0,0,0,z,wm(0xc0fff0,.6));m.rotation.z=z*5;blade.add(m)}
+  g.add(blade)}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));

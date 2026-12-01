@@ -1,5 +1,5 @@
 // Per-frame view and simulation update.
-// Ranged enemy retreat (numbers in balance.js, NPC_HAB.retirada).
+// Ranged enemy retreat (numbers in balance_monstruos.js, NPC_HAB.retirada).
 function kite(e,d,canBack,dt){const c=NPC_HAB.retirada;
  e.kc=(e.kc||0)-dt;
  if(e.kr>0){e.kr-=dt;if(canBack&&d<c.lejos&&e.kr>0)return true;e.kr=0;e.kc=c.descanso*TS;return false}
@@ -22,7 +22,7 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  vfx(dt);
  // The market is framed wider and a bit up-screen so all five shops fit.
  const inShop=state=='shop',zm=inShop?.8:1;if(cam.zoom!==zm){cam.zoom=zm;cam.updateProjectionMatrix()}
- camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):FP,1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
+ camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):V(FP.x,0,FP.z),1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
  camCull()}
 function upd(dt){
@@ -40,17 +40,17 @@ function upd(dt){
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
 function projTick(dt){
- for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;if(a.back){if(backShot(a,dt)){kill(a.m);AW.splice(i,1)}continue}p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0)continue;if(dist(p,pl.p)<PCR){if(!a.r)withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(!x)for(const s of NSK)if(s.hp>0&&dist(p,s.g.position)<NECRO.skel.rad){if(!a.r)skelDamage(s,a.d,'#fff');x=true;break}if(x){if(a.r)shadeBoom(a);kill(a.m);AW.splice(i,1)}}
+ for(let i=AW.length-1;i>=0;i--){const a=AW[i],p=a.m.position;if(a.back){if(backShot(a,dt)){kill(a.m);AW.splice(i,1)}continue}p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(!x)for(const pl of PL){if(pl.down||pl.inv>0||pl.cube>0||pl.wbj)continue;if(dist(p,pl.p)<PCR){if(!a.r)withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')});x=true;break}}if(!x)for(const s of NSK)if(s.hp>0&&dist(p,s.g.position)<NECRO.skel.rad){if(!a.r)skelDamage(s,a.d,'#fff');x=true;break}if(x){if(a.r)shadeBoom(a);kill(a.m);AW.splice(i,1)}}
  for(let i=FB.length-1;i>=0;i--){const f=FB[i];withPS(f.ow||LP,f.src,()=>{const p=f.m.position,n=Math.ceil(f.v.length()*dt/.4);let x=false;f.life-=dt;if(f.tg){if(f.tg.dead){f.tg=null;f.life=Math.min(f.life,.3)}else{const hx=f.tg.g.position.x-p.x,hz=f.tg.g.position.z-p.z,hl=Math.hypot(hx,hz);if(hl>.01)f.v.set(hx/hl*f.sp,0,hz/hl*f.sp)}}for(let s=0;s<n&&!x;s++){p.addScaledVector(f.v,dt/n);if(!f.tot&&inPillar(p)){x=f.nat?2:true;break}for(const e of E)if(!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<(f.nat?.6:.2)+e.cr){if(f.nat){x=2;break}hurt(e,f.d,false);knock(e,p,.4);x=true;break}}if(f.life<=0)x=true;if(x){if(x===2)natBoom(p,f.d);S.remove(f.m);FB.splice(i,1)}})}}
 // Shaman totems: fire shoots the nearest enemy, healing and stone claw buff players inside the radius.
 function totemsTick(dt){
  if(E.some(e=>e.tot&&!TO.includes(e.tot)))E=E.filter(e=>!e.tot||TO.includes(e.tot));
  for(const pl of PL)pl.inHeal=pl.inStone=null;for(let i=TO.length-1;i>=0;i--){const t=TO[i];withP(t.ow||LP,()=>{t.life-=dt;totemAnim(t);totemBar(t.g,t.hp/t.hpm);if(Math.random()<dt*6)burst(V(t.x,.4,t.z),[0xff7a2a,0x4cd964,0x9aa0a8][t.k],1);
- if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:habDmg(1)*TOTEMS.fuego.dm*um(0),ow:P,src:'s0'})}}}
- else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,pl.max*TOTEMS.sanador.cura*um(1)*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=TOTEMS.piedra.escudo*um(2)*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
+ if(t.k==0){t.f-=dt;if(t.f<=0){const b=nearest(E,t,e=>posE(e)&&!blocked(t,e.g.position)?e.g.position:null,TOTEMS.fuego.alcance*t.u);if(b){t.f=TOTEMS.fuego.cada*TS/t.u;SFX.fire();const v=V(b.g.position.x-t.x,0,b.g.position.z-t.z).normalize(),m=mesh(geo('Icosahedron',.275,0),0,t.x,1.7,t.z,M(0xff7a2a,0xff4400));S.add(m);FB.push({m,v:v.multiplyScalar(70),sp:70,tg:b,tot:1,life:1.5,d:habDmg(TOTEMS.fuego.dm,TOTEMS.fuego.ap,um(0),1),ow:P,src:'s0'})}}}
+ else if(state=='play')for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-t.x,pl.p.z-t.z)>=t.r)continue;if(t.k==1){tmHeal(pl,(pl.max*TOTEMS.sanador.cura*um(1)+apAdd(TOTEMS.sanador.apCura))*arHeal()*dt/TS,'s1',P);pl.inHeal=t}else if(t.k==2){const a=(TOTEMS.piedra.escudo*um(2)+apAdd(TOTEMS.piedra.apEscudo))*arHeal()*dt/(t.life_total||TOTEMS.piedra.dur*TS);pl.sh+=a;tmShield(P,a,'s2');pl.inStone=t}}
  if(t.life<=0){kill(t.g);TO.splice(i,1)}})}}
 function enemiesTick(dt){let dead=false;
- for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0||e.tgt.stl>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0||pl.stl>0?null:posP(pl))}}
+ for(const e of E){if(e.pvp)continue;if(e.dead){dead=true;continue}if(!e.t.crate){e.rt=(e.rt||0)-dt;if(e.rt<=0||!e.tgt||e.tgt.down||e.tgt.unt>0||e.tgt.cube>0||e.tgt.wbj||e.tgt.stl>0){e.rt=.5*TS;e.tgt=nearest(PL,e.g.position,pl=>pl.unt>0||pl.cube>0||pl.wbj||pl.stl>0?null:posP(pl))}}
   withP(e.tgt||LP,()=>enemyStep(e,dt));if(e.dead)dead=true}
  if(dead)E=E.filter(e=>e.pvp||!e.dead)}
 // Health bar over an enemy: only while hurt and on screen (saves two draw calls per healthy enemy).
@@ -58,7 +58,7 @@ function enemyBar(e,p,vis){const b=e.bar,on=vis&&e.hp<e.max&&e.hp>0;b.visible=on
 // Off-screen enemies are hidden: no animation, no matrix updates, no culling tests for their parts.
 function enemyVis(e,p){const v=onScreen(p,2.6*e.t.s+.6);if(e.g.visible!==v){if(!e.g._cull)cullable(e.g)._cull=1;e.g.visible=v}return v}
 // One enemy's simulation step, run as its target player (P).
-function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);bruStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
+function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);bruStatus(e,dt);windStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
   // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_HAB.cuerpoACuerpo.cada*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);boneGuard(e);hurtP(e.dmg,'melee')}});else if(o)skelDamage(o,e.dmg,'#fff');e.apT=null}}
@@ -68,7 +68,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
   const busy=!e.kb&&(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)&&!(e.fear>0)?specialAI(e,dt):false;if(e.dead)return;
   if(e.kb){e.ap=0;if(e.stun>0)e.stun-=dt}else if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.fear>0){e.ap=0;mov=bruFlee(e,dt)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?BRUJO.salto.rastroSlow:1)*iceStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?BRUJO.salto.rastroSlow:1,e.slowC>0?VIENTO.clon.slow:1)*iceStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

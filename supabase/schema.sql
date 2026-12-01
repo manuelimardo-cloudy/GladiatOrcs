@@ -69,7 +69,8 @@ insert into public.skill_names (cls, src, name) values
 (10,'s0','Cono de hielo'),(10,'s1','Ventisca'),(10,'s2','Cubo de hielo'),
 (11,'s0','Escudo de hueso'),(11,'s1','Invocar esqueletos'),(11,'s2','Gancho espectral'),
 (12,'s0','Cuchilla maligna'),(12,'s1','Stealth'),(12,'s2','Stab & slash'),
-(13,'s0','Alma gemela'),(13,'s1','Estrella fugaz'),(13,'s2','Nova de magia')
+(13,'s0','Alma gemela'),(13,'s1','Estrella fugaz'),(13,'s2','Nova de magia'),
+(15,'s0','Clon de corte'),(15,'s1','Cortes de viento'),(15,'s2','Salto de viento')
 on conflict (cls, src) do update set name = excluded.name;
 
 -- Views live in their own schema, which the API doesn't expose: only you see them, from the SQL Editor.

@@ -18,7 +18,7 @@
 //  STATS (los porcentajes van como fracción: 0.25 = 25 %)
 //    dano                = daño de ataque (AD): se suma directo, igual para todas las clases
 //    poder               = poder de habilidad (AP): mejora el daño de las habilidades
-//    fuerza, agilidad, inteligencia = puntos de atributo (lo que suma cada uno: ATTR_PER en balance.js)
+//    fuerza, agilidad, inteligencia = puntos de atributo (lo que suma cada uno: ATTR_PER en balance_orcos.js)
 //    defensa             = defensa
 //    vida, mana          = vida y maná máximos
 //    velMov              = % de velocidad de movimiento

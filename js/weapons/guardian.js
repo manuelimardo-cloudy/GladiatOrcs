@@ -1,12 +1,12 @@
 // Guardian shield skills, defensive buffs and the protective circle.
-// GCIR (defensive circle), DSTANCE (defensive stance) and GOLPE_ESCUDO (shield bash) are defined in balance.js.
+// GCIR (defensive circle), DSTANCE (defensive stance) and GOLPE_ESCUDO (shield bash) are defined in balance_orcos.js.
 // Damage cut of the defensive stance per damage kind: weaker in the arena.
 const stanceCut=()=>ARENA.on?ARENA_STANCE:DSTANCE.cut;
-const bashDmg=()=>(P.max*GOLPE_ESCUDO.vidaMax+habDmg()*GOLPE_ESCUDO.dm)*um(0)*skillDmgMult();
+const bashDmg=()=>(P.max*GOLPE_ESCUDO.vidaMax*um(0)+habDmg(GOLPE_ESCUDO.dm,GOLPE_ESCUDO.ap,um(0)))*skillDmgMult();
 function guardSkill(i){const p=P.p;
  if(i==0){const c=GOLPE_ESCUDO;P.bash={t:c.dash/c.dashVel,a:P.g.rotation.y,d:bashDmg()};P.dest=null;burst(p,0x6ab0ff,8)}
  if(i==1){P.gcT=GCIR.dur*TS;P.gcR=GCIR.r*um(1);ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}
- if(i==2){P.dstT=DSTANCE.dur*TS;P.dstH=DSTANCE.regen*um(2);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
+ if(i==2){P.dstT=DSTANCE.dur*TS;P.dstH=DSTANCE.regen*um(2)+apAdd(DSTANCE.apCura);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
 // --- Shield bash: a short dash (stops on the first body) and then the blow, which stuns ---
 function bashTick(dt){const b=P.bash,c=GOLPE_ESCUDO;if(ARENA.on&&P.pvpE&&P.pvpE._st>0){P.bash=null;return}
  const s=Math.min(dt,b.t)*c.dashVel,x=P.p.x+Math.sin(b.a)*s,z=P.p.z+Math.cos(b.a)*s,stop=blockedAt(x,z,P.p.x,P.p.z,PCR,P);b.t-=dt;P.g.rotation.y=b.a;
@@ -54,8 +54,11 @@ function guardTick(dt){
 function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0;pl.bash=pl.parryT=null}
 // true if the player stands inside any living guardian's circle (circles do not stack).
 const inGuardCircle=pl=>PL.some(g=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);
+// Block of a guardian's circle (grows with its AP); the best of the circles covering pl, 0 outside all of them.
+const circleBlock=g=>Math.min(1,GCIR.block+apAdd(GCIR.apBloqueo,g));
+const guardBlock=pl=>PL.reduce((m,g)=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR?Math.max(m,circleBlock(g)):m,0);
 // Damage multiplier for the acting player; kind is 'melee', 'proj' or 'skill'.
-function guardMult(kind){let m=1;if(P.dstT>0)m*=1-(stanceCut()[kind]||0);if(inGuardCircle(P))m*=1-GCIR.block;return m}
+function guardMult(kind){let m=1;if(P.dstT>0)m*=1-(stanceCut()[kind]||0);return m*(1-guardBlock(P))}
 // Circle visual, driven by pl.gcR so host and guests draw it the same way.
 function guardFx(){skinFx();for(const pl of PL){const on=pl.gcR>0&&!pl.down&&!pl.gone;
  if(on&&!pl.gcm)pl.gcm=marker(pl.p.x,pl.p.z,1,.06,0x6ab0ff,.85,.18);

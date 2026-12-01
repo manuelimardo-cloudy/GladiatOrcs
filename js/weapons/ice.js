@@ -1,7 +1,7 @@
 // Ice mage staff (weapon 10): exploding ice ball, cold wave, blizzard and ice cube.
-// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). passive: extra damage the ice mage deals to chilled enemies.
-// ICE is defined in balance.js.
+// ICE is defined in balance_orcos.js.
 // IBL: ice balls and cold wave shots in flight, IWQ: cold wave casts with shots left, IZN: blizzards (host/solo only). IFZ: blizzard visuals, ISH: ice shells (everyone).
 const IBL=[],IWQ=[],IZN=[],IFZ=[],ISH=new Map();
 // Damage bonus of the passive for attacker pl against enemy e.
@@ -56,10 +56,10 @@ function waveBoom(f){const c=ICE.wave,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);
 // Chill (no damage) around the caster: played on entering and on leaving the ice cube.
 function iceNova(){const{x,z}=P.p,r=ICE.cube.r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
  eachE(x,z,r,e=>{chillE(e)},true)}
-function iceSkill(i){const p=P.p,D=habDmg()*um(i)*skillDmgMult();
- if(i==0)IWQ.push({n:ICE.wave.golpes,t:0,d:D*ICE.wave.dm,ow:P}); // the shots leave from iceTick
+function iceSkill(i){const p=P.p,D=c=>habDmg(c.dm,c.ap,um(i))*skillDmgMult();
+ if(i==0)IWQ.push({n:ICE.wave.golpes,t:0,d:D(ICE.wave),ow:P}); // the shots leave from iceTick
  if(i==1){const c=ICE.blizzard,{x,z}=aimPoint(c.def,c.rng),dur=c.dur*TS;
-  IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D*c.dm*c.tick,ow:P});V_('blizzard',x,z,c.r,dur)}
+  IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D(c)*c.tick,ow:P});V_('blizzard',x,z,c.r,dur)}
  // The cube pins the caster: no moving, attacking, casting, dashing or items; it takes no damage and can't be targeted.
  if(i==2){P.cube=ICE.cube.dur*TS;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova()}}
 // Called from updPlayer while the cube is up.

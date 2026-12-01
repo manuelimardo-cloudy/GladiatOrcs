@@ -1,5 +1,5 @@
 // Puntos de atributo: fuerza (str), agilidad (agi) e inteligencia (int).
-// Los puntos iniciales de cada clase y lo que suma cada punto están en balance.js (CLASES y ATTR_PER).
+// Los puntos iniciales de cada clase y lo que suma cada punto están en balance_orcos.js (CLASES y ATTR_PER).
 const ATTR_KEYS=Object.keys(ATTR_PER);
 // Devuelve una copia de m con lo que aportan sus puntos de atributo sumado a los stats derivados.
 function withAttrs(m){if(!m)return m;const o={...m};

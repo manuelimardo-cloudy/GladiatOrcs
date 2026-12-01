@@ -6,7 +6,7 @@ const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
 // A new bot in the room gets one of the first 5 weapons at random; the host can switch it to any of them.
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
- ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t']];
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t'],['t','b','t']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
 const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu||x.lock)};
 

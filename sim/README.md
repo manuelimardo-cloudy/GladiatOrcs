@@ -22,7 +22,7 @@ Opciones de `run.mjs`: `--classes 0,2,6` · `--workers N` · `--replays 2|all|no
 node sim/run.mjs --games 40 --replays none --mult 2=0.8     # Arco con 80% del daño en arena
 node sim/compare.mjs sim/out/<antes> sim/out/<después>
 ```
-Cuando el número te guste, pasalo a la columna `arena` de `CLASES` en `balance.js` (multiplicado por el valor que ya tiene).
+Cuando el número te guste, pasalo a la columna `arena` de `CLASES` en `balance_orcos.js` (multiplicado por el valor que ya tiene).
 
 ## Cosas a tener en cuenta
 - **Los bots deciden mucho.** Todos juegan con la misma habilidad, pero una clase puede salir floja porque al bot le cuesta jugarla. Mirá las replays antes de tocar una clase. Los bots reales de la sala solo usan las clases 0–4; para el simulador `js/game/bot.js` tiene reglas para las 12 (`BOT_USE`), y esas reglas influyen en el resultado.

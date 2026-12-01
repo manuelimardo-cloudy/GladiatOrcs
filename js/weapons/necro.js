@@ -1,7 +1,7 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
-// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
 // passive: fraction of the damage dealt to rival orcs that heals the necromancer (arena only, see pvpHurt).
-// NECRO is defined in balance.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
+// NECRO is defined in balance_orcos.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
 // hook.w is the half-width of the hitbox. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NPL: enemies being dragged (host/solo only).
 const NSK=[],NHK=[],NPL=[];
@@ -21,10 +21,11 @@ function necroSkill(i){const p=P.p;
  if(i==0){P.bone=NECRO.shield.dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,18);pop(p,'¡Escudo de hueso!','#f0e8d0')}
  if(i==1)summonSkels(Math.min(NECRO.skel.max,P.up[1]));
  if(i==2){const c=NECRO.hook,a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
-  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg()*c.dm*um(2)*skillDmgMult(),ow:P})}}
+  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dm,c.ap,um(2))*skillDmgMult(),ow:P})}}
 
 // --- Bone shield ---
-const boneMult=()=>P.bone>0?1-(P.hp<P.max*NECRO.shield.low?NECRO.shield.lowCut:NECRO.shield.cut):1;
+const boneCut=low=>Math.min(1,(low?NECRO.shield.lowCut:NECRO.shield.cut)+apAdd(NECRO.shield.apReduccion));
+const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*NECRO.shield.low):1;
 // Called as the player being hit in melee by e (a monster or a rival's proxy), before or after the damage.
 function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=NECRO.shield.chance)return;
  e.root=Math.max(e.root||0,NECRO.shield.root*TS); // halved on players by the proxy
@@ -40,7 +41,7 @@ function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=
 // Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
 function skelBar(g,hp){const b=g.userData.hpBar,max=NECRO.skel.hp,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
 function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
-function summonSkels(n){const c=NECRO.skel,p=P.p,d=habDmg()*c.dm*skillDmgMult();
+function summonSkels(n){const c=NECRO.skel,p=P.p,d=habDmg(c.dm,c.ap)*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
  for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,g=skelFig(pid());g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
   const s={nid:++NSKID,g,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}

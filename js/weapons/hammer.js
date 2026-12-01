@@ -1,16 +1,16 @@
 // Two-handed hammer (weapon 8): electric stomp, mace blow and rupture, plus the stone wall rupture leaves behind.
-// Times are in seconds (multiplied by TS when used); dm multiplies the ability base (habDmg: CLASES "base hab" + AP).
+// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dm,ap,lv): CLASES "base hab" x dm x skill level + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). Rupture hits half-width r on each side of the line.
-// HAMMER is defined in balance.js.
+// HAMMER is defined in balance_orcos.js.
 // SWALLS: live walls (host/solo only), HWV: wall visuals (everyone).
 const SWALLS=[],HWV=[];
-function hammerSkill(i){const p=P.p,u=um(i),D=habDmg()*u*skillDmgMult();
+function hammerSkill(i){const p=P.p,u=um(i),D=c=>habDmg(c.dm,c.ap,u)*skillDmgMult();
  if(i==0){const c=HAMMER.stomp;ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
-  eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D*c.dm*rnd(.95,1.05),false)},true)}
+  eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
  if(i==1){const c=HAMMER.mace,a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
-   e.slowH=Math.max(e.slowH||0,c.dur*TS);hurt(e,D*c.dm*rnd(.95,1.05),false);
+   e.slowH=Math.max(e.slowH||0,c.dur*TS);hurt(e,D(c)*rnd(.95,1.05),false);
    kbShove(e,p,c.empuje,(ux,uz)=>hammerSlam(e,ux,uz))}}
  if(i==2){const c=HAMMER.rupture,a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
   let orc=false;
@@ -18,7 +18,7 @@ function hammerSkill(i){const p=P.p,u=um(i),D=habDmg()*u*skillDmgMult();
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
    if(!(al>-.3&&al<reach+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr))continue;
    if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0}
-   const b=P.dd||0;hurt(e,D*c.dm*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
+   const b=P.dd||0;hurt(e,D(c)*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
   if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
   const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;

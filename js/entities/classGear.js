@@ -213,6 +213,24 @@ const CLASS_GEAR=[
   for(const sx of[-1,1])up.add(B(.1,.34,.18,VL,sx*.4*W,-.13,.02).rotateZ(sx*.12));
   up.add(TC(.19*W,.19*W,.07,VL,-.6*W,.97,0,8,null,[0,0,.5]),CN(.045,.22,5,0xc8b8d8,-.66*W,1.13,0).rotateZ(.45));
   K.bracers(VI,-.52,.16);for(const a of K.arms)a.add(TC(.19*K.th,.19*K.th,.025,VL,0,-.46,0,8));
-  for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.12,VI,0,-.5,0,8))}];
+  for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.12,VI,0,-.5,0,8))},
+ // 15 · Windblade Master — barely dressed swordmaster: pointed helmet swept far back, side fins, one light shoulder
+ //     guard, sash, flying scarf and wraps.
+ (K,o,up,hd)=>{const ST=0xb8d4d0,DK=0x1e4a44,TE=0x2fb894,PA=0xe8fff6,Z=K.Z,W=K.W;
+  // Helmet: close cap, a long blade-like crest and two fins raking backwards.
+  hd.add(HS(.31,ST,0,.09,-.03,[1.02,1,1.08]),TC(.318,.322,.05,DK,0,.11,-.03,12,[1.02,1,1.08]),CN(.07,.2,4,PA,0,.2,.28).rotateX(PI/2+.5));
+  bend(hd,[[0,.32,.06],[0,.43,-.22],[0,.45,-.55],[0,.4,-.92]],.12,.012,ST,4);
+  bend(hd,[[0,.4,.0],[0,.5,-.24],[0,.52,-.5]],.045,.008,TE,4);
+  for(const sx of[-1,1]){bend(hd,[[sx*.27,.13,.04],[sx*.33,.22,-.25],[sx*.36,.34,-.66]],.085,.008,ST,4);bend(hd,[[sx*.28,.04,-.04],[sx*.34,.07,-.3],[sx*.37,.12,-.55]],.05,.006,PA,4);
+   hd.add(B(.05,.2,.07,ST,sx*.25,-.04,.13))}
+  // Scarf streaming behind.
+  up.add(TC(.26*W,.29*W,.12,TE,0,1.13,.0,10,[1.05,1,.95]));
+  for(const[sx,len]of[[-.1,.7],[.12,.5]])bend(up,[[sx,1.14,-.22],[sx*1.8,1.1,-.5],[sx*2.6,1.18,-.5-len]],.07,.02,TE,4);
+  // One shoulder guard with its strap; the rest of the torso stays bare.
+  K.pauldron(-1,ST,TE,.78,DK);bend(up,[[-.42*W,1.04,.18*Z],[-.1,.82,.44*Z],[.2,.55,.36*Z],[.38*W,.18,.24*Z]],.035,.035,DK,5);
+  up.add(TC(.48,.47,.14,TE,0,.08,0,10,[1,1,.66]),TC(.485,.485,.035,PA,0,.1,0,10,[1,1,.66]),B(.17,.55,.04,TE,.14,-.24,.34*Z),B(.14,.38,.04,PA,-.12,-.16,.335*Z));
+  K.bracers(DK,-.48,.22);for(const a of K.arms)for(const y of[-.4,-.57])a.add(TC(.19*K.th,.19*K.th,.025,TE,0,y,0,8));
+  for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.2,DK,0,-.46,0,8),TC(.175*K.th,.175*K.th,.025,TE,0,-.37,0,8));
+  K.boots(DK,1.02)}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
-const CLASS_BARE={5:1,9:1,14:1};
+const CLASS_BARE={5:1,9:1,14:1,15:1};

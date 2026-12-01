@@ -3,7 +3,7 @@
 function V_(name,...a){VX[name](...a);emit('vx',[name,...a.map(r2)])}
 const pid=(pl=P)=>PL.indexOf(pl),onPl=(i,fn)=>{const pl=PL[i];if(pl)fn(pl.p,pl)};
 // Colour of each weapon's melee swing, by weapon index.
-const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020];
+const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020,0x80ffd0];
 const faceOf=pl=>pl.g.rotation.y;
 // Signature flourish when a skill is cast, by [weapon][skill].
 const CASTFX=[
@@ -58,7 +58,11 @@ const CASTFX=[
  [ // warlock
   (p,pl)=>{const a=faceOf(pl),x=p.x+Math.sin(a),z=p.z+Math.cos(a);glow(x,1.4,z,0xff3040,{size:3.4,life:.35,grow:.5});implode(V(x,0,z),0xc01020,22,2);decal('rune',p.x,p.z,2,0xc01020,{life:.7,spin:7,follow:p,from:.4});spray(p.x,1.5,p.z,0xc01020,20,7,{grav:16})},
   (p)=>{decal('rune',p.x,p.z,3,0xc01020,{life:1.5,spin:-5,follow:p,from:1.8});decal('rune',p.x,p.z,1.8,0x9030c0,{life:1.5,spin:7,follow:p,from:.3});pillar(p.x,p.z,0x8a0612,{r:1.1,h:5,life:1.2,follow:p,alpha:.55});implode(p,0xff2030,30,3.5)},
-  (p)=>{puff(p.x,p.z,.9,0x4a0810,16);pillar(p.x,p.z,0xc01020,{r:.9,h:4,life:.4});decal('wave',p.x,p.z,2.6,0x9030c0,{from:.1,life:.35});spray(p.x,1,p.z,0xc01020,22,9,{grav:18})}]];
+  (p)=>{puff(p.x,p.z,.9,0x4a0810,16);pillar(p.x,p.z,0xc01020,{r:.9,h:4,life:.4});decal('wave',p.x,p.z,2.6,0x9030c0,{from:.1,life:.35});spray(p.x,1,p.z,0xc01020,22,9,{grav:18})}],
+ [ // windblade master
+  (p)=>{puff(p.x,p.z,.8,0xb8e8d8,12);decal('wave',p.x,p.z,2.2,0x80ffd0,{from:.1,life:.3})},
+  (p)=>{rise(p.x,p.z,1,0x80ffd0,18)},
+  (p)=>{implode(p,0xe8fff6,22,2.8)}]];
 const VX={
  // Dual daggers.
  shadow(x,z){puff(x,z,1.3,0x2a2034,22);puff(x,z,.8,0x5a4070,10);decal('glow',x,z,1.7,0x7040a0,{life:.5,alpha:.6})},
@@ -145,7 +149,7 @@ function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'amuleto_mana'));
  on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0?4:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(bruDetK(e)<<14);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(bruDetK(e)<<14);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
@@ -222,7 +226,7 @@ const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8f
  8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36],21:[0xff60b8,0xffffff,1.7,.7],22:[0xb00818,0xff5060,.45,.18],23:[0x8a0612,0xff3040,2.1,.5]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
- else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m);for(const a of ISS)add(21,a.m);for(const a of BRB)add(a.k,a.m)}
+ else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m);for(const a of ISS)add(21,a.m);for(const a of BRB)add(a.k,a.m);for(const a of WBS)add(a.k,a.m);for(const a of WBK)add(26,a.m);for(const a of WBG)add(26,a.m)}
  return L}
 let SHOTS=new Map(),COINS=new Set();
 function shotFx(dt){const now=new Map();
@@ -256,6 +260,6 @@ function areaFx(dt){const g=NET.role=='guest';
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
  if(state!='menu'){for(const pl of PL){if(NET.role!='guest')pl.fxb=buffBits(pl);playerFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);bruFxTick(dtGame)}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);bruFxTick(dtGame);windFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

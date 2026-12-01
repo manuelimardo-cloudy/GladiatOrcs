@@ -1,119 +1,9 @@
 // =====================================================================
-//  BALANCE DEL JUEGO
+//  BALANCE DE LOS ORCOS Y SUS ARMAS
+//  Los enemigos y las oleadas están en balance_monstruos.js.
 //  Cambiá los números, guardá el archivo y recargá el juego (F5).
 //  Los decimales van con PUNTO (1.5, no 1,5). No borres comas ni corchetes.
 // =====================================================================
-
-// ===== ENEMIGOS =====
-//  pts   = cuánto cuesta en la oleada (más pts = salen menos y sueltan más oro)
-//  peso  = qué tan seguido sale (0 = nunca)
-//  tope  = % máximo de los puntos de la oleada que puede ocupar (100 = relleno, sin límite)
-//  desde = primera oleada en la que puede salir
-//  vida, daño, vel, xp = estadísticas en la oleada 1
-const ENEMIGOS = [
-// nombre                  pts  peso  tope  desde  vida   daño   vel    xp
-  ['Goblin',                4,   10,   100,    1,    76,   7,     6.2,   1.4],
-  ['Esqueleto guerrero',    7,    8,   100,    1,   150,   13,    5,   2.4],
-  ['Goblin lanzadardos',    5,    6,    40,    1,    60,   1.95,  5.5,   1.4],
-  ['Arquero',               8,    5,    40,    1,   130,   3.9,   3.8,   2.4],
-  ['Bomba',                8,    5,    20,    1,    90,   38,    4.8,   5],
-  ['Slime',                12,    5,    60,    1,   200,   10,    4,     8],
-  ['Espectro',             12,    4,    55,    1,   140,   18,    4,     8],
-  ['Escorpión',            10,    3,    55,    1,   300,   25,    6.1,  8],
-  ['Bruto',                11,    3,    35,    1,   420,   30,    4,    12],
-  ['Hechicero sombrío',    7,    4,    50,    1,   180,   11,    3.9,  2.6],
-  ['Minotauro',            18,    3,    30,    1,   500,   30,    5,    15],
-];
-
-// ===== HABILIDADES DE LOS ENEMIGOS =====
-//  - Tiempos en segundos. Distancias y radios en unidades del juego. "vel" usa la misma escala que la tabla ENEMIGOS.
-//  - dm = multiplicador del daño del enemigo (columna "daño" de ENEMIGOS, que crece con las oleadas).
-//  - carga = tiempo de aviso antes del golpe. recarga = espera hasta volver a usarlo.
-//  - distMin / distMax = a qué distancia del objetivo se animan a usarlo.
-//  - La recarga se acorta con "habilidadesPorHumanoExtra" (GENERAL).
-//  - Si falta una coma o un número, el juego no arranca o la habilidad falla.
-const NPC_HAB = {
-  // Goblin, Esqueleto guerrero, Bruto y demás cuerpo a cuerpo. carga = demora entre el gesto y el golpe
-  cuerpoACuerpo: { carga: 0.35, cada: 1.83333 },
-
-  // alcance = distancia desde la que disparan; vuelo = hasta dónde llega el proyectil
-  arquero:      { alcance: 12, cada: 3, vel: 22, vuelo: 66 },
-  lanzadardos:  { alcance: 12, cada: 3, vel: 22, vuelo: 66 },
-
-  // Hechicero sombrío. Orbe que explota en área (daño = columna "daño") donde estaba el objetivo o al tocar a alguien
-  hechicero:    { alcance: 11, cada: 3.2, vel: 13, radio: 2.2 },
-
-  // Rayo del Hechicero: avisa en el piso y golpea toda la línea tras "carga". Daño = daño x dm (10 x 4.5 = 45 en la oleada 1)
-  rayoSombrio: { distMax: 15, carga: 0.63, dm: 4.5, largo: 16, ancho: 1.8, recarga: 10 },
-
-  // Cómo se mueven el arquero, el lanzadardos y el hechicero: se acercan hasta "acercarse" y retroceden si estás a menos de "cerca"
-  // (hasta "lejos"). reaccion = demora en retroceder, duracion = máximo retrocediendo, velocidad = x su vel
-  retirada: { acercarse: 10, cerca: 5, lejos: 7, reaccion: 1, duracion: 1.16667, descanso: 5, velocidad: 1.2 },
-
-  // Slime. dano = puntos fijos (NO usa la columna "daño" ni crece con las oleadas)
-  saltoSlime: { dano: 100, distMin: 2.2, distMax: 8, carga: 1.2, vuelo: 0.83333, radio: 3.2, recarga: 6, recargaInterrumpido: 3 },
-
-  // Bomba. dmEnemigos = daño que su explosión le hace a otros enemigos
-  explosionBomba: { distMax: 3, carga: 1, radio: 4, dm: 4.5, dmEnemigos: 0.5 },
-
-  // Espectro. costoVida = fracción de su vida máxima que pierde al teletransportarse (0 = nada)
-  teleportEspectro: { distMin: 2.5, distMax: 10, carga: 1.1, radio: 2.4, dm: 3.2, recarga: 4.5, costoVida: 0.35 },
-
-  // Escorpión
-  aguijonEscorpion: { distMin: 3, distMax: 15, carga: 1, dm: 3, vel: 70, alcance: 17.6, recarga: 3 },
-
-  // Bruto. vida = se enfurece al bajar de esa fracción; vel = x velocidad; danoRecibido = x daño que recibe
-  furiaBruto: { vida: 0.3, vel: 1.5, danoRecibido: 0.7 },
-
-  // Minotauro: Estampida. Embiste hacia donde va caminando el objetivo. dano = puntos fijos (no crece con las oleadas)
-  // vel = x su vel al embestir; largo = recorrido; ancho = ancho de la franja que golpea
-  estampida: { dano: 85, distMin: 3, distMax: 12, carga: 0.4, vel: 5, largo: 18, ancho: 3.2, recarga: 8 },
-};
-
-// ===== OLEADAS =====
-//  Cada fila es una oleada: agregar o borrar filas cambia cuántas oleadas tiene la partida.
-//  mult  = multiplicador de puntos (1 = normal, 1.4 = pico, se marca con ⚠)
-//  tipos = cuántas clases de enemigo se mezclan
-const OLEADAS = [
-// oleada  mult  tipos
-  [ 1,     1.0,   2],
-  [ 2,     1.0,   3],
-  [ 3,     1.4,   3],
-  [ 4,     1.1,   3],
-  [ 5,     1.1,   4],
-  [ 6,     1.5,   4],
-  [ 7,     1.2,   4],
-  [ 8,     1.2,   4],
-  [ 9,     1.6,   4],
-  [10,     1.3,   4],
-  [11,     1.3,   5],
-  [12,     1.7,   5],
-  [13,     1.4,   5],
-  [14,     1.4,   5],
-  [15,     1.8,   5],
-  [16,     2.0,   5],   // reservada para el boss final
-];
-
-// ===== GENERAL =====
-const GENERAL = {
-  puntosBase: 220,                 // puntos de la oleada 1
-  crecimiento: 0.3,               // 0.12 = +12 % de puntos por oleada
-  variacion: 0.2,                 // azar de ±8 % en los puntos
-  extraPorJugador: 0.7,            // +60 % de puntos por cada jugador adicional (incluye IA)
-  topeADistancia: 30,              // % máximo entre arqueros y lanzadardos juntos
-
-  vidaPorOleada: 0.29,             // +27 % de vida de los enemigos por oleada
-  danoPorOleada: 0.155,            // +13.5 % de daño por oleada
-  vidaCajaPorOleada: 0.18,
-
-  vidaPorHumanoExtra: 0.35,        // por cada jugador humano adicional
-  danoPorHumanoExtra: 0.25,
-  habilidadesPorHumanoExtra: 0.18,  // los enemigos usan sus habilidades más seguido
-
-  segundosEntreEnemigos: 0.40,     // cada cuánto entra un enemigo por las puertas
-  maxEnemigosVivos: 70,
-  ptsPorMoneda: 5,                 // un enemigo suelta pts / 5 monedas (subir = menos oro)
-};
 
 // #####################################################################
 //  CLASES
@@ -123,10 +13,20 @@ const GENERAL = {
 //  - Porcentajes como fracción: 0.25 = 25 %.
 //  - dm = multiplicador. El daño de ataque (AD) NO se multiplica por clase: es el número de la columna "AD",
 //    y los objetos y pociones se le suman directo.
-//  - Habilidades: (columna "base hab" + Poder de habilidad, AP) x "dm". No dependen del AD.
+//  - Habilidades: columna "base hab" x "dm" + Poder de habilidad (AP) x "ap". No dependen del AD.
+//
+//  % DE AP (todo lo que empieza con "ap")
+//  - Es la parte del Poder de habilidad que suma cada poder, como fracción: 1 = 100 % del AP, 0.5 = 50 %, 0 = no suma nada.
+//  - Va junto al número al que acompaña y cuenta igual que él: si ese número es por golpe, por segundo, por pulso o
+//    total, el "ap" también. Las mejoras por nivel de la habilidad NO lo multiplican: solo suben la parte base.
+//  - ap, apNova, apBurn, apMin, apMax, apImpacto, apDot = daño.
+//  - apCura, apEscudo = PUNTOS de vida / escudo que suma cada punto de AP (0.5 = +50 % del AP).
+//  - apRobo, apReduccion, apBloqueo = suman al PORCENTAJE de al lado por cada punto de AP
+//    (0.001 = +0.1 puntos de % por cada punto de AP, o sea +5 % con 50 de AP).
+//  - El golpe básico usa AD, no AP.
 //  - "slow" y "frena" = fracción de velocidad que CONSERVA el enemigo (0.2 = ralentiza 80 %).
-//  - Una habilidad en NIVEL 1 ya recibe una mejora: efecto x1.15, recarga x0.9 y maná x1.35
-//    (ver mejoraPorNivel, recargaPorNivel y costoManaPorNivel). Los números de abajo son ANTES de eso.
+//  - Los números de efecto de abajo son los de NIVEL 1. Cada nivel siguiente suma +15 % a la parte base (no al AP).
+//    La recarga y el maná de abajo también son los de NIVEL 1 (ver recargaPorNivel y costoManaPorNivel).
 //  - Los textos del menú principal y de la sala que describen cada clase NO se actualizan solos.
 //  - Si falta una coma o un corchete en este archivo, el juego no arranca.
 // #####################################################################
@@ -148,9 +48,9 @@ const PERSONAJE = {
   xpCrecimiento: 1.4,        // cada nivel pide x1.4 de experiencia
 
   // Mejoras de habilidades
-  mejoraPorNivel: 0.15,      // +15 % de efecto por nivel de habilidad
-  recargaPorNivel: 0.08,     // -10 % de recarga por nivel (se acumula multiplicando)
-  costoManaPorNivel: 0.20,   // +35 % de costo de maná por nivel
+  mejoraPorNivel: 0.15,      // +15 % de efecto base por cada nivel de habilidad después del 1
+  recargaPorNivel: 0.08,     // -8 % de recarga por cada nivel después del 1 (se acumula multiplicando)
+  costoManaPorNivel: 0.20,   // +20 % de costo de maná por cada nivel después del 1
 };
 
 // ===== ATRIBUTOS: qué suma cada punto =====
@@ -195,6 +95,7 @@ const CLASES = [
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.35,   100,  100,    15,       10,      5,       23,       0,         28     ],
   ['Orbe de ilusiones',        1.4,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  100,  100,    15,       10,      6,       34,       0,       28     ],
   ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  100,  100,    15,       10,      2,       1,        0,       20     ],
+  ['Windblade Master',         2,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  100,  100,    15,       10,      4.5,       22,       0,       20     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -253,71 +154,75 @@ const HABILIDADES = [
   ['Cuchilla maligna',          11,       20   ],
   ['Stealth',                   14,       25   ],
   ['Stab & slash',              25,       25   ],
-  // Ilusionista. Con la mejora de nivel 1 quedan: recarga 6 / 4 / 13 s y maná 45 / 18 / 22
-  // (el maná de MOVER el clon se configura en ILUSION.clon.manaMover)
-  ['Alma gemela',                6.52174, 37.5 ],
-  ['Estrella fugaz',             4.34783, 11   ],
-  ['Nova de magia',             14.13044, 20.33333],
-  // Brujo. Con la mejora de nivel 1 quedan: recarga 6.5 / 25 / 11 s y maná 20 / 25 / 35
-  ['Bola de sangre',             7.06522, 16.66667],
-  ['Detonar marcas',            27.17391, 20.83333],
-  ['Salto de miedo',            11.95652, 29.16667],
+  // Ilusionista (el maná de MOVER el clon se configura en ILUSION.clon.manaMover)
+  ['Alma gemela',                6, 45 ],
+  ['Estrella fugaz',             4, 13   ],
+  ['Nova de magia',             13, 24],
+  // Brujo
+  ['Bola de sangre',             6.5, 20],
+  ['Detonar marcas',            25, 25],
+  ['Salto de miedo',            11, 35],
+  // Windblade Master
+  ['Clon de corte',             11, 20],
+  ['Cortes de viento',           7, 18],
+  ['Salto de viento',           16, 30],
 ];
 
 // ===== HACHA GUERRERA =====
 const HACHA = {
-  torbellino: { golpes: 3, dur: 0.91667, radio: 4, dm: 1 },
+  torbellino: { golpes: 3, dur: 0.91667, radio: 4, dm: 1, ap: 1 },          // dm y ap = por giro
   grito: { radio: 7, stun: 2.2, empuje: 2 },
 };
+//  apRobo = lo que cada punto de AP suma a "heal"
 //  heal = daño recibido que cura, taken = daño extra recibido, dealt = daño extra, ms / as = vel. de mov. / ataque
-const TRANCE = { dur: 7, heal: 0.6, taken: 0.2, dealt: 0.35, ms: 0.2, as: 0.1 };
+const TRANCE = { dur: 7, heal: 0.6, apRobo: 0, taken: 0.2, dealt: 0.35, ms: 0.2, as: 0.1 };
 
 // ===== MAZO DE CHAMÁN =====
 const TOTEMS = {
   colocar: { def: 4.5, max: 7 },                                    // distancia a la que se colocan
-  fuego: { dur: 25, cada: 1, alcance: 5, dm: 0.4, novaRadio: 6, novaDm: 0.6 },
-  sanador: { dur: 10, radio: 6.6, cura: 0.045 },                     // cura = vida máx por segundo
-  piedra: { dur: 6, radio: 5.1, escudo: 60 },                       // escudo = puntos totales durante todo el tótem
+  fuego: { dur: 25, cada: 1, alcance: 5, dm: 0.4, ap: 0.4, novaRadio: 6, novaDm: 0.6, apNova: 0.6 },   // dm y ap = por disparo
+  sanador: { dur: 10, radio: 6.6, cura: 0.045, apCura: 0 },          // cura = vida máx por segundo; apCura = por segundo
+  piedra: { dur: 6, radio: 5.1, escudo: 60, apEscudo: 0 },          // escudo y apEscudo = puntos totales durante todo el tótem
 };
 
 // ===== ARCO DE CAZADOR =====
 const ARCO = {
   flecha: { vel: 25, alcance: 20.3, frenaDur: 5 },
-  lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
-  penetrante: { dm: 3.2, vel: 57, alcance: 25 },
-  // impacto y dot son x (base + Poder de habilidad); no usan "base hab" ni el golpe básico. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
-  veneno: { dur: 30, base: 14, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
+  lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, ap: 6, mejora: 0.1, manaExtra: 2 },   // dm y ap = daño total
+  penetrante: { dm: 3.2, ap: 3.2, vel: 57, alcance: 25 },
+  // daño al impactar = base x impacto + AP x apImpacto; veneno = base x dot + AP x apDot. No usan "base hab" ni el golpe básico. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
+  veneno: { dur: 30, base: 14, impacto: 0.3375, apImpacto: 0.3375, dot: 0.4725, apDot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
 };
 
 // ===== BÁCULO DE DRUIDA =====
 const DRUIDA = {
   orbe: { dm: 0.68, vel: 27, alcance: 12.15, radio: 2.2, frenaDur: 0.6 },
-  raices: { def: 7, max: 14, radio: 3, dm: 3, dur: 6, pulsos: 10, inmoviliza: 3, cast: 2 },      // dm = daño total
-  rejuvenecer: { cura: 0.2, dur: 10, pulsos: 60 },                                      // cura = % de vida faltante
+  raices: { def: 7, max: 14, radio: 3, dm: 3, ap: 3, dur: 6, pulsos: 10, inmoviliza: 3, cast: 2 },      // dm y ap = daño total
+  rejuvenecer: { cura: 0.2, apCura: 0, dur: 10, pulsos: 60 },                           // cura = % de vida faltante; apCura = puntos totales
 };
-const STONESKIN = { dur: 3.5, shield: 40, r: 6, dm: 2.5 };   // shield = puntos; r y dm = explosión
+const STONESKIN = { dur: 3.5, shield: 40, apEscudo: 0, r: 6, dm: 2.5, ap: 2.5 };   // shield y apEscudo = puntos de escudo; r, dm y ap = explosión
 
 // ===== GARRAS =====
 const GARRAS = {
-  sed: { dur: 13, robo: 0.25 },
-  rasgar: { golpes: 3, cada: 0.4, dm: 1.6, arco: 110, alcance: 5 },
-  punzante: { carga: 0.9, dmMin: 1, dmMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5 },
+  sed: { dur: 13, robo: 0.25, apRobo: 0 },
+  rasgar: { golpes: 3, cada: 0.4, dm: 1.6, ap: 1.6, arco: 110, alcance: 5 },   // dm y ap = por zarpazo
+  punzante: { carga: 0.9, dmMin: 1, apMin: 1, dmMax: 5, apMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5 },
 };
 
 // ===== ESCUDO DE GUARDIÁN =====
 // stun / pared = segundos aturdido (pared: si el empuje lo estrella contra un muro, pilar o borde); empuje = distancia del empujón; dash = distancia previa al golpe
-const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180, stun: 1.5, pared: 4.5, empuje: 1.5, dash: 2.5, dashVel: 22 };   // daño = 65 % de la vida máx + 50 % de (base hab + AP)
+const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, ap: 0.5, arco: 180, stun: 1.5, pared: 4.5, empuje: 1.5, dash: 2.5, dashVel: 22 };   // daño = 65 % de la vida máx + base hab x dm + AP x ap
 // Devolver proyectiles con un clic durante el Círculo defensivo. ventana = margen (s) entre el clic y la entrada del proyectil al círculo;
 // espera = mínimo entre intentos; extra = segundos que gana el círculo por proyectil; margenOnline = margen extra para invitados (lag); dm = multiplicador del daño devuelto
 const DEVOLVER = { ventana: 0.19, espera: 0.8, extra: 0.3, margenOnline: 0.15, dm: 1.1 };
-const GCIR = { r: 3.5, dur: 2, block: 0.45 };                    // círculo defensivo
-const DSTANCE = { dur: 13, regen: 5, cut: { melee: 0.40, proj: 0.7, skill: 0.3 } };   // posición defensiva
+const GCIR = { r: 3.5, dur: 2, block: 0.45, apBloqueo: 0 };      // círculo defensivo
+const DSTANCE = { dur: 13, regen: 5, apCura: 0, cut: { melee: 0.40, proj: 0.7, skill: 0.3 } };   // posición defensiva; regen y apCura = vida por segundo
 
 // ===== MAGO DE FUEGO =====
 const FIRE = {
   ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.03 },   // golpe básico; mp = % del maná máx por disparo; slow = ralentización por impacto (acumulable hasta stacks), slowDur = segundos
-  big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, burn: { dur: 3, dm: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
-  nova: { r: 10, n: 4, chan: 1.5, dm: 1.7 },                              // n novas en chan segundos; dm cada una
+  big: { r: 5, size: 0.94, sp: 18, rng: 12, dm: 5, ap: 1, burn: { dur: 3, dm: 2, ap: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
+  nova: { r: 10, n: 4, chan: 1.5, dm: 1.7, ap: 1.7 },                     // n novas en chan segundos; dm y ap cada una
   feet: { ms: 0.4, drain: 0.0375, ramp: 0.01, max: 0.075, dur: 5, cd: 15 },            // gasta drain del maná máx por segundo, sube ramp hasta max
 };
 
@@ -325,27 +230,27 @@ const FIRE = {
 const ALC = {
   sp: 14, def: 7, rng: 12,
   basic: { r: 2.5 },
-  heal: { r: 5, dur: 6, tick: 0.5, pct: 0.08 },        // pct = vida máx curada en cada pulso
-  stun: { r: 4, dur: 3.0, dm: 2.4 },
+  heal: { r: 5, dur: 6, tick: 0.5, pct: 0.08, apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
+  stun: { r: 4, dur: 3.0, dm: 2.4, ap: 2.4 },
   war: { r: 4, dur: 6, cut: 0.4, as: 0.25, dmg: 0.25 },
 };
 
 // ===== MARTILLO A DOS MANOS =====
 const HAMMER = {
-  stomp: { r: 3, stun: 3, dm: 2 },
+  stomp: { r: 3, stun: 3, dm: 2, ap: 2 },
   // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
-  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5, empuje: 4.5, stunPared: 3.5 },
+  mace: { arc: 180, r: 4, dm: 3, ap: 3, slow: 0.2, dur: 3.5, empuje: 4.5, stunPared: 3.5 },
   // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
-  rupture: { len: 12, r: 2, dm: 4, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
+  rupture: { len: 12, r: 2, dm: 4, ap: 4, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
 };
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
   passive: { ms: 0.14, dur: 8, max: 6 },                                // vel. de mov. por stack al golpear a un orco rival
   basic: { len: 4, w: 1.2 },
-  lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dm: 4 },
-  multi: { arc: 90, r: 7, dur: 4, n: 16, dm: 8, stacks: 3 },                       // dm = daño total
-  charge: { dur: 15, ms: 0.25, msIn: 0.85, seek: 12, cone: 180, r: 5, stun: 2.9, dm: 2, spin: 0.45 },
+  lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dm: 4, ap: 4 },
+  multi: { arc: 90, r: 7, dur: 4, n: 16, dm: 8, ap: 8, stacks: 3 },                // dm y ap = daño total
+  charge: { dur: 15, ms: 0.25, msIn: 0.85, seek: 12, cone: 180, r: 5, stun: 2.9, dm: 2, ap: 2, spin: 0.45 },
 };
 
 // ===== MAGO DE HIELO =====
@@ -353,9 +258,9 @@ const ICE = {
   passive: 0.15,                                        // daño extra a enemigos enfriados
   chill: { dur: 8, slow: 0.85 },
   ball: { r: 2.5, size: 0.42, sp: 9, rng: 12, dm: 1, mp: 0.03, slow: 0.05, stacks: 3, slowDur: 4 },   // golpe básico; mp = % del maná máx por disparo
-  // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dm = daño de CADA uno, root = segundos inmovilizado
-  wave: { golpes: 3, cada: 1, sp: 24, rng: 18, size: 0.6, r: 2.5, dm: 0.65, root: 1.1 },
-  blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm = por segundo
+  // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dm y ap = daño de CADA uno, root = segundos inmovilizado
+  wave: { golpes: 3, cada: 1, sp: 24, rng: 18, size: 0.6, r: 2.5, dm: 0.65, ap: 0.65, root: 1.1 },
+  blizzard: { r: 3, def: 6, rng: 12, dur: 7, dm: 1.8, ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dm y ap = por segundo
   cube: { dur: 3.5, r: 2 },
 };
 
@@ -363,9 +268,9 @@ const ICE = {
 const NECRO = {
   passive: 0.1,                                         // robo de vida (solo en la arena)
   bolt: { sp: 50, rng: 15, mp: 0.03 },   // mp = % del maná máx por disparo
-  shield: { dur: 10, cut: 0.15, lowCut: 0.4, low: 0.5, chance: 0.3, root: 3.5 },
-  skel: { max: 5, hp: 45, dur: 16, dm: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // hp = vida de cada esqueleto; iv = segundos entre golpes
-  hook: { sp: 18, rng: 12, w: 1, dm: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
+  shield: { dur: 10, cut: 0.15, lowCut: 0.4, apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
+  skel: { max: 5, hp: 45, dur: 16, dm: 1.4, ap: 1.4, iv: 0.8, seek: 10, spd: 2.5, rad: 0.65, reach: 0.47 },        // hp = vida de cada esqueleto; iv = segundos entre golpes
+  hook: { sp: 18, rng: 12, w: 1, dm: 4.5, ap: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
 };
 
 // ===== DAGAS DOBLES =====
@@ -375,10 +280,11 @@ const DAGAS = {
   // vuela a la misma velocidad que el tiro del nigromante (NECRO.bolt.sp). ancho = medio ancho del impacto
   // dur = segundos del debuff (y de la velocidad ganada); vel = velocidad que gana el daguero; slow = velocidad que CONSERVA el objetivo
   // vidaMax = fracción de la vida máxima del objetivo que quita, repartida en "pulsos" durante "danoDur" segundos
-  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.85, vidaMax: 0.25, danoDur: 5, pulsos: 10 },
+  // ap = daño extra TOTAL (AP x ap) repartido en los mismos pulsos; se suma al % de vida
+  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.85, vidaMax: 0.25, ap: 0, danoDur: 5, pulsos: 10 },
   // sinDano = segundos sin recibir daño para poder usarlo; vel = velocidad que CONSERVA; ataque / poder = multiplicador al salir
   sigilo: { dur: 14, sinDano: 3, vel: 0.75, ataque: 4.5, poder: 2 },
-  tajo: { arco: 80, alcance: 5, dm: 2 },
+  tajo: { arco: 80, alcance: 5, dm: 2, ap: 2 },
 };
 
 // ===== ILUSIONISTA (orbe de ilusiones) =====
@@ -387,17 +293,19 @@ const ILUSION = {
   // Si el tajo propio y el del clon golpean al mismo enemigo, lo ralentizan (slow = velocidad que CONSERVA)
   corte: { largo: 6, ancho: 0.45, demora: 0.7, dm: 1, slow: 0.5, slowDur: 0.6 },
   // Alma gemela. dm = fracción del daño que imita el clon (ataque básico, Estrella y Nova). def / max = distancia a la que se coloca.
-  // manaMover = maná para moverlo, antes de la mejora de nivel (8.33 = 10 en nivel 1)
-  clon: { dm: 0.55, def: 6, max: 12, manaMover: 8.33333 },
-  // dano = daño en NIVEL 1 (suma además el Poder de habilidad). extra = daño recibido de más por cada marca
-  estrella: { dano: 45, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
+  // manaMover = maná para moverlo en nivel 1
+  clon: { dm: 0.55, def: 6, max: 12, manaMover: 10 },
+  // dano = daño en NIVEL 1; ap = parte del Poder de habilidad que suma (igual en todos los niveles).
+  // extra = daño recibido de más por cada marca
+  estrella: { dano: 45, ap: 1, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
   // dano = daño por segundo en NIVEL 1; ap = parte del Poder de habilidad que suma por segundo.
+  // apCura = puntos de vida por segundo por cada punto de AP, con la misma condición que "cura".
   // cura = vida máxima por segundo que recupera mientras algún enemigo esté dentro de las DOS auras a la vez
-  nova: { dano: 20, ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.6 },
+  nova: { dano: 20, ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.6, apCura: 0 },
 };
 
 // ===== BRUJO (libro flotante) =====
-//  "dano" = daño en NIVEL 1; "ap" = parte del Poder de habilidad que suma (0.2 = 20 %). El golpe básico usa la columna "AD".
+//  "dano" = daño en NIVEL 1; "ap" = parte del Poder de habilidad que suma en todos los niveles (0.2 = 20 %). El golpe básico usa la columna "AD".
 const BRUJO = {
   // golpe básico: bola de sangre pequeña que atraviesa enemigos, paredes y pilares. Cada impacto aplica 1 carga de maldición
   orbe: { vel: 22, alcance: 14, radio: 0.3 },
@@ -411,6 +319,30 @@ const BRUJO = {
   // fearVel = velocidad que CONSERVA el atemorizado (0.2 = ralentiza 80 %). rastroSlow = velocidad que CONSERVA quien pisa la sangre
   salto: { dist: 9, vel: 10, radio: 5, dano: 10, ap: 1, cargas: 2, fear: 3, fearVel: 0.3,
     rastroDur: 4, rastroAncho: 1.6, rastroSlow: 0.65, rastroSlowDur: 1, rastroCargas: 1 },
+};
+
+// ===== WINDBLADE MASTER (espada de viento) =====
+//  "dano" = daño en NIVEL 1; "ap" = parte del Poder de habilidad que suma en todos los niveles (0.15 = 15 %).
+//  "orcos" = rivales (arena); "monstruos" = enemigos de las oleadas. Su pasiva y los clones del salto solo actúan contra orcos.
+//  vel / velClon = unidades por unidad de tiempo del juego, como en las otras clases.
+const VIENTO = {
+  // golpe básico en combo. dm = multiplicador del AD de cada golpe (los dos primeros son tajos en arco; el tercero, el corte que vuela).
+  // ventana = segundos desde el último tajo, sin atacar, tras los que el combo vuelve a empezar; recarga = segundos sin atacar después del corte
+  combo: { dm: [1, 0.7, 1.6], ventana: 1.8, recarga: 0.8 },
+  corte: { alcance: 8, vel: 28, ancho: 1.1 },
+  // sangrado del corte (daño TOTAL de cada carga, acumulable). curaOrco / curaMonstruo = parte del daño hecho que cura
+  sangrado: { dano: 95, ap: 0.15, dur: 3, cada: 0.5, curaOrco: 0.8, curaMonstruo: 0.15 },
+  // pasiva. apVel = velocidad de movimiento por punto de AP (0.001 = +0.1 %); robo = velocidad robada con básicos a orcos (+ apRobo por AP)
+  pasiva: { apVel: 0.001, robo: 0.05, apRobo: 0.001, roboDur: 3 },
+  // los dos tajos devuelven UN proyectil. activo: false lo apaga; recarga = segundos hasta poder devolver otro; ventana = segundos que dura; dm = multiplicador del daño devuelto
+  devolver: { activo: true, recarga: 3, ventana: 0.18, alcanceExtra: 0.4, dm: 1 },
+  // Clon de corte: dist = largo del dash; demora = segundos antes de que el clon salga a buscarte; slow = velocidad que CONSERVA
+  clon: { dist: 12, vel: 60, ancho: 1.2, demora: 1, velClon: 40, dano1: 60, ap1: 0.2, dano2: 65, ap2: 0.45, slow: 0.8, slowDur: 2 },
+  // Cortes de viento: extra = daño de sangrado de más (+ apExtra por punto de AP: 0.003 = +0.3 %)
+  cortes: { dur: 6, ataques: 4, extra: 0.2, apExtra: 0.003 },
+  // Salto de viento. golpes = ataques de cada clon (+ apGolpes por punto de AP, redondeado hacia abajo);
+  // velClon = veces TU velocidad; clonVida = segundos máximos que dura un clon
+  salto: { def: 7, max: 10, aire: 1, radio: 3.5, dano: 60, ap: 1, clonDano: 10, clonAp: 0.15, golpes: 3, apGolpes: 0.02, cada: 0.5, velClon: 2, alcanceClon: 1.4, clonVida: 8 },
 };
 
 // ===== ARENA (PvP) =====

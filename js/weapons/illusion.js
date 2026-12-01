@@ -1,5 +1,5 @@
 // Illusion orb (weapon 13): delayed thin cut, soul twin (clone), shooting star and magic nova.
-// ILUSION is defined in balance.js. The clone is not an entity: it lives on its owner (clOn, clx, clz, clr), so it can't be
+// ILUSION is defined in balance_orcos.js. The clone is not an entity: it lives on its owner (clOn, clx, clz, clr), so it can't be
 // hit or targeted. It repeats the basic attack, the star and the nova toward the same aim point at ILUSION.clon.dm damage.
 // ISL: cuts waiting to land, ISS: stars in flight (host/solo only). ICV: clone / tether / aura visuals per player (everyone).
 const ISL=[],ISS=[],ICV=new Map();
@@ -39,18 +39,18 @@ function clonePlace(){const c=ILUSION.clon,t=aimPoint(c.def,c.max),q=V(t.x,0,t.z
  const moved=P.clOn;if(moved)V_('illupuff',P.clx,P.clz);
  P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
  if(!moved)pop(q,'Alma gemela',"#ffa0d8")}
-function illuSkill(i){const mult=um(i)*skillDmgMult(),lv1=v=>v/(1+PERSONAJE.mejoraPorNivel),k=ILUSION.clon.dm;
+function illuSkill(i){const lv=um(i),sk=skillDmgMult(),k=ILUSION.clon.dm;
  if(i==0){clonePlace();return}
- if(i==1){const c=ILUSION.estrella,d=(lv1(c.dano)+(P.ap||0))*mult,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
+ if(i==1){const c=ILUSION.estrella,d=(c.dano*lv+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
   starShot(P.p.x,P.p.z,t,d);
   if(cloneOn(P)){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k)}}
- if(i==2){const c=ILUSION.nova;P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(lv1(c.dano)+(P.ap||0)*c.ap)*c.tick*mult;P.nvOn=1;
+ if(i==2){const c=ILUSION.nova;P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.dano*lv+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
   V_('novacast',P.p.x,P.p.z,c.radio);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radio)}}}
 // One nova tick for P: its own aura and the clone's; enemies inside both heal the illusionist.
 function novaPulse(){const c=ILUSION.nova,r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
  for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
   if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*ILUSION.clon.dm,false)}
- if(both&&P.hp<P.max){const h=tmHeal(P,P.max*c.cura*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}}
+ if(both&&P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
 

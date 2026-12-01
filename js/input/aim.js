@@ -27,6 +27,8 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==13&&i==1)return{def:ILUSION.estrella.alcance,max:ILUSION.estrella.alcance,r:ILUSION.estrella.radio,c:0xff8ac8};
  if(w==14&&i==0)return{line:BRUJO.bola.alcance,wide:BRUJO.bola.radio*2,c:0xc01020};
  if(w==14&&i==2)return{line:BRUJO.salto.dist,wide:1.2,c:0x9030c0};
+ if(w==15&&i==0)return{line:VIENTO.clon.dist,wide:VIENTO.clon.ancho*2,c:0x60ffd0};
+ if(w==15&&i==2)return{def:VIENTO.salto.def,max:VIENTO.salto.max,r:VIENTO.salto.radio,c:0x60ffd0};
  return null});if(o)o.hold=1;return o}
 // Cone preview: a sector of unit radius facing +z, scaled to the skill's reach.
 const CONEG={};

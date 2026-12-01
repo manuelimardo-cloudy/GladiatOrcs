@@ -1,13 +1,13 @@
 // Warlock grimoire (weapon 14): piercing blood bolt, curse stacks, blood orb, mark detonation and dread leap (fear).
-// BRUJO is defined in balance.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage at skill level 1.
+// BRUJO is defined in balance_orcos.js. Times there are in seconds (multiplied by TS when used); "dano" is the damage at skill level 1.
 // Curses live on the target, one entry per warlock: e.cu=[{ow,n,t,nx}]. The blood orb's damage over time is e.bdot.
 // Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer.
 // BRB: blood shots in flight, BRT: blood trails (host/solo only). BRV: per player visuals, BRS: skulls over targets (everyone).
 const BRB=[],BRT=[],BRV=new Map(),BRS=new Map();
 const BLOOD=0xc01020,BLOODL=0xff4050,BLOODD=0x5a0410,VIOLET=0x3a1250;
 
-// Level-1 value in balance.js -> value at the skill's current level (acting player).
-const bruDmg=(base,ap,i)=>(base+(P.ap||0)*ap)/(1+PERSONAJE.mejoraPorNivel)*um(i)*skillDmgMult();
+// Level-1 value in balance_orcos.js -> value at the skill's current level (acting player).
+const bruDmg=(base,ap,i)=>(base*um(i)+(P.ap||0)*ap)*skillDmgMult();
 // A rival dashing, invulnerable or frozen by the countdown isn't hit by anything.
 const bruDodged=e=>!!(e.pvp&&e.pl&&(e.pl.dash>0||e.pl.inv>0||e.pl.cube>0||ARENA.frz>0));
 

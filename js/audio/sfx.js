@@ -129,6 +129,12 @@ Object.entries({
  // The jaws snapping shut, then the burst.
  bruboom:(T,N)=>{N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
  knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
+ // Windblade Master: dash with clone, wind cuts buff, leap; plus the flying cut and the landing.
+ w15_0:(T,N)=>{N(0,.3,600,5000,.2,'bandpass',3);T(0,500,1400,.2,'sine',.06)},
+ w15_1:(T,N)=>{N(0,.8,400,2600,.14,'bandpass',2);T(0,260,780,.6,'triangle',.07,.1,9)},
+ w15_2:(T,N)=>{N(0,.7,300,3800,.18,'bandpass',2);T(0,200,700,.5,'sine',.08)},
+ windshot:(T,N)=>{N(0,.28,5000,900,.22,'bandpass',4);T(0,1300,500,.2,'sine',.05)},
+ windland:(T,N)=>{N(0,.5,2600,150,.3);T(0,120,45,.35,'sine',.3);N(.02,.2,6000,2500,.15,'bandpass',3)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},

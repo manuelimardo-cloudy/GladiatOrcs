@@ -1,7 +1,7 @@
-// Point-based waves. All tunable numbers live in balance.js (game root); this file validates and applies them.
-const balError=m=>{if(typeof gameError=='function')gameError('balance.js: '+m);else console.error('balance.js: '+m)};
+// Point-based waves. All tunable numbers live in balance_monstruos.js (game root); this file validates and applies them.
+const balError=m=>{if(typeof gameError=='function')gameError('balance_monstruos.js: '+m);else console.error('balance_monstruos.js: '+m)};
 
-// Defaults keep the game running if a value in balance.js is missing or mistyped.
+// Defaults keep the game running if a value in balance_monstruos.js is missing or mistyped.
 const BAL={puntosBase:140,crecimiento:.12,variacion:.08,extraPorJugador:.6,topeADistancia:35,vidaPorOleada:.27,danoPorOleada:.135,vidaCajaPorOleada:.18,vidaPorHumanoExtra:.25,danoPorHumanoExtra:.15,habilidadesPorHumanoExtra:.1,segundosEntreEnemigos:.45,maxEnemigosVivos:70,ptsPorMoneda:5};
 if(typeof GENERAL=='undefined')balError('no se pudo leer GENERAL; se usan los valores por defecto');
 else for(const[k,v]of Object.entries(GENERAL)){

@@ -14,5 +14,5 @@ const TY=[
  {n:'Hechicero sombrío',rg:1,shade:1,hp:150,dmg:10,sp:3.6,s:1.1,xp:8,c:0x7a40d0,o:{}},
  {n:'Minotauro',mino:1,hp:500,dmg:30,sp:5,s:1.65,xp:15,c:0x6a3a22,o:{cloth:0x7a1c18,eye:0xff2a10}}];
 const CRS=[.6,.7,1.4,1.15,.85,.8,1.35,.75,.6,.7,.75,1.35],MASS=[.8,1,4,2.5,1,.8,3,99,.8,1,1,5],PCR=.75;
-// Brute berserk: faster and tougher at low health (numbers in balance.js, NPC_HAB.furiaBruto).
+// Brute berserk: faster and tougher at low health (numbers in balance_monstruos.js, NPC_HAB.furiaBruto).
 const enraged=e=>!!e.t.brute&&e.hp<=e.max*NPC_HAB.furiaBruto.vida;
