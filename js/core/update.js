@@ -66,7 +66,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   if(e.root>0&&e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
   const busy=(e.t.bomba||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)?specialAI(e,dt):false;if(e.dead)return;
   if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS)}else if(e.ls==1)leapStep(e,dt);else if(blind){}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&d<NPC_HAB.saltoSlime.distMax&&d>NPC_HAB.saltoSlime.distMin&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
+   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*iceStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_HAB.furiaBruto.vel:1),reach=e.cr+PCR+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_HAB.retirada.acercarse?1:kite(e,d,rr0<AR-2,dt)?-NPC_HAB.retirada.velocidad:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

@@ -16,7 +16,7 @@ function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
  g.add(mesh(geo('Sphere',.24,8,6),0,0,0,0,MB(POTC[k])),mesh(geo('Cylinder',.08,.08,.2,6),0xd8f0ff,0,.28,0),mesh(geo('Cylinder',.095,.095,.09,6),0x8a5a2a,0,.41,0));
  g.scale.setScalar(s);g.position.set(x,y,z);return g}
 // Lobs a potion to the cursor; it flies over enemies and breaks where it lands.
-function throwPotion(k,d){const t=aimPoint(ALC.def,ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
+function throwPotion(k,d){const t=aimFar(ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
  PTL.push({m,k,d,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
 function alcAttack(){throwPotion(0,atkDmg());SFX.flask()}
 function alcSkill(i){throwPotion(i+1,i==0?ALC.heal.pct*um(0):i==1?habDmg()*ALC.stun.dm*um(1)*skillDmgMult():ALC.war.dur*um(2))}

@@ -6,9 +6,13 @@
 const IBL=[],IWQ=[],IZN=[],IFZ=[],ISH=new Map();
 // Damage bonus of the passive for attacker pl against enemy e.
 const iceBonus=(pl,e)=>pl.w==10&&e.chill>0?1+ICE.passive:1;
+// Basic ball hit: each hit stacks a slow (ICE.ball.slow each, up to ICE.ball.stacks) and refreshes its timer.
+function iceStack(e){if(e.t.crate)return;e.iceSt=Math.min(ICE.ball.stacks,(e.iceT>0?e.iceSt||0:0)+1);e.iceT=ICE.ball.slowDur*TS}
+// Speed multiplier from the stacked slow.
+const iceStk=e=>e.iceT>0?1-ICE.ball.slow*(e.iceSt||0):1;
 function chillE(e){if(!e.t.crate)e.chill=ICE.chill.dur*TS}
 // Enemy chill timers. chillIn: time left frozen by the cold wave; the chill starts when it runs out.
-function iceStatus(e,dt){if(e.chill>0)e.chill-=dt;if(e.slowB>0)e.slowB-=dt;if(e.chillIn>0){e.chillIn-=dt;if(e.chillIn<=0)chillE(e)}}
+function iceStatus(e,dt){if(e.chill>0)e.chill-=dt;if(e.slowB>0)e.slowB-=dt;if(e.iceT>0)e.iceT-=dt;if(e.chillIn>0){e.chillIn-=dt;if(e.chillIn<=0)chillE(e)}}
 const iceMesh=(x,y,z)=>mesh(geo('Icosahedron',ICE.ball.size,0),0,x,y,z,M(0xb8f0ff,0x2a7ab0));
 // Cold wave front: a curved wall of frost with its frost line on the ground and ice shards on the crest, facing +z. Not the basic ball.
 // w: half angle of the arc; the vertices fade out towards the tips.
@@ -39,27 +43,27 @@ function waveHit(f){const r=ICE.wave.size,p=f.m.position,a=f.m.rotation.y,fx=Mat
  return false}
 // Basic attack (costs mana): flies to the cursor (up to its range) and explodes there, or on the first enemy or pillar it touches.
 const iceCost=()=>P.mmp*ICE.ball.mp;
-function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimPoint(c.rng,c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
+function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:d/c.sp,d:atkDmg()*c.dm,ow:P});SFX.iceshot()}
 function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,10);SFX.iceboom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);knock(e,V(x,0,z),.5)},true)}
+ eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);iceStack(e);knock(e,V(x,0,z),.5)},true)}
 // Cold wave shot: flies its full range toward the cursor; on impact damages and roots an area, and the chill starts when the root ends.
 function waveShot(d){const c=ICE.wave;aimCur(.3);P.sw=.3;const a=P.g.rotation.y,m=waveMesh(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d,ow:P,wave:1,src:'s0'});SFX.coldwave()}
 function waveBoom(f){const c=ICE.wave,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('coldburst',x,z,c.r);burst(V(x,0,z),0xb8f0ff,14);SFX.coldhit();
  eachE(x,z,c.r,e=>{hurt(e,f.d*rnd(.95,1.05),false);
   if(!e.dead&&!e.t.crate){e.root=Math.max(e.root||0,c.root*TS);e.chillIn=e.root;burst(e.g.position,0xb8f0ff,6)}},true)} // chillIn reads root back: halved in the arena
-// Damage and chill around the caster: played on entering and on leaving the ice cube.
-function iceNova(d){const{x,z}=P.p,r=ICE.cube.r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
- eachE(x,z,r,e=>{hurt(e,d*rnd(.95,1.05),false);chillE(e)},true)}
+// Chill (no damage) around the caster: played on entering and on leaving the ice cube.
+function iceNova(){const{x,z}=P.p,r=ICE.cube.r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
+ eachE(x,z,r,e=>{chillE(e)},true)}
 function iceSkill(i){const p=P.p,D=habDmg()*um(i)*skillDmgMult();
  if(i==0)IWQ.push({n:ICE.wave.golpes,t:0,d:D*ICE.wave.dm,ow:P}); // the shots leave from iceTick
  if(i==1){const c=ICE.blizzard,{x,z}=aimPoint(c.def,c.rng),dur=c.dur*TS;
   IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D*c.dm*c.tick,ow:P});V_('blizzard',x,z,c.r,dur)}
  // The cube pins the caster: no moving, attacking, casting, dashing or items; it takes no damage and can't be targeted.
- if(i==2){P.cube=ICE.cube.dur*TS;P.cubeD=D*ICE.cube.dm;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova(P.cubeD)}}
+ if(i==2){P.cube=ICE.cube.dur*TS;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova()}}
 // Called from updPlayer while the cube is up.
-function cubeTick(dt){P.cube-=dt;if(P.cube<=0){P.cube=0;iceNova(P.cubeD)}}
+function cubeTick(dt){P.cube-=dt;if(P.cube<=0){P.cube=0;iceNova()}}
 function iceTick(dt){
  // Pending cold wave shots, each aimed at the cursor at that moment; going down or into the cube cancels the rest.
  for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=ICE.wave.cada*TS;waveShot(q.d)}});if(q.n<=0)IWQ.splice(i,1)}

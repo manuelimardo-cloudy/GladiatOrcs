@@ -3,6 +3,8 @@
 const habDmg=(w=P.w)=>WPN[w].hab+(P.ap||0);
 function faceCur(){if(ptype=='mouse')P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z)}
 function aimCur(hold=.3){faceCur();P.aimT=Math.max(P.aimT||0,hold)}
+// Like aimPoint but always at full range: the cursor only picks the direction (for thrown projectiles).
+function aimFar(max){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z;if(ptype!='mouse'||Math.hypot(dx,dz)<.01){dx=Math.sin(P.g.rotation.y);dz=Math.cos(P.g.rotation.y)}const l=Math.hypot(dx,dz)||1;return{x:p.x+dx/l*max,z:p.z+dz/l*max}}
 function aimPoint(def,max){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z;if(ptype!='mouse'){dx=Math.sin(P.g.rotation.y)*def;dz=Math.cos(P.g.rotation.y)*def}const l=Math.hypot(dx,dz)||1,k=l>max?max/l:1;return{x:p.x+dx*k,z:p.z+dz*k}}
 function clawSkill(i){const p=P.p,sm=skillDmgMult();
  if(i==0){ring(p.x,p.z,8,0xff3030);burst(p,0xff3030,24);P.ls=GARRAS.sed.dur*TS*um(0);P.lsr=GARRAS.sed.robo*um(0);pop(p,'¡Sed de sangre!','#ff5a5a')}

@@ -68,7 +68,7 @@ function arenaRound(){
    P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;spearEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
-   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=0;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
+   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=0;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
  SFX.wave();showMsg('Ronda '+ARENA.round+'<br><small>'+scoreTxt()+'</small>',1400)}
 
@@ -133,6 +133,6 @@ function fortSet(on){if(!fort&&!on)return;
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
   const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0);_upd(dt);
-  if(hold&&!(P.dash>0)){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0)&&!(P.dash>0)){const k=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
+  if(hold&&!(P.dash>0)){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.iceT>0)&&!(P.dash>0)){const k=Math.min(e.slowH>0?HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?DAGAS.cuchilla.slow:1)*iceStk(e);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();

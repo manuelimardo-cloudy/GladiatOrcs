@@ -16,7 +16,7 @@ function fireBoom(f){const c=f.big?FIRE.big:FIRE.ball,{x,z}=f.m.position;
  if(f.burn){const b=FIRE.big.burn,dur=b.dur*TS,n=Math.round(b.dur/b.tick);
   FZN.push({x,z,r:c.r,t:dur,iv:b.tick*TS,nx:b.tick*TS,n,d:f.burn/n,ow:f.ow,src:f.src});burnFx(x,z,c.r,dur);emit('burn',[x,z,c.r,dur])}}
 function fireSkill(i){const p=P.p,mult=um(i)*skillDmgMult();
- if(i==0){const c=FIRE.big,t=aimPoint(8,c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,habDmg()*c.dm*mult,d/c.sp,habDmg()*c.burn.dm*mult)}
+ if(i==0){const c=FIRE.big,t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,habDmg()*c.dm*mult,d/c.sp,habDmg()*c.burn.dm*mult)}
  if(i==1){const c=FIRE.nova,iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,d:habDmg()*c.dm*mult};P.dest=null;pop(p,'Canalizando…','#ffb040')}
  if(i==2){if(P.ffOn)feetOff('Pies apagados');else{P.ffOn=true;P.ffT=0;P.cd[2]=0;feetClear();pop(p,'¡Pies en llamas!','#ff8a30')}}}
 // Burning feet last at most FIRE.feet.dur s; the cooldown starts when they go out (by hand, timeout or no mana). They also break every root.
