@@ -4,7 +4,7 @@ const BOT_SK0=.15,BOT_LV=[[.3,'Principiante'],[.55,'Intermedio'],[.8,'Avanzado']
 const botLvl=pl=>BOT_LV.find(l=>(pl.sk??BOT_SK0)<l[0])[1];
 const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
-// The room only hands bots the first 5 weapons; the other 7 are used by the balance simulator (js/dev/sim.js).
+// A new bot in the room gets one of the first 5 weapons at random; the host can switch it to any of them.
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
  ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.

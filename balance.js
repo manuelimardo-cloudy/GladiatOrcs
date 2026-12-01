@@ -210,7 +210,7 @@ const HABILIDADES = [
   ['Tótem de garra de piedra',  10,       25   ],
   // Arco de cazador
   ['Lluvia de flechas',          8,       25   ],
-  ['Flecha penetrante',          5,       18.75],
+  ['Flecha penetrante',          3.5,       9  ],
   ['Flechas envenenadas',       35,       31.25],
   // Báculo de druida
   ['Raíces enredadoras',         4.16667, 25   ],
@@ -279,7 +279,7 @@ const TOTEMS = {
 const ARCO = {
   flecha: { vel: 25, alcance: 15.3, frenaDur: 5 },
   lluvia: { def: 6, max: 12, radio: 4, dur: 3.75, dm: 6, mejora: 0.1, manaExtra: 2 },   // dm = daño total
-  penetrante: { dm: 3.8, vel: 58, alcance: 24 },
+  penetrante: { dm: 3.3, vel: 60, alcance: 25 },
   // impacto y dot son x (base + Poder de habilidad); no usan "base hab" ni el golpe básico. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
   veneno: { dur: 30, base: 14, impacto: 0.3375, dot: 0.4725, dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
 };

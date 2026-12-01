@@ -43,6 +43,7 @@ function arenaErr(){if(!mode)return'';if(players.length<2)return'Se necesitan al
 // Host: switching mode deals players into alternating teams by slot.
 function setMode(m){if(NET.role!='host'||NET.started)return;mode=m;players.slice().sort((a,b)=>a.slot-b.slot).forEach((p,i)=>p.team=i%2);const h=players.find(p=>p.slot==0);if(h)me.team=h.team;pubLobby()}
 function setTeam(slot,t){if(NET.role=='host'){const p=players.find(q=>q.slot==slot);if(!p)return;p.team=t;if(slot==0)me.team=t;pubLobby()}else if(slot==NET.slot){me.team=t;sendPick();if(roomScreen.draw)roomScreen.draw()}}
+function setBotClass(slot,w){const p=players.find(q=>q.slot==slot&&q.bot);if(NET.role!='host'||NET.started||!p)return;p.w=w;pubLobby()}
 const myName=()=>me.name.trim()||'Gladiador';
 // The name is chosen on the main menu and kept in localStorage; every name field writes back to it.
 const mIn=document.getElementById('m-name');mIn.value=me.name;
@@ -145,6 +146,10 @@ function roomScreen(){setUrl(NET.code);
   const rd=(on,e)=>{e.classList.add('rd',on?'on':'off');e.textContent=on?'✓ LISTO':'NO LISTO';return e};
   const st=p.bot?el('span','IA · '+BOT_LV[0][1],'pl-st'):s==0?el('span','👑','pl-host'):mine?rd(me.ready,btn('',togRd,'rdy')):rd(p.ready,el('span',null,'pl-st'));
   const cls=el('span',null,'pl-cls',[el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0],'cl-a')]);
+  // Host picks each bot's class from a dropdown on its row.
+  if(isH&&p.bot){const sel=el('select',null,'pl-sel',WN.map((t,i)=>{const o=el('option',t);o.value=i;return o}));sel.value=p.w;sel.title='Clase de la IA';
+   sel.addEventListener('pointerdown',e=>e.stopPropagation());sel.addEventListener('keydown',e=>e.stopPropagation());sel.addEventListener('change',()=>{sel.blur();setBotClass(s,+sel.value)});
+   cls.replaceChildren(el('span',p.fem?'♀️ ':'♂️ '),sel)}
   if(mine){cls.classList.add('mine');cls.append(el('span','Cambiar clase','cl-h'));cls.addEventListener('pointerdown',e=>{e.stopPropagation();classes.scrollIntoView({behavior:'smooth',block:'start'});classes.classList.remove('flash');void classes.offsetWidth;classes.classList.add('flash')})}
   const canT=mine||isH&&p.bot,tch=mode!=2?[]:[canT?btn(TEAMI[p.team]+' '+TEAMN[p.team],()=>setTeam(s,p.team?0:1),'pl-team t'+p.team):el('span',TEAMI[p.team]+' '+TEAMN[p.team],'pl-team t'+p.team)];
   if(canT&&mode==2)tch[0].title='Clic para cambiar de equipo';

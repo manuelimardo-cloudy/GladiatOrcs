@@ -62,4 +62,5 @@
 #lobby .pl .rd.on{color:#e8f8de;border-color:#7fd060;background:#3d6b2e}#lobby .pl .rd.off{color:#ffb0a0;border-color:#d04030;background:rgba(110,28,20,.6)}
 #lobby .pl .pl-cls .cl-h{display:none}#lobby .pl .pl-cls.mine:hover .cl-h{display:inline-block}
 #lobby .pl .pl-cls.mine{cursor:pointer;display:flex;align-items:center;gap:8px}#lobby .pl .pl-cls .cl-h{padding:1px 8px;border-radius:5px;font-size:12px;line-height:1.5;background:rgba(245,213,138,.16);color:#f5d58a;white-space:nowrap}
+#lobby .pl .pl-sel{pointer-events:auto;max-width:170px;font:14px var(--fb);padding:2px 4px;border:1px solid #9a7e4c;border-radius:6px;background:#1d1712;color:#f2e8d5;cursor:pointer}
 #lobby .pl .pl-host{flex:none;margin-left:auto;font-size:22px;line-height:1}
