@@ -65,9 +65,10 @@ button.aim{border-color:#ffe070;box-shadow:0 0 12px #ffe070}
 @keyframes up{to{transform:translate(-50%,-170%);opacity:0}}
 #shopbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:12px;background:rgba(52,43,34,.9);border:1px solid #9a7e4c;border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
 #shopbar.h,#vendor.h{display:none}
-#main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(60,40,24,.92),rgba(14,11,9,.98));z-index:6;text-align:center}#main.h{display:none}
+#main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);z-index:6;text-align:center}#main.h{display:none}
 #main div{display:flex;flex-direction:column;gap:12px;align-items:center}
 #main h1{font-size:clamp(52px,11vw,104px);line-height:1;color:#f5d58a;text-shadow:0 4px 14px #000;margin:0 0 28px;letter-spacing:2px}
+#main #m-ver{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:none;font-family:var(--fd);font-weight:900;letter-spacing:1px;font-size:clamp(14px,2.2vw,20px);color:#f5d58a;text-shadow:0 2px 6px #000}#main #m-ver:empty{display:none}
 #main button{width:min(300px,82vw);height:auto;padding:14px 10px;font-size:19px}#main small{font-size:11px;font-weight:normal;opacity:.7}
 #main #m-join{flex-direction:row;align-items:stretch;gap:0;width:min(300px,82vw);border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;overflow:hidden}#main #m-join:focus-within{border-color:#f5d58a}
 #m-code{flex:1;min-width:0;padding:14px 10px;font:17px var(--fb);text-align:center;border:0;background:none;color:#f2e8d5;pointer-events:auto;user-select:text;-webkit-user-select:text}#m-code{font:bold 24px var(--fb);letter-spacing:6px;color:#f5d58a;text-transform:uppercase}#m-code:focus{outline:none}#m-code::placeholder{font-size:17px;font-weight:normal;letter-spacing:0;text-transform:none;color:#f2e8d5;opacity:.6}
@@ -209,3 +210,12 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #vendor .sell-h{margin-top:2px!important}
 .vl{padding:3px 12px 4px;border-radius:4px;font-size:15px;color:#ffe9a8}
 .vl.near{border-color:#ffe070;box-shadow:inset 0 0 0 2px #14100c,0 0 14px rgba(255,200,70,.8)}
+
+/* Menu background: bot fights from showcase/*.orcrep play behind the title (js/ui/showcase.js). Pure scenery: no HUD, no sound, no input. */
+#amb-fade{position:fixed;inset:0;background:#000;opacity:1;transition:opacity .6s;pointer-events:none;z-index:5;display:none}
+body.amb #amb-fade,body.amb-boot #amb-fade{display:block}
+body.amb-boot #hud,body.amb-boot #hint,body.amb #hud,body.amb #msg,body.amb .nt,body.amb .pop,body.amb .vl,body.amb #lowhp,body.amb #shopflash,body.amb #tab,body.amb #tip,body.amb #hint{display:none!important}
+/* From the first paint until the first background clip is up: the old brown menu backdrop, no HUD, no idle world. */
+body.amb-pre{background:radial-gradient(ellipse at center,#3c2818,#0e0b09)}
+body.amb-pre canvas,body.amb-pre #hud,body.amb-pre #hint,body.amb-pre .nt,body.amb-pre #msg,body.amb-pre #lowhp,body.amb-pre #vig{visibility:hidden}
+#amb-fade.pre{background:radial-gradient(ellipse at center,#3c2818,#0e0b09)}

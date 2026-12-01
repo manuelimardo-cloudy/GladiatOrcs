@@ -62,5 +62,23 @@ SIM.match=async cfg=>{
  if(c.replay||c.replayStall&&(stalls||reason)){const u=await SIM.rp;if(u)out.rp=b64(u)}
  SIM.rp=null;
  return out}finally{botSkills=_bs;ARENA_CLS.splice(0,base.length,...base)}};
+// Co-op against the AI mobs, bots only (for the menu's background clips): cls (class per bot), wave (first wave), secs (clip length), sk (bot skill), seed, hz.
+// Returns the .orcrep as base64 in rp. The bots play through the real wave code; the clip is cut after secs seconds of fighting.
+SIM.coop=async cfg=>{
+ const c={cls:[0,2],wave:3,secs:35,hz:60,seed:1,sk:.9,...cfg};
+ seedRand(c.seed);
+ Object.assign(NET,{role:'solo',slot:0,conn:null,started:false});SIM.rows=null;SIM.rp=null;
+ ARENA.on=false;
+ reset(0,c.cls.map((w,i)=>({slot:i,w,fem:i%2==1,name:TB_WN[w][1],bot:1,local:i==0})));
+ for(const pl of PL)pl.sk=c.sk;
+ for(const e of E)removeEnemy(e);E=[];Q=[];wave=c.wave-1;if(c.foe!=null)DIFF_FORCE=c.foe;nextWave();DIFF_FORCE=null;
+ paused=false;
+ const dt=TS/c.hz;let t=0,down=0;
+ while(t<c.secs){vnow+=1000/c.hz;T+=dt;upd(dt);t+=dt/TS;if(state=='over')break;if(Math.round(t*c.hz)%900==0)await yieldUi()}
+ for(let i=0;i<c.hz*2&&REC.on;i++){vnow+=1000/c.hz;T+=dt;upd(dt)}
+ const alive=PL.filter(p=>!p.down&&!p.gone).length;
+ recStop();const u=await SIM.rp;SIM.rp=null;tmEnd('quit');
+ return{cls:c.cls,wave:c.wave,secs:+t.toFixed(1),state,alive,kills,rp:u?b64(u):null}};
+
 document.title='sim ready';SIM.ready=true;
 })();

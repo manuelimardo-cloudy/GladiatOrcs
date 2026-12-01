@@ -148,11 +148,11 @@ function roomScreen(){setUrl(NET.code);
   // Ready state (the host shows a crown instead: always ready): green ✓ LISTO or red NO LISTO; on your own row (non-host) clicking toggles it.
   const rd=(on,e)=>{e.classList.add('rd',on?'on':'off');e.textContent=on?'✓ LISTO':'NO LISTO';return e};
   const st=p.bot?el('span','IA · '+BOT_LV[p.lv|0][1],'pl-st'):s==0?el('span','👑','pl-host'):mine?rd(me.ready,btn('',togRd,'rdy')):rd(p.ready,el('span',null,'pl-st'));
-  const cls=el('span',null,'pl-cls',[el('span',(p.fem?'♀️ ':'♂️ ')+WN[p.w].split(' ')[0],'cl-a')]);
+  const cls=el('span',null,'pl-cls',[el('span',WN[p.w].split(' ')[0]+' '+(p.fem?'♀️':'♂️'),'cl-a')]);
   // Host picks each bot's class from a dropdown on its row.
   if(isH&&p.bot){const sel=el('select',null,'pl-sel',WN.map((t,i)=>{const o=el('option',t);o.value=i;return o}));sel.value=p.w;sel.title='Clase de la IA';
    sel.addEventListener('pointerdown',e=>e.stopPropagation());sel.addEventListener('keydown',e=>e.stopPropagation());sel.addEventListener('change',()=>{sel.blur();setBotClass(s,+sel.value)});
-   cls.replaceChildren(el('span',p.fem?'♀️ ':'♂️ '),sel)}
+   cls.replaceChildren(sel,el('span',' '+(p.fem?'♀️':'♂️')))}
   // ...and its level (Principiante / Intermedio / Avanzado) from another one.
   if(isH&&p.bot){const lv=el('select',null,'pl-sel',BOT_LV.map((t,i)=>{const o=el('option',t[1]);o.value=i;return o}));lv.value=p.lv|0;lv.title='Nivel de la IA';
    lv.addEventListener('pointerdown',e=>e.stopPropagation());lv.addEventListener('keydown',e=>e.stopPropagation());lv.addEventListener('change',()=>{lv.blur();setBotLevel(s,+lv.value)});
@@ -160,7 +160,7 @@ function roomScreen(){setUrl(NET.code);
   if(mine){cls.classList.add('mine');cls.append(el('span','Cambiar clase','cl-h'));cls.addEventListener('pointerdown',e=>{e.stopPropagation();classes.scrollIntoView({behavior:'smooth',block:'start'});classes.classList.remove('flash');void classes.offsetWidth;classes.classList.add('flash')})}
   const canT=mine||isH&&p.bot,tch=mode!=2?[]:[canT?btn(TEAMI[p.team]+' '+TEAMN[p.team],()=>setTeam(s,p.team?0:1),'pl-team t'+p.team):el('span',TEAMI[p.team]+' '+TEAMN[p.team],'pl-team t'+p.team)];
   if(canT&&mode==2)tch[0].title='Clic para cambiar de equipo';
-  const r=el('div',null,'pl',[el('i'),nm,cls,...tch,st,...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
+  const r=el('div',null,'pl',[el('i'),cls,nm,...tch,st,...(isH&&p.bot?[btn('✕',()=>lobbyBot(false,s),'pl-x')]:[])]);
   r.firstChild.style.background=mode==2?TCOL[p.team]:COL[s];
   if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();if(!isH)togRd()})}
   return r};

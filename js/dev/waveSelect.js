@@ -17,4 +17,7 @@ for(const[name,type]of OPTS){const b=document.createElement('button');b.textCont
 // Frena la partida antes de la primera oleada. El microtask corre después de beginOnline(), que fuerza paused=false.
 nextWave=()=>{if(wave>0)return start();
  ov.classList.remove('h');queueMicrotask(()=>{paused=chooseOn=true;dirty=true;pauseGuests(1)})};
+// Si se vuelve al menú principal (salir de sala/partida), el menú de pruebas no debe quedar encima.
+const mn=document.getElementById('main');
+new MutationObserver(()=>{if(!mn.classList.contains('h'))ov.classList.add('h')}).observe(mn,{attributes:true,attributeFilter:['class']});
 })();

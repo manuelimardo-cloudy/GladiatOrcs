@@ -2,11 +2,15 @@
   "name": "gladiatorcs",
   "private": true,
   "scripts": {
+    "predev": "node scripts/showcase-auto.mjs",
     "dev": "vite --open",
+    "prestart": "node scripts/showcase-auto.mjs",
     "start": "vite --open",
+    "showcase": "node scripts/showcase-auto.mjs --force",
     "sim": "node sim/run.mjs",
     "sim:report": "node sim/analyze.mjs",
-    "balance:test": "node sim/balance.mjs"
+    "balance:test": "node sim/balance.mjs",
+    "version:bump": "node scripts/version-bump.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1",

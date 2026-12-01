@@ -22,7 +22,7 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  vfx(dt);
  // The market is framed wider and a bit up-screen so all five shops fit.
  const inShop=state=='shop',zm=inShop?.8:1;if(cam.zoom!==zm){cam.zoom=zm;cam.updateProjectionMatrix()}
- camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):V(FP.x,0,FP.z),1-Math.pow(.0005,dt));camZ+=((LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
+ camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):V(FP.x,0,FP.z),1-Math.pow(.0005,dt));camZ+=((REPLAY.amb?REPLAY.cz:LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
  camCull()}
 function upd(dt){

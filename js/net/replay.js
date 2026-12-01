@@ -4,7 +4,7 @@
 // one "tMs|snapshotJSON" line per frame. Segments (~30 s each) are compressed while playing, so RAM holds compressed bytes.
 const REPLAY_VER=1,REC_MS=100,REC_SEG=300,REC_MAX_MS=90*60e3,REC_MAX_B=60e6;
 const REC={on:false,pending:false,me:null,ev:[],tb:null,lines:[],segs:[],bytes:0,chain:Promise.resolve(),t:0,last:0,overT:0,frames:0,date:0};
-const REPLAY={on:false,now:0,clock:0,i:0,ts:null,lines:null,hd:null,dur:0,spd:1,pause:false,fol:null,marks:[]};
+const REPLAY={on:false,now:0,clock:0,i:0,ts:null,lines:null,hd:null,dur:0,spd:1,pause:false,fol:null,marks:[],amb:false,cz:1};
 const recOk=typeof CompressionStream=='function'&&typeof DecompressionStream=='function';
 const gzBytes=t=>new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(b=>new Uint8Array(b));
 const gunzText=u=>new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
@@ -39,14 +39,18 @@ function rpSaveBlob(b,name){const a=document.createElement('a');a.href=URL.creat
 {const _m=showMenu;showMenu=function(k){REC.pending=false;recStop();_m(k);rpMenuSync()}}
 
 // ---------- Player ----------
+// Reads an .orcrep (File / Blob) into {hd, lines, ts}; throws on a bad file.
+async function rpParse(file){
+ const buf=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...buf.subarray(0,4))!='ORCR')throw Error('formato');
+ const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let o=4,txt='';
+ while(o+4<=buf.length){const n=dv.getUint32(o,true);o+=4;if(o+n>buf.length)break;txt+=await gunzText(buf.subarray(o,o+n));o+=n}
+ const L=txt.split('\n').filter(Boolean),hd=JSON.parse(L.shift()),ts=new Float64Array(L.length);for(let i=0;i<L.length;i++)ts[i]=parseInt(L[i],10);
+ if(!L.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('vacío');
+ return{hd,lines:L,ts}}
 async function replayLoad(file){
  if(!recOk)return alert('Tu navegador no soporta replays');
  let hd,lines,ts;
- try{const buf=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...buf.subarray(0,4))!='ORCR')throw Error('formato');
-  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let o=4,txt='';
-  while(o+4<=buf.length){const n=dv.getUint32(o,true);o+=4;if(o+n>buf.length)break;txt+=await gunzText(buf.subarray(o,o+n));o+=n}
-  const L=txt.split('\n').filter(Boolean);hd=JSON.parse(L.shift());lines=L;ts=new Float64Array(L.length);for(let i=0;i<L.length;i++)ts[i]=parseInt(L[i],10);
-  if(!lines.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('vacío')}
+ try{({hd,lines,ts}=await rpParse(file))}
  catch(e){console.warn('replay',e);alert('No se pudo abrir el replay (archivo inválido o dañado).');return}
  if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm('Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?'))return;
  replayStart(hd,lines,ts)}
@@ -55,7 +59,7 @@ function rpMarks(lines,ts,arena){const out=[];let last=-1;
  for(let i=0;i<lines.length;i++){const l=lines[i];let v;if(arena){const k=l.indexOf('"ar":[');if(k<0)continue;v=parseInt(l.slice(k+6),10)}else{const r=/"w":(\d+)/.exec(l.slice(0,60));if(!r)continue;v=+r[1]}
   if(v!==last&&v>0){out.push({t:ts[i],l:(arena?'Ronda ':'Oleada ')+v});}last=v}
  return out}
-function replayStart(hd,lines,ts){recStop();REC.pending=false;
+function replayStart(hd,lines,ts){if(REPLAY.amb)ambStop();recStop();REC.pending=false;
  Object.assign(REPLAY,{on:true,hd,lines,ts,i:0,clock:ts[0],now:ts[0],dur:ts[ts.length-1],spd:1,pause:false,fol:null,marks:rpMarks(lines,ts,(hd.mode|0)>0)});
  NET.role='guest';NET.slot=hd.rec|0;NET.conn=null;
  $('main').classList.add('h');$('menu').classList.add('h');$('msg').style.opacity=0;
@@ -84,13 +88,13 @@ function rpCycle(){const al=PL.filter(o=>!o.gone);if(!al.length)return;REPLAY.fo
 function replayExit(){if(!REPLAY.on)return;rpClear();REPLAY.on=false;REPLAY.lines=REPLAY.ts=null;SPEC=null;R.domElement.style.filter='';DVG.style.opacity=0;
  document.body.classList.remove('rp');if(rpBar)rpBar.hidden=true;showMenu()}
 // Camera and HUD follow REPLAY.fol (reuses the spectator: viewPl() returns SPEC).
-{const _cf=camFocus;camFocus=function(){if(!REPLAY.on)return _cf();let f=REPLAY.fol;if(!f||!PL.includes(f))f=REPLAY.fol=LP;
+{const _cf=camFocus;camFocus=function(){if(!REPLAY.on)return _cf();if(REPLAY.amb)return ambFocus();let f=REPLAY.fol;if(!f||!PL.includes(f))f=REPLAY.fol=LP;
  SPEC=f===LP?null:f;SPL.style.display='none';R.domElement.style.filter=f.down?'grayscale(.6) brightness(.85)':'';DVG.style.opacity=f.down?.35:0;return f.p}}
-{const _p=pause;pause=function(){if(REPLAY.on)return rpToggle();_p()}}
-addEventListener('keydown',e=>{if(!REPLAY.on||e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();if(k=='tab'||k=='m')return;
+{const _p=pause;pause=function(){if(REPLAY.on)return REPLAY.amb||rpToggle();_p()}}
+addEventListener('keydown',e=>{if(!REPLAY.on||REPLAY.amb||e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();if(k=='tab'||k=='m')return;
  e.stopImmediatePropagation();e.preventDefault();
  if(k==' '||k=='p'||k=='escape')rpToggle();else if(k=='arrowright')rpSeek(REPLAY.clock+5000);else if(k=='arrowleft')rpSeek(REPLAY.clock-5000);else if(k=='c')rpCycle()},true);
-addEventListener('pointerdown',e=>{if(REPLAY.on&&e.target===R.domElement){e.stopImmediatePropagation();rpCycle()}},true);
+addEventListener('pointerdown',e=>{if(REPLAY.on&&!REPLAY.amb&&e.target===R.domElement){e.stopImmediatePropagation();rpCycle()}},true);
 
 // ---------- UI ----------
 let rpBar=null,rpDrag=false,rpLast=0;

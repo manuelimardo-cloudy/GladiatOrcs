@@ -39,3 +39,6 @@ yarn balance:test --only basicos         # una sola variante (basicos | poderes)
 yarn balance:test --mode ffa --games 500 # también acepta las opciones de run.mjs
 ```
 Genera `sim/out/balance-<fecha>/{basicos,poderes}/` con results.jsonl, replays/, report.md y run.json, y al final imprime el comando de `compare.mjs` para ver cuánto cambian las clases al sumar habilidades. `--skills off` en `run.mjs` hace lo mismo que la variante básicos.
+
+## Clips del fondo del menú
+`yarn showcase` genera `showcase/*.orcrep` + `index.json`: peleas cortas de bots avanzados (1v1, 2v2, todos contra todos y cooperativo contra mobs) que `js/ui/showcase.js` reproduce en bucle detrás del título (sin HUD, sin sonido, sin control). Se regeneran solos al correr `yarn dev` / `yarn start` cuando cambia el código del juego (hash en `showcase/.hash`, ~15 s); `yarn showcase` fuerza la regeneración.
