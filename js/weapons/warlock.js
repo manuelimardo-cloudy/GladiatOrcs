@@ -4,6 +4,10 @@
 // Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer.
 // BRB: blood shots in flight, BRT: blood trails (host/solo only). BRV: per player visuals, BRS: skulls over targets (everyone).
 const BRB=[],BRT=[],BRV=new Map(),BRS=new Map();
+// Blood clots dropped by detonated targets. BLB: simulation (host/solo), BLV: meshes (everyone, created and removed by effects).
+const BLB=[],BLV=new Map(),BLJ=.55,BLB2=.28,BLSC=1.6;let BLID=0;
+// Heals the warlock (scaled in the arena like every heal).
+const bruHeal=(pl,h,src)=>pl.down||pl.gone?0:tmHeal(pl,h*arHeal(),src,pl);
 const BLOOD=0xc01020,BLOODL=0xff4050,BLOODD=0x5a0410,VIOLET=0x3a1250;
 
 // Skill damage ("dano" already at the skill's level) plus AP, for the acting player.
@@ -47,7 +51,7 @@ function bruShot(big,d){const c=big?nv(BRUJO.bola,0):BRUJO.orbe,a=P.g.rotation.y
 function bruTrail(x0,z0,x1,z1,hit,caps){const c=nv(BRUJO.salto,2);BRT.push({x0,z0,x1,z1,t:c.rastroDur*TS,c,hit,ow:P});V_('brutrail',x0,z0,x1,z1,c.rastroDur,caps,c.rastroAncho)}
 function bruAttack(){bruShot(0,atkDmg());V_('brulit',pid(),.35);SFX.brushot()}
 function bruHit(f,e){const p=e.g.position;V_('bruhit',p.x,p.z,f.big);
- if(f.big){const c=f.c,iv=c.dur*TS/c.pulsos;(e.bdot||(e.bdot=[])).push({n:c.pulsos,iv,t:iv,per:f.d/c.pulsos,ow:f.ow});curseAdd(e,c.cargas)}
+ if(f.big){bruClot(p.x,p.z);const c=f.c,iv=c.dur*TS/c.pulsos;(e.bdot||(e.bdot=[])).push({n:c.pulsos,iv,t:iv,per:f.d/c.pulsos,ow:f.ow});curseAdd(e,c.cargas)}
  else{const crit=Math.random()<PERSONAJE.critico;curseAdd(e,1);hurt(e,f.d*rnd(.9,1.1)*(crit?PERSONAJE.criticoMult:1),crit)}}
 
 // --- Skills ---
@@ -60,12 +64,32 @@ function bruSkill(i){
 
 // Detonation channel (called from chanTick). Dashing, falling or being feared cancels it.
 function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.dur*.5,ch.t),d:ch.dur};if(ch.t>0)return;
- P.chan=null;P.cast=null;let any=false;
+ P.chan=null;P.cast=null;let any=false,dealt=0;
  for(const e of ch.list){if(e.det===ch)e.det=null;const n=curseOf(e,P);
   // Dodged: the marks stay on the target.
   if(!n||e.dead||bruDodged(e))continue;
-  const p=e.g.position;V_('brudet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;hurt(e,ch.d*(1+ch.extra*(n-1)),false)}
+  const p=e.g.position,d=ch.d*(1+ch.extra*(n-1));V_('brudet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;dealt+=d;hurt(e,d,false);for(let k=0;k<n;k++)bruClot(p.x,p.z)}
+ // Part of the damage dealt by the explosion heals the warlock.
+ if(dealt>0){const h=bruHeal(P,dealt*BRUJO.curaMarca,'s1');if(h>.04)pop(P.p,'+'+(h<10?h.toFixed(1).replace('.',','):Math.round(h)),'#ff6070')}
  if(any)SFX.bruboom()}
+
+// --- Blood clots: each detonated target leaves one on the floor. The warlock picks it up to heal over time; an enemy orc's basic attack destroys it ---
+function bruClot(x,z){const c=BRUJO.coagulo,id=++BLID,a=rnd(0,PI*2),d=rnd(1.4,2.8),sx=x,sz=z;x+=Math.cos(a)*d;z+=Math.sin(a)*d;
+ BLB.push({id,x,z,t:c.dur*TS,ow:P});V_('brublob',id,x,z,sx,sz)}
+function bruClotEnd(i,how){const b=BLB[i];BLB.splice(i,1);V_('brublobend',b.id,b.x,b.z,how)}
+// Basic attack of an enemy orc (arena): destroys the clots within its reach, in front of it.
+function bruSmash(){if(!ARENA.on||!BLB.length)return;const w=WPN[P.w],r=Math.min(w.rng||2,3.5)+.8,a=P.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
+ for(let i=BLB.length-1;i>=0;i--){const b=BLB[i];if(b.ow===P||b.ow.team===P.team)continue;const dx=b.x-P.p.x,dz=b.z-P.p.z,d=Math.hypot(dx,dz);
+  if(d<=r&&(d<1||(dx*fx+dz*fz)/d>.2))bruClotEnd(i,2)}}
+// Host/solo: lifetime, pick-up by the warlock that dropped it, and the heal over time that follows.
+function bruClotTick(dt){const c=BRUJO.coagulo;
+ for(let i=BLB.length-1;i>=0;i--){const b=BLB[i],o=b.ow;b.t-=dt;
+  if(b.t<=0){bruClotEnd(i,0);continue}
+  if(!o.down&&!o.gone&&PL.includes(o)&&Math.hypot(o.p.x-b.x,o.p.z-b.z)<c.radio+PCR){(o.bhl||(o.bhl=[])).push({t:c.curaDur*TS,rate:o.max*c.vida/(c.curaDur*TS)});bruClotEnd(i,1)}}
+ for(const pl of PL){if(!pl.bhl||!pl.bhl.length)continue;
+  for(const r of pl.bhl){const k=Math.min(dt,r.t);r.t-=dt;pl.bhA=(pl.bhA||0)+bruHeal(pl,r.rate*k,'p')}
+  pl.bhl=pl.bhl.filter(r=>r.t>0);
+  if(pl.bhA>=1||(!pl.bhl.length&&pl.bhA>.04)){pop(pl.p,'+'+Math.round(pl.bhA),'#ff6070');pl.bhA=0}}}
 
 // Dread leap: a fast charge that bursts on the first enemy or wall; if it touches nothing it just stops at full range.
 function bruLeapTick(dt){const j=P.wj,c=nv(BRUJO.salto,2),p=P.p,step=Math.min(j.left,PERSONAJE.velocidad*c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let hit=false;
@@ -78,7 +102,7 @@ function bruLeapTick(dt){const j=P.wj,c=nv(BRUJO.salto,2),p=P.p,step=Math.min(j.
 function bruLand(){const j=P.wj,{x,z}=P.p;P.wj=null;
  bruTrail(j.x0,j.z0,x,z,new Set(),3)}
 function bruBlast(d){const c=nv(BRUJO.salto,2),{x,z}=P.p;V_('brublast',x,z,c.radio);SFX.brublast();
- eachE(x,z,c.radio,e=>{if(bruDodged(e))return;curseAdd(e,c.cargas);hurt(e,d,false);if(!e.dead)fearApply(e,P,c.fear)},true)}
+ eachE(x,z,c.radio,e=>{if(bruDodged(e))return;curseAdd(e,c.cargas);hurt(e,d,false);if(!e.dead)fearApply(e,P,c.fear);const q=e.g.position;bruClot(q.x,q.z);bruClot(q.x,q.z)},true)}
 
 // --- Fear ---
 const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
@@ -91,10 +115,10 @@ function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fea
 function bruFlee(e,dt){const p=e.g.position,s=e.fearSrc.p,dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||.01,u=steer(e,dx/d,dz/d),sp=e.t.sp*e.fearK*(e.root>0?0:1)*dt;
  e.g.rotation.y=Math.atan2(u.x,u.z);return sp>0&&tryMove(e,p,e.cr,u.x*sp,u.z*sp)}
 
-function bruEnd(pl){pl.wj=null}
+function bruEnd(pl){pl.wj=null;pl.bhl=null}
 
 // Host/solo simulation: blood shots and trails.
-function bruTick(dt){
+function bruTick(dt){bruClotTick(dt);
  for(let i=BRB.length-1;i>=0;i--){const f=BRB[i];withPS(f.ow,f.src,()=>{const p=f.m.position,t=Math.min(dt,Math.max(0,f.life)),n=Math.max(1,Math.ceil(f.v.length()*t/.4));let wall=false;
   for(let s=0;s<n&&!wall;s++){p.addScaledVector(f.v,t/n);wall=!!f.big&&inPillar(p);
    for(const e of E)if(!e.dead&&!f.h.has(e)&&!bruDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<f.r+e.cr){f.h.add(e);bruHit(f,e)}}
@@ -109,7 +133,7 @@ function bruTick(dt){
    // One curse stack per target and trail; the slow is refreshed while it stays on the blood.
    if(q.hit&&!q.hit.has(e)){q.hit.add(e);curseAdd(e,c.rastroCargas)}}});
   q.t-=dt;if(q.t<=0)BRT.splice(i,1)}}
-function bruReset(){for(const f of BRB)kill(f.m);for(const m of BRS.values())kill(m);BRB.length=BRT.length=0;BRS.clear()}
+function bruReset(){for(const f of BRB)kill(f.m);for(const m of BRS.values())kill(m);for(const v of BLV.values())kill(v.m);BRB.length=BRT.length=BLB.length=0;BRS.clear();BLV.clear();for(const pl of PL)pl.bhl=null}
 
 // --- Visuals (host and guests) ---
 // What travels in the snapshot for each warlock: 100 while leaping, 1..99 channel progress, else 0.
@@ -122,7 +146,12 @@ const BRSK=new THREE.Group();{const RD=0xe01828,DK=0x1a0206,glo=m=>(m.material=M
 const BRBIG=new THREE.Group();{const RD=0xe0121e,RL=0xff5a50,DK=0x120104,glo=m=>(m.material=MB(m.material.color.getHex()),m),jaw=new THREE.Group();jaw.name='jaw';jaw.userData.bone=1;jaw.position.set(0,-.28,0);
  BRBIG.add(glo(SP(.55,RD,0,.2,0,[1.05,.95,.95])),glo(B(.62,.24,.42,RD,0,-.14,.18)),glo(SP(.17,DK,.21,.14,.43)),glo(SP(.17,DK,-.21,.14,.43)),glo(SP(.06,RL,.21,.14,.58)),glo(SP(.06,RL,-.21,.14,.58)),glo(CN(.09,.17,3,DK,0,-.07,.52).rotateX(PI)));
  for(let i=-2;i<=2;i++){BRBIG.add(glo(CN(.045,.17,4,0xffe0d0,i*.12,-.31,.35).rotateX(PI)));jaw.add(glo(CN(.045,.17,4,0xffe0d0,i*.12,.06,.35)))}
- jaw.add(glo(B(.6,.15,.45,0xa80c18,0,-.08,.15)),glo(B(.34,.1,.2,0xa80c18,0,-.17,.28)));BRBIG.add(jaw);bake(BRBIG,'bruBig')}
+ jaw.add(glo(B(.6,.15,.45,0xa80c18,0,-.08,.15)),glo(B(.34,.1,.2,0xa80c18,0,-.17,.28)));BRBIG.add(jaw);bake(BRBIG,'bruBig');
+ // Drawn over the target's body (no depth test) so the moment to dodge is always readable.
+ const ov=new Map();BRBIG.traverse(o=>{if(o.isMesh){let c=ov.get(o.material);if(!c){c=o.material.clone();c.depthTest=false;ov.set(o.material,c)}o.material=c;o.renderOrder=15}})}
+// Blood clot on the floor: dark wet blob with a bright core and droplets.
+const BLOBM=new THREE.Group();{const glo=m=>(m.material=MB(m.material.color.getHex()),m);
+ BLOBM.add(glo(SP(.34,0x9a0a1a,0,.22,0,[1.15,.7,1.15])),glo(SP(.18,0xff4050,.06,.34,.08,[1,.8,1])),glo(SP(.1,0xffb0b8,.12,.42,.12)),glo(SP(.12,0x6a0612,.4,.08,.1,[1,.6,1])),glo(SP(.09,0x6a0612,-.34,.07,-.18,[1,.6,1])),glo(SP(.07,0xc01020,.1,.06,-.4,[1,.6,1])));bake(BLOBM,'bruBlob')}
 const TAT_DIM=new THREE.Color(0x6a1038),TAT_HOT=new THREE.Color(0xff3050);
 // Body turns redder with k (0..1); cloned materials are per player so only that warlock glows.
 function bruTint(pl,v,k){if(!k&&!v.tinted)return;v.mats||(v.mats=new Map());
@@ -182,7 +211,7 @@ function bruFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set(),yaw=Math.ata
    m.position.set(p.x+Math.cos(a)*r,y+Math.sin(t*5+i)*.08,p.z+Math.sin(a)*r);m.rotation.y=yaw;m.scale.setScalar(1.15);
    if(often(14,dt))glow(m.position.x,m.position.y,m.position.z,Math.random()<.5?BLOOD:BLOODD,{vy:.5,size:rnd(.25,.45),life:.35,alpha:.6})}
   // The big skull grows with the stacks: 1 stack = small, 6 = huge.
-  if(det){const k=(det-1)/14,m=put(key.bb||(key.bb={}),BRBIG),open=1-k,jaw=m.getObjectByName('jaw'),sz=(.5+.2*Math.max(1,n))*(1+.25*k),hy=top+(sz-1)*.45,u=m.userData;
+  if(det){const k=(det-1)/14,m=put(key.bb||(key.bb={}),BRBIG),open=1-k,jaw=m.getObjectByName('jaw'),sz=(.5+.2*Math.max(1,n))*(1+.25*k),hy=top-1.1+(sz-1)*.45,u=m.userData;
    m.position.set(p.x+(k>.7?rnd(-.06,.06):0),hy,p.z);m.rotation.y=yaw;m.scale.setScalar(sz);jaw.position.y=-.28-.55*open;jaw.rotation.x=.55*open;
    glow(p.x,hy,p.z,0x8a0612,{size:2.2*sz,life:.1,alpha:.25+.3*k});
    if(often(14+30*k,dt))glow(p.x+rnd(-.8,.8)*sz,hy+rnd(-.7,.7)*sz,p.z+rnd(-.8,.8)*sz,BLOOD,{vy:.5,size:rnd(.3,.7)*sz,life:.35});
@@ -196,6 +225,18 @@ function bruFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set(),yaw=Math.ata
  for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible){const code=(NET.role=='guest'?e.vst|0:enemyBits(e))>>10;if(code)marks(e,e.g.position,code,e.cr+.55,1.3*e.t.s+.4,2.4*e.t.s+1.7)}
  for(const pl of PL){if(pl.down||pl.gone||stlHidden(pl))continue;const code=NET.role=='guest'?pl.bruE|0:pl.pvpE?enemyBits(pl.pvpE)>>10:0;if(code)marks(pl,pl.p,code,1.15,2,4.3)}
  for(const[key,m]of BRS)if(!seen.has(key)){kill(m);BRS.delete(key)}
+ // Blood clots: bob, pulse, blink when about to vanish; guests also drop them on their own timer.
+ for(const[id,v]of BLV){v.t-=dtGame;if(v.t<=0){kill(v.m);BLV.delete(id);continue}
+  const left=v.t/TS,blink=left<1.5&&Math.sin(t*22)>0;v.jt+=dt;
+  // Hop out of the corpse to the side, land, bounce once and settle; a sound on each take-off and landing.
+  if(v.jt<0){v.m.visible=false;continue}
+  let y=.05+Math.sin(t*3+id)*.05,px=v.x,pz=v.z;
+  if(v.jt<BLJ){if(v.ph<1){v.ph=1;SFX.bruhop()}const k=v.jt/BLJ;px=v.sx+(v.x-v.sx)*k;pz=v.sz+(v.z-v.sz)*k;y=.05+4*2.2*k*(1-k)}
+  else if(v.jt<BLJ+BLB2){if(v.ph<2){v.ph=2;SFX.bruland();glow(v.x,.2,v.z,BLOODL,{size:1.3,life:.2});bruGore(v.x,v.z,.5,2)}const k=(v.jt-BLJ)/BLB2;y=.05+4*.55*k*(1-k)}
+  else if(v.ph<3){v.ph=3;SFX.bruland()}
+  v.m.visible=!blink;
+  v.m.position.set(px,y,pz);v.m.rotation.y=t*.8+id;v.m.scale.setScalar(BLSC*(1+Math.sin(t*6+id)*.07));
+  if(v.jt>=BLJ+BLB2&&often(5,dt))glow(v.x+rnd(-.2,.2),.3,v.z+rnd(-.2,.2),Math.random()<.5?BLOOD:BLOODL,{vy:rnd(.6,1.2),size:rnd(.18,.3),life:.6,alpha:.7})}
  bruShotFx(dt,t)}
 // Living look of the blood shots in flight: spinning droplets, a throbbing core and drips falling to the floor.
 function bruShotFx(dt,t){for(const[k,m]of liveShots()){if(k!=22&&k!=23)continue;const big=k==23,p=m.position,o=m.getObjectByName('orbit');
@@ -242,6 +283,13 @@ function bruGore(x,z,r,n){spray(x,1.2,z,BLOOD,n*3,4+r*2,{grav:20,life:.6,w:.1});
 
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX,{
+ brublob(id,x,z,sx,sz){if(BLV.has(id))return;if(sx==null){sx=x;sz=z}const m=BLOBM.clone();m.position.set(sx,.05,sz);m.visible=false;S.add(m);BLV.set(id,{m,x,z,sx,sz,jt:-rnd(0,.2),t:BRUJO.coagulo.dur*TS,ph:0});
+  glow(sx,.4,sz,BLOODL,{size:1.2,life:.25});decal('splat',sx,sz,.7,BLOODD,{life:1.2,alpha:.7,from:.3})},
+ // how: 0 expired, 1 picked up by the warlock, 2 smashed by an enemy.
+ brublobend(id,x,z,how){const v=BLV.get(id);if(v){kill(v.m);BLV.delete(id)}
+  if(how==1){glow(x,.6,z,0xff7080,{size:2.4,life:.3});decal('wave',x,z,1.3,0xff4050,{from:.2,life:.35});for(let i=0;i<6;i++)glow(x+rnd(-.3,.3),.3,z+rnd(-.3,.3),i%2?BLOODL:BLOOD,{vy:rnd(1.5,3),size:rnd(.25,.45),life:.5})}
+  else if(how==2){bruGore(x,z,.8,3);glow(x,.5,z,BLOODL,{size:1.6,life:.2})}
+  else puff(x,z,.3,0x4a0810,4)},
  brulit(i,dur){const pl=PL[i],v=pl&&BRV.get(pl);if(v)v.lit=Math.max(v.lit,dur)},
  bruhit(x,z,big){glow(x,1.2,z,BLOODL,{size:big?2.6:1.2,life:.18});decal('wave',x,z,big?1.8:.9,0xff3040,{from:.2,life:.25});
   bruGore(x,z,big?1.5:.7,big?6:2);if(big){pillar(x,z,BLOOD,{r:.55,h:3,life:.3});puff(x,z,.5,0x4a0810,6)}},

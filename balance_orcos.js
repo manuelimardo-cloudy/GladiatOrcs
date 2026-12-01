@@ -329,6 +329,13 @@ const BRUJO = {
   // fearVel = velocidad que CONSERVA el atemorizado (0.2 = ralentiza 80 %). rastroSlow = velocidad que CONSERVA quien pisa la sangre
   salto: { dist: 9, vel: 10, radio: 5, dano: [10, 11, 13, 14, 16], ap: 1, cargas: 2, fear: 3, fearVel: 0.3,
     rastroDur: 4, rastroAncho: 1.6, rastroSlow: 0.65, rastroSlowDur: 1, rastroCargas: 1 },
+  // El brujo no usa maná: cada habilidad (Bola, Detonar, Salto) cuesta este % de su vida máxima (no puede matarlo; si no le alcanza no se lanza)
+  costoVida: [0.08, 0.1, 0.12],
+  // Detonar marcas: curaMarca = parte del daño hecho por la explosión que cura al brujo.
+  // Cada objetivo detonado deja un coágulo de sangre en el suelo: lo recoge el brujo (radio) y cura vida (% de su vida máxima) a lo largo de curaDur seg.
+  // El coágulo dura "dur" segundos y lo destruye el ataque básico de un orco enemigo que lo alcance.
+  curaMarca: 0.35,
+  coagulo: { vida: 0.08, curaDur: 3, dur: 6, radio: 1.4 },
 };
 
 // ===== WINDBLADE MASTER (espada de viento) =====
@@ -338,7 +345,8 @@ const BRUJO = {
 const VIENTO = {
   // golpe básico en combo. dm = multiplicador del AD de cada golpe (los dos primeros son tajos en arco; el tercero, el corte que vuela).
   // ventana = segundos desde el último tajo, sin atacar, tras los que el combo vuelve a empezar; recarga = segundos sin atacar después del corte
-  combo: { dm: [1, 0.7, 1.6], ventana: 1.8, recarga: 0.8 },     // OJO: esta lista es por golpe del combo, no por nivel
+  // aviso = segundos de canalización antes de que salga el corte (quieto, con la dirección ya fijada y marcada en el suelo)
+  combo: { dm: [1, 0.7, 1.6], ventana: 1.8, recarga: 0.8, aviso: 0.25 },     // OJO: dm es por golpe del combo, no por nivel
   corte: { alcance: 8, vel: 28, ancho: 1.1 },
   // sangrado del corte (daño TOTAL de cada carga, acumulable). curaOrco / curaMonstruo = parte del daño hecho que cura
   sangrado: { dano: 95, ap: 0.15, dur: 3, cada: 0.5, curaOrco: 0.8, curaMonstruo: 0.15 },

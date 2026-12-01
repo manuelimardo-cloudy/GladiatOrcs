@@ -16,15 +16,27 @@ const windMs=pl=>(pl.w==15?(pl.ap||0)*VIENTO.pasiva.apVel:0)+(pl.wbsT>0?pl.wbsK|
 const windBusy=pl=>!!(pl.wbd||pl.wbj);
 
 // --- Basic attack: two plain slashes, then a wind cut that leaves the blade recharging ---
+// The combo's third hit is channelled first (P.wbW={t,a}): the Windblade can keep moving, but stays aimed at a locked angle that
+// everyone sees marked on the ground, and the cut flies when it ends. Empowered cuts (skill 2) come out at once.
 function windAttack(){const c=VIENTO.combo,emp=P.wbN>0;
  if(!(P.wbT>0))P.wbC=0;
- if(emp||P.wbC==2){P.wbC=0;P.wbT=0;P.atk=P.wbR=c.recarga*TS;
-  if(emp&&--P.wbN<=0)P.wbBT=0;
-  windShot(emp);return}
+ if(emp){if(--P.wbN<=0)P.wbBT=0;windRelease(true);return}
+ if(P.wbC==2){const t=c.aviso*TS;P.wbW={t,a:P.g.rotation.y};
+  // The combo is kept until the cut flies, so a cancelled channel doesn't lose the third hit.
+  P.atk=t;P.wbT=t+c.ventana*TS;P.sw=P.aimT=0;P.dest=null;P.cast={k:'raise',t,d:t};SFX.windwarn();return}
  const w=WPN[P.w];slash(w);SFX.swing();
  arcHit(w.arc,w.rng,atkDmg()*c.dm[P.wbC],.15,.8,windSteal);
  P.wbC=(P.wbC|0)+1;P.wbT=c.ventana*TS;
  if(VIENTO.devolver.activo){P.wbP=VIENTO.devolver.ventana*TS;windDeflect()}}
+
+// The wind cut leaves the blade: the combo starts over and the blade recharges.
+function windRelease(emp){P.wbC=0;P.wbT=0;P.atk=P.wbR=VIENTO.combo.recarga*TS;windShot(emp)}
+function windChannelTick(dt){const w=P.wbW;P.g.rotation.y=w.a;w.t-=dt;if(w.t>1e-6)return;
+ P.wbW=0;P.cast=null;P.sw=.3;windRelease(false)}
+// Dashing, falling or being stunned, rooted or feared cancels the channel.
+function windCancel(pl){if(pl.wbW){pl.wbW=0;pl.cast=null}}
+// Channel progress (1..100), 0 if not channelling.
+const windW=pl=>pl.wbW?1+Math.floor(99*Math.max(0,Math.min(1,1-pl.wbW.t/(VIENTO.combo.aviso*TS)))):0;
 
 // Passive: basic attacks on rival orcs steal movement speed.
 function windSteal(e){if(!e.pvp||e.dead||bruDodged(e))return;const k=windStealK(),t=VIENTO.pasiva.roboDur*TS;
@@ -114,14 +126,15 @@ function windLand(j){const c=nv(VIENTO.salto,2),{x,z}=P.p;V_('windland',x,z,c.ra
 function windCloneSpawn(e,j){const c=nv(VIENTO.salto,2),n=WBG.length,a=n*2.4,x=P.p.x+Math.cos(a)*1.2,z=P.p.z+Math.sin(a)*1.2,m=windCloneFig(x,z,j.a);S.add(m);
  WBG.push({m,tg:e,hits:j.hits,d:j.cd,t:.25*TS,sw:0,life:c.clonVida*TS,ow:P,src:'s2'});V_('windpuff',x,z)}
 
-function windEnd(pl){pl.wbd=pl.wbj=null;pl.wbN=pl.wbBT=pl.wbsT=pl.wbsD=pl.wbR=pl.wbT=pl.wbC=pl.wbP=pl.wbDef=0}
+function windEnd(pl){windCancel(pl);pl.wbd=pl.wbj=null;pl.wbN=pl.wbBT=pl.wbsT=pl.wbsD=pl.wbR=pl.wbT=pl.wbC=pl.wbP=pl.wbDef=0}
 // Per frame for the acting player (updPlayer): timers and the projectile-return window.
 function windPlayerTick(dt){
  const e=P.pvpE;P.wbsD=e&&e.wbsT>0?e.wbsT:0;P.wbsDK=P.wbsD?e.wbsK:0;
  if(P.wbsT>0)P.wbsT-=dt;if(P.w!=15)return;
  if(P.wbT>0){P.wbT-=dt;if(P.wbT<=0)P.wbC=0}if(P.wbR>0)P.wbR-=dt;if(P.wbDef>0)P.wbDef-=dt;
  if(P.wbBT>0){P.wbBT-=dt;if(P.wbBT<=0)P.wbN=0}
- if(P.wbP>0){P.wbP-=dt;windDeflect()}}
+ if(P.wbP>0){P.wbP-=dt;windDeflect()}
+ if(P.wbW)windChannelTick(dt)}
 
 // Host/solo simulation: cuts and clones.
 function windTick(dt){
@@ -145,7 +158,7 @@ function windTick(dt){
    else if(k.t<=0&&k.hits>0&&!bruDodged(e)){k.hits--;k.t=c.cada*TS;k.sw=.3;V_('windhit',e.g.position.x,e.g.position.z);hurt(e,k.d,false)}}
   anim(k.m,mov,k.sw);
   if(P.down||P.gone||k.life<=0||k.hits<=0&&k.sw<=0){V_('windpuff',p.x,p.z);kill(k.m);WBG.splice(i,1)}})}}
-function windReset(){for(const f of WBS)S.remove(f.m);for(const k of[...WBK,...WBG])kill(k.m);WBS.length=WBK.length=WBG.length=0;for(const m of WBM.values())kill(m);WBM.clear();WBV.clear()}
+function windReset(){for(const v of WBV.values())if(v.mark)kill(v.mark);for(const f of WBS)S.remove(f.m);for(const k of[...WBK,...WBG])kill(k.m);WBS.length=WBK.length=WBG.length=0;for(const m of WBM.values())kill(m);WBM.clear();WBV.clear()}
 
 // HUD (left edge): combo pips and projectile-return recharge (own or watched player), plus your own "no wind" warning.
 function windHud(){const box=$('wbhud'),on=P.w==15&&!P.down;css(box,'display',on?'':'none');
@@ -162,8 +175,23 @@ function windDeflectHud(){const d=VIENTO.devolver,el=$('wbdef'),left=Math.max(0,
  css(el.querySelector('i'),'width',(100*Math.max(0,1-left/(d.recarga*TS))).toFixed(1)+'%')}
 
 // --- Visuals (host and guests) ---
-// What travels in the snapshot per player: leap progress (bits 0-6), empowered cuts left (7-9), blade recharge left (10+).
-const windSnap=pl=>(pl.wbj?1+Math.floor(99*Math.min(1,pl.wbj.t/pl.wbj.dur)):0)+128*Math.min(7,pl.wbN|0)+1024*Math.round(100*Math.max(0,Math.min(1,(pl.wbR||0)/(VIENTO.combo.recarga*TS))));
+// What travels in the snapshot per player: leap progress (bits 0-6), empowered cuts left (7-9), blade recharge left (10-16),
+// third-hit channel progress (17+).
+const windSnap=pl=>(pl.wbj?1+Math.floor(99*Math.min(1,pl.wbj.t/pl.wbj.dur)):0)+128*Math.min(7,pl.wbN|0)+1024*Math.round(100*Math.max(0,Math.min(1,(pl.wbR||0)/(VIENTO.combo.recarga*TS))))+131072*windW(pl);
+// Ground warning of the coming third hit: the strip the cut will cover, a fill that reaches the tip when it flies, and its edges.
+// Red for rivals, wind green for yourself and your allies.
+function windMark(foe){const g=new THREE.Group(),c=VIENTO.corte,w=c.ancho*2,L=c.alcance,col=foe?0xff3020:WIND,edge=foe?0xffb0a0:WINDL;
+ const part=(c,op,x,z,w,l)=>{const m=flat(geo('Plane',1,1),fx(c,op,{depthWrite:false}),x,0,z);m.scale.set(w,l,1);g.add(m);return m};
+ part(col,.25,0,L/2,w,L);g.userData.fill=part(col,.5,0,0,w,.01);
+ for(const x of[-w/2,w/2])part(edge,.95,x,L/2,.12,L);
+ part(edge,.95,0,L,w+.12,.2);S.add(g);return g}
+function windWarnFx(pl,v,q){
+ if(!q){if(v.mark){kill(v.mark);v.mark=null}return}
+ if(!v.mark)v.mark=windMark(ARENA.on&&!!LP&&!ally(pl,LP));
+ const g=v.mark,p=pl.p,a=pl.wbW?pl.wbW.a:pl.g.rotation.y,l=VIENTO.corte.alcance*q/100,f=g.userData.fill;
+ g.position.set(p.x,.13,p.z);g.rotation.y=a;f.position.set(0,.005,l/2);f.scale.y=Math.max(.01,l);
+ // Wind gathering on the hilt.
+ for(let i=0;i<2;i++){const b=rnd(0,PI*2),r=1.7*(1-q/100)+.3;glow(p.x+Math.cos(b)*r,rnd(.6,2),p.z+Math.sin(b)*r,i?WINDL:WIND,{size:.35+q/200,life:.12})}}
 // Debuff marker over an orc whose speed was stolen: spinning wind rings at the legs and a "slowed" arrow overhead.
 const WBDEB=new THREE.Group();{const mat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false});
  for(const[r,y,c]of[[.95,.3,0x40ffd0],[.75,.75,0xc0fff0],[.55,1.15,0x20c8a0]]){const m=new THREE.Mesh(new THREE.TorusGeometry(r,.07,5,24,PI*1.4),mat(c));m.rotation.x=PI/2;m.position.y=y;m.userData.ring=1;WBDEB.add(m)}
@@ -172,7 +200,8 @@ const WBDEB=new THREE.Group();{const mat=c=>new THREE.MeshBasicMaterial({color:c
  icon.renderOrder=20;icon.position.y=3.5;icon.scale.set(.8,.8,1);WBDEB.add(icon)}
 function windPlayerFx(pl,dt){let v=WBV.get(pl);
  if(!v){v={};WBV.set(pl,v);pl.g.traverse(o=>{if(o.userData.wblade)v.blade=o})}
- const guest=NET.role=='guest',st=guest?pl.wbSt|0:windSnap(pl),air=st&127,n=st>>7&7,re=(st>>10)/100,p=pl.p,t=T/TS,alive=!pl.down&&!pl.gone;
+ const guest=NET.role=='guest',st=guest?pl.wbSt|0:windSnap(pl),air=st&127,n=st>>7&7,re=(st>>10&127)/100,p=pl.p,t=T/TS,alive=!pl.down&&!pl.gone;
+ windWarnFx(pl,v,alive&&state!='over'&&!stlHidden(pl)?st>>17:0);
  // Frontflip arc. Height and tilt are only visual (collisions and aiming use x and z).
  if(air&&alive){const k=(air-1)/99;p.y=Math.sin(PI*k)*5+(1-Math.cos(PI*2*k));pl.g.rotation.x=PI*2*k;v.air=1;
   for(let i=0;i<3;i++)glow(p.x+rnd(-.5,.5),p.y+rnd(0,1.5),p.z+rnd(-.5,.5),i?WIND:WINDL,{size:rnd(.4,.9),life:.3,alpha:.6})}
@@ -187,7 +216,7 @@ function windPlayerFx(pl,dt){let v=WBV.get(pl);
   if(often(30,dt))glow(p.x,1.2,p.z,col,{size:2.4,life:.14,alpha:.35})}}
 function windFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set();
  for(const pl of PL)if(pl.w==15)windPlayerFx(pl,dt);
- for(const pl of WBV.keys())if(!PL.includes(pl))WBV.delete(pl);
+ for(const[pl,v]of WBV)if(!PL.includes(pl)){if(v.mark)kill(v.mark);WBV.delete(pl)}
  // code = enemyBits>>10: bit 8 stolen speed, bit 9 wind bleed.
  const mark=(key,p,code)=>{
   if(code&256){let m=WBM.get(key);if(!m){m=WBDEB.clone();S.add(m);WBM.set(key,m)}seen.add(key);m.position.set(p.x,0,p.z);

@@ -105,7 +105,29 @@ const VX={
  pierce(x,z,sx,sz,L,full){const c=full?0xffffff:0xff5050;for(let k=.5;k<L;k+=.5){const px=x+sx*k,pz=z+sz*k;glow(px,1.2,pz,c,{size:1.3-k/L*.6,life:.2+k/L*.2});if(k%1<.5)streak(px,1.2,pz,0xff3030,sx*14+rnd(-3,3),rnd(-1,4),sz*14+rnd(-3,3),{life:.25})}
   decal('wave',x+sx*L,z+sz*L,full?2.6:1.6,c,{from:.2,life:.3});spray(x+sx*L,1.2,z+sz*L,c,16,9);if(full)quake(x,z,.35)},
  bash(i){onPl(i,(p,pl)=>{const a=faceOf(pl);decal('glow',p.x+Math.sin(a)*2,p.z+Math.cos(a)*2,2,0x80c0ff,{life:.3})})},
- rocks(x,z,r){explosion(x,z,r*.7,0x908870,0xd8ffa0);decal('scorch',x,z,r*.7,0x282018,{life:3,alpha:.6});for(let i=0;i<22;i++){const a=rnd(0,PI*2),v=rnd(3,9);BITS.add(particle(x,1,z,i%2?0x8a8e98:0x6a6e76,{vx:Math.cos(a)*v/TS,vy:rnd(3,8)/TS,vz:Math.sin(a)*v/TS,grav:22/TS/TS,size:rnd(.15,.35),life:.9,life0:.9,fade:1/TS,spin:8/TS}))}quake(x,z,.35)},
+ // Stoneskin breaking: flash, the orbiting stones hurled out, a ring of rock spikes and a shockwave out to the damage radius r.
+ rocks(x,z,r){explosion(x,z,r*.7,0x908870,0xd8ffa0);pillar(x,z,0xd8ffa0,{r:1.4,h:7,life:.45});
+  decal('crack',x,z,r*.85,0x181008,{life:3.5,alpha:.85,from:.3});decal('scorch',x,z,r*.6,0x282018,{life:3,alpha:.6});
+  decal('wave',x,z,r,0xfff4d0,{from:.1,life:.3,alpha:1});decal('wave',x,z,r,0xc8b890,{from:.05,life:.6,alpha:.9});
+  dustRing(x,z,r*.9,0xb8a888,18);chunks(x,1.1,z,[0x8a8e98,0x6a6e76,0x8a7050],34,11,.2);spray(x,1.1,z,0xfff0c0,26,13,{life:.45,len:.08,w:.08});
+  // The shield's own stones: thrown from their orbit, tumbling, one bounce, then they shrink away.
+  const g=new THREE.Group(),life=1.5,st=[];g.position.set(x,0,z);
+  for(let j=0;j<SKIN_N;j++){const m=skinStone(j),a=j*PI*2/SKIN_N-T*SKIN_SPIN;g.add(m);
+   st.push({m,a,y:m.position.y,d:r*rnd(.6,1),ft:rnd(.32,.5),h:rnd(.5,1.8),sx:rnd(-14,14),sz:rnd(-14,14),hit:false})}
+  vobj(g,life,q=>{const t=q.t,sc=Math.max(.01,Math.min(1,(life-t)/.35));
+   for(const s of st){const u=Math.min(1,t/s.ft),v=Math.max(0,Math.min(1,(t-s.ft)/.25)),d=SKIN_R+(s.d-SKIN_R)*u+v*(2-v)*.5,spun=Math.min(t,s.ft+.25);
+    s.m.position.set(Math.cos(s.a)*d,s.y*(1-u)+.18*u+s.h*4*u*(1-u)+Math.sin(v*PI)*.45,Math.sin(s.a)*d);
+    s.m.rotation.set(s.sx*spun,0,s.sz*spun);s.m.scale.setScalar(sc*(1.25-.25*u));
+    if(u<1){if(often(.5,1))glow(x+s.m.position.x,s.m.position.y,z+s.m.position.z,0xd8d0b0,{size:.5,life:.18,alpha:.6})}
+    else if(!s.hit){s.hit=true;puff(x+s.m.position.x,z+s.m.position.z,.4,0xa89878,3)}}});
+  // Rock spikes bursting out of the ground and sinking back, in two rings that rise one after the other.
+  const sp=new THREE.Group(),slife=1.15,L=[];sp.position.set(x,0,z);
+  for(const[n,k,h0,t0]of[[8,.34,1.5,.03],[14,.68,1.05,.12]])for(let i=0;i<n;i++){const a=i*PI*2/n+rnd(-.18,.18),h=h0*rnd(.75,1.3),m=CN(1,1,5,i%2?0x7a746a:0x948a78,Math.cos(a)*r*k,-h,Math.sin(a)*r*k);
+   m.scale.set(h*.24,h,h*.24);m.rotation.set(Math.sin(a)*.35,rnd(0,PI),-Math.cos(a)*.35);sp.add(m);L.push({m,h,t0:t0+rnd(0,.05),done:false})}
+  vobj(sp,slife,q=>{for(const s of L){const up=Math.max(0,Math.min(1,(q.t-s.t0)/.1)),down=Math.max(0,Math.min(1,(q.t-slife+.4)/.4));
+   s.m.position.y=s.h*(up*(1-down*down)-.55);s.m.visible=up>0;
+   if(up>0&&!s.done){s.done=true;puff(x+s.m.position.x,z+s.m.position.z,.35,0x8a7a58,2)}}});
+  quake(x,z,.55)},
  boom(x,z,r,big){explosion(x,z,r,0xff5a10,0xffc040);if(big){pillar(x,z,0xff7a20,{r:r*.45,h:6,life:.5});decal('scorch',x,z,r*.8,0x180c04,{life:4,alpha:.75});puff(x,z,r*.6,0x2a2220,18);quake(x,z,.4)}else decal('scorch',x,z,r*.5,0x180c04,{life:1.6,alpha:.55})},
  nova(x,z,r){decal('wave',x,z,r*1.1,0xffb040,{from:.1,life:.4,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0xff6a10:0xffd040,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}decal('scorch',x,z,r*.75,0x180c04,{life:1.4,alpha:.5});quake(x,z,.18)},
  // A thrown potion breaking. k: 0 basic, 1 healing, 2 stun, 3 war.

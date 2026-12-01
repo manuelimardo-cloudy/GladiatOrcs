@@ -37,7 +37,7 @@ const aimOk=()=>LP&&!SPEC&&!LP.down&&!LP.chan&&!(LP.cube>0)&&!paused&&ptype=='mo
 // true when the press was taken by targeting; false lets the skill cast right away (also shows "Sin maná", cooldown...).
 function aimKey(i,src){if(!aimOk())return false;const s=aimSpec(i);if(!s)return false;
  if(AIM&&AIM.i==i)return true
- if(LP.cd[i]>0||!LP.up[i]||LP.mp<mcost(LP.w,i,LP.up[i]))return false;
+ if(LP.cd[i]>0||!LP.up[i]||(LP.w==14?LP.hp<=mcost(LP.w,i,LP.up[i]):LP.mp<mcost(LP.w,i,LP.up[i])))return false;
  aimOff();AIM={i,s,src};$('s'+i).classList.add('aim');return true}
 function aimCast(){const i=AIM.i;aimOff();command(LP,'skill',{i,btn:0})}
 function aimOff(){if(!AIM)return;for(const m of[AIM.m,AIM.rg])if(m)kill(m);$('s'+AIM.i).classList.remove('aim');AIM=null}

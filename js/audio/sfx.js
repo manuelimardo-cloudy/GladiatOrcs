@@ -128,11 +128,15 @@ Object.entries({
  brublast:(T,N)=>{N(0,.5,1600,80,.35);T(0,130,35,.45,'sine',.35);T(.08,900,300,.7,'sawtooth',.06,.05,13,1500)},
  // The jaws snapping shut, then the burst.
  bruboom:(T,N)=>{N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
+ bruhop:(T,N)=>{N(0,.1,500,1800,.12,'bandpass',3);T(0,180,520,.14,'sine',.16)},
+ bruland:(T,N)=>{N(0,.09,900,200,.2);T(0,160,60,.16,'sine',.3)},
  knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Windblade Master: dash with clone, wind cuts buff, leap; plus the flying cut and the landing.
  w15_0:(T,N)=>{N(0,.3,600,5000,.2,'bandpass',3);T(0,500,1400,.2,'sine',.06)},
  w15_1:(T,N)=>{N(0,.8,400,2600,.14,'bandpass',2);T(0,260,780,.6,'triangle',.07,.1,9)},
  w15_2:(T,N)=>{N(0,.7,300,3800,.18,'bandpass',2);T(0,200,700,.5,'sine',.08)},
+ // Third-hit warning (0.25 s): a sharp ping, then a fluttering whistle that climbs until the cut flies.
+ windwarn:(T,N)=>{T(0,2350,2300,.09,'square',.08);T(0,700,2800,.27,'triangle',.22,.2,32);T(0,1050,4200,.27,'sine',.09,.2,32);N(0,.27,900,6500,.14,'bandpass',6)},
  windshot:(T,N)=>{N(0,.28,5000,900,.22,'bandpass',4);T(0,1300,500,.2,'sine',.05)},
  windland:(T,N)=>{N(0,.5,2600,150,.3);T(0,120,45,.35,'sine',.3);N(.02,.2,6000,2500,.15,'bandpass',3)},
  // Item actives.
