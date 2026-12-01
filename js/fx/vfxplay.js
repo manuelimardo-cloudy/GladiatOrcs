@@ -77,7 +77,16 @@ const VX={
  // Weapons and skills.
  whirl(i,r){onPl(i,p=>{crescent(p,rnd(0,6),300,r*.85,0xff9a40,{life:.28,y:.9});crescent(p,rnd(0,6),220,r*.6,0xfff0c0,{life:.22,y:1.4});spray(p.x,.6,p.z,0xffb060,16,r*2.4,{lo:.05,hi:.35})})},
  rain(x,z){decal('rune',x,z,4,0xffe8a0,{life:.9,spin:1.5,from:.4,alpha:.7});pillar(x,z,0xfff0c0,{r:3,h:4,life:.5,alpha:.2})},
- roots(x,z,r){decal('rune',x,z,r,0x58c040,{life:1.1,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
+ // Root zone telegraph: the ground is marked at once and roots sprout one by one until the cast ends (dur s). Rivals in the arena see it red.
+ rootZone(x,z,r,dur,own){const o=PL[own],foe=!!(ARENA.on&&o&&LP&&o!==LP&&o.team!==LP.team),c=foe?0xff3030:0x58c040,c2=foe?0xff8040:0xb0ff70,life=dur+.5,n=Math.max(6,Math.round(r*r*1.4)),g=new THREE.Group();
+  const disc=flat(geo('Plane',2,2),tintMat(foe?0xc01818:0x2f7a24,TEX.glow),0,.1,0),prog=flat(geo('Plane',2,2),tintMat(c,TEX.wave),0,.12,0),edge=flat(geo('Plane',2,2),tintMat(c2,TEX.rune),0,.13,0);
+  disc.renderOrder=1;prog.renderOrder=2;edge.renderOrder=2;disc.scale.set(r,r,1);edge.scale.set(r,r,1);g.add(disc,prog,edge);g.position.set(x,0,z);
+  const rs=[];for(let i=0;i<n;i++){const d=r*.88*Math.sqrt((i+.5)/n),a=i*2.4,m=ROOT.clone();m.position.set(Math.cos(a)*d,0,Math.sin(a)*d);m.rotation.y=rnd(0,PI*2);m.scale.set(.001,.001,.001);g.add(m);rs.push({m,t0:d/r*dur*.8+rnd(0,.12*dur),w:rnd(.55,.85)})}
+  vobj(g,life,(q,k)=>{const t=q.t,fade=Math.min(1,(life-t)/.4),pulse=.5+.5*Math.sin(t*(foe?14:7)),pr=Math.min(1,t/dur);
+   disc.material.opacity=(foe?.4:.22)*(.6+.4*pulse)*fade;prog.scale.set(r*pr,r*pr,1);prog.material.opacity=.9*fade*(1-pr*.5);edge.rotation.z=t*(foe?2.5:1);edge.material.opacity=(foe?.95:.65)*fade*Math.min(1,t*6);
+   for(const q2 of rs){const u=Math.max(0,Math.min(1,(t-q2.t0)/.45)),e=1-(1-u)*(1-u),sk=Math.min(1,fade*1.5);q2.m.scale.set(q2.w*e,Math.max(.001,e*.9*sk),q2.w*e)}
+   if(t<dur&&Math.random()<(foe?.6:.3)){const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,.15,z+Math.sin(a)*d,foe?0xff3a20:0x90e060,{vy:rnd(.8,1.8),size:foe?.35:.25,life:.5})}})},
+ roots(x,z,r,life=1.1){decal('rune',x,z,r,0x58c040,{life,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
  totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
  totemNova(x,z){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,NOVA_R,0xff7a20,{from:.1,life:.55,alpha:.8})},
  swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1;for(let k=0;k<3;k++)crescent(p,a,110,2.6+k*.7,k==1?0xffffff:0xff2838,{y:.8+k*.3,life:.22+k*.03,dir:d})})},
@@ -126,9 +135,9 @@ const FXB={rj:1,pois:2,heal:4,stone:8,def:16,dmg:32,bsk:64,trance:128,ls:256,war
 function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rj',pl.rjs&&pl.rjs.length);on('pois',pl.pois>0);on('heal',pl.inHeal);on('stone',pl.inStone);on('def',pl.dstT>0);on('dmg',pl.tempDmgT>0);on('bsk',pl.berserk>0);on('trance',pl.trT>0);on('ls',pl.ls>0);on('war',pl.warT>0);
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'amuleto_mana'));
- on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&pl.pvpE.chill>0);on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
+ on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}

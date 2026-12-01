@@ -26,7 +26,7 @@ const STAT_ROWS=[
  ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
 ];
 // One entry per window: container id, its rows, whether the name is shown next to the value, fixed header.
-const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:true,head:'<div class="inv-h">Atributos</div>'}];
+const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:false,head:'<div class="inv-h">Atributos</div>'}];
 function renderStats(){if(!LP)return;
  const who=viewPl(),cur=statSnap(who),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
  for(const bx of STAT_BOXES){const box=$(bx.id);if(!box)continue;
@@ -41,3 +41,10 @@ for(const bx of STAT_BOXES){const box=$(bx.id);
 function barPv(pl){const m=withAttrs(pvMods());if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),mmp=pl.mmp+k*(m.mmp||0),
  hp=Math.min(max,pl.hp+(k>0?(m.max||0)+(m.hp||0):0)),mp=Math.min(mmp,pl.mp+(k>0?(m.mmp||0)+(m.mp||0):0));
  return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),mmp:mmp-pl.mmp,sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0)}}
+
+// Inventory height = left column (attributes + stats) height: resize its slots to match.
+function syncInvH(){const inv=$('inv'),ch=$('char'),sl=$('inv-slots');if(!inv||!ch||!sl||getComputedStyle(ch).display=='none'||innerWidth<=1140)return;
+ const cs=getComputedStyle(sl),cur=parseFloat(cs.getPropertyValue('--isl'))||sl.firstElementChild?.offsetWidth||30,d=ch.offsetHeight-inv.offsetHeight;
+ if(Math.abs(d)>.5)sl.style.setProperty('--isl',Math.max(20,cur+d/2)+'px')}
+addEventListener('resize',()=>{$('inv-slots').style.removeProperty('--isl');syncInvH()});
+setInterval(syncInvH,500);

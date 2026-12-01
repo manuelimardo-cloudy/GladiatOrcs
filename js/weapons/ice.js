@@ -36,10 +36,10 @@ function waveTrail(m,dt){const p=m.position,a=m.rotation.y,fx=Math.sin(a),fz=Mat
  for(let i=Math.floor(dt*90+Math.random());i>0;i--){const u=rnd(-1,1)*WAVEW,b=u*u*.22+rnd(0,.5),x=p.x+fz*u-fx*b,z=p.z-fx*u-fz*b;
   glow(x,rnd(.15,1.5),z,Math.random()<.45?0xffffff:0x90d8ff,{vy:rnd(-.3,.8),size:rnd(.18,.4),life:rnd(.25,.55)});
   if(Math.random()<.3)glow(x-fx*.5,.25,z-fz*.5,0x70c0f0,{size:rnd(.9,1.5),life:.5,alpha:.3,grow:.5})}}
-// Collision of a cold wave along its whole arc: circles of radius ICE.wave.size spread from tip to tip, matching the drawing.
+// Collision of a cold wave along its whole arc (it runs along the floor, so half walls stop it too): circles of radius ICE.wave.size spread from tip to tip, matching the drawing.
 function waveHit(f){const r=ICE.wave.size,p=f.m.position,a=f.m.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
  for(let k=-3;k<=3;k++){const u=k/3*(WAVEW-r),b=2.4-Math.sqrt(2.4*2.4-u*u),q=V(p.x+fz*u-fx*b,0,p.z-fx*u-fz*b); // b: how far the arc trails behind its front at u
-  if(inPillar(q)||E.some(e=>!e.dead&&Math.hypot(q.x-e.g.position.x,q.z-e.g.position.z)<r+e.cr))return true}
+  if(inGround(q)||E.some(e=>!e.dead&&Math.hypot(q.x-e.g.position.x,q.z-e.g.position.z)<r+e.cr))return true}
  return false}
 // Basic attack (costs mana): flies to the cursor (up to its range) and explodes there, or on the first enemy or pillar it touches.
 const iceCost=()=>P.mmp*ICE.ball.mp;

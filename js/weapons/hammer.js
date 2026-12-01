@@ -12,10 +12,11 @@ function hammerSkill(i){const p=P.p,u=um(i),D=habDmg()*u*skillDmgMult();
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
    e.slowH=Math.max(e.slowH||0,c.dur*TS);hurt(e,D*c.dm*rnd(.95,1.05),false);knock(e,p,1)}}
  if(i==2){const c=HAMMER.rupture,a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
+  const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
-   if(al>-.3&&al<c.len+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr)hurt(e,D*c.dm*rnd(.95,1.05),false)}
-  const wx=x+sx*c.from,wz=z+sz*c.from,len=c.len-c.from;
-  SWALLS.push({x:wx,z:wz,sx,sz,len,t:c.wall*TS,ow:P,side:new Map()});V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
+   if(al>-.3&&al<reach+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr)hurt(e,D*c.dm*rnd(.95,1.05),false)}
+  const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
+  if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // Keeps one body on the side of the wall it was on: walking, dashing, leaping or blinking never crosses it.
 function wallBlock(w,key,p,rad){const rx=p.x-w.x,rz=p.z-w.z,al=rx*w.sx+rz*w.sz,pp=rx*w.sz-rz*w.sx,gap=HAMMER.rupture.thick+rad,
   was=w.side.get(key),side=was||(pp<0?-1:1);

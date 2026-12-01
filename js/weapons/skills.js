@@ -18,7 +18,11 @@ const RJD=10,RJN=3;
 function rjSpiral(tg){const o=RJS.find(r=>r.tg===tg);if(o){o.t=Math.min(o.t,.4);return}
  const ms=[];for(let k=0;k<RJN;k++){const g=new THREE.Group();g.add(new THREE.Mesh(RJG[0],RJM[0]),new THREE.Mesh(RJG[1],RJM[1]));g.scale.setScalar(.01);S.add(g);ms.push(g)}
  RJS.push({tg,t:0,acc:0,ms,ph:rnd(0,PI*2)})}
-function rjTick(dt){const s=dt/TS;
+const RTP=[];
+function rootsTick(dt){for(let i=RTP.length-1;i>=0;i--){const q=RTP[i];q.t-=dt;if(q.t>0)continue;RTP.splice(i,1);const hit=[];V_('roots',q.tp.x,q.tp.z,q.r,.6);
+  for(const e of E){if(e.dead||q.tp.distanceTo(e.g.position)>=q.r)continue;e.root=Math.max(e.root||0,q.hold);e.dots.push({n:q.n,iv:q.iv,t:q.iv,per:q.per,ow:q.ow,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,q.hold);hit.push(e.id)}
+  emit('roots',[hit,q.hold])}}
+function rjTick(dt){rootsTick(dt);const s=dt/TS;
  for(let i=RJB.length-1;i>=0;i--){const b=RJB[i],tp=b.tg.p;b.t+=s;const u=Math.min(1,b.t/b.d),x=b.fx+(tp.x-b.fx)*u,z=b.fz+(tp.z-b.fz)*u,y=1.3+Math.sin(u*PI)*1.6;
   b.g.position.set(x,y,z);b.g.rotation.y+=s*9;b.g.rotation.x+=s*6;b.g.children[1].scale.setScalar(1+Math.sin(b.t*30)*.15);
   const a=b.ph+b.t*22;for(let k=0;k<2;k++){const q=a+k*PI;spark(x+Math.cos(q)*.42,y+Math.sin(q)*.42,z+Math.sin(q)*.3,k?0xe0ff90:0x6fe04a,.15,.55)}
@@ -33,9 +37,8 @@ function rjTick(dt){const s=dt/TS;
    g.position.set(tp.x+Math.cos(q)*rad,y,tp.z+Math.sin(q)*rad);g.scale.setScalar(sc);g.rotation.y+=s*7;g.rotation.x+=s*5;
    if(em&&sc>.2)spark(g.position.x,y,g.position.z,k?0xe0ff90:0x6fe04a,0,.35)})}}
 function druidSkill(i){const p=P.p,sm=skillDmgMult();
- if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=habDmg(3)*c.dm*um(0)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);ring(tx,tz,r,0x40c060);V_('roots',tx,tz,r);burst(tp,0x7a5a2a,14);const hit=[];
-  for(const e of E){if(e.dead||tp.distanceTo(e.g.position)>=r)continue;e.root=Math.max(e.root||0,hold);e.dots.push({n,iv,t:iv,per,ow:P,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,hold);hit.push(e.id)}
-  emit('roots',[hit,hold])}
+ if(i==0){const c=DRUIDA.raices,r=c.radio*um(0),n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS*um(0),per=habDmg(3)*c.dm*um(0)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);V_('rootZone',tx,tz,r,c.cast,pid());burst(tp,0x7a5a2a,10);
+  RTP.push({t:c.cast*TS,tp,r,hold,n,iv,per,ow:P})}
  if(i==1){const tg=allyAim();
   const c=DRUIDA.rejuvenecer,n=c.pulsos,iv=c.dur*TS/n,tot=(tg.max-tg.hp)*c.cura*um(1)*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{burst(tg.p,0x9cff7a,14);ring(tg.p.x,tg.p.z,2.5,0x9cff7a);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
