@@ -73,7 +73,7 @@ function gearApply(pl,mask){const u=pl.g.userData;
  // pieces below the elbow/knee hang from the forearm/shin bones so they follow the joint
  for(const[k,j,J]of[['aL','fL',ELBOW],['wp','fR',ELBOW],['lL','sL',KNEE],['lR','sR',KNEE]])if(u[j]){G[j]=joint(G[k],J,new THREE.Group());G[j].position.y=0}
  for(const k in G){G[k].userData.bone=1;hold.add(G[k])}
- bake(hold,'gear'+mask+(pl.fem?'f':'m')+(pl.w==1?'s':''));
+ monBake(hold,'gear'+mask+(pl.fem?'f':'m')+(pl.w==1?'s':''));
  for(const k in G){hold.remove(G[k]);u[k].add(G[k]);G[k].traverse(m=>{if(m.userData.gk)pl._gd.push(m)})}
  pl._gg=G}
 // cada cuadro: reconstruye si cambió lo equipado y anima las piezas mágicas

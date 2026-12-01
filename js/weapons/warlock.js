@@ -127,7 +127,7 @@ const TAT_DIM=new THREE.Color(0x6a1038),TAT_HOT=new THREE.Color(0xff3050);
 // Body turns redder with k (0..1); cloned materials are per player so only that warlock glows.
 function bruTint(pl,v,k){if(!k&&!v.tinted)return;v.mats||(v.mats=new Map());
  pl.g.traverse(m=>{if(!m.isMesh||m===pl.g.userData.sel||m.userData.tat||m.material.transparent)return;const u=m.userData;
-  if(k){if(!u.bruSrc){u.bruSrc=m.material;let r=v.mats.get(m.material);if(!r){r=m.material.clone();r.userData={base:r.color.clone()};v.mats.set(m.material,r)}m.material=r}}
+  if(k){if(!u.bruSrc){u.bruSrc=m.material;let r=v.mats.get(m.material);if(!r){r=m.material.clone();r.onBeforeCompile=m.material.onBeforeCompile;r.customProgramCacheKey=m.material.customProgramCacheKey;r.userData={base:r.color.clone()};v.mats.set(m.material,r)}m.material=r}}
   else if(u.bruSrc){m.material=u.bruSrc;delete u.bruSrc}});
  // Green and blue are dimmed too: just adding red light to green skin would look golden.
  for(const r of v.mats.values()){const b=r.userData.base;r.color.setRGB(b.r,b.g*(1-.85*k),b.b*(1-.75*k));if(r.emissive)r.emissive.setRGB(.45*k,0,.03*k)}v.tinted=!!k}

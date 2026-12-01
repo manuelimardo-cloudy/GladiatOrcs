@@ -173,7 +173,7 @@ const CLASS_GEAR=[
   K.boots(RD)},
  // 12 · Dagas dobles — assassin: deep hood and face mask, leather vest, crossed straps with throwing blades, wrapped limbs.
  (K,o,up,hd)=>{const HG=0x24202e,LT=0x4a3424,LD=0x2a1c14,ST=0xd8dce4,PU=0x6a3a9a,Z=K.Z;
-  K.hood(HG,PU,.3,-1.3);hd.add(B(.4,.16,.1,HG,0,-.1,.23),B(.3,.07,.08,HG,0,-.2,.22));
+  K.hood(HG,PU,.3,-1.3);hd.add(B(.4,.17,.13,HG,0,-.11,.265),B(.3,.08,.11,HG,0,-.21,.255));
   K.collar(HG,.48,1.1,.18);K.chest(LT,.97);K.waist(LD);up.add(TC(.48,.47,.09,PU,0,.08,0,10,[1,1,.66]));
   for(const sx of[-1,1]){bend(up,[[sx*.36,1.06,.2*Z],[sx*.12,.82,.44*Z],[-sx*.12,.58,.38*Z],[-sx*.32,.24,.3]],.032,.032,LD,5);
    up.add(CN(.03,.16,4,ST,sx*.13,.72,.46*Z).rotateZ(PI),TC(.018,.018,.08,LD,sx*.13,.84,.46*Z,5))}
