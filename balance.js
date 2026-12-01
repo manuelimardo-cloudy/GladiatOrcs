@@ -223,7 +223,7 @@ const HABILIDADES = [
   ['Golpe punzante',             4,       22.5 ],
   // Escudo de guardián
   ['Golpe de escudo',            5,       30   ],
-  ['Círculo defensivo',          5,       10   ],
+  ['Círculo defensivo',          7,       25   ],
   ['Posición defensiva',        15,       40   ],
   // Mago de fuego
   ['Esfera de fuego',            8,       22   ],
@@ -309,9 +309,9 @@ const GARRAS = {
 const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180, stun: 1.5, pared: 4.5, empuje: 1.5, dash: 2.5, dashVel: 22 };   // daño = 65 % de la vida máx + 50 % de (base hab + AP)
 // Devolver proyectiles con un clic durante el Círculo defensivo. ventana = margen (s) entre el clic y la entrada del proyectil al círculo;
 // espera = mínimo entre intentos; extra = segundos que gana el círculo por proyectil; margenOnline = margen extra para invitados (lag); dm = multiplicador del daño devuelto
-const DEVOLVER = { ventana: 0.25, espera: 0.5, extra: 0.3, margenOnline: 0.15, dm: 1 };
-const GCIR = { r: 5, dur: 2, block: 0.45 };                    // círculo defensivo
-const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 } };   // posición defensiva
+const DEVOLVER = { ventana: 0.19, espera: 0.8, extra: 0.3, margenOnline: 0.15, dm: 1.1 };
+const GCIR = { r: 3.5, dur: 2, block: 0.45 };                    // círculo defensivo
+const DSTANCE = { dur: 13, regen: 5, cut: { melee: 0.40, proj: 0.7, skill: 0.3 } };   // posición defensiva
 
 // ===== MAGO DE FUEGO =====
 const FIRE = {
