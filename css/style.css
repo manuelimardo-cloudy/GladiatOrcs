@@ -238,3 +238,5 @@ html.ready #main #m-rpl{animation:sUp .7s cubic-bezier(.2,.7,.2,1) .55s backward
 button,#m-name,#m-join{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s,transform .18s,opacity .18s}
 #m-rpl{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .25s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){html.ready #main>div,html.ready #main>div>*,html.ready #main #m-ver,html.ready #main #m-rpl{animation:none}}
+
+#dvn{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}#dvn div{font:bold 14px var(--fb);color:#f5d58a;background:rgba(10,6,3,.82);border:1px solid #6a5232;border-radius:6px;padding:4px 12px;text-shadow:0 1px 2px #000;white-space:nowrap;transition:opacity .25s}

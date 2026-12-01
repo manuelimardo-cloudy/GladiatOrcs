@@ -34,11 +34,11 @@ function totemAnim(t){const top=t.top,a=T/TS+t.x;
  if(t.k==0){const f=Math.sin(a*17)*.12+Math.sin(a*29)*.07;top.scale.set(1-f*.5,1+f,1-f*.5);top.position.y=-1.6*f;top.rotation.y=a*2.5}
  else{top.rotation.y=a*(t.k==1?1.6:.9);top.position.y=Math.sin(a*2.5)*.09}}
 const TOTC=[0xff6a20,0x4cd964,0x9aa0a8];
-function totemFig(k,rad,tx,tz,oi){const g=totemModel(k).clone();g.position.set(tx,0,tz);if(rad)g.add(flat(geo('Ring',rad-.15,rad,24),fx(TOTC[k],.5),0,.06,0));S.add(g);
- const pl=PL[oi],col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):TOTC[k],bar=g.userData.hpBar=makeBar(1.1,.14,.55,1.1,[[.1,col,0]]);bar.visible=false;g.add(bar);return g}
+function totemFig(k,rad,tx,tz,oi){const g=totemModel(k).clone();g.position.set(tx,0,tz);const pl=PL[oi];if(rad)g.add(flat(geo('Ring',rad-.15,rad,24),fx(k==0?(ally(LP,pl)?0xff9a30:0xff2a20):TOTC[k],k==0?.7:.5),0,.06,0));S.add(g);
+ const col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):TOTC[k],bar=g.userData.hpBar=makeBar(1.1,.14,.55,1.1,[[.1,col,0]]);bar.visible=false;g.add(bar);return g}
 // Health bar (host and guests): like the enemies', only while hurt. A child of the totem (which never rotates), so it goes away with it.
 function totemBar(g,k){const b=g.userData.hpBar,on=k<1&&k>0;b.visible=on;if(on){b.position.set(0,3.1,0);b.quaternion.copy(cam.quaternion);setBar(b,b.fg,k)}}
-function totem(i){const c=nv([TOTEMS.fuego,TOTEMS.sanador,TOTEMS.piedra][i],i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radio:0},place=nv(TOTEMS.colocar,i),{x:tx,z:tz}=aimPoint(place.def,place.max),g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P));
+function totem(i){const c=nv([TOTEMS.fuego,TOTEMS.sanador,TOTEMS.piedra][i],i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radio:c.alcance},place=nv(TOTEMS.colocar,i),{x:tx,z:tz}=aimPoint(place.def,place.max),g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P));
  V_('totem',i,tx,tz);
  if(i==0){const nd=habDmg(c.novaDano,c.apNova),nr0=c.novaRadio;if(ARENA.on){const mine=TO.filter(t=>t.k==0&&t.ow===P);if(mine.length>=ARENA_FIRE_MAX)mine[0].life=0}else TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd,nr0)});fireNova(tx,tz,nd,nr0)}
  const t={g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,c,ow:P,hp:Math.max(20,P.max*.15),hpm:Math.max(20,P.max*.15)};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10)}

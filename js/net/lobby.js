@@ -5,6 +5,7 @@ const WN=['🪓 Hacha guerrera','🔨 Mazo de chamán','🏹 Arco de cazador','�
 const WHY={notfound:'No existe una sala con ese código.',full:'La sala está llena (máximo 4 jugadores).',started:'La partida ya empezó.',version:'Tu versión del juego es distinta a la de la sala. Recargá la página.',offline:'No se pudo conectar. Revisá tu conexión e intentá de nuevo.',error:'Ocurrió un error de conexión.',host:'El anfitrión cerró la sala.',timeout:'Se perdió la conexión con el anfitrión.',name:'Nombre ya en uso en la sala.'};
 const me={name:loadName(),fem:0,w:0,ready:false,team:0};let live=false,players=[],mode=0,win=3,map=0,root,scr,sendT=0,chat=[],chatLog=null,chatIn=null;const chatT={};
 root=document.createElement('div');root.id='lobby';document.body.appendChild(root);
+try{const w=+localStorage.getItem('gcsClass');if(Number.isInteger(w)&&w>=0&&w<WN.length)me.w=w;me.fem=localStorage.getItem('gcsFem')=='1'?1:0}catch(_){}
 const el=(t,txt,cls,ch)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(ch)for(const c of ch)e.appendChild(c);return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
 
@@ -56,6 +57,22 @@ mIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'||e.key=
 mIn.addEventListener('pointerdown',e=>e.stopPropagation());
 // Play/Join need a name: if it's empty, shake the field and focus it instead.
 function needName(){if(me.name.trim())return false;mIn.focus();mIn.classList.remove('bad');void mIn.offsetWidth;mIn.classList.add('bad');setTimeout(()=>mIn.classList.remove('bad'),600);return true}
+// Class + gender: one modal shared by the main menu and the room. The choice lives in localStorage and is what the room (and solo) uses.
+const mCls=document.getElementById('m-class');
+function pickLabel(){return WN[me.w]+' · '+(me.fem?'♀️ Orca':'♂️ Orco')}
+function savePick(){try{localStorage.setItem('gcsClass',me.w);localStorage.setItem('gcsFem',me.fem)}catch(_){}GENDER=me.fem?'f':'m';mCls.textContent=pickLabel();if(roomScreen.draw){sendPick();roomScreen.draw()}}
+// The picker itself (gender + class grid) is built once here: the room embeds it inline, the main menu shows it in a modal.
+function classPicker(after){
+ const gs=['♂️ Orco','♀️ Orca'].map((t,i)=>btn(t,()=>{me.fem=i;savePick();draw()}));
+ const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;savePick();draw();if(after)after()});b.append(el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm'));
+  b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
+ const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k))};
+ draw();return{draw,els:[el('h2','Elige tu orco'),el('div',null,'gpick',gs),el('div',null,'cls-grid',ws)]}}
+function classModal(){
+ const bg=el('div',null,'cls-modal'),close=()=>{hideClassTip();bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
+ const box=el('div',null,'cls-box',[...classPicker(close).els,btn('Cerrar',close,'cls-close')]);
+ bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);document.body.appendChild(bg)}
+mCls.textContent=pickLabel();mCls.addEventListener('pointerdown',e=>{e.stopPropagation();classModal()});
 const link=()=>location.href.split(/[?#]/)[0]+'?room='+NET.code;
 // The address bar mirrors the room: ?room=CODE while in one; netClose() puts the plain URL back.
 function setUrl(code){try{const u=location.pathname+(code?'?room='+code:'');if(location.pathname+location.search!==u)history.replaceState(null,'',u)}catch(_){}}
@@ -130,11 +147,9 @@ function toast(msg){let t=document.getElementById('toast');if(!t){t=document.cre
  t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1600)}
 
 function roomScreen(){setUrl(NET.code);
+ const picker=classPicker();
  const cp=btn('Copiar link',()=>{const done=()=>{cp.textContent='¡Copiado!';setTimeout(()=>cp.textContent='Copiar link',1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false;
- const gs=['♂️ Orco','♀️ Orca'].map((t,i)=>{const b=btn(t,()=>{me.fem=i;sendPick();draw()});b.title=i?'Orca':'Orco';return b});
- const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;sendPick();draw()});b.append(el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm'));
-  b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
  const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,lv:p.lv|0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn('Iniciar partida',()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()});
  // Own name is edited in place: click it, type, Enter or click away to save.
@@ -164,7 +179,7 @@ function roomScreen(){setUrl(NET.code);
   r.firstChild.style.background=mode==2?TCOL[p.team]:COL[s];
   if(mine){r.classList.add('me');nm.title='Clic para cambiar tu nombre';nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();if(!isH)togRd()})}
   return r};
- const draw=()=>{gs.forEach((b,i)=>b.classList.toggle('on',me.fem==i));ws.forEach((b,i)=>b.classList.toggle('on',me.w==i));
+ const draw=()=>{picker.draw();
   while(list.children.length<NET_MAXP)list.appendChild(el('div'));
   // Rows are replaced one by one so the name being edited keeps its focus.
   for(let s=0;s<NET_MAXP;s++){if(editing&&s==NET.slot)continue;list.children[s].replaceWith(row(s,players.find(q=>q.slot==s)))}
@@ -183,7 +198,7 @@ function roomScreen(){setUrl(NET.code);
  const wn=el('div','','mut');const top=el('div',null,'gmode',[wn,el('h2','Modo de juego'),el('div',null,'modes',ms),fmh,fmrow,mmh,mmrow,wh,wrow]);
  const left=el('div',null,'col',[el('h2','Jugadores'),list,addB,el('div','Clic en tu nombre para cambiarlo','mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[chatPanel()]);
- const classes=el('div',null,'classes',[el('h2','Elige tu orco'),el('div',null,'gpick',gs),el('div',null,'cls-grid',ws)]);
+ const classes=el('div',null,'classes',picker.els);
  show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,top,el('div',null,'cols room',[left,right]),classes);scr.classList.add('wide');
  draw()}
 
@@ -198,6 +213,7 @@ NET.on.leave=slot=>{if(NET.started)dropPlayer(slot);
  chatLeft(players.find(p=>p.slot==slot));players=players.filter(p=>p.slot!=slot);pubLobby()};
 NET.on.msg=(slot,m)=>{
  if(NET.role=='host'&&(m.t=='in'||m.t=='cmd')){hostRecv(slot,m)}
+ else if(NET.role=='host'&&m.t=='dev'){devRecv(slot,m)}
  else if(NET.role=='host'&&m.t=='vote'){voteHostRecv(slot,m)}
  else if(NET.role=='guest'&&m.t=='vote'){voteGuestRecv(m)}
  else if(NET.role=='host'&&m.t=='chat'){chatHost(slot,m.x)}
@@ -207,6 +223,7 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='guest'&&m.t=='start'&&Array.isArray(m.roster)){const ro=m.roster.slice(0,NET_MAXP).map(p=>({slot:p.slot,...clean(p),bot:p.bot?1:0,team:Number.isInteger(p.team)&&p.team>=0&&p.team<NET_MAXP?p.team:0})).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<NET_MAXP);if(ro.some(p=>p.slot==NET.slot))beginOnline(ro,[0,1,2].includes(m.mode)?m.mode:0,WINS.includes(m.win)?m.win:3,m.map==1?1:0)}
  else if(NET.role=='guest'&&m.t=='addp'){addLate(m.p)}
  else if(NET.role=='guest'&&m.t=='snap'){if(NET.started){applySnap(m);recSnap(m)}}
+ else if(NET.role=='guest'&&m.t=='dvn'){if(NET.started&&typeof m.x=='string')devAnnounce(String(m.x).replace(/[\u0000-\u001f<>]/g,'').slice(0,80),m.s)}
  else if(NET.role=='guest'&&m.t=='pause'){if(NET.started)onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
  else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};

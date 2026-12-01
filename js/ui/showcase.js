@@ -68,6 +68,6 @@ window.ambFocus=function(){SPEC=null;SPL.style.display='none';R.domElement.style
 for(const t of['keydown','keyup'])addEventListener(t,e=>{if(REPLAY.amb&&!/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
 
 // Start when the main menu is shown, stop when it closes (lobby, solo, replay list...).
-new MutationObserver(()=>{if(main.classList.contains('h'))ambStop();else if(ok()&&!REPLAY.amb)run()}).observe(main,{attributes:true,attributeFilter:['class']});
-if(ok())run();   // right away: the menu never shows the idle world
+new MutationObserver(()=>{if(main.classList.contains('h')){ambStop();preOff()}else if(ok()&&!REPLAY.amb)run()}).observe(main,{attributes:true,attributeFilter:['class']});
+if(ok())run();else preOff();   // right away: the menu never shows the idle world
 })();

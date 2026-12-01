@@ -64,3 +64,19 @@
 #lobby .pl .pl-cls.mine{cursor:pointer;display:flex;align-items:center;gap:8px}#lobby .pl .pl-cls .cl-h{padding:1px 8px;border-radius:5px;font-size:12px;line-height:1.5;background:rgba(245,213,138,.16);color:#f5d58a;white-space:nowrap}
 #lobby .pl .pl-sel{pointer-events:auto;max-width:170px;font:14px var(--fb);padding:2px 4px;border:1px solid #9a7e4c;border-radius:6px;background:#1d1712;color:#f2e8d5;cursor:pointer}
 #lobby .pl .pl-host{flex:none;margin-left:auto;font-size:22px;line-height:1}
+/* Class + gender modal (main menu and room) */
+.cls-modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(14,11,9,.8);overflow-y:auto}
+.cls-modal .cls-box{margin:auto;padding:18px;width:min(760px,94vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center;background:#1d1712;border:2px solid #9a7e4c;border-radius:12px;box-shadow:0 8px 40px #000}
+.cls-modal h2{font-family:var(--fd);color:#f5d58a;margin:4px 0 0}
+.cls-modal .gpick{display:flex;gap:8px;justify-content:center}.cls-modal .gpick button{min-width:140px;font-size:17px}
+.cls-modal .cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.cls-modal .cls-grid button{font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;padding-left:14px}.cls-modal .cls-ico{flex:0 0 26px;text-align:center}.cls-modal .cls-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cls-modal .cls-close{align-self:center;margin-top:6px}
+#main #m-class{font-size:16px;padding:10px;margin:-6px 0 0}
+.cls-modal button.on{border-color:#f5d58a;background:rgba(130,95,40,.9)}
+.cls-modal button{width:auto;height:auto;padding:9px 12px;font-size:16px}
+.cls-modal .cls-box{width:min(920px,96vw)}
+.cls-modal .cls-grid{grid-template-columns:repeat(4,1fr)}
+.cls-modal .cls-grid button{width:100%}
+@media (max-width:640px){.cls-modal .cls-grid{grid-template-columns:repeat(2,1fr)}}
+#lobby .classes .cls-grid{grid-template-columns:repeat(4,1fr)}#lobby .classes .cls-grid button{width:100%}
+@media (max-width:640px){#lobby .classes .cls-grid{grid-template-columns:repeat(2,1fr)}}

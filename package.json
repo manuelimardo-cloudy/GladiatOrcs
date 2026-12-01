@@ -2,9 +2,7 @@
   "name": "gladiatorcs",
   "private": true,
   "scripts": {
-    "predev": "node scripts/showcase-auto.mjs",
     "dev": "vite --open",
-    "prestart": "node scripts/showcase-auto.mjs",
     "start": "vite --open",
     "showcase": "node scripts/showcase-auto.mjs --force",
     "sim": "node sim/run.mjs",
