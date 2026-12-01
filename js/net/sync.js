@@ -55,7 +55,7 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
 function buildSnap(){
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(nv(GARRAS.punzante,2,p).carga*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p),Math.round(lungeW(p)*100),p.clOn?1:0,r2(p.clx||0),r2(p.clz||0),r2(p.clr||0),p.nvT>0?1:0,p.pvpE&&p.pvpE.starT>0?p.pvpE.starN:0,p.pvpE?enemyBits(p.pvpE)>>10:0,bruStateOf(p),windSnap(p))),
-  e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0?1:0]),
+  e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0||e.stun>0?1:0]),
   r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.r?18:a.k?7:a.dart?19:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,a.wave?20:14)),...DKN.map(a=>prj(a,17)),...ISS.map(a=>prj(a,21)),...BRB.map(a=>prj(a,a.k)),...WBS.map(a=>prj(a,a.k)),...WBK.map(a=>prj(a,26)),...WBG.map(a=>prj(a,26))],
   sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp)]),
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total),PL.indexOf(t.ow),r2(Math.max(0,t.hp/t.hpm))]),
@@ -183,7 +183,7 @@ function gUpd(dt){
    else{if(pl.down){pl.down=false;unDown()}const ck=CASTK[((f>>4)&7)-1];anim(pl.g,mov,pl.sw,{dual:pl.w==12,rev:!!(f&128)&&!mov,bow:pl.w==2,shield:pl.w==5,dash:f&2?1:0,spin:f&4?1:0,wind:pl.lgW,cast:ck&&pl.castT>0?{k:ck,t:pl.castT,d:.38}:null,chgOn:!!(f&8),chg:pl.chgK||0})}
    pbar(dt)})}
  for(const e of E){const sm=smpAt(e,rt);if(!sm)continue;const p=e.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.x=sm.x;p.z=sm.z;p.y=e.y||0;e.g.rotation.y=sm.ry;
-  const vis=enemyVis(e,p);if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);monAnim(e,mov)}telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
+  const vis=enemyVis(e,p);if(vis){anim(e.g,mov,e.sw,e.dz>0||e.stun>0?{dz:1,ph:e.ph}:null);monAnim(e,mov)}telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
  for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw);skelBar(o.g,o.hp)}
  for(const o of GTO.values()){totemAnim(o);totemBar(o.g,o.hpk);if(o.k==0&&Math.random()<dt*6)burst(V(o.g.position.x,.4,o.g.position.z),0xff7a2a,1)}

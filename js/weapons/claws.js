@@ -11,7 +11,7 @@ function aimPoint(def,max){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z;if(ptype!='
 function clawSkill(i){const p=P.p,sm=skillDmgMult();
  if(i==0){const c=nv(GARRAS.sed,0);ring(p.x,p.z,8,0xff3030);burst(p,0xff3030,24);P.ls=c.dur*TS;P.lsr=c.robo+apAdd(c.apRobo);pop(p,'¡Sed de sangre!','#ff5a5a')}
  if(i==1){const c=nv(GARRAS.rasgar,1);P.rg={n:c.golpes,iv:c.cada*TS,t:.001,d:habDmg(c.dano,c.ap)*sm}}}
-function rendTick(dt){const r=P.rg;r.t-=dt;while(r.t<=0&&r.n>0){r.n--;r.t+=r.iv;aimCur(r.n>0?r.iv+.05:.3);P.rgSw=.3;const c=nv(GARRAS.rasgar,1);slash({arc:c.arco,rng:c.alcance});V_('swipes',pid());SFX.rend();arcHit(c.arco,c.alcance,r.d,.1,.5)}if(r.n<=0)P.rg=null}
+function rendTick(dt){const r=P.rg;r.t-=dt;while(r.t<=0&&r.n>0){r.n--;r.t+=r.iv;aimCur(r.n>0?r.iv+.05:.3);P.rgSw=.3;const c=nv(GARRAS.rasgar,1);V_('swipes',pid());SFX.rend();arcHit(c.arco,c.alcance,r.d,.1,.5)}if(r.n<=0)P.rg=null}
 function clawCharge(){aimCur();P.chg={t:0}}
 function chgTick(dt){const c=P.chg;c.t+=dt;const k=Math.min(1,c.t/(nv(GARRAS.punzante,2).carga*TS));aimCur();if(k>=1){ring(P.p.x,P.p.z,1.5,0xff3030);SFX.charged();clawRelease()}}
 function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;const G=nv(GARRAS.punzante,2),k=Math.min(1,c.t/(G.carga*TS)),dmg=habDmg(G.danoMin+(G.danoMax-G.danoMin)*k,G.apMin+(G.apMax-G.apMin)*k)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=G.largoMin+(G.largoMax-G.largoMin)*k;let first=null;

@@ -26,8 +26,12 @@ function rootEnemy(e,t){if(!e||e.dead||e.t.crate)return;let r=ROOTS.find(o=>o.e=
 function rootPose(r){const e=r.e,p=e.g.position,w=e.cr+.2,k=Math.max(.05,Math.min(1,r.age/.15,r.t/.2));r.g.position.set(p.x,0,p.z);r.g.scale.set(w,k*Math.max(.6,e.t.s),w)}
 function rootTick(dt){for(let i=ROOTS.length-1;i>=0;i--){const r=ROOTS[i];r.t-=dt;r.age+=dt;if(r.t<=0||r.e.dead||!E.includes(r.e)){S.remove(r.g);ROOTS.splice(i,1)}else rootPose(r)}}
 // Dizzy stars orbiting the head of enemies dazed by the axe stun.
-const DZS=[],DZST=new THREE.Group();for(let i=0;i<3;i++){const m=mesh(geo('Octahedron',.13,0),0,0,0,0,M(0xffe040,0xc08000));m.scale.set(1,1,.45);DZST.add(m)}
-function dzTick(dt){for(const e of E)if(e.dz>0&&!e.dead&&!e.t.crate&&!DZS.some(o=>o.e===e)){const g=DZST.clone();S.add(g);DZS.push({e,g,age:0})}
- for(let i=DZS.length-1;i>=0;i--){const o=DZS[i],e=o.e;if(e.dead||!(e.dz>0)||!E.includes(e)){S.remove(o.g);DZS.splice(i,1);continue}
+// Any stun (axe, guardian, potion...) shows: 5 big stars over the head plus a pulsing yellow ring on the ground.
+const DZN=5,DZS=[],DZST=new THREE.Group();for(let i=0;i<DZN;i++){const m=mesh(geo('Octahedron',.2,0),0,0,0,0,M(0xffe040,0xffa000));m.scale.set(1,1,.45);DZST.add(m)}
+const DZRG=mesh(geo('Ring',.9,1.1,32),0,0,0,0,new THREE.MeshBasicMaterial({color:0xffe040,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));DZRG.rotation.x=-PI/2;
+const dzOn=e=>e.stun>0||e.dz>0;
+function dzTick(dt){for(const e of E)if(dzOn(e)&&!e.dead&&!e.t.crate&&!DZS.some(o=>o.e===e)){const g=DZST.clone(),rg=DZRG.clone();rg.material=DZRG.material.clone();S.add(g);S.add(rg);DZS.push({e,g,rg,age:0})}
+ for(let i=DZS.length-1;i>=0;i--){const o=DZS[i],e=o.e;if(e.dead||!dzOn(e)||!E.includes(e)){S.remove(o.g);S.remove(o.rg);DZS.splice(i,1);continue}
   o.age+=dt;const p=e.g.position,s=Math.max(.7,e.t.s),a=T*6+(e.ph||0),k=Math.min(1,o.age/.15);o.g.position.set(p.x,(p.y||0)+2.1*e.t.s+.15,p.z);o.g.scale.setScalar(s*k);
-  o.g.children.forEach((m,j)=>{const q=a+j*PI*2/3;m.position.set(Math.cos(q)*.45,Math.sin(q*2)*.06,Math.sin(q)*.45);m.rotation.y=-q;m.rotation.z+=dt*8})}}
+  o.g.children.forEach((m,j)=>{const q=a+j*PI*2/DZN;m.position.set(Math.cos(q)*.6,Math.sin(q*2)*.08,Math.sin(q)*.6);m.rotation.y=-q;m.rotation.z+=dt*8});
+  const w=(e.cr||.6)+.4+Math.sin(T*8)*.1;o.rg.position.set(p.x,.07,p.z);o.rg.scale.set(w,w,1);o.rg.material.opacity=.45+Math.sin(T*8)*.2}}

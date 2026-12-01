@@ -10,7 +10,7 @@ function fireShot(big,dmg,life,burn){const c=big?nv(FIRE.big,0):FIRE.ball,a=P.g.
 const fireCost=()=>P.mmp*FIRE.ball.mp;
 function fireAttack(){P.mp=Math.max(0,P.mp-fireCost());fireShot(0,atkDmg()*FIRE.ball.dm,FIRE.ball.rng/FIRE.ball.sp);SFX.fire()}
 function fireBoom(f){const c=f.c,{x,z}=f.m.position;
- ring(x,z,c.r,0xff6a20);V_('boom',x,z,c.r,f.big?1:0);burst(V(x,0,z),0xff7a20,f.big?22:10);burst(V(x,0,z),0xffd040,f.big?10:4);if(f.big)SFX.boom();
+ ring(x,z,c.r,0xff6a20);V_('boom',x,z,c.r,f.big?1:0);burst(V(x,0,z),0xff7a20,f.big?22:10);burst(V(x,0,z),0xffd040,f.big?10:4);if(f.big)SFX.fireboom();
  eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico,d=f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1);hurt(e,d,crit);knock(e,V(x,0,z),.5);
   if(f.big&&!e.dead&&e.dots){const k=c.dot,n=Math.round(k.dur/k.tick);e.dots.push({n,iv:k.tick*TS,t:k.tick*TS,per:d*k.pct/n,ow:f.ow,src:f.src})}},true);
  if(f.burn){const b=c.burn,dur=b.dur*TS,n=Math.round(b.dur/b.tick);

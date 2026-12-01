@@ -66,6 +66,9 @@ const CASTFX=[
 const VX={
  // Dual daggers.
  shadow(x,z){puff(x,z,1.3,0x2a2034,22);puff(x,z,.8,0x5a4070,10);decal('glow',x,z,1.7,0x7040a0,{life:.5,alpha:.6})},
+ stealth(x,z){const P0=0x7a10ff,P1=0xb040ff,P2=0x4a0a9a;decal('glow',x,z,2.6,0x9020ff,{life:.7,alpha:.8});decal('wave',x,z,2.4,0xc060ff,{from:.1,life:.4});puff(x,z,1.5,P0,30);puff(x,z,1,P1,18);
+  for(let i=0;i<14;i++){const a=rnd(0,PI*2),d=rnd(.1,1);smoke(x+Math.cos(a)*d,rnd(.2,.8),z+Math.sin(a)*d,i%3?P0:P2,{size:rnd(1.6,2.6),alpha:.9,life:rnd(.9,1.5),vy:rnd(1,2.2),vx:Math.cos(a)*rnd(.5,1.5),vz:Math.sin(a)*rnd(.5,1.5)})}
+  for(let i=0;i<10;i++)glow(x+rnd(-.8,.8),rnd(.3,2),z+rnd(-.8,.8),i%2?P1:0xe0a0ff,{size:rnd(.4,.9),life:rnd(.4,.8),vy:rnd(.5,1.5),alpha:.8})},
  shadowstep(x0,z0,x1,z1){for(const[x,z]of[[x0,z0],[x1,z1]]){puff(x,z,1.4,0x2a2034,24);decal('wave',x,z,1.8,0xb050ff,{from:.1,life:.35})}for(let i=0;i<=10;i++){const u=i/10;glow(x0+(x1-x0)*u,1.1,z0+(z1-z0)*u,i%2?0x70ff40:0xb050ff,{size:.9,life:.15+u*.2,alpha:.7})}},
  tajo(x,z,a,r,arc){const p=V(x,0,z);crescent(p,a,arc,r,0xb050ff,{y:.8,life:.28});crescent(p,a,arc,r*.8,0xffffff,{y:1.2,life:.22,dir:-1});crescent(p,a,arc,r*.6,0x80ff50,{y:1.5,life:.18});const h=arc*PI/360;for(let i=0;i<8;i++){const q=a+rnd(-h,h),sx=Math.sin(q),sz=Math.cos(q);streak(x+sx,rnd(.7,1.6),z+sz,i%2?0xffffff:0xc080ff,sx*r*5,0,sz*r*5,{grav:0,life:.16,w:.08})}},
  malhit(x,z){glow(x,1.2,z,0x80ff50,{size:2.6,life:.25});spray(x,1.2,z,0xb050ff,16,7);decal('wave',x,z,1.8,0x70ff40,{from:.2,life:.35})},
@@ -101,7 +104,13 @@ const VX={
  roots(x,z,r,life=1.1){decal('rune',x,z,r,0x58c040,{life,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
  totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
  totemNova(x,z,r=NOVA_R){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,r,0xff7a20,{from:.1,life:.55,alpha:.8})},
- swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1;for(let k=0;k<3;k++)crescent(p,a,110,2.6+k*.7,k==1?0xffffff:0xff2838,{y:.8+k*.3,life:.22+k*.03,dir:d})})},
+ // Rasgar: tres marcas de garra paralelas en diagonal (largas, rojas con núcleo blanco) + sangre; se distingue del tajo común.
+ swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1,fx=Math.sin(a),fz=Math.cos(a),px=fz*d,pz=-fx*d;
+  for(let k=-1;k<=1;k++){const bx=p.x+fx*2.2+px*k*.75,bz=p.z+fz*2.2+pz*k*.75;
+   for(let j=0;j<6;j++){const u=j/5-.5,x=bx+px*u*-1.6+fx*u*1.2,z=bz+pz*u*-1.6+fz*u*1.2,y=1.7-u*1.4-(k+1)*.05,vx=(-px*1.6+fx*1.2)*7,vz=(-pz*1.6+fz*1.2)*7;
+    streak(x,y,z,j%2?0xffffff:0xff2030,vx,-u*0,vz,{grav:0,life:.2,w:.14,len:.16});glow(x,y,z,k==0?0xffffff:0xff2030,{size:.85,life:.24})}}
+  crescent(p,a,120,3.2,0xff1830,{y:1.1,life:.2,dir:d});
+  spray(p.x+fx*2.6,1.2,p.z+fz*2.6,0xc01020,10,7,{lo:.1,hi:.6})})},
  pierce(x,z,sx,sz,L,full){const c=full?0xffffff:0xff5050;for(let k=.5;k<L;k+=.5){const px=x+sx*k,pz=z+sz*k;glow(px,1.2,pz,c,{size:1.3-k/L*.6,life:.2+k/L*.2});if(k%1<.5)streak(px,1.2,pz,0xff3030,sx*14+rnd(-3,3),rnd(-1,4),sz*14+rnd(-3,3),{life:.25})}
   decal('wave',x+sx*L,z+sz*L,full?2.6:1.6,c,{from:.2,life:.3});spray(x+sx*L,1.2,z+sz*L,c,16,9);if(full)quake(x,z,.35)},
  bash(i){onPl(i,(p,pl)=>{const a=faceOf(pl);decal('glow',p.x+Math.sin(a)*2,p.z+Math.cos(a)*2,2,0x80c0ff,{life:.3})})},

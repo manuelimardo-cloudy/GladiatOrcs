@@ -1,7 +1,10 @@
 // Synthesized sound effects.
 let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
-let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d);ld('audio/grrrrr.m4a',d=>GRRB=d)};
+// Recorded one-shots (name -> file); SREC[name] holds the decoded buffer once loaded.
+// SAUD: plain <audio> elements, used when fetch() is blocked (game opened by double-click = file://) so no buffer can be decoded.
+const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.mp3',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.mp3',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.mp3',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.mp3',cwave:'OLA DE FRIO AL DESLIZAR.mp3',chit:'OLA DE FRIO AL IMPACTAR.mp3',cube:'CUBO DE HIELO.mp3',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.mp3'};
+let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d);ld('audio/grrrrr.m4a',d=>GRRB=d);for(const[k,f]of Object.entries(SRECF)){const u=encodeURI('audio/'+f);const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
@@ -33,6 +36,8 @@ SFX.over=()=>{if(!AC||mute)return;[[220,0],[174.6,.5],[146.8,1]].forEach(([f,t])
 // Ability sounds. They are SFX entries so sync.js also sends them to guests.
 // T = sTone(start,from,to,dur,wave,vol,attack,vibrato,lowpass), N = sNoise(start,dur,from,to,vol,filter,q).
 const lastFx={};
+// Plays a recorded buffer; returns false while it isn't loaded so the caller can fall back to the synth.
+const recSnd=(k,v)=>{const d=SREC[k];if(!d){const a=SAUD[k];if(!a||a.error)return false;if(AV>=AV_MAX)return true;const c=a.cloneNode();c.volume=Math.min(1,v);c.play().catch(()=>{});return true}if(AV>=AV_MAX)return true;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=v;b.connect(g);g.connect(AC.destination);voice(b);b.start();return true};
 const addFx=(k,fn)=>{SFX[k]=()=>{if(!AC||mute)return;const t=AC.currentTime;if(t-lastFx[k]<.04)return;lastFx[k]=t;fn(sTone,sNoise)}};
 Object.entries({
  // War axe: whirlwind, war trance, shout. 'whirl' is each spin.
@@ -63,7 +68,8 @@ Object.entries({
  w4_0:(T,N)=>{T(0,120,60,.5,'sawtooth',.16,.06,22,700);T(.05,62,40,.14,'sine',.3);T(.25,58,38,.16,'sine',.25)},
  w4_1:(T,N)=>{N(0,.2,4500,1200,.12,'bandpass',4);T(0,200,110,.25,'sawtooth',.08,.02,16,900)},
  w4_2:(T,N)=>{T(0,110,440,.42,'sawtooth',.08,.2,10,1400);N(0,.42,300,2500,.07,'bandpass',3)},
- rend:(T,N)=>{N(0,.11,5000,900,.2,'bandpass',3);T(0,500,140,.1,'sawtooth',.05)},
+ // Rasgar: desgarro grave y fuerte — chirrido metálico descendente + tres rasguños de ruido + golpe sordo.
+ rend:(T,N)=>{N(0,.16,7500,1500,.3,'bandpass',5);N(.025,.1,6000,2200,.22,'highpass');N(.05,.09,5200,1200,.2,'bandpass',6);T(0,1500,260,.17,'sawtooth',.11,.004,0,5000);T(0,2300,700,.1,'square',.04,.003,0,6000);T(0,150,48,.16,'sine',.3,.004)},
  charged:(T,N)=>{T(0,880,1320,.18,'triangle',.12)},
  pierce:(T,N)=>{N(0,.3,6500,500,.28,'bandpass',2);T(0,420,60,.28,'sawtooth',.11,.008,0,2000)},
  // Guardian: shield bash, defensive circle, defensive stance.
@@ -84,7 +90,7 @@ Object.entries({
  // Two-handed hammer: electric stomp, mace blow, rupture.
  w8_0:(T,N)=>{T(0,90,30,.45,'sine',.4);N(0,.4,6000,900,.2,'bandpass',3);T(0,1200,200,.2,'square',.07,.008,40)},
  w8_1:(T,N)=>{N(0,.2,500,2200,.14,'bandpass',2);T(.08,120,35,.4,'sine',.4);N(.08,.3,1400,120,.28)},
- w8_2:(T,N)=>{N(0,.8,1800,70,.4);T(0,80,26,.7,'sine',.4);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.12,'bandpass',5)},
+ w8_2:(T,N)=>{if(recSnd('hammer',.7))return;N(0,.8,1800,70,.4);T(0,80,26,.7,'sine',.4);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.12,'bandpass',5)},
  // Hammer victim crashing into a wall: anvil clang, stone crunch, falling rubble and a wobbling "boing".
  wallslam:(T,N)=>{N(0,.06,7000,2500,.5,'highpass');T(0,130,28,.7,'sine',.55);N(0,.45,1100,60,.5);
   [[523,.2],[1244,.13],[2093,.08],[3322,.04]].forEach(([f,v])=>T(0,f,f*.985,1.1,'triangle',v,.003));
@@ -97,14 +103,14 @@ Object.entries({
  // Ice mage staff: cold wave, blizzard, ice cube, plus the basic ice ball and its explosion.
  w10_0:(T,N)=>{N(0,.7,200,900,.14,'bandpass',1.5);T(0,180,320,.6,'sine',.07,.25,6)},
  w10_1:(T,N)=>{N(0,1.4,700,3200,.14,'bandpass',2);N(.1,1.2,5000,7000,.05,'highpass');T(0,520,300,.9,'sine',.07,.2,7)},
- w10_2:(T,N)=>{[880,1175,1568].forEach((f,i)=>T(i*.05,f,f*.99,.5,'triangle',.08));N(0,.25,6000,2000,.14,'highpass')},
+ w10_2:(T,N)=>{if(recSnd('cube',.7))return;[880,1175,1568].forEach((f,i)=>T(i*.05,f,f*.99,.5,'triangle',.08));N(0,.25,6000,2000,.14,'highpass')},
  iceshot:(T,N)=>{N(0,.16,3000,6000,.08,'bandpass',4);T(0,900,1400,.1,'sine',.05)},
  iceboom:(T,N)=>{N(0,.3,7000,1500,.18,'highpass');T(0,1800,700,.18,'triangle',.08);T(0,120,50,.22,'sine',.22)},
  // Each cold wave: a gust of wind that swells and dies down, with a thin whistle. Its impact: a muffled rush and frost crackling.
- coldwave:(T,N)=>{N(0,.75,250,1700,.3,'bandpass',1.4);N(.12,.65,1900,350,.2,'bandpass',2.5);N(0,.7,500,150,.2);T(.05,620,980,.55,'sine',.035,.2,9)},
- coldhit:(T,N)=>{N(0,.55,2400,180,.3);for(let i=0;i<7;i++)N(.03+i*.045,.03,rnd(3500,6500),2500,.11,'bandpass',9);T(0,90,45,.3,'sine',.2)},
+ coldwave:(T,N)=>{if(recSnd('cwave',.6))return;N(0,.75,250,1700,.3,'bandpass',1.4);N(.12,.65,1900,350,.2,'bandpass',2.5);N(0,.7,500,150,.2);T(.05,620,980,.55,'sine',.035,.2,9)},
+ coldhit:(T,N)=>{if(recSnd('chit',.7))return;N(0,.55,2400,180,.3);for(let i=0;i<7;i++)N(.03+i*.045,.03,rnd(3500,6500),2500,.11,'bandpass',9);T(0,90,45,.3,'sine',.2)},
  // Necromancer staff: bone shield, skeletons, spectral hook, plus the bone bolt and the hook's catch.
- w11_0:(T,N)=>{for(let i=0;i<5;i++)N(i*.05,.06,rnd(1200,2600),500,.16,'bandpass',6);T(0,180,120,.4,'triangle',.12)},
+ w11_0:(T,N)=>{if(recSnd('bone',.7))return;for(let i=0;i<5;i++)N(i*.05,.06,rnd(1200,2600),500,.16,'bandpass',6);T(0,180,120,.4,'triangle',.12)},
  w11_1:(T,N)=>{T(0,70,160,.7,'sawtooth',.12,.15,7,700);for(let i=0;i<7;i++)N(.1+i*.07,.05,rnd(900,2400),600,.13,'bandpass',7)},
  w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
  boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
@@ -127,10 +133,13 @@ Object.entries({
  brushot:(T,N)=>{N(0,.09,1100,350,.09,'bandpass',3);T(0,300,110,.1,'sine',.07)},
  brublast:(T,N)=>{N(0,.5,1600,80,.35);T(0,130,35,.45,'sine',.35);T(.08,900,300,.7,'sawtooth',.06,.05,13,1500)},
  // The jaws snapping shut, then the burst.
- bruboom:(T,N)=>{N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
+ bruboom:(T,N)=>{if(recSnd('bruboom',.7))return;N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
+ brufear:(T,N)=>{if(recSnd('fear',.7))return;T(0,500,160,.4,'sawtooth',.08,.02,14,1200);N(0,.4,2500,500,.1,'bandpass',3)},
  bruhop:(T,N)=>{N(0,.1,500,1800,.12,'bandpass',3);T(0,180,520,.14,'sine',.16)},
  bruland:(T,N)=>{N(0,.09,900,200,.2);T(0,160,60,.16,'sine',.3)},
  knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
+ // Stealth: a soft puff of smoke with a rising-then-falling whistle.
+ stealth:(T,N)=>{N(0,.5,2200,300,.22,'bandpass',1.5);N(.05,.7,900,150,.16);T(0,500,1900,.22,'sine',.09,.03,6);T(.2,1900,700,.4,'sine',.07,.01,5)},
  // Windblade Master: dash with clone, wind cuts buff, leap; plus the flying cut and the landing.
  w15_0:(T,N)=>{N(0,.3,600,5000,.2,'bandpass',3);T(0,500,1400,.2,'sine',.06)},
  w15_1:(T,N)=>{N(0,.8,400,2600,.14,'bandpass',2);T(0,260,780,.6,'triangle',.07,.1,9)},
@@ -153,6 +162,7 @@ Object.entries({
  splat:(T,N)=>{N(0,.28,1500,120,.3);T(0,220,50,.25,'sine',.2,.008,20)},
  fuse:(T,N)=>{N(0,.75,5000,7000,.07,'highpass');for(let i=0;i<5;i++)T(i*(.18-i*.015),900+i*150,900+i*150,.05,'square',.05)},
  boom:(T,N)=>{N(0,.6,3000,60,.45);T(0,100,26,.55,'sine',.45)},
+ fireboom:(T,N)=>{if(recSnd('fireboom',.7))return;N(0,.6,3000,60,.45);T(0,100,26,.55,'sine',.45)},
  phase:(T,N)=>{T(0,300,900,.6,'sine',.09,.3,8);T(0,306,880,.6,'triangle',.05,.3,6)},
  blink:(T,N)=>{T(0,1400,180,.22,'sine',.14,.008,30);N(0,.2,500,4000,.08,'bandpass',4)},
  aim:(T,N)=>{for(let i=0;i<8;i++)N(i*.06,.035,3000,2200,.1,'bandpass',8)},

@@ -10,7 +10,7 @@ let DGPURE=false;
 const isStl=pl=>NET.role=='guest'?!!(pl.fxb&FXB.stl):pl.stl>0;
 // Invisible to everyone but the player whose view is on screen.
 const stlHidden=pl=>isStl(pl)&&pl!==viewPl();
-function stealthOn(){const{x,z}=P.p;P.stl=nv(DAGAS.sigilo,1).dur*TS;P.ambAtk=P.ambSk=0;V_('shadow',x,z)}
+function stealthOn(){const{x,z}=P.p;P.stl=nv(DAGAS.sigilo,1).dur*TS;P.ambAtk=P.ambSk=0;V_('stealth',x,z);SFX.stealth()}
 // Leaving stealth (attacking, using a power or running out) arms one empowered attack and one empowered power.
 function stealthOff(){if(!(P.stl>0))return;P.stl=0;P.ambAtk=P.ambSk=1;V_('shadow',P.p.x,P.p.z)}
 // Forced out of stealth by damage, stun or root: no ambush bonus.
@@ -59,7 +59,8 @@ function malTick(e,dt){if(e.slowD>0)e.slowD-=dt;const m=e.mal;if(!m)return;m.t-=
  while(m.n>0&&m.nx<=1e-6){m.n--;m.nx+=m.iv;DGPURE=true;try{withPS(m.ow,'s0',()=>hurt(e,m.per,false,1))}finally{DGPURE=false}if(m.apPer>0&&!e.dead)withPS(m.ow,'s0',()=>hurt(e,m.apPer,false,1))}
  if(m.t<=0)e.mal=null}
 function knifeHit(k,e){const{x,z}=e.g.position;P.mvB=k.c.dur*TS;V_('malhit',x,z);SFX.knifehit();
- if(!e.t.crate)malApply(e,k.pow,k.c)}
+ if(!e.t.crate)malApply(e,k.pow,k.c);
+ if(e.pl){const o=e.pl;o.chan=null;o.cast=null;windCancel(o)}}
 // Advances a blade and stops it on the first enemy inside the strip it swept this frame.
 function knifeStep(k,dt){const c=k.c,p=k.m.position,s0=k.s,want=Math.min(c.alcance,s0+NECRO.bolt.sp*dt);let wall=false;
  while(k.s<want&&!wall){k.s=Math.min(want,k.s+.4);p.x=k.x+k.sx*k.s;p.z=k.z+k.sz*k.s;wall=inPillar(p)}

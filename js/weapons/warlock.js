@@ -33,7 +33,7 @@ function bruStatus(e,dt){if(e.slowW>0)e.slowW-=dt;
   if(q.nx<=1e-6){q.nx+=c.tick*TS;const d=(c.dano+(q.ow.ap||0)*c.ap)*c.tick/c.dur*q.n;withPS(q.ow,'p',()=>hurt(e,d,false,1));if(!e.pvp&&e.dead)return}}
  e.cu=e.cu.filter(q=>q.t>1e-6)}
 
-// --- Blood shots: both pierce every enemy; the basic bolt also flies through walls and pillars ---
+// --- Blood shots: both pierce every enemy but stop at walls and pillars ---
 function bloodMesh(x,y,z,big){const g=new THREE.Group(),r=big?.72:.2;
  g.add(mesh(geo('Sphere',r,10,8),0,0,0,0,MB(big?0x8a0612:BLOOD)),mesh(geo('Sphere',r*.55,8,6),0,r*.3,r*.35,r*.4,MB(BLOODL)));
  for(let i=0;i<(big?7:3);i++){const a=i*2.4;g.add(mesh(geo('Sphere',r*(.38-i*.03),6,5),0,Math.cos(a)*r*.8,Math.sin(a*1.7)*r*.6,Math.sin(a)*r*.8-r*.4,MB(i%2?BLOOD:BLOODD)))}
@@ -106,7 +106,7 @@ function bruBlast(d){const c=nv(BRUJO.salto,2),{x,z}=P.p;V_('brublast',x,z,c.rad
 
 // --- Fear ---
 const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
-function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(BRUJO.salto,2,src).fearVel;const p=e.g.position;V_('brufear',p.x,p.z);pop(p,'¡Miedo!','#c070ff');
+function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(BRUJO.salto,2,src).fearVel;const p=e.g.position;V_('brufear',p.x,p.z);SFX.brufear();pop(p,'¡Miedo!','#c070ff');
  // Whatever the target was doing is interrupted.
  if(e.pvp){withP(e.pl,()=>{P.chan=null;P.cast=null;P.chg=null;P.rg=null;P.flur=null;P.bash=null;P.wh=null;P.wj=null;P.spin=0;P.dash=0;P.dest=null;P.aimT=0});return}
  e.ap=0;e.apT=null;if(e.ls==1)endLeap(e,NPC_HAB.saltoSlime.recargaInterrumpido*TS);
@@ -120,7 +120,7 @@ function bruEnd(pl){pl.wj=null;pl.bhl=null}
 // Host/solo simulation: blood shots and trails.
 function bruTick(dt){bruClotTick(dt);
  for(let i=BRB.length-1;i>=0;i--){const f=BRB[i];withPS(f.ow,f.src,()=>{const p=f.m.position,t=Math.min(dt,Math.max(0,f.life)),n=Math.max(1,Math.ceil(f.v.length()*t/.4));let wall=false;
-  for(let s=0;s<n&&!wall;s++){p.addScaledVector(f.v,t/n);wall=!!f.big&&inPillar(p);
+  for(let s=0;s<n&&!wall;s++){p.addScaledVector(f.v,t/n);wall=inGround(p);
    for(const e of E)if(!e.dead&&!f.h.has(e)&&!bruDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<f.r+e.cr){f.h.add(e);bruHit(f,e)}}
   f.life-=dt;const end=wall||f.life<=0;
   // The blood orb paints a slow-only trail behind it (same look as the leap's), in short stretches as it advances.

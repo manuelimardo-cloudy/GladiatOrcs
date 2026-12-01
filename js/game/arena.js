@@ -16,7 +16,7 @@ const arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
 const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // Crowd control lands at ARENA_CC strength: a 2 s stun on a monster is 1 s on a player.
 // A stun, root or fear also cancels the lancer's lunge and the Windblade's third-hit channel. Only a new one: casting it while already rooted still works.
-const ccSet=(o,k,v)=>{if(v>0&&o.pl){stealthBreak(o.pl);if(o.pl.chan&&o.pl.chan.k=='lunge')o.pl.chan=null;windCancel(o.pl)}o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
+const ccSet=(o,k,v)=>{if(v>0&&o.pl){if(o.pl.chan&&o.pl.chan.k=='lunge')o.pl.chan=null;windCancel(o.pl)}o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
 function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,slowH:0,slowB:0,chill:0,chillIn:0,slowI:0,starT:0,starN:0,slowW:0,slowC:0,wbb:null,wbsT:0,wbsK:0,cu:null,bdot:null,det:null,_fear:0,fearSrc:null,_st:0,_rt:0,_dz:0,src:null,
  get dead(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||!!pl.wbj||!P||P.team===pl.team},set dead(v){},
  get hp(){return pl.hp},set hp(v){},get max(){return pl.max},set max(v){},
@@ -30,7 +30,7 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  const pool=()=>Vt.hp+(Vt.sh||0)+(Vt.skin&&Vt.skin.hp>0?Vt.skin.hp:0),b=pool();
  // Bone shield only answers real melee: not DoTs, ranged weapons or an enemy necromancer's skeletons.
  const w=WPN[A.w],near=dist(A.p,Vt.p)<4,melee=!q&&!SKHIT&&near&&!(w.bow||w.fire||w.alc||w.ice||w.necro||w.illu||w.lock||w.wind&&TSRC=='s1');
- Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,SKHIT||near?'melee':'proj')});
+ Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
  A.dd=(A.dd||0)+dealt;tmDmg(dealt);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
  if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p'],[A.w==11?NECRO.passive:0,'p']])if(k>0)tmHeal(A,dealt*k,s)
@@ -135,7 +135,7 @@ function fortSet(on){if(!fort&&!on)return;
  // Fear is handled in updPlayer / command(); the blood trail slows like any other slow.
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
-  const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0);_upd(dt);
+  const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0),ry=P.g.rotation.y,stn=!!(e&&e._st>0);_upd(dt);if(stn)P.g.rotation.y=ry;
   if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.wbsT>0||e.iceT>0)&&!(P.dash>0||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?e.slowWk??BRUJO.salto.rastroSlow:1,e.slowC>0?e.slowCk??VIENTO.clon.slow:1)*iceStk(e)*(e.wbsT>0?1-e.wbsK:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();

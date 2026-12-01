@@ -76,7 +76,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
    if(e.t.rg){const c=e.t.shade?NPC_HAB.hechicero:e.t.n=='Arquero'?NPC_HAB.arquero:NPC_HAB.lanzadardos;if(e.atk<=0&&d<c.alcance){e.atk=c.cada*TS;e.sw=.3;if(e.t.shade)shadeOrb(e,P.p);else shoot(ep,P.p,e.dmg,e,c.vel,c.vuelo)}}else if(e.atk<=0&&!(e.ap>0)){const o=d<=reach?P:skelNear(e,.25);if(o){e.apT=o;e.ap=NPC_HAB.cuerpoACuerpo.carga*TS;e.sw=.3}}}
   if(e.t.mino&&e.ws==2)mov=true;
   solid(ep,e.cr);clampArena(ep,.6);const vis=enemyVis(e,ep);
-  if(vis){anim(e.g,mov,e.sw,e.dz>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15);monAnim(e,mov)}
+  if(vis){anim(e.g,mov,e.sw,e.dz>0||e.stun>0?{dz:1,ph:e.ph}:null);if(e.t.slime&&!e.ls)e.g.userData.body.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15);monAnim(e,mov)}
   enemyBar(e,ep,vis)}
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
 function waveTick(dt){if(ARENA.on)return arenaTick(dt);
