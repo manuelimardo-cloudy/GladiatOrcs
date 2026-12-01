@@ -5,7 +5,7 @@ function command(pl,type,d){if(REPLAY.on)return;
  if(SPEC&&pl===LP&&(type=='use'||type=='move'||type=='sell'))return;
  if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return}
  withP(pl,()=>{switch(type){
- case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}attack();break;
+ case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}guardParry();attack();break;
  case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;break;
  case'release':if(P.chg&&(!d||!d.btn||P.chg.btn))tmRun('s2',null,clawRelease);break;
  case'dash':dash();break;
@@ -29,5 +29,5 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(AIM&&AIM.s.hold&&AIM.src=='k'&&e.key==AIM.i+1)aimCast();if(e.key=='3'&&LP)command(LP,'release')});
 function localInput(){if(!LP)return;LP.inp.mv.copy(kdir());LP.inp.atk=down&&ptype=='mouse'}
 function kdir(){let x=0,z=0;if(K.w||K.arrowup){x--;z--}if(K.s||K.arrowdown){x++;z++}if(K.a||K.arrowleft){x--;z++}if(K.d||K.arrowright){x++;z--}const l=Math.hypot(x,z);return l?V(x/l,0,z/l):V()}
-function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down||P.cube>0)return;if(P.chan){P.chan=null;P.cast=null}P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;if(!(P.stl>0)){ring(P.p.x,P.p.z,1.6,0x4fc3f7);V_('dash',pid())}SFX.dash()}
+function dash(){if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.st<1||P.down||P.cube>0)return;if(P.chan){P.chan=null;P.cast=null}P.bash=null;P.st--;P.dc=.5*TS;P.dash=.18;P.inv=.3;const k=P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;if(!(P.stl>0)){ring(P.p.x,P.p.z,1.6,0x4fc3f7);V_('dash',pid())}SFX.dash()}
 $('s3').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'dash')});$('s4').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'attack')});

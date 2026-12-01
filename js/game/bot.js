@@ -6,9 +6,9 @@ const botL=(a,b,k)=>a+(b-a)*k;
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
 // The room only hands bots the first 5 weapons; the other 7 are used by the balance simulator (js/dev/sim.js).
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
- ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t']];
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
-const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro)};
+const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu)};
 
 function botGo(me,g,goal,dt){const p=me.p,dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz)||.01;let ux=dx/d,uz=dz/d;if(!me.side)me.side=1;me.nvT=(me.nvT||0)-dt;
  if(d>2&&!navLOS(p.x,p.z,g.x,g.z,navNeed(p,PCR))){const gc=cellOf(g.x,g.z);if(!me.FD)me.FD=new Int32Array(GN2);

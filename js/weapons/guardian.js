@@ -4,13 +4,53 @@
 const stanceCut=()=>ARENA.on?ARENA_STANCE:DSTANCE.cut;
 const bashDmg=()=>(P.max*GOLPE_ESCUDO.vidaMax+habDmg()*GOLPE_ESCUDO.dm)*um(0)*skillDmgMult();
 function guardSkill(i){const p=P.p;
- if(i==0){const w=WPN[P.w];slash(w);P.sw=.16;arcHit(GOLPE_ESCUDO.arco,w.rng,bashDmg(),0,1.5);V_('bash',pid())}
+ if(i==0){const c=GOLPE_ESCUDO;P.bash={t:c.dash/c.dashVel,a:P.g.rotation.y,d:bashDmg()};P.dest=null;burst(p,0x6ab0ff,8)}
  if(i==1){P.gcT=GCIR.dur*TS;P.gcR=GCIR.r*um(1);ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}
  if(i==2){P.dstT=DSTANCE.dur*TS;P.dstH=DSTANCE.regen*um(2);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
+// --- Shield bash: a short dash (stops on the first body) and then the blow, which stuns ---
+function bashTick(dt){const b=P.bash,c=GOLPE_ESCUDO;if(ARENA.on&&P.pvpE&&P.pvpE._st>0){P.bash=null;return}
+ const s=Math.min(dt,b.t)*c.dashVel,x=P.p.x+Math.sin(b.a)*s,z=P.p.z+Math.cos(b.a)*s,stop=blockedAt(x,z,P.p.x,P.p.z,PCR,P);b.t-=dt;P.g.rotation.y=b.a;
+ if(!stop){P.p.x=x;P.p.z=z;solid(P.p,PCR)}
+ if(stop||b.t<=0){P.bash=null;tmRun('s0',null,()=>bashHit(b))}}
+function bashHit(b){const w=WPN[P.w];P.g.rotation.y=b.a;slash(w);P.sw=.16;arcHit(GOLPE_ESCUDO.arco,w.rng,b.d,0,0,bashShove);V_('bash',pid())}
+// Knockback and stun. maceShove (hammer.js) moves the target and reports whether a wall, pillar or arena edge stopped it.
+function bashShove(e){const c=GOLPE_ESCUDO,wall=maceShove(e,P.p,c.empuje);
+ if(e.dead||e.t.crate||e.pvp&&(e.pl.dash>0||e.pl.inv>0||ARENA.frz>0))return;
+ const d=(wall?c.pared:c.stun)*TS;e.stun=Math.max(e.stun||0,d);e.dz=Math.max(e.dz||0,d);e.ap=0;
+ if(wall){pop(e.g.position,'¡Contra la pared!','#ffe860');burst(e.g.position,0xfff6a0,14)}}
+// --- Parry: a click while the defensive circle is up sends back the projectiles that enter it at that moment ---
+function guardParry(){if(P.w!=5||!(P.gcR>0)||P.down||P.cube>0||ARENA.on&&(ARENA.frz>0||P.pvpE&&P.pvpE._st>0))return;
+ if(P.parryT!=null&&T-P.parryT<DEVOLVER.espera*TS)return;P.parryT=T}
+// true when projectile a entered g's circle close enough (before or after) to g's click.
+function parried(a,g,tol){const p=a.m.position;if(Math.hypot(p.x-g.p.x,p.z-g.p.z)>g.gcR){if(a.gcIn)a.gcIn.delete(g);return false}
+ const m=a.gcIn||(a.gcIn=new Map());if(!m.has(g))m.set(g,T);return g.parryT!=null&&Math.abs(g.parryT-m.get(g))<=tol}
+// Unit direction and distance from p back to the shooter; straight back if the shooter is gone.
+function backDir(p,to,vx,vz){const dx=to?to.x-p.x:-vx,dz=to?to.z-p.z:-vz,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:to?l:10}}
+// Projectiles with a velocity vector: monster shots (AW) and rival arrows, orbs, fireballs, ice and stars.
+function turnBack(a,to){const p=a.m.position,s=a.v.length(),u=backDir(p,to,a.v.x,a.v.z);a.v.set(u.x*s,0,u.z*s);a.life=u.d/s+.3;a.m.rotation.y=Math.atan2(u.x,u.z)}
+function parryDone(a,g){a.gcIn=null;g.gcT+=DEVOLVER.extra*TS;const p=a.m.position;ring(p.x,p.z,1.2,0xbfe0ff);burst(p,0xbfe0ff,10);pop(g.p,'¡Devuelto!','#bfe0ff');SFX.hit()}
+// Host/solo, before any projectile moves.
+function reflectTick(){for(const g of PL){if(g.w!=5||!(g.gcR>0)||g.down||g.gone)continue;
+ const tol=(DEVOLVER.ventana+(g===LP||g.bot?0:DEVOLVER.margenOnline))*TS,rival=a=>ARENA.on&&a.ow&&!ally(a.ow,g),from=a=>a.ow.down||a.ow.gone?null:a.ow.p;
+ for(const a of AW)if(!a.back&&parried(a,g,tol)){turnBack(a,a.src&&!a.src.dead?a.src.g.position:null);a.back=g;a.d*=DEVOLVER.dm;parryDone(a,g)}
+ for(const L of[PA,FB,FBL,IBL,ISS])for(const a of L)if(rival(a)&&parried(a,g,tol)){turnBack(a,from(a));a.ow=g;a.d*=DEVOLVER.dm;a.src='s1';if(a.h)a.h=[];if(L===FB){a.tg=null;a.tot=0}parryDone(a,g)}
+ // Potions (only the harmful ones) are lobbed back to their thrower.
+ for(const a of PTL)if((a.k==0||a.k==2)&&rival(a)&&parried(a,g,tol)){const p=a.m.position,to=a.ow.p,l=Math.hypot(to.x-p.x,to.z-p.z);
+  a.fx=p.x;a.fz=p.z;a.tx=to.x;a.tz=to.z;a.t=0;a.dur=Math.max(.3,l/ALC.sp);a.h=1+l*.18;a.ow=g;parryDone(a,g)}
+ // Hooks and blades advance along a line from their origin.
+ for(const L of[NHK,DKN])for(const a of L)if(rival(a)&&parried(a,g,tol)){const p=a.m.position,u=backDir(p,from(a),a.sx,a.sz);
+  a.x=p.x;a.z=p.z;a.sx=u.x;a.sz=u.z;a.s=0;a.ow=g;a.m.rotation.y=Math.atan2(u.x,u.z);parryDone(a,g)}}}
+// A returned monster shot hits monsters instead of players. Returns true when it is spent.
+function backShot(a,dt){return withPS(a.back,'s1',()=>{const p=a.m.position,n=Math.max(1,Math.ceil(a.v.length()*dt/.4));a.life-=dt;let x=false,hit=null;
+ for(let s=0;s<n&&!x;s++){p.addScaledVector(a.v,dt/n);hit=E.find(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.25+e.cr);x=!!hit||inPillar(p)}
+ x=x||a.life<=0;
+ if(x&&a.r){ring(p.x,p.z,a.r,0xa040ff);V_('shadowboom',p.x,p.z,a.r);SFX.shadowboom();eachE(p.x,p.z,a.r,e=>hurt(e,a.d,false))}else if(hit)hurt(hit,a.d,false);
+ return x})}
 function guardTick(dt){
+ if(P.bash)bashTick(dt);
  if(P.gcT>0){P.gcT-=dt;if(P.gcT<=0)P.gcR=0}
  if(P.dstT>0){const t=Math.min(dt,P.dstT);P.dstT-=dt;tmHeal(P,P.dstH*arHeal()*t/TS,'s2')}}
-function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0}
+function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0;pl.bash=pl.parryT=null}
 // true if the player stands inside any living guardian's circle (circles do not stack).
 const inGuardCircle=pl=>PL.some(g=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);
 // Damage multiplier for the acting player; kind is 'melee', 'proj' or 'skill'.

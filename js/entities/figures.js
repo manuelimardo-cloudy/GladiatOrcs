@@ -42,6 +42,11 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   for(const s of[-1,1]){const e=mesh(geo('Sphere',.045,6,4),0,s*.075,y+.02,1.41,MB(EY));g.add(e,CN(.05,.36,5,DK,s*.2,y+.1,1.2).rotateZ(-s*1.1))}}
  // Dual daggers (one in each hand): grip, guard and a narrow blade with a violet edge.
  if(k==17){g.add(TC(.04,.045,.24,0x2a1a30,0,y,.05,6,null,ZR),B(.24,.06,.06,0x8c8f96,0,y,.19),B(.1,.035,.55,0xd8dce4,0,y,.49),B(.03,.045,.5,0x9a50e0,0,y,.47),SP(.05,0x70ff40,0,y,-.09));const tp=mesh(geo('Cone',.07,.24,4),0xd8dce4,0,y,.88);tp.rotation.x=PI/2;tp.scale.z=.35;g.add(tp)}
+ // Illusion orb: floats over the open hand (dyn: not baked, so illuFxTick can bob and spin it).
+ if(k==18){const orb=new THREE.Group(),dyn=m=>(m.userData.dyn=1,m);orb.position.set(0,y+.34,.3);orb.userData.orb=1;
+  const halo=dyn(mesh(geo('Icosahedron',.27,1),0,0,0,0,own(new THREE.MeshBasicMaterial({color:0xff9ad8,opacity:.35,transparent:true,depthWrite:false}))));
+  const r1=dyn(mesh(geo('Torus',.31,.018,5,22),0,0,0,0,MB(0xe8c070))),r2=dyn(mesh(geo('Torus',.36,.012,5,22),0,0,0,0,MB(0xffd0ec)));r1.rotation.x=PI/2.4;r2.rotation.set(-PI/3,.6,0);
+  orb.add(dyn(mesh(geo('Icosahedron',.17,1),0,0,0,0,MB(0xff6ab8))),dyn(mesh(geo('Octahedron',.09,0),0,.05,.06,.1,MB(0xfff2fa))),halo,r1,r2);g.add(orb)}
  return g}
 function shamanGear(o,up,hd){const BN=0xe8dcc0,FUR=0x7a6248,FD=0x54412e,PL=[0xd8402a,0xe8a030,0xf0e8d0,0x2a9ab0];
  hd.add(TC(.285,.295,.09,0x8a2e1e,0,.2,-.01,9));

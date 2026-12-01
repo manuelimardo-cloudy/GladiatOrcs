@@ -1,0 +1,122 @@
+// Illusion orb (weapon 13): delayed thin cut, soul twin (clone), shooting star and magic nova.
+// ILUSION is defined in balance.js. The clone is not an entity: it lives on its owner (clOn, clx, clz, clr), so it can't be
+// hit or targeted. It repeats the basic attack, the star and the nova toward the same aim point at ILUSION.clon.dm damage.
+// ISL: cuts waiting to land, ISS: stars in flight (host/solo only). ICV: clone / tether / aura visuals per player (everyone).
+const ISL=[],ISS=[],ICV=new Map();
+const PINK=0xff8ac8,PINKL=0xffd0ec,PINKD=0xb0407c;
+// Damage taken multiplier from the star marks.
+const illuAmp=e=>e.starT>0?1+ILUSION.estrella.extra*e.starN:1;
+function starMark(e){if(e.t.crate)return;const c=ILUSION.estrella;e.starN=Math.min(c.max,(e.starT>0?e.starN||0:0)+1);e.starT=c.dur*TS}
+// Enemy timers: star marks and the double-cut slow.
+function illuStatus(e,dt){if(e.starT>0)e.starT-=dt;if(e.slowI>0)e.slowI-=dt}
+// The clone only exists in the arena grounds: it waits (hidden) while its owner is at the market.
+const cloneOn=pl=>!!pl.clOn&&state!='shop'&&!pl.down&&!pl.gone;
+// Point both the illusionist and the clone aim at: the cursor (mouse), else straight ahead of the illusionist.
+const illuAim=rng=>ptype=='mouse'?{x:CUR.x,z:CUR.z}:aimFar(rng);
+function cloneAct(a){P.clr=a;V_('illuact',pid())}
+
+// --- Basic attack: a thin straight cut that lands after a delay. The owner's and the clone's share `hits`.
+function illuAttack(){const c=ILUSION.corte,a=P.g.rotation.y,hits=new Set(),t=illuAim(c.largo),d=atkDmg()*c.dm;
+ const add=(x,z,a,d,cl)=>{ISL.push({x,z,a,d,cl,hits,t:c.demora*TS,ow:P});V_('illumark',x,z,a,c.largo,c.demora)};
+ add(P.p.x,P.p.z,a,d,0);
+ if(cloneOn(P)){const ca=Math.atan2(t.x-P.clx,t.z-P.clz);cloneAct(ca);add(P.clx,P.clz,ca,d*ILUSION.clon.dm,1)}
+ SFX.illucast()}
+function illuCut(s){const c=ILUSION.corte,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('illucut',s.x,s.z,s.a,c.largo,s.cl);SFX.illuhit();
+ for(const e of E){if(e.dead)continue;const dx=e.g.position.x-s.x,dz=e.g.position.z-s.z,u=dx*fx+dz*fz,v=Math.abs(dx*fz-dz*fx);
+  if(u<-e.cr||u>c.largo+e.cr||v>c.ancho+e.cr)continue;
+  const crit=Math.random()<PERSONAJE.critico;hurt(e,s.d*rnd(.9,1.1)*(crit?PERSONAJE.criticoMult:1),crit);
+  // Hit by both cuts of the same attack: slowed.
+  if(!s.hits.has(e))s.hits.add(e);else if(!e.dead&&!e.t.crate){e.slowI=c.slowDur*TS;burst(e.g.position,PINK,5)}}}
+
+// --- Skills
+function starShot(x,z,t,d){const c=ILUSION.estrella;let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
+ const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,ow:P,src:'s1'})}
+function starBoom(f){const c=ILUSION.estrella,{x,z}=f.m.position;V_('starboom',x,z,c.radio);SFX.starboom();
+ eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e)},true)}
+// Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
+function clonePlace(){const c=ILUSION.clon,t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
+ if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
+ const moved=P.clOn;if(moved)V_('illupuff',P.clx,P.clz);
+ P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
+ if(!moved)pop(q,'Alma gemela',"#ffa0d8")}
+function illuSkill(i){const mult=um(i)*skillDmgMult(),lv1=v=>v/(1+PERSONAJE.mejoraPorNivel),k=ILUSION.clon.dm;
+ if(i==0){clonePlace();return}
+ if(i==1){const c=ILUSION.estrella,d=(lv1(c.dano)+(P.ap||0))*mult,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
+  starShot(P.p.x,P.p.z,t,d);
+  if(cloneOn(P)){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k)}}
+ if(i==2){const c=ILUSION.nova;P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(lv1(c.dano)+(P.ap||0)*c.ap)*c.tick*mult;P.nvOn=1;
+  V_('novacast',P.p.x,P.p.z,c.radio);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radio)}}}
+// One nova tick for P: its own aura and the clone's; enemies inside both heal the illusionist.
+function novaPulse(){const c=ILUSION.nova,r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
+ for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
+  if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*ILUSION.clon.dm,false)}
+ if(both&&P.hp<P.max){const h=tmHeal(P,P.max*c.cura*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}}
+// The nova ends when its owner falls.
+function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
+
+// Host/solo simulation.
+function illuTick(dt){
+ for(let i=ISL.length-1;i>=0;i--){const s=ISL[i];s.t-=dt;if(s.t>0)continue;ISL.splice(i,1);if(!s.ow.down&&!s.ow.gone)withPS(s.ow,'b',()=>illuCut(s))}
+ for(let i=ISS.length-1;i>=0;i--){const f=ISS[i];withPS(f.ow,f.src,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
+  for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.4+e.cr)}
+  f.life-=dt;if(hit||f.life<=0){starBoom(f);kill(f.m);ISS.splice(i,1)}})}
+ for(const pl of PL){if(!(pl.nvT>0))continue;if(pl.down||pl.gone){illuEnd(pl);continue}
+  withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=ILUSION.nova.tick*TS;novaPulse()}
+   if(P.nvT<=0&&P.nvN<=0)illuEnd(P)})}}
+
+// --- Visuals (host and guests) ---
+function starMesh(x,y,z){const m=mesh(geo('Octahedron',.38,0),0,x,y,z,MB(0xfff2fa));m.add(mesh(geo('Octahedron',.24,0),0,0,0,0,MB(PINK)));m.children[0].scale.set(2.2,.35,.35);return m}
+const cloneMat=new THREE.MeshLambertMaterial({color:0xff78c4,emissive:0x8a1a58,transparent:true,opacity:.82});
+// The clone: the same orc and outfit as its owner, painted entirely pink.
+function cloneFig(pl){const g=fig({skin:pl.fem?0x74985a:0x6b8f45,cloth:PCLOTH[pl.slot|0],eye:0xffd24a,w:18,tusk:1,cls:13,fem:pl.fem,s:pl.fem?.95:1});
+ g.traverse(m=>{if(m.isMesh&&m.material!==SHADOW_MAT)m.material=cloneMat});S.add(g);g.rotation.order='YXZ';return g}
+function auraMesh(){const g=new THREE.Group(),R=ILUSION.nova.radio,mat=o=>own(new THREE.MeshBasicMaterial({color:PINK,transparent:true,opacity:o,side:2,depthWrite:false,blending:THREE.AdditiveBlending}));
+ const fill=flat(geo('Circle',R,48),mat(.08),0,.08,0),edge=flat(geo('Ring',R-.14,R,64),mat(.5),0,.1,0),mid=flat(geo('Ring',R*.62,R*.68,5),mat(.18),0,.09,0);
+ g.add(fill,edge,mid);g.userData={fill,edge,mid};S.add(g);return g}
+// Cosmic violet-pink for the owner and allies, red for enemies of the owner.
+function auraStep(m,x,z,foe,dt){m.position.set(x,0,z);const u=m.userData,c=foe?0xff3020:0xc070ff;
+ u.fill.material.color.setHex(c);u.edge.material.color.setHex(foe?0xff5040:PINK);u.mid.material.color.setHex(c);
+ u.mid.rotation.z=T/TS*.8;u.fill.material.opacity=.08+Math.sin(T/TS*4)*.025;
+ const R=ILUSION.nova.radio;
+ if(often(30,dt)){const a=rnd(0,PI*2),d=R*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,rnd(.2,1.8),z+Math.sin(a)*d,Math.random()<.35?0xffffff:c,{vy:rnd(.1,.7),size:rnd(.12,.3),life:rnd(.4,.9),alpha:.7})}
+ if(often(18,dt)){const a=T/TS*1.6+rnd(-.2,.2);glow(x+Math.cos(a)*R,.35,z+Math.sin(a)*R,foe?0xff6040:0xffa0e0,{size:.5,life:.5,alpha:.7})}}
+function illuVis(pl){let v=ICV.get(pl);if(!v)ICV.set(pl,v={});return v}
+function illuDrop(v,k){if(v[k]){kill(v[k]);v[k]=null}}
+function illuFxTick(dtGame){const dt=dtGame/TS;
+ for(const pl of PL){if(pl.w!=13)continue;const v=illuVis(pl),p=pl.p;
+  // The orb floats and turns over the hand.
+  if(!v.orb)pl.g.traverse(o=>{if(o.userData.orb){v.orb=o;v.oy=o.position.y}});
+  if(v.orb){v.orb.position.y=v.oy+Math.sin(T/TS*3)*.07;v.orb.rotation.y=T/TS*2.4}
+  if(v.sw>0)v.sw=Math.max(0,v.sw-dt);
+  const on=cloneOn(pl);
+  if(on){if(!v.fig){v.fig=cloneFig(pl);v.tether=mesh(geo('Box',1,1,1),0,0,0,0,fx(PINK,.35,{depthWrite:false,blending:THREE.AdditiveBlending}));S.add(v.tether)}
+   v.fig.position.set(pl.clx,0,pl.clz);v.fig.rotation.y=v.sw>0?pl.clr||0:pl.g.rotation.y;anim(v.fig,false,v.sw>0?v.sw:0,null);
+   const dx=pl.clx-p.x,dz=pl.clz-p.z,l=Math.hypot(dx,dz),t=v.tether;
+   t.position.set(p.x+dx/2,1.1,p.z+dz/2);t.rotation.y=Math.atan2(dx,dz);t.scale.set(.05+Math.sin(T/TS*7)*.015,.05,Math.max(.01,l));t.material.opacity=.3+Math.sin(T/TS*5)*.1;
+   // Motes flowing from the illusionist to the twin.
+   for(let k=0,n=Math.min(14,Math.ceil(l/1.4));k<n;k++){const u=(T/TS*.7+k/n)%1;if(often(14,dt))glow(p.x+dx*u,1.1+Math.sin(u*PI*4+T/TS*6)*.18,p.z+dz*u,k%3?PINK:PINKL,{size:.26,life:.18,alpha:.8})}
+   if(often(8,dt))rise(pl.clx,pl.clz,.6,PINK,1)}
+  else{illuDrop(v,'fig');illuDrop(v,'tether')}
+  if(pl.nvOn&&!pl.down&&!pl.gone){const viewer=viewPl(),foe=!!viewer&&viewer!==pl&&!ally(viewer,pl);
+   if(!v.aura)v.aura=auraMesh();auraStep(v.aura,p.x,p.z,foe,dt);
+   if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,pl.clx,pl.clz,foe,dt)}else illuDrop(v,'aura2')}
+  else{illuDrop(v,'aura');illuDrop(v,'aura2')}}
+ for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ICV.delete(pl)}
+ // Star marks: one orbiting spark per stack.
+ const marks=(p,n,y)=>{for(let k=0;k<n;k++){const a=T/TS*3+k*PI*2/n;glow(p.x+Math.cos(a)*.7,y,p.z+Math.sin(a)*.7,0xffb0e0,{size:.32,life:.12})}};
+ for(const e of E)if(!e.dead&&!e.pvp){const n=NET.role=='guest'?(e.vst|0)>>7&7:e.starT>0?e.starN:0;if(n&&e.g.visible)marks(e.g.position,n,2.2*e.t.s)}
+ for(const pl of PL){const n=NET.role=='guest'?pl.starFx|0:pl.pvpE&&pl.pvpE.starT>0?pl.pvpE.starN:0;if(n&&!pl.down&&!pl.gone)marks(pl.p,n,2.4)}}
+function illuReset(){for(const f of ISS)kill(f.m);for(const v of ICV.values())for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ISL.length=ISS.length=0;ICV.clear()}
+
+// Effects replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX,{
+ // Telegraph of a pending cut: a thin line that fills until it lands.
+ illumark(x,z,a,len,dur){for(let i=1;i<=14;i++){const u=i/14*len;glow(x+Math.sin(a)*u,.25,z+Math.cos(a)*u,PINK,{size:.28,life:dur*(.35+.65*i/14),alpha:.5})}},
+ illucut(x,z,a,len,clone){const sx=Math.sin(a),sz=Math.cos(a);bolt(x,1.2,z,x+sx*len,1.2,z+sz*len,clone?PINK:0xffffff,{n:8,jit:.04,w:clone?.09:.13,life:.22});
+  bolt(x,1.05,z,x+sx*len,1.05,z+sz*len,clone?PINKD:PINK,{n:8,jit:.1,w:.06,life:.3});
+  for(let i=1;i<=12;i++){const u=i/12*len;glow(x+sx*u,1.2,z+sz*u,i%2?PINK:PINKL,{size:.55,life:.16+i*.008,alpha:.7})}},
+ illuact(i){onPl(i,(p,pl)=>{illuVis(pl).sw=.3;if(pl.clOn)glow(pl.clx,1.4,pl.clz,PINK,{size:1.8,life:.25})})},
+ illuspawn(x,z){pillar(x,z,PINK,{r:.8,h:4,life:.5});decal('rune',x,z,1.8,PINK,{life:.8,spin:5,from:.3});implode({x,y:0,z},PINKL,22,2.2)},
+ illupuff(x,z){puff(x,z,.9,PINKD,12);spray(x,1.2,z,PINKL,10,5)},
+ starboom(x,z,r){explosion(x,z,r,0xff60b0,0xffe8f6);decal('rune',x,z,r*.8,PINK,{life:.7,spin:6,from:.3});for(let i=0;i<10;i++){const a=i*PI/5;streak(x,1,z,i%2?0xffffff:PINK,Math.cos(a)*11,rnd(1,6),Math.sin(a)*11,{life:.35,w:.08})}},
+ novacast(x,z,r){decal('wave',x,z,r,0xc070ff,{from:.1,life:.5});decal('rune',x,z,r*.6,PINK,{life:.8,spin:3,from:.3})}});

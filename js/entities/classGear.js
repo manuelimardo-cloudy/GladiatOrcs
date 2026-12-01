@@ -178,6 +178,17 @@ const CLASS_GEAR=[
   for(const sx of[-1,1]){bend(up,[[sx*.36,1.06,.2*Z],[sx*.12,.82,.44*Z],[-sx*.12,.58,.38*Z],[-sx*.32,.24,.3]],.032,.032,LD,5);
    up.add(CN(.03,.16,4,ST,sx*.13,.72,.46*Z).rotateZ(PI),TC(.018,.018,.08,LD,sx*.13,.84,.46*Z,5))}
   K.cape(HG,.8,.34);K.bracers(LD,-.47,.3);for(const a of K.arms)for(const y of[-.4,-.54])a.add(TC(.19*K.th,.19*K.th,.025,PU,0,y,0,8));
-  K.gloves(HG,1.05);K.pants(HG);K.boots(LD)}];
+  K.gloves(HG,1.05);K.pants(HG);K.boots(LD)},
+ // 13 · Orbe de ilusiones — illusionist: soft rose robes with plum lining and thin gold trim, peaked hood with a gem,
+ //     short mantle and cape, wide sleeves and a long sash. Muted pinks, nothing neon.
+ (K,o,up,hd)=>{const RB=0x9a6e80,RL=0xbc929e,PL=0x57394c,GD=0xd8b070,GM=0xff9ad8,Z=K.Z,W=K.W;
+  K.hood(RB,GD,.5,-1.25);hd.add(gGlow(I(.065,0,0,.34,.3),GM),SP(.04,GD,0,.27,.31));
+  K.collar(PL,.54,1.1,.2);K.mantle([RL,RB],.14,14,.32);K.cape(PL,1.15,.42);
+  K.chest(RB,.97);K.waist(RB);K.skirt(RB,.62,.44,.64);K.hem(GD,-.53,.64*.96,.035);K.hem(PL,-.45,.6*.96,.045);
+  up.add(TC(.48,.47,.12,PL,0,.08,0,10,[1,1,.66]),TC(.485,.485,.03,GD,0,.08,0,10,[1,1,.66]),B(.18,.74,.03,RL,0,-.22,.36*Z),B(.2,.05,.035,GD,0,-.58,.36*Z));
+  up.add(gGlow(I(.085,0,0,.74,(K.f?.46:.5)),GM),TC(.12,.12,.035,GD,0,.74,(K.f?.43:.47),8,null,[PI/2-.3,0,0]));
+  for(const sx of[-1,1])bend(up,[[sx*.34*W,1.06,.22*Z],[sx*.16,.9,.44*Z],[0,.76,.45*Z]],.022,.022,GD,5);
+  K.sleeves(RB,RL);for(const a of K.arms)a.add(TC(.285*K.th,.285*K.th,.035,GD,0,-.59,0,8));
+  K.gloves(PL,1.05);K.pants(PL);K.boots(PL)}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
 const CLASS_BARE={5:1,9:1};

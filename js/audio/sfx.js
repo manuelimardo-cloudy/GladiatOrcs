@@ -105,6 +105,13 @@ Object.entries({
  w12_0:(T,N)=>{N(0,.18,4000,900,.18,'bandpass',4);T(0,700,200,.2,'sawtooth',.07)},
  w12_1:(T,N)=>{N(0,.6,1800,200,.16,'bandpass',2);T(0,300,80,.5,'sine',.1,.05,8)},
  w12_2:(T,N)=>{N(0,.1,6000,2000,.2,'bandpass',4);N(.09,.12,5000,1200,.22,'bandpass',4);T(.09,260,70,.18,'sawtooth',.1)},
+ // Illusion orb: soul twin, shooting star, magic nova, plus the delayed cut and the star's impact.
+ w13_0:(T,N)=>{T(0,330,990,.4,'sine',.09,.05,9);T(.05,495,1320,.4,'triangle',.05)},
+ w13_1:(T,N)=>{N(0,.45,1500,6000,.08,'bandpass',3);T(0,1600,500,.4,'sine',.08)},
+ w13_2:(T,N)=>{[392,523,659,880].forEach((f,i)=>T(i*.06,f,f*1.02,.7,'sine',.06,.1,5));N(0,.6,400,3000,.08,'bandpass',2)},
+ illucast:(T,N)=>{T(0,700,1100,.18,'sine',.05,.02,12)},
+ illuhit:(T,N)=>{N(0,.12,6000,2500,.12,'bandpass',4);T(0,1200,400,.12,'triangle',.06)},
+ starboom:(T,N)=>{N(0,.35,5000,400,.2);T(0,900,200,.3,'triangle',.1);[1318,1760].forEach((f,i)=>T(.05+i*.05,f,f,.3,'sine',.05))},
  knifehit:(T,N)=>{N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Item actives.
  potion:(T,N)=>{for(let i=0;i<3;i++)T(i*.1,300+i*60,160+i*40,.09,'sine',.18);T(.32,600,900,.18,'triangle',.07)},

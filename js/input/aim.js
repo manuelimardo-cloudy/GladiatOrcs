@@ -11,7 +11,7 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==3&&i==0)return{def:DRUIDA.raices.def,max:DRUIDA.raices.max,r:DRUIDA.raices.radio*um(0),c:0x40c060};
  if(w==3)return{ally:1,c:i==1?0x9cff7a:0xc8b890};
  if(w==4&&i==1)return{cone:GARRAS.rasgar.arco,r:GARRAS.rasgar.alcance,c:0xff3030};
- if(w==5&&i==0)return{cone:GOLPE_ESCUDO.arco,r:WPN[5].rng,c:0x6ab0ff};
+ if(w==5&&i==0)return{cone:GOLPE_ESCUDO.arco,r:WPN[5].rng,fwd:GOLPE_ESCUDO.dash,c:0x6ab0ff};
  if(w==6&&i==0)return{def:8,max:FIRE.big.rng,r:FIRE.big.r,c:0xff6a20};
  if(w==7)return{def:ALC.def,max:ALC.rng,r:[ALC.heal,ALC.stun,ALC.war][i].r,c:POTC[i+1]};
  if(w==8&&i==1)return{cone:HAMMER.mace.arc,r:HAMMER.mace.r,c:0xffb050};
@@ -23,6 +23,8 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==11&&i==2)return{line:NECRO.hook.rng,wide:NECRO.hook.w*2,c:0x60ffb0};
  if(w==12&&i==0)return{line:DAGAS.cuchilla.alcance,wide:DAGAS.cuchilla.ancho*2,c:0x80ff50};
  if(w==12&&i==2)return{cone:DAGAS.tajo.arco,r:DAGAS.tajo.alcance,c:0xb050ff};
+ if(w==13&&i==0)return{def:ILUSION.clon.def,max:ILUSION.clon.max,r:.8,c:0xff8ac8};
+ if(w==13&&i==1)return{def:ILUSION.estrella.alcance,max:ILUSION.estrella.alcance,r:ILUSION.estrella.radio,c:0xff8ac8};
  return null});if(o)o.hold=1;return o}
 // Cone preview: a sector of unit radius facing +z, scaled to the skill's reach.
 const CONEG={};
@@ -45,7 +47,7 @@ function clawAimUpdate(){const p=LP&&LP.p,on=LP&&LP.w==4&&!SPEC&&(LP.chg||LP.chg
 function aimUpdate(){clawAimUpdate();if(!AIM)return;const i=AIM.i;if(!aimOk()||LP.cd[i]>0){aimOff();return}
  const s=AIM.s,p=LP.p,dx=CUR.x-p.x,dz=CUR.z-p.z,l=Math.hypot(dx,dz)||1;
  if(s.line){if(!AIM.m)AIM.m=lInd(p,0,1,1,s.c,.25);const g=AIM.m;g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(dx,dz);g.scale.z=s.line+(s.dash?Math.min(s.dash,l):0);g.scale.x=s.wide||1;return}
- if(s.cone){if(!AIM.m)AIM.m=coneMesh(s.cone,s.c);AIM.m.position.set(p.x,.1,p.z);AIM.m.rotation.y=Math.atan2(dx,dz);AIM.m.scale.setScalar(s.r);return}
+ if(s.cone){if(!AIM.m)AIM.m=coneMesh(s.cone,s.c);const f=s.fwd||0;AIM.m.position.set(p.x+dx/l*f,.1,p.z+dz/l*f);AIM.m.rotation.y=Math.atan2(dx,dz);AIM.m.scale.setScalar(s.r);return}
  if(s.ally){if(!AIM.m)AIM.m=marker(0,0,1,.12,s.c,.9,.25);const t=withP(LP,allyAim).p;AIM.m.position.set(t.x,.1,t.z);AIM.m.scale.setScalar(1.4);return}
  if(!AIM.m){AIM.rg=marker(0,0,1,.03,0xffffff,.4,.03);AIM.m=marker(0,0,1,.1,s.c,.9,.25)}
  const k=l>s.max?s.max/l:1;

@@ -193,6 +193,7 @@ const CLASES = [
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      7,       33,       0,       32.62  ],
   ['Vara de nigromante',       2.74234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   100,  100,    15,       10,      5,       21,       0,       21.49  ],
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      1,     0,  0,  0,   0.7,   100,  100,    15,       10,      6,       24,       0,         28     ],
+  ['Orbe de ilusiones',        1.2,     0,   6,      0,    0,    0,      2,     0,  0,  0,   0.65,  100,  100,    15,       10,      6,       28,       0,       28     ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -251,6 +252,11 @@ const HABILIDADES = [
   ['Cuchilla maligna',          11,       20   ],
   ['Stealth',                   14,       25   ],
   ['Stab & slash',              25,       25   ],
+  // Ilusionista. Con la mejora de nivel 1 quedan: recarga 6 / 4 / 13 s y maná 45 / 18 / 22
+  // (el maná de MOVER el clon se configura en ILUSION.clon.manaMover)
+  ['Alma gemela',                6.52174, 37.5 ],
+  ['Estrella fugaz',             4.34783, 15   ],
+  ['Nova de magia',             14.13044, 18.33333],
 ];
 
 // ===== HACHA GUERRERA =====
@@ -294,7 +300,11 @@ const GARRAS = {
 };
 
 // ===== ESCUDO DE GUARDIÁN =====
-const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180 };   // daño = 65 % de la vida máx + 50 % de (base hab + AP)
+// stun / pared = segundos aturdido (pared: si el empuje lo estrella contra un muro, pilar o borde); empuje = distancia del empujón; dash = distancia previa al golpe
+const GOLPE_ESCUDO = { vidaMax: 0.65, dm: 0.5, arco: 180, stun: 1.5, pared: 4.5, empuje: 1.5, dash: 2.5, dashVel: 22 };   // daño = 65 % de la vida máx + 50 % de (base hab + AP)
+// Devolver proyectiles con un clic durante el Círculo defensivo. ventana = margen (s) entre el clic y la entrada del proyectil al círculo;
+// espera = mínimo entre intentos; extra = segundos que gana el círculo por proyectil; margenOnline = margen extra para invitados (lag); dm = multiplicador del daño devuelto
+const DEVOLVER = { ventana: 0.25, espera: 0.5, extra: 0.3, margenOnline: 0.15, dm: 1 };
 const GCIR = { r: 5, dur: 2, block: 0.45 };                    // círculo defensivo
 const DSTANCE = { dur: 13, regen: 3, cut: { melee: 0.35, proj: 0.6, skill: 0.25 } };   // posición defensiva
 
@@ -318,15 +328,18 @@ const ALC = {
 // ===== MARTILLO A DOS MANOS =====
 const HAMMER = {
   stomp: { r: 3, stun: 3, dm: 2 },
-  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5 },
-  rupture: { len: 12, r: 2, dm: 4, wall: 4, from: 1.2, thick: 0.45 },
+  // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
+  mace: { arc: 180, r: 4, dm: 3, slow: 0.2, dur: 3.5, empuje: 2, stunPared: 1 },
+  // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
+  rupture: { len: 12, r: 2, dm: 4, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
 };
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
+  passive: { ms: 0.09, dur: 6, max: 6 },                                // vel. de mov. por stack al golpear a un orco rival
   basic: { len: 4, w: 0.8 },
-  lunge: { dash: 5, speed: 80, delay: 0.5, len: 6, w: 1, dm: 3.5 },
-  multi: { arc: 100, r: 6, dur: 4, n: 12, dm: 6 },                       // dm = daño total
+  lunge: { dash: 5, speed: 80, delay: 1, len: 12, w: 1, dm: 3.5 },
+  multi: { arc: 100, r: 6, dur: 4, n: 12, dm: 6, stacks: 3 },                       // dm = daño total
   charge: { dur: 7, ms: 0.25, msIn: 0.55, seek: 12, cone: 35, r: 3, stun: 0.9, dm: 1.8, spin: 0.35 },
 };
 
@@ -361,6 +374,21 @@ const DAGAS = {
   // sinDano = segundos sin recibir daño para poder usarlo; vel = velocidad que CONSERVA; ataque / poder = multiplicador al salir
   sigilo: { dur: 14, sinDano: 3, vel: 0.75, ataque: 4.5, poder: 2 },
   tajo: { arco: 80, alcance: 5, dm: 2 },
+};
+
+// ===== ILUSIONISTA (orbe de ilusiones) =====
+const ILUSION = {
+  // golpe básico: tajo fino en línea recta hacia el cursor que pega "demora" segundos después. ancho = medio ancho.
+  // Si el tajo propio y el del clon golpean al mismo enemigo, lo ralentizan (slow = velocidad que CONSERVA)
+  corte: { largo: 6, ancho: 0.45, demora: 1, dm: 1, slow: 0.5, slowDur: 0.6 },
+  // Alma gemela. dm = fracción del daño que imita el clon (ataque básico, Estrella y Nova). def / max = distancia a la que se coloca.
+  // manaMover = maná para moverlo, antes de la mejora de nivel (8.33 = 10 en nivel 1)
+  clon: { dm: 0.6, def: 6, max: 12, manaMover: 8.33333 },
+  // dano = daño en NIVEL 1 (suma además el Poder de habilidad). extra = daño recibido de más por cada marca
+  estrella: { dano: 70, alcance: 14, vel: 24, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
+  // dano = daño por segundo en NIVEL 1; ap = parte del Poder de habilidad que suma por segundo.
+  // cura = vida máxima por segundo que recupera mientras algún enemigo esté dentro de las DOS auras a la vez
+  nova: { dano: 20, ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.03 },
 };
 
 // ===== ARENA (PvP) =====

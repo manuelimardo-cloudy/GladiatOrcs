@@ -3,7 +3,7 @@
 function V_(name,...a){VX[name](...a);emit('vx',[name,...a.map(r2)])}
 const pid=(pl=P)=>PL.indexOf(pl),onPl=(i,fn)=>{const pl=PL[i];if(pl)fn(pl.p,pl)};
 // Colour of each weapon's melee swing, by weapon index.
-const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff];
+const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8];
 const faceOf=pl=>pl.g.rotation.y;
 // Signature flourish when a skill is cast, by [weapon][skill].
 const CASTFX=[
@@ -50,7 +50,11 @@ const CASTFX=[
  [ // dual daggers
   (p,pl)=>{const a=faceOf(pl);glow(p.x+Math.sin(a),1.3,p.z+Math.cos(a),0x80ff50,{size:2.4,life:.25,grow:.5});spray(p.x,1.3,p.z,0xb050ff,10,5)},
   (p)=>{implode(p,0x6a40a0,22,2.6)},
-  (p)=>{rise(p.x,p.z,.8,0xc080ff,10)}]];
+  (p)=>{rise(p.x,p.z,.8,0xc080ff,10)}],
+ [ // illusionist
+  (p)=>{implode(p,0xffa0d8,20,2.6)},
+  (p,pl)=>{const a=faceOf(pl);glow(p.x+Math.sin(a),1.5,p.z+Math.cos(a),0xff8ac8,{size:2.6,life:.3,grow:.5});spray(p.x,1.6,p.z,0xffffff,10,5)},
+  (p)=>{decal('rune',p.x,p.z,2.6,0xc070ff,{life:1,spin:4,follow:p,from:.3});rise(p.x,p.z,1.2,0xffb0e0,22)}]];
 const VX={
  // Dual daggers.
  shadow(x,z){puff(x,z,1.3,0x2a2034,22);puff(x,z,.8,0x5a4070,10);decal('glow',x,z,1.7,0x7040a0,{life:.5,alpha:.6})},
@@ -100,10 +104,10 @@ const VX={
  wall(x,z,sx,sz,L,dur){wallFx(x,z,sx,sz,L,dur);for(let k=0;k<L;k+=1.5)puff(x+sx*k,z+sz*k,1,0x8a7a58,5);quake(x+sx*L/2,z+sz*L/2,.5)},
  // Ice mage.
  iceboom(x,z,r){explosion(x,z,r,0x40a8ff,0xd8f8ff);decal('scorch',x,z,r*.55,0x1c4a6a,{life:1.6,alpha:.5})},
+ icenova(x,z,r){decal('wave',x,z,r*1.1,0xb8f0ff,{from:.1,life:.45,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0x70c0ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}spray(x,.8,z,0xd8f8ff,18,8);quake(x,z,.2)},
  coldburst(x,z,r){decal('wave',x,z,r*1.2,0xd8f8ff,{from:.15,life:.5,alpha:1});decal('scorch',x,z,r*.8,0xa8e0ff,{life:1.8,alpha:.55});puff(x,z,r*.5,0xe8f8ff,10);
   for(let i=0;i<36;i++){const a=i/36*PI*2,v=r*rnd(2,3);glow(x,rnd(.2,.8),z,i%3?0x90d8ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:3,size:rnd(.6,1.2),life:rnd(.4,.7),alpha:.6,grow:.4})}},
  blizzard(x,z,r,dur){blizzardFx(x,z,r,dur);decal('wave',x,z,r*1.1,0xd8f8ff,{from:.1,life:.5});quake(x,z,.2)},
- icenova(x,z,r){decal('wave',x,z,r*1.1,0xb8f0ff,{from:.1,life:.45,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0x70c0ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}spray(x,.8,z,0xd8f8ff,18,8);quake(x,z,.2)},
  // Necromancer.
  bonerise(x,z){decal('rune',x,z,1.2,0x60ff90,{life:.6,spin:5,from:.3});puff(x,z,.8,0x8a8070,8);rise(x,z,.7,0xc0ffd0,10)},
  bonegrip(x,z,r){decal('wave',x,z,r+.9,0xf0e8d0,{from:.3,life:.4});for(let i=0;i<6;i++){const a=i*PI/3;bolt(x+Math.cos(a)*(r+.4),.1,z+Math.sin(a)*(r+.4),x,1.1,z,0xf0e8d0,{n:4,jit:.15,w:.1,life:.4})}},
@@ -128,7 +132,7 @@ function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'amuleto_mana'));
  on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&pl.pvpE.chill>0);on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0?4:0)|(e.starT>0?e.starN<<7:0);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
@@ -202,10 +206,10 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  if(e.rage&&often(10,dt))glow(p.x+rnd(-.5,.5),rnd(.2,top),p.z+rnd(-.5,.5),0xff2a10,{vy:1.8,size:rnd(.35,.6),life:.45})}
 // Projectile looks. Kinds match the snapshot codes in sync.js: [colour, core colour, glow size, trail length].
 const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xd8c8a8,0xfff0d0,.28,.1],7:[0x90e020,0xe0ff60,.9,.24],
- 8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36]};
+ 8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36],21:[0xff60b8,0xffffff,1.7,.7]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
- else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m)}
+ else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m);for(const a of ISS)add(21,a.m)}
  return L}
 let SHOTS=new Map(),COINS=new Set();
 function shotFx(dt){const now=new Map();
@@ -239,6 +243,6 @@ function areaFx(dt){const g=NET.role=='guest';
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
  if(state!='menu'){for(const pl of PL){if(NET.role!='guest')pl.fxb=buffBits(pl);playerFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick()}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

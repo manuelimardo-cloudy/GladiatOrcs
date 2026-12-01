@@ -7,7 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-export const SLUG=['axe','shaman','bow','druid','claws','guardian','fire','alchemy','hammer','spear','ice','necro','daggers'];
+export const SLUG=['axe','shaman','bow','druid','claws','guardian','fire','alchemy','hammer','spear','ice','necro','daggers','illusion'];
 
 // three.js and peerjs come from CDNs; keep a local copy so the simulation runs offline and doesn't hit the network once per page.
 const CDN=[[/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/,'three.min.js'],[/cdn\.jsdelivr\.net\/npm\/peerjs@1\.5\.5\/dist\/peerjs\.min\.js/,'peerjs.min.js']];
