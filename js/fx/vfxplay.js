@@ -153,19 +153,20 @@ const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
-// Bone shield: twelve skulls with glowing green eyes circle the necromancer in three tiers while it lasts.
+// Bone shield: thirty-six skulls with glowing green eyes circle the necromancer in three tiers while it lasts.
 const BSKULL=new THREE.Group();{const BN=0xe8dcc0,BD=0xcfc2a2,DK=0x100810;
  BSKULL.add(SP(.17,BN,0,0,0,[1,.95,1.08]),B(.17,.08,.13,BD,0,-.14,.04),SP(.05,DK,.065,.01,.135),SP(.05,DK,-.065,.01,.135),CN(.028,.06,3,DK,0,-.06,.16).rotateX(PI));
  for(let i=-1;i<=1;i++)BSKULL.add(B(.028,.035,.02,0xf4ecd8,i*.045,-.12,.115));
  for(const sx of[-1,1])BSKULL.add(mesh(geo('Sphere',.024,6,4),0,sx*.065,.01,.165,MB(0x60ff90)));bake(BSKULL,'boneSkull')}
 function boneSkulls(pl,on,dt){let R=pl.bsk;
  if(!on){if(R)R.visible=false;return}
- if(!R){R=pl.bsk=new THREE.Group();for(let i=0;i<12;i++)R.add(BSKULL.clone())}
+ // A new group starts hidden so the line below also resets its timer on the first cast (otherwise it is NaN and no skull shows).
+ if(!R){R=pl.bsk=new THREE.Group();R.visible=false;for(let i=0;i<36;i++)R.add(BSKULL.clone())}
  if(!R.parent)S.add(R);if(!R.visible){R.visible=true;R.userData.t=0}
  const t=R.userData.t+=dt/TS,s=pl.g?pl.g.scale.x:1,grow=Math.min(1,t/.25),a0=T*2.6,r=(1.25-.25*grow)*s;
  R.position.copy(pl.g?pl.g.position:V(pl.p.x,0,pl.p.z));
- // Three tiers of four, each turned a third of a step so the skulls don't stack; the middle one is wider.
- R.children.forEach((k,i)=>{const tier=i%3,a=a0+(i/3|0)*PI/2+tier*PI/6,rr=r+(tier==1?.3*s:0),y=(.55+tier*.65+Math.sin(T*3+i*1.7)*.12)*s;
+ // Three tiers of twelve, each turned a third of a step so the skulls don't stack; the middle one is wider.
+ R.children.forEach((k,i)=>{const tier=i%3,a=a0+(i/3|0)*PI/6+tier*PI/18,rr=r+(tier==1?.3*s:0),y=(.55+tier*.65+Math.sin(T*3+i*1.7)*.12)*s;
   k.position.set(Math.cos(a)*rr,y,Math.sin(a)*rr);k.rotation.set(Math.sin(T*4+i)*.2,-a,Math.sin(T*3+i)*.25);k.scale.setScalar(.95*grow*s);
   if(often(5,dt))glow(R.position.x+k.position.x,y,R.position.z+k.position.z,0xf0e8d0,{size:.38,life:.35,grow:-.5,alpha:.85});
   if(often(1,dt))glow(R.position.x+k.position.x,y,R.position.z+k.position.z,0x60ff90,{size:.3,life:.3,grow:-.5,alpha:.6})})}
@@ -210,7 +211,7 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
   if(sp>1&&often(16,dt)){const x=p.x+rnd(-.2,.2),z=p.z+rnd(-.2,.2);decal('glow',x,z,.8,0xff5a10,{life:1.3,alpha:.55});glow(x,.15,z,fl(),{vy:rnd(.8,1.6),size:rnd(.5,.8),life:rnd(.7,1.1),alpha:.8})} // short fire trail
   every('ff',.5,()=>decal('glow',p.x,p.z,1.4,0xff6a10,{life:.6,follow:p,alpha:.5}))}
  if(has('chill'))mote(0xb8f0ff,9);
- if(has('bone')){orbit(p,0xf0e8d0,3,.95,.3,-4,.36);orbit(p,0xf0e8d0,3,1.25,1,-5,.36);orbit(p,0xf0e8d0,3,.95,1.7,-3,.36)}
+ if(has('bone')){orbit(p,0xf0e8d0,9,.95,.3,-4,.36);orbit(p,0xf0e8d0,9,1.25,1,-5,.36);orbit(p,0xf0e8d0,9,.95,1.7,-3,.36)}
  if(has('cube')&&often(18,dt))glow(p.x+rnd(-1,1),rnd(.2,3),p.z+rnd(-1,1),0xd8f8ff,{size:.35,life:.4});
  if(has('chg')){implode(p,0xff4040,1,1.8);glow(p.x,1.2,p.z,0xff3030,{size:1.1+Math.sin(T*40)*.2,life:.08,alpha:.5})}
  if(has('emb')){mote(0x80e0ff,12);orbit(p,0xc0f4ff,2,.9,1,8,.32);if(sp>3&&sp<60&&often(18,dt))glow(p.x+rnd(-.4,.4),rnd(.2,1.4),p.z+rnd(-.4,.4),0x60e0ff,{size:.5,life:.3})}
