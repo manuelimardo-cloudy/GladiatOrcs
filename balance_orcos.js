@@ -197,7 +197,7 @@ const TOTEMS = {
 const ARCO = {
   flecha: { vel: 29, alcance: 20.3, frenaDur: 5 },                  // golpe básico (no sube de nivel)
   lluvia: { def: 6, max: 12, radio: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], dano: [102.06, 114, 129, 145, 168], ap: 6, manaExtra: 2 },   // dano y ap = daño total
-  penetrante: { dano: [54.432, 61, 69, 77, 90], ap: 3.2, vel: 57, alcance: [25, 26, 27, 28, 30] },
+  penetrante: { dano: [54.432, 61, 69, 77, 90], ap: 3.2, cast: 0.5, vel: 57, alcance: [25, 26, 27, 28, 30] },
   // danoImpacto = daño extra al impactar; danoDot = veneno total en dotDur s. frenesiIntervalo = tiempo entre flechas (0.45 = 55 % menos)
   veneno: { dur: [30, 32.4, 34.8, 37.2, 42], danoImpacto: [4.725, 5.3, 6, 6.7, 7.8], apImpacto: 0.3375, danoDot: [6.615, 7.4, 8.3, 9.4, 10.9], apDot: 0.4725,
     dotDur: 3, frenesiIntervalo: 0.45, frenesiDur: 11.66667 },
@@ -276,7 +276,7 @@ const ICE = {
   // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dano y ap = daño de CADA uno, root = segundos inmovilizado
   wave: { golpes: 3, cada: 1.1, sp: 27, rng: 18, size: 0.7, r: 2.6, dano: [24, 26, 29, 32, 37], ap: 0.65, root: 1.1 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dano: [58.716, 66, 74, 83, 97], ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dano y ap = por segundo
-  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2 },
+  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4 },
 };
 
 // ===== NIGROMANTE =====

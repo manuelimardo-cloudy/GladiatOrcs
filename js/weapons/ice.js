@@ -61,7 +61,7 @@ function iceSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
  if(i==1){const c=nv(ICE.blizzard,1),{x,z}=aimPoint(c.def,c.rng),dur=c.dur*TS;
   IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D(c)*c.tick,slow:c.slow,slowDur:c.slowDur,ow:P});V_('blizzard',x,z,c.r,dur)}
  // The cube pins the caster: no moving, attacking, casting, dashing or items; it takes no damage and can't be targeted.
- if(i==2){P.cube=nv(ICE.cube,2).dur*TS;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova()}}
+ if(i==2){P.cube=nv(ICE.cube,2).dur*TS;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova();const m=Math.min(P.mmp-P.mp,P.mmp*ICE.cube.mana);if(m>0){P.mp+=m;pop(p,'+'+Math.round(m)+' maná','#7fb0ff')}}}
 // Called from updPlayer while the cube is up.
 function cubeTick(dt){P.cube-=dt;if(P.cube<=0){P.cube=0;iceNova()}}
 function iceTick(dt){

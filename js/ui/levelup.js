@@ -5,7 +5,7 @@ const lvBtn=(pl,t,i)=>{const u=pl.up[i],max=u>=SK_MAX,cdAt=l=>rt(CD_LV[pl.w][i][
 function levelUp(){if(ONLINE())return;capPend(P);if(!P.pend)return;
  paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>lvBtn(P,t,i)).join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg(P.up.every(u=>!u)?'¡Elegí tu primera habilidad!':'¡Nivel '+(P.lvl-P.pend+1)+'!<br><small>'+lvlGainTxt()+'</small>',0)}
 function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3)||P.up[i]>=SK_MAX)return;P.up[i]++;P.pend--;capPend(P);if(P===LP&&!ONLINE()){$('up').classList.add('h');hideTip();$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
-function lvlSync(){if(!ONLINE()||!LP)return;const up=$('up'),shown=!up.classList.contains('h'),on=LP.pend>0&&state!='over'&&state!='menu';
+function lvlSync(){if(!ONLINE()||!LP||REPLAY.on){if(REPLAY.on)$('up').classList.add('h');return}const up=$('up'),shown=!up.classList.contains('h'),on=LP.pend>0&&state!='over'&&state!='menu';
  if(on){const sg=LP.up.join()+LP.pend;if(!shown||up._sg!=sg){up._sg=sg;$('upb').innerHTML=SN[LP.w].map((t,i)=>lvBtn(LP,t,i)).join('');up.classList.add('np');up.classList.remove('h')}}
  else if(shown&&up.classList.contains('np')){up.classList.add('h');hideTip()}}
 $('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;hideTip();command(LP,'lvl',+b.dataset.i)});

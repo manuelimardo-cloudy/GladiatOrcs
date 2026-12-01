@@ -18,7 +18,7 @@ const venomDot=()=>{const t=nv(ARCO.veneno,2).dotDur*TS;return{t,r:venomTot()/t,
 function rainMark(x,z,sc){const m=marker(x,z,ARCO.lluvia.radio,.5,0xfff0c0,.85,.15,32);m.position.y=.08;m.scale.setScalar(sc);return m}
 function bowSkill(i){const p=P.p;
  if(i==0){const c=nv(ARCO.lluvia,0),{x,z}=aimPoint(c.def,c.max);V_('rain',x,z);const m=rainMark(x,z,c.radio/ARCO.lluvia.radio),du=c.dur*TS;ZN.push({x,z,r:c.radio,t:du,dur:du,sp:0,rate:habDmg(c.dano,c.ap)/du,m,ow:P})}
- if(i==1){const c=nv(ARCO.penetrante,1);parrow(habDmg(c.dano,c.ap),1,0,0,c.vel,c.alcance/c.vel);}
+ if(i==1){const c=nv(ARCO.penetrante,1);P.chan={k:'bowpen',t:ARCO.penetrante.cast*TS,dur:ARCO.penetrante.cast*TS,c};P.dest=null}
  if(i==2){const c=nv(ARCO.veneno,2);P.pois=c.dur*TS;P.poisAtkBoost=ARENA.on?round4(nv(AJUSTES_ARENA,2).frenesiDur*TS):c.frenesiDur*TS;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
 function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);dzTick(dt);fireTick(dt);fireFxTick(dt);iceTick(dt);illuTick(dt);bruTick(dt);windTick(dt);alcTick(dt);smokeTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}

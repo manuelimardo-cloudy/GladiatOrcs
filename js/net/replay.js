@@ -53,7 +53,7 @@ async function replayLoad(file){
  try{({hd,lines,ts}=await rpParse(file))}
  catch(e){console.warn('replay',e);alert('No se pudo abrir el replay (archivo inválido o dañado).');return}
  if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm('Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?'))return;
- replayStart(hd,lines,ts)}
+ REPLAY.blob=file;replayStart(hd,lines,ts)}
 // Wave / round marks for the timeline (top-level "w" is the 3rd key of every snapshot; "ar" starts with the round).
 function rpMarks(lines,ts,arena){const out=[];let last=-1;
  for(let i=0;i<lines.length;i++){const l=lines[i];let v;if(arena){const k=l.indexOf('"ar":[');if(k<0)continue;v=parseInt(l.slice(k+6),10)}else{const r=/"w":(\d+)/.exec(l.slice(0,60));if(!r)continue;v=+r[1]}
@@ -102,9 +102,9 @@ const rpFmt=ms=>{const s=Math.max(0,ms/1000|0);return(s/60|0)+':'+String(s%60).p
 const rpEsc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function rpBuildBar(){if(!rpBar){rpBar=document.createElement('div');rpBar.id='rpbar';document.body.appendChild(rpBar);
   rpBar.innerHTML='<button data-r="play"></button><span class="rp-sp">'+[.5,1,2,4].map(s=>'<button data-s="'+s+'">'+String(s).replace('.',',')+'x</button>').join('')+'</span>'+
-   '<div class="rp-tl"><div class="rp-mk"></div><input type="range" min="0" step="100"></div><span class="rp-t"></span><button data-r="fol" class="rp-fol" title="Click en el mapa o C"></button><button data-r="exit">Salir</button>';
+   '<div class="rp-tl"><div class="rp-mk"></div><input type="range" min="0" step="100"></div><span class="rp-t"></span><button data-r="fol" class="rp-fol" title="Click en el mapa o C"></button><button data-r="dl">DESCARGAR REPLAY</button><button data-r="exit">Salir</button>';
   rpBar.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.s){REPLAY.spd=+b.dataset.s;rpSync(true)}else if(b.dataset.r=='play')rpToggle();else if(b.dataset.r=='fol')rpCycle();else if(b.dataset.r=='exit')replayExit()});
+   if(b.dataset.s){REPLAY.spd=+b.dataset.s;rpSync(true)}else if(b.dataset.r=='play')rpToggle();else if(b.dataset.r=='fol')rpCycle();else if(b.dataset.r=='dl')rpDownload();else if(b.dataset.r=='exit')replayExit()});
   const rg=rpBar.querySelector('input');rg.addEventListener('pointerdown',()=>rpDrag=true);
   rg.addEventListener('input',()=>rpSeek(REPLAY.ts[0]+ +rg.value));rg.addEventListener('change',()=>{rpDrag=false;rg.blur()})}
  const RP=REPLAY,span=Math.max(1,RP.dur-RP.ts[0]);rpBar.querySelector('input').max=span;
@@ -117,6 +117,8 @@ function rpSync(force){if(!rpBar||!REPLAY.on)return;const now=performance.now();
  rpBar.querySelector('.rp-t').textContent=rpFmt(RP.clock-t0)+' / '+rpFmt(RP.dur-t0);
  const f=RP.fol;rpBar.querySelector('.rp-fol').innerHTML='👁 <span style="color:#'+((ARENA.on?teamCol(f?f.team:0):PCOL[f?f.slot:0])||0xffffff).toString(16).padStart(6,'0')+'">'+rpEsc(f&&f.name||'Jugador')+'</span>'}
 
+function rpDownload(){const hd=REPLAY.hd||{},me=(hd.roster||[]).find(r=>(r.slot|0)==(hd.rec|0));
+ if(REPLAY.blob)rpSaveBlob(REPLAY.blob,rpFileName(me&&me.name,hd.date))}
 // ---------- Browser storage ----------
 // Every finished recording (15 s or more) is kept in IndexedDB; only the RS_MAX most recent survive. Export turns one into a .orcrep.
 const RS_MAX=5,RS_MIN_MS=15e3;let rsDb=null;

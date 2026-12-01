@@ -164,9 +164,10 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #m-rpl svg{display:block;pointer-events:none}
 #m-rpl::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:240px;padding:6px 10px;background:rgba(32,24,16,.97);border:1px solid #9a7e4c;border-radius:6px;font:13px var(--fb);color:var(--fg);text-align:left;opacity:0;pointer-events:none;transition:opacity .15s}
 #m-rpl:hover::after,#m-rpl:focus-visible::after{opacity:1}
-#rpbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 40px);width:min(820px,calc(100vw - 420px));display:flex;align-items:center;gap:8px;padding:8px 10px;box-sizing:border-box;background:var(--panel);border:2px solid #9a7e4c;border-radius:10px;z-index:4;box-shadow:0 2px 8px #000}
+#rpbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 40px);width:min(960px,calc(100vw - 300px));display:flex;align-items:center;gap:8px;padding:8px 10px;box-sizing:border-box;background:var(--panel);border:2px solid #9a7e4c;border-radius:10px;z-index:4;box-shadow:0 2px 8px #000}
 #rpbar[hidden]{display:none}
 #rpbar button{width:auto;min-width:34px;height:30px;padding:0 8px;font-size:14px;border-width:1px;border-radius:6px;flex:none}
+#rpbar button[data-r=dl]{font-size:12px;letter-spacing:.5px}
 #rpbar button.on{background:#9a7e4c;color:#1d1712}
 #rpbar .rp-sp{display:flex;gap:3px;flex:none}
 #rpbar .rp-tl{position:relative;flex:1;min-width:80px;display:flex;align-items:center}
