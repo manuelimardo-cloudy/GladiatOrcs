@@ -64,7 +64,7 @@ function chargeMs(ux,uz){if(!(P.emb>0))return 0;const c=nv(SPEAR.charge,2),min=M
 function chargeTick(dt,mov){P.emb-=dt;if(!mov)return;const c=nv(SPEAR.charge,2),p=P.p;
  if(!E.some(e=>!e.dead&&!e.t.crate&&Math.hypot(e.g.position.x-p.x,e.g.position.z-p.z)<e.cr+PCR+.2))return;
  P.emb=0;P.spin=c.spin;P.spinA=P.g.rotation.y;ring(p.x,p.z,c.r,0x60e0ff);V_('lancespin',p.x,p.z,c.r);SFX.whirl();
- let hit=false;eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0}if(spearHurt(e,P.embD*rnd(.95,1.05),false))hit=true},true);if(hit)spearStack()}
+ let hit=false;eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0}if(spearHurt(e,P.embD*rnd(.95,1.05),false))hit=true},true);if(hit)spearStack()}
 function spearEnd(pl){pl.flur=null;pl.emb=pl.lzS=pl.lzT=0}
 
 // --- Two-handed grip ---

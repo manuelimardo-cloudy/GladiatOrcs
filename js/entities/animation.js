@@ -31,7 +31,7 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  if(o&&o.dash>0){lean=.7;aLx=1.3;wpx=1.3;aLz=-.35;wpz=.35;twist=0;eL=eR=-.45;kL=.75;kR=.35}
  if(o&&o.hit>0){lean-=.4*o.hit/.15;kL+=.2*o.hit/.15;kR+=.2*o.hit/.15}
  // Dazed (axe stun): torso circles drunkenly, arms and weapon droop, head lolls, legs stagger.
- let dz=null;if(o&&o.dz){const a=T*5+(o.ph||0);dz=a;lean=.2+Math.sin(a)*.12;sway=Math.cos(a)*.2;twist=Math.sin(a*.5)*.25;bob=-.05+Math.abs(Math.sin(a))*.03;
+ let dz=null;if(o&&o.dz){const a=T*5+(o.ph||0);dz=a;lean=.2+Math.sin(a)*.12;sway=Math.cos(a)*.2;twist=0;bob=-.05+Math.abs(Math.sin(a))*.03;
   aLx=.35+Math.sin(a+1)*.15;aLz=-.4+Math.cos(a)*.12;wpx=.45+Math.sin(a+2)*.15;wpz=.4-Math.cos(a)*.12;u.lL.rotation.x=Math.sin(a)*.18;u.lR.rotation.x=-Math.sin(a)*.18;
   eL=-.15-Math.max(0,Math.sin(a+1))*.3;eR=-.15-Math.max(0,Math.sin(a+2))*.3;kL=.2+Math.max(0,Math.sin(a))*.35;kR=.2+Math.max(0,-Math.sin(a))*.35}
  // Knocked back: torso thrown backwards, limbs trailing forward. Crashed into a wall: pinned spread-eagle, then sliding down.
@@ -43,4 +43,4 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  if(u.fL){u.fL.rotation.x=eL;u.fR.rotation.x=eR;u.sL.rotation.x=kL;u.sR.rotation.x=kR}
  // Bent knees shorten the legs: lower hips and torso together so the planted foot stays on the ground.
  const sink=u.sL?Math.min(.36*(1-Math.cos(Math.min(kL,kR))),.2):0;if(u.sL)u.lL.position.y=u.lR.position.y=.72-sink;
- u.up.position.y=.75+bob-sink;u.up.rotation.set(lean,twist,sway);if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,Math.cos(dz)*.25,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}
+ u.up.position.y=.75+bob-sink;u.up.rotation.set(lean,twist,sway);if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,0,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}

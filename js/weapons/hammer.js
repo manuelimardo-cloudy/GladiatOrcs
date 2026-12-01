@@ -6,7 +6,7 @@
 const SWALLS=[],HWV=[];
 function hammerSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
  if(i==0){const c=nv(HAMMER.stomp,0);ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
-  eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
+  eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
  if(i==1){const c=nv(HAMMER.mace,1),a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
@@ -17,14 +17,14 @@ function hammerSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
   const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
    if(!(al>-.3&&al<reach+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr))continue;
-   if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0}
+   if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0}
    const b=P.dd||0;hurt(e,D(c)*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
   if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
   const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
   if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,thick:c.thick,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // The mace blow threw e into a wall: long stun, with its own sound and crash so it can't be mistaken.
-function hammerSlam(e,ux,uz,secs){e.stun=Math.max(e.stun||0,secs*TS);e.ap=0;
+function hammerSlam(e,ux,uz,secs){e.stun=Math.max(e.stun||0,secs*TS);e.dz=e.stun;e.ap=0;
  const a=[e.pvp?1:0,e.pvp?PL.indexOf(e.pl):e.id,r2(ux),r2(uz)];slamFx(...a);emit('slam',a);
  SFX.wallslam();pop(e.g.position,'¡CRAAAC!','#ffe040');burst(e.g.position,0xfff6a0,10)}
 // Whether moving from (ox,oz) to p runs into the rupture wall w.
