@@ -72,10 +72,12 @@ function netClose(){regSet(null);try{if(location.search)history.replaceState(nul
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0}
 
-// Room directory (no server): the first client to claim the peer id REG_ID keeps the list in memory. Hosts of public rooms report
+// Room directory (no server): the first client to claim a peer id (REG_P+slot) keeps the list in memory. Hosts of public rooms report
 // to it over a data connection (it drops the room when that closes) and "Ver partidas" asks it for the list. If the holder leaves,
 // everyone who still needs it reconnects after a random delay and one of them takes over.
-const REG_ID='orcg-v1-registry',REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null};
+// A holder can be unreachable (dead tab, bad network) and its id can't be taken back, so there are REG_N slots: if one doesn't answer, try the next.
+// localhost uses its own ids so dev tabs never block the real site.
+const REG_P=/^(localhost|127\.)/.test(location.hostname)?'orcg-dev-reg':'orcg-v1-reg',REG_N=3,REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null};
 const regInfo=r=>{if(!r||typeof r!='object')return null;const code=netCleanCode(r.code);if(code.length!=5)return null;const n=x=>Math.max(0,Math.min(99,x|0));
  return{code,host:String(r.host||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),mode:n(r.mode),map:n(r.map),n:n(r.n),live:r.live?1:0,v:r.v|0}};
 const regAll=()=>[...REG.rooms.values()];
@@ -87,18 +89,19 @@ function regKill(){const p=REG.peer;REG.peer=REG.conn=null;REG.isReg=false;REG.r
 function regLost(p){if(REG.peer!==p)return;regKill();if(REG.want||REG.mine)setTimeout(regStart,500+Math.random()*1500)}
 function regPush(){const i=REG.mine;if(REG.isReg){if(i)REG.rooms.set('self',i);else REG.rooms.delete('self')}else if(REG.conn&&REG.conn.open)try{REG.conn.send({r:'room',room:i})}catch(e){}}
 function regAsk(){if(!REG.cb)return;if(REG.isReg)REG.cb(regAll());else if(REG.conn&&REG.conn.open)try{REG.conn.send({r:'list'})}catch(e){}}
-function regStart(){if(REG.peer||typeof Peer=='undefined'||!(REG.want||REG.mine))return;
- const p=REG.peer=new Peer(REG_ID,netOpts());let ok=0;
+function regStart(i=0){if(REG.peer||typeof Peer=='undefined'||!(REG.want||REG.mine))return;
+ const p=REG.peer=new Peer(REG_P+i,netOpts());let ok=0;
  p.on('open',()=>{ok=1;REG.isReg=true;p.on('connection',regAccept);regPush();regAsk()});
- p.on('error',e=>{if(ok)return;if(e.type=='unavailable-id'){regKill();regJoin()}else regLost(p)});
+ p.on('error',e=>{if(ok)return;if(e.type=='unavailable-id'){regKill();regJoin(i)}else regLost(p)});
  p.on('disconnected',()=>{if(ok&&!p.destroyed)try{p.reconnect()}catch(e){}})}
-function regJoin(){const p=REG.peer=new Peer(netOpts());
- setTimeout(()=>{if(!(REG.conn&&REG.conn.open))regLost(p)},7000);// the id can be held by a dead peer: give up and retry until it expires
- p.on('open',()=>{const c=REG.conn=p.connect(REG_ID,{reliable:true,serialization:'json'});
+function regNext(p,i){if(REG.peer!==p)return;if(i+1<REG_N){regKill();regStart(i+1)}else regLost(p)}
+function regJoin(i){const p=REG.peer=new Peer(netOpts());
+ setTimeout(()=>{if(!(REG.conn&&REG.conn.open))regNext(p,i)},7000);
+ p.on('open',()=>{const c=REG.conn=p.connect(REG_P+i,{reliable:true,serialization:'json'});
   c.on('open',()=>{regPush();regAsk()});
   c.on('data',m=>{if(m&&m.r=='rooms'&&Array.isArray(m.rooms)&&REG.cb)REG.cb(m.rooms.map(regInfo).filter(Boolean))});
   c.on('close',()=>regLost(p));c.on('error',()=>{})});
- p.on('error',()=>{if(!(REG.conn&&REG.conn.open))regLost(p)})}
+ p.on('error',e=>{if(!(REG.conn&&REG.conn.open))e.type=='peer-unavailable'?regLost(p):regNext(p,i)})}
 // Host: publish (or with null, withdraw) this room. Viewer: regList(cb) asks for the rooms now (call it again to refresh), regStop() when done.
 function regSet(info){const had=REG.mine;REG.mine=info;if(info)regStart();regPush();if(!info&&had&&!REG.want)regKill()}
 function regList(cb){REG.want=1;REG.cb=cb;if(REG.peer)regAsk();else regStart()}
