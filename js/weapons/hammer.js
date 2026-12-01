@@ -14,14 +14,15 @@ function hammerSkill(i){const p=P.p,u=um(i),D=habDmg()*u*skillDmgMult();
    if(maceShove(e,p,c.empuje)&&!e.dead){e.stun=Math.max(e.stun||0,c.stunPared*TS);e.ap=0;burst(e.g.position,0xfff6a0,6)}}}
  if(i==2){const c=HAMMER.rupture,a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
   let orc=false;
+  const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
-   if(!(al>-.3&&al<c.len+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr))continue;
+   if(!(al>-.3&&al<reach+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr))continue;
    if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.ap=0}
    const b=P.dd||0;hurt(e,D*c.dm*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
   if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
-  const wx=x+sx*c.from,wz=z+sz*c.from,len=c.len-c.from;
-  SWALLS.push({x:wx,z:wz,sx,sz,len,t:c.wall*TS,ow:P,side:new Map()});V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
+  const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
+  if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // Knockback of the mace blow, in short steps so it can't jump over an obstacle. Returns true if a wall stopped it:
 // map walls, pillars, the edge of the arena or a rupture wall that blocks this enemy. Like knock(), heavier enemies move less.
 function maceShove(e,f,d){if(e.t.crate||!(d>0))return false;d/=Math.sqrt(e.ms||1);

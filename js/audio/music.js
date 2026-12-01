@@ -85,8 +85,9 @@ const MUSIC=(()=>{
  // Plays during a match (also while paused or in the market), not in the menus or after the game ends.
  function update(){if(!AC)return;const want=on&&!mute&&state!='menu'&&state!='over';if(want&&!gain)start();else if(!want&&gain)stop();if(gain)queue()}
  setInterval(update,250);
- const label=()=>'🥁 Música: '+(on?'activada':'desactivada');
- return{
-  btn:()=>'<button data-a="mus">'+label()+'</button>',
-  toggle(b){on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}if(b)b.textContent=label();update()}}
+ // Speaker icon pinned bottom-right of the pause overlay (outside #pmb so it survives menu redraws); slashed when off.
+ const mb=document.getElementById('musbtn'),sync=()=>{if(!mb)return;mb.classList.toggle('off',!on);mb.title=on?'Música activada':'Música desactivada';mb.setAttribute('aria-pressed',on?'true':'false')};
+ const toggle=()=>{on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}sync();update()};
+ if(mb){mb.addEventListener('pointerdown',e=>{e.stopPropagation();toggle()});sync()}
+ return{btn:()=>'',toggle}
 })();

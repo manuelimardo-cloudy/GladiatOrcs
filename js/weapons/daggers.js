@@ -13,6 +13,8 @@ const stlHidden=pl=>isStl(pl)&&pl!==viewPl();
 function stealthOn(){const{x,z}=P.p;P.stl=DAGAS.sigilo.dur*TS;P.ambAtk=P.ambSk=0;V_('shadow',x,z)}
 // Leaving stealth (attacking, using a power or running out) arms one empowered attack and one empowered power.
 function stealthOff(){if(!(P.stl>0))return;P.stl=0;P.ambAtk=P.ambSk=1;V_('shadow',P.p.x,P.p.z)}
+// Forced out of stealth by damage, stun or root: no ambush bonus.
+function stealthBreak(pl){if(!(pl.stl>0))return;pl.stl=0;V_('shadow',pl.p.x,pl.p.z)}
 function dagEnd(pl){pl.stl=pl.ambAtk=pl.ambSk=pl.mvB=pl.noStl=0}
 // Per player, from updPlayer.
 function dagTick(dt){if(P.mvB>0)P.mvB-=dt;if(P.noStl>0)P.noStl-=dt;if(P.stl>0){if(P.stl>dt)P.stl-=dt;else stealthOff()}}

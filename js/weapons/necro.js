@@ -12,7 +12,8 @@ let NSKID=0,SKHIT=false;
 function boneBolt(x,y,z){const g=new THREE.Group(),tip=mesh(geo('Cone',.12,.5,5),0xf0e8d0,0,0,.5);tip.rotation.x=PI/2;
  g.add(B(.09,.09,.7,0xd8cca8,0,0,0),tip,B(.22,.1,.1,0xd8cca8,0,0,-.38));g.position.set(x,y,z);return g}
 // Travels with the arrows (PA): no pierce, so it stops on the first target. k: look and snapshot code.
-function necroAttack(){const c=NECRO.bolt,a=P.g.rotation.y,m=boneBolt(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
+const necroCost=()=>P.mmp*NECRO.bolt.mp;
+function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.g.rotation.y,m=boneBolt(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  PA.push({m,k:15,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d:atkDmg(),pierce:0,slow:0,bas:0,pen:0,h:[],ow:P});SFX.boneshot()}
 
 // --- Skills ---

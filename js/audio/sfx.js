@@ -1,7 +1,7 @@
 // Synthesized sound effects.
 let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
-let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d)};
+let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d);ld('audio/grrrrr.m4a',d=>GRRB=d)};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
@@ -35,7 +35,8 @@ const addFx=(k,fn)=>{SFX[k]=()=>{if(!AC||mute)return;const t=AC.currentTime;if(t
 Object.entries({
  // War axe: whirlwind, war trance, shout. 'whirl' is each spin.
  w0_0:(T,N)=>{T(0,150,95,.22,'sawtooth',.09,.02,0,900);N(0,.3,500,2600,.12,'bandpass',2)},
- w0_1:(T,N)=>{for(let i=0;i<3;i++)T(i*.16,85,45,.14,'sine',.35);T(.1,130,260,.6,'sawtooth',.08,.15,9,900)},
+ w0_1:(T,N)=>{if(GRRB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=GRRB;g.gain.value=.7;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}
+ for(let i=0;i<3;i++)T(i*.16,85,45,.14,'sine',.35);T(.1,130,260,.6,'sawtooth',.08,.15,9,900)},
  w0_2:(T,N)=>{if(SHOUTB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SHOUTB;g.gain.value=.7;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}
  T(0,240,150,.55,'sawtooth',.16,.03,14,1800);T(0,180,110,.55,'square',.07,.03,11,900);N(0,.5,1600,500,.14,'bandpass',2)},
  whirl:(T,N)=>{N(0,.18,700,3000,.14,'bandpass',3);T(0,260,110,.14,'sawtooth',.04)},
