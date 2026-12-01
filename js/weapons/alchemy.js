@@ -9,20 +9,28 @@ const PTL=[],PHZ=[],PSM=[];
 // Damage cut of the war potion: weaker in the arena. warL = level of the potion that buffed this player (the thrower's).
 const warC=()=>lvAt(ALC.war,P.warL),warCut=()=>ARENA.on?lvAt(AJUSTES_ARENA,P.warL).pocionGuerraReduccion:warC().cut;
 const warAs=()=>P.warT>0?1+warC().as:1,atkDmg=()=>P.dmg*(P.warT>0?1+warC().dmg:1);
+// Passive: each basic/stun potion hit stacks a slow (multiplicative, no cap) on the target and refreshes its timer.
+const alcStk=e=>e.alcT>0?Math.pow(1-ALC.pasiva.slow,e.alcN):1,alcLvl=e=>e.alcT>0?Math.min(15,e.alcN|0):0;
+// At ALC.pasiva.dotStacks stacks the target takes dotDano + dotAp x thrower AP every dotTick seconds (AP and owner are saved when applied).
+function alcApply(e,n){e.alcN=(e.alcT>0?e.alcN||0:0)+n;e.alcT=ALC.pasiva.dur*TS;e.alcAp=P.ap||0;e.alcOw=P}
+function alcStatus(e,dt){if(e.alcT>0){e.alcT-=dt;if(e.alcT<=0){e.alcN=0;e.alcD=0;return}
+ if(e.alcN>=ALC.pasiva.dotStacks){e.alcD=(e.alcD||0)+dt;const iv=ALC.pasiva.dotTick*TS;
+  while(e.alcD>=iv&&!e.dead){e.alcD-=iv;tmRun('b',e.alcOw,()=>hurt(e,(ALC.pasiva.dotDano+(e.alcAp||0)*ALC.pasiva.dotAp)*ALC.pasiva.dotTick,false,1))}}
+ else e.alcD=0}}
 function potionMesh(k,x,y,z){const g=new THREE.Group(),s=k?1.3:1;
  g.add(mesh(geo('Sphere',.24,8,6),0,0,0,0,MB(POTC[k])),mesh(geo('Cylinder',.08,.08,.2,6),0xd8f0ff,0,.28,0),mesh(geo('Cylinder',.095,.095,.09,6),0x8a5a2a,0,.41,0));
  g.scale.setScalar(s);g.position.set(x,y,z);return g}
 // Lobs a potion to the cursor; it flies over enemies and breaks where it lands.
-function throwPotion(k,d){const t=aimFar(ALC.rng),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
+function throwPotion(k,d){const t=aimClamp(ALC.rng,ALC.min),x=P.p.x,z=P.p.z,m=potionMesh(k,x,1.6,z),l=Math.hypot(t.x-x,t.z-z);S.add(m);
  PTL.push({m,k,d,lv:k?skLv(k-1):1,fx:x,fz:z,tx:t.x,tz:t.z,t:0,dur:Math.max(.3,l/ALC.sp),h:1+l*.18,ow:P})}
 function alcAttack(){throwPotion(0,atkDmg());SFX.flask()}
 function alcSkill(i){const c=nv([ALC.heal,ALC.stun,ALC.war][i],i);throwPotion(i+1,i==0?c.pct:i==1?habDmg(c.dano,c.ap)*skillDmgMult():c.dur)}
 // Runs as the thrower (P) when the potion lands.
 function potionBreak(f){const{tx:x,tz:z,k}=f,c=lvAt([ALC.basic,ALC.heal,ALC.stun,ALC.war][k],f.lv),r=c.r,at=V(x,0,z);
  ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();
- if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit)},true);
+ if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);alcApply(e,1)},true);
  if(k==1){const dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(c.apCura),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
- if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false)},true);
+ if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false);alcApply(e,ALC.pasiva.stunStacks)},true);
  if(k==3)for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}
 function alcTick(dt){
  for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);

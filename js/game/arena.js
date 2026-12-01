@@ -70,7 +70,7 @@ function arenaRound(){
    P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0;P.clOn=0;illuEnd(P);bruEnd(P);windEnd(P);P.g.rotation.x=0;P.fearT=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
-   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.wbsT=e._fear=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
+   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
  SFX.wave();showMsg('Ronda '+ARENA.round+'<br><small>'+scoreTxt()+'</small>',1400)}
 
@@ -78,8 +78,8 @@ function arenaRound(){
 function arenaTick(dt){const rs=dt/TS;
  if(ARENA.frz>0){const a=Math.ceil(ARENA.frz);ARENA.frz-=rs;const b=Math.ceil(Math.max(0,ARENA.frz));if(b!=a)showMsg(b>0?''+b:'¡A luchar!',b>0?700:900)}
  if(ARENA.next>0){ARENA.next-=rs;if(ARENA.next<=0)arenaRound()}
- for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;e.slowH-=dt;iceStatus(e,dt);illuStatus(e,dt);malTick(e,dt);bruStatus(e,dt);windStatus(e,dt);
-  if(pl.down||pl.gone){e.starT=e.slowI=e.slowW=e.slowC=e.wbsT=e._fear=0;e.cu=e.bdot=e.det=e.wbb=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.mal=null;e.slowD=0;continue}
+ for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;e.slowH-=dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);malTick(e,dt);bruStatus(e,dt);windStatus(e,dt);
+  if(pl.down||pl.gone){e.starT=e.slowI=e.slowW=e.slowC=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.mal=null;e.slowD=0;continue}
   const src=e.src&&!e.src.gone?e.src:PL.find(o=>o.team!==pl.team&&!o.gone);if(src)withP(src,()=>{tickPoison(e,dt);dotTick(e,dt)})}}
 
 // Gold ring on the ground marking the fighting area (host and guests).
@@ -136,6 +136,6 @@ function fortSet(on){if(!fort&&!on)return;
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
   const e=P.pvpE,x=P.p.x,z=P.p.z,hold=held()||!!(e&&e._rt>0),ry=P.g.rotation.y,stn=!!(e&&e._st>0);_upd(dt);if(stn)P.g.rotation.y=ry;
-  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.wbsT>0||e.iceT>0)&&!(P.dash>0||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?e.slowWk??BRUJO.salto.rastroSlow:1,e.slowC>0?e.slowCk??VIENTO.clon.slow:1)*iceStk(e)*(e.wbsT>0?1-e.wbsK:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
+  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.wbsT>0||e.iceT>0||e.alcT>0)&&!(P.dash>0||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?PERSONAJE.frenaMedia:e.slow>0?PERSONAJE.frenaLeve:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGAS.cuchilla.slow:1,e.slowI>0?ILUSION.corte.slow:1,e.slowW>0?e.slowWk??BRUJO.salto.rastroSlow:1,e.slowC>0?e.slowCk??VIENTO.clon.slow:1)*iceStk(e)*alcStk(e)*(e.wbsT>0?1-e.wbsK:1);P.p.x=x+(P.p.x-x)*k;P.p.z=z+(P.p.z-z)*k}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();

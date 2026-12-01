@@ -180,7 +180,7 @@ function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'amuleto_mana'));
  on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(bruDetK(e)<<14);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(bruDetK(e)<<14)|(alcLvl(e)<<20);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
@@ -258,6 +258,7 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  if(bits&4&&often(7,dt))glow(p.x+rnd(-.5,.5),rnd(.1,.7),p.z+rnd(-.5,.5),0x80d0ff,{vy:-.4,size:.3,life:.5});
  if(bits&16&&often(9,dt))glow(p.x+rnd(-.5,.5),rnd(.5,top),p.z+rnd(-.5,.5),Math.random()<.5?0xffffff:0x90d8ff,{vy:-.7,size:rnd(.18,.32),life:.6});
  if(bits&8&&often(7,dt))glow(p.x+rnd(-.4,.4),rnd(.6,top),p.z+rnd(-.4,.4),0xd02020,{vy:-1.5,grav:5,size:.24,life:.5});
+ {const al=bits>>20&15;if(al){const k=al/15,c=()=>Math.random()<.5?0xb060ff:0xc9a010;const n=(10+al*3)*dt;for(let q=Math.floor(n)+(Math.random()<n%1?1:0);q>0;q--){const a=rnd(0,PI*2),d=e.cr*rnd(.3,1);BUBBLES.add(particle(p.x+Math.cos(a)*d,rnd(.1,top*.7),p.z+Math.sin(a)*d,c(),{size:rnd(.16,.3)*(1+k*.9),vy:rnd(.8,1.8)/TS,grav:0,fade:1.3/TS}));for(let m=0;m<6;m++)BITS.add(particle(p.x+Math.cos(a)*d,rnd(.3,top*.8),p.z+Math.sin(a)*d,c(),{size:rnd(.07,.14)*(1+k*.8),vx:Math.cos(a)*rnd(.5,1.5),vy:rnd(1.5,3.5),vz:Math.sin(a)*rnd(.5,1.5)}))}if(often(1+al*.6,dt))glow(p.x,.15,p.z,c(),{size:e.cr*(1.2+k*1.2),life:.5,alpha:.2+k*.3,grow:.3})}}
  if(e.rage&&often(10,dt))glow(p.x+rnd(-.5,.5),rnd(.2,top),p.z+rnd(-.5,.5),0xff2a10,{vy:1.8,size:rnd(.35,.6),life:.45})}
 // Projectile looks. Kinds match the snapshot codes in sync.js: [colour, core colour, glow size, trail length].
 const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xd8c8a8,0xfff0d0,.28,.1],7:[0x90e020,0xe0ff60,.9,.24],

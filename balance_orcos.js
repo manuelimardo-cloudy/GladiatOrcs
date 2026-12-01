@@ -238,8 +238,11 @@ const FIRE = {
 
 // ===== ALQUIMIA =====
 const ALC = {
-  sp: 14, def: 7, rng: 12,
+  sp: 14, def: 7, rng: 12, min: 1,
   basic: { r: 2.5 },
+  // pasiva: cada pocion basica ralentiza `slow` (multiplicativo, sin tope) durante `dur` s y renueva la duracion; la pocion de stun aplica `stunStacks` cargas
+  // al llegar a `dotStacks` cargas el objetivo recibe `dotDano` + `dotAp` x AP del lanzador por segundo (uno cada `dotTick` s) mientras mantenga las cargas
+  pasiva: { slow: 0.015, dur: 8, stunStacks: 3, dotStacks: 6, dotDano: 4, dotAp: 0.15, dotTick: 1 },
   heal: { r: 5, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
   stun: { r: 4, dur: [3, 3.24, 3.48, 3.72, 4.2], dano: [71.568, 80, 90, 102, 118], ap: 2.4 },
   war: { r: 4, dur: [6, 6.5, 7, 7.4, 8.4], cut: 0.4, as: 0.25, dmg: 0.25 },

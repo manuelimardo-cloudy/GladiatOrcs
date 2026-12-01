@@ -59,5 +59,16 @@ function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||
 const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
-function skillButtons(w){shownKit=w;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mtxt(w,i)+'</em><u></u>')}
+// Passive slot (#s3), indexed by class. null = no passive yet. st(P) -> {v: counter text, f: 0..1 fill} while it is active.
+const PASIVAS=[null,null,null,null,null,null,null,
+ {ic:'🧪',n:'Pociones',d:'Cada poción apila una ralentización y un daño con el tiempo en los enemigos.'},
+ null,
+ {ic:'💨',n:'Impulso',d:'Cada golpe a un orco rival te da velocidad de movimiento acumulable.',st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},
+ {ic:'❄️',n:'Escarcha',d:'+15% de daño a los enemigos enfriados.'},
+ {ic:'🩸',n:'Sifón',d:'En la arena te curás con el 10% del daño que hacés a otros orcos.'},
+ {ic:'🗡️',n:'Espalda',d:'Más daño a los enemigos golpeados por la espalda.'},
+ null,
+ {ic:'☠️',n:'Maldición',d:'Cada impacto acumula una maldición que daña con el tiempo (hasta 6).'},
+ {ic:'🌪️',n:'Viento',d:'Robás velocidad de movimiento a los orcos y ganás más con tu poder de habilidad.',st:p=>p.wbsT>0?{v:'+',f:p.wbsT/(VIENTO.pasiva.roboDur*TS)}:null}];
+function skillButtons(w){shownKit=w;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mtxt(w,i)+'</em><u></u>');const a=PASIVAS[w];$('s3').innerHTML=(a?a.ic:'—')+'<small>'+(a?a.n:'Pasiva')+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
 function fireNova(tx,tz,dmg,r=NOVA_R){V_('totemNova',tx,tz,r);eachE(tx,tz,r,e=>{if(!blocked({x:tx,z:tz},e.g.position))hurt(e,dmg,false)});ring(tx,tz,r,0xff6a20);burst(V(tx,1,tz),0xff6a20,16);SFX.fire()}
