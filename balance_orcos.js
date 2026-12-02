@@ -93,13 +93,13 @@ const CLASES = [
   ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  100,    12,       5,      4,       16,       0 ],
   ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  100,    16,       4,      3,       8,        0 ],
   ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  100,    12,       10,      6,       31,       0 ],
-  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  100,    10,       12,      3,       19,       0 ],
+  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  100,    10,       12,      2.5,       17,       0 ],
   ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  100,    14,       5,      5,       21,      0 ],
   ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   95,  100,    11,       5,      6,       26,       0 ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  100,    10,       10,      6,       31,       0 ],
-  ['Vara de nigromante',       2.64234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   80,  100,    9,       8,      4,       19,       0 ],
+  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  100,    8,       7,      3,       16,       0 ],
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  100,    11,       4,      5,       22,       0 ],
-  ['Orbe de ilusiones',        1.31,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  90,  100,    9,       8,      3,       29,       0 ],
+  ['Orbe de ilusiones',        1.31,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  90,  100,    9,       8,      3,       27,       0 ],
   ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    10,       8,      1,       1,        0 ],
   ['Windblade Master',         2,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  100,    11,       4,      4,       25,       0 ],
 ];
@@ -249,7 +249,7 @@ const ALC = {
   // al llegar a `dotStacks` cargas el objetivo recibe `dotDano` + `dotAp` x AP del lanzador por segundo (uno cada `dotTick` s) mientras mantenga las cargas
   pasiva: { slow: 0.018, dur: 8, stunStacks: 4, dotStacks: 6, dotDano: 5, dotAp: 0.15, dotTick: 1 },
   heal: { r: 6, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
-  stun: { r: 4.5, dur: [3, 3.24, 3.48, 3.72, 4.2], dano: [61.568, 70, 80, 92, 104], ap: 2.4 },
+  stun: { r: 4.5, dur: [2, 2.24, 2.58, 2.72, 3.2], dano: [35, 40, 45, 50, 55], ap: 2.4 },
   war: { r: 6, dur: [7, 8.1, 9.2, 10.4, 12.4], cut: 0.4, as: 0.25, dmg: 0.25 },
 };
 
@@ -291,7 +291,7 @@ const NECRO = {
   shield: { dur: 14, cut: [0.135, 0.15, 0.165, 0.18, 0.2], lowCut: [0.3, 0.35, 0.4, 0.45, 0.5], apReduccion: 0, low: 0.5, chance: 0.5, root: 0.25 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
   skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 12, dano: 28.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.6 },
-  hook: { sp: 21, rng: 30, w: 0.7, dano: [90, 110, 120, 137, 155], ap: 3.5, root: 4, boost: 3, boostBy: 0.40, leap: 0.3 },
+  hook: { sp: 21, rng: 30, w: 0.7, dano: [70, 80, 90, 100, 105], ap: 3.5, root: 3, boost: 2, boostBy: 0.40, leap: 0.3 },
 };
 
 // ===== DAGAS DOBLES =====

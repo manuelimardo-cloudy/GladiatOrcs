@@ -98,21 +98,21 @@ const OLEADAS = [
 
 // ===== GENERAL =====
 const GENERAL = {
-  puntosBase: 220,                 // puntos de la oleada 1
-  crecimiento: 0.3,               // 0.12 = +12 % de puntos por oleada
-  variacion: 0.2,                 // azar de ±8 % en los puntos
-  extraPorJugador: 0.7,            // +60 % de puntos por cada jugador adicional (incluye IA)
+  puntosBase: 180,                 // puntos de la oleada 1
+  crecimiento: 0.2,               // 0.12 = +12 % de puntos por oleada
+  variacion: 0.1,                 // azar de ±8 % en los puntos
+  extraPorJugador: 0.35,            // +60 % de puntos por cada jugador adicional (incluye IA)
   topeADistancia: 30,              // % máximo entre arqueros y lanzadardos juntos
 
-  vidaPorOleada: 0.29,             // +27 % de vida de los enemigos por oleada
-  danoPorOleada: 0.155,            // +13.5 % de daño por oleada
+  vidaPorOleada: 0.23,             // +27 % de vida de los enemigos por oleada
+  danoPorOleada: 0.135,            // +13.5 % de daño por oleada
   vidaCajaPorOleada: 0.18,
 
-  vidaPorHumanoExtra: 0.35,        // por cada jugador humano adicional
-  danoPorHumanoExtra: 0.25,
-  habilidadesPorHumanoExtra: 0.18,  // los enemigos usan sus habilidades más seguido
+  vidaPorHumanoExtra: 0.22,        // por cada jugador humano adicional
+  danoPorHumanoExtra: 0.20,
+  habilidadesPorHumanoExtra: 0.10,  // los enemigos usan sus habilidades más seguido
 
   segundosEntreEnemigos: 0.40,     // cada cuánto entra un enemigo por las puertas
-  maxEnemigosVivos: 70,
+  maxEnemigosVivos: 100,
   ptsPorMoneda: 5,                 // un enemigo suelta pts / 5 monedas (subir = menos oro)
 };
