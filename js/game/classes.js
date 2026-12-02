@@ -36,6 +36,6 @@ const CD_LV=byClass(h=>lvList(h[1],h[0]+' (recarga)')),MC_LV=byClass(h=>lvList(h
 const CDM_BASE=CD_LV.map(c=>c.map(l=>round4(l[0]*TS)));
 const ARENA_CLS=CLASES.map(c=>c[11]),ARENA_SKL=CLASES.map(c=>c[18]);
 const CLASS_BASE=CLASES.map(c=>({hp:c[12],mp:c[13],hpLv:c[14],mpLv:c[15],dmgLv:c[16],dmg:c[17]}));
-const {dano:ARENA_DMG,curacion:ARENA_HEAL,controles:ARENA_CC,nivelesExtra:ARENA_LV,puntos:ARENA_PTS,posicionDefensiva:ARENA_STANCE,
+const {dano:ARENA_DMG,curacion:ARENA_HEAL,controles:ARENA_CC,nivelesExtra:ARENA_LV,puntos:ARENA_PTS,nivelesPorRonda:ARENA_LV_RONDA,posicionDefensiva:ARENA_STANCE,
  pocionGuerraReduccion:ARENA_WARCUT,frenesiIntervalo:ARENA_POIS_AS,maxTotemsFuego:ARENA_FIRE_MAX}=AJUSTES_ARENA;
 const ARENA_POIS_T=round4(AJUSTES_ARENA.frenesiDur*TS);

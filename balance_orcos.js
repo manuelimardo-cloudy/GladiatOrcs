@@ -235,7 +235,7 @@ const DSTANCE = { dur: 13, regen: [5, 5.6, 6.3, 7.1, 8.2], apCura: 0, cut: { mel
 // ===== MAGO DE FUEGO =====
 const FIRE = {
   ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // golpe básico (no sube de nivel); mp = % del maná máx por disparo
-  big: { r: 5, size: 0.94, sp: 18, rng: 12, dano: [161, 180, 203, 229, 266], ap: 1, burn: { dur: 3, dano: [64.4, 72, 81, 91, 106], ap: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
+  big: { r: 5, size: 0.94, sp: 19, rng: 12, dano: [161, 180, 203, 229, 266], ap: 1, burn: { dur: 3, dano: [64.4, 72, 81, 91, 106], ap: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: al impactar, 10% del daño hecho como quemadura durante 5 s
   nova: { r: 10, n: 4, chan: 1.5, dano: [54.74, 61, 69, 78, 90], ap: 1.7 },        // n novas en chan segundos; dano y ap cada una
   // gasta drain del maná máx por segundo, sube ramp hasta max; cd = recarga al apagarse
   feet: { ms: [0.4, 0.43, 0.46, 0.5, 0.56], drain: 0.0375, ramp: 0.01, max: 0.075, dur: [5, 5.4, 5.8, 6.2, 7], cd: [15, 13.8, 12.6, 11.4, 9.8] },
@@ -244,22 +244,22 @@ const FIRE = {
 // ===== ALQUIMIA =====
 const ALC = {
   sp: 14, def: 7, rng: 12, min: 1,
-  basic: { r: 2.5 },
+  basic: { r: 2.9 },
   // pasiva: cada pocion basica ralentiza `slow` (multiplicativo, sin tope) durante `dur` s y renueva la duracion; la pocion de stun aplica `stunStacks` cargas
   // al llegar a `dotStacks` cargas el objetivo recibe `dotDano` + `dotAp` x AP del lanzador por segundo (uno cada `dotTick` s) mientras mantenga las cargas
-  pasiva: { slow: 0.015, dur: 8, stunStacks: 3, dotStacks: 6, dotDano: 4, dotAp: 0.15, dotTick: 1 },
-  heal: { r: 5, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
-  stun: { r: 4, dur: [3, 3.24, 3.48, 3.72, 4.2], dano: [71.568, 80, 90, 102, 118], ap: 2.4 },
-  war: { r: 4, dur: [6, 6.5, 7, 7.4, 8.4], cut: 0.4, as: 0.25, dmg: 0.25 },
+  pasiva: { slow: 0.018, dur: 8, stunStacks: 4, dotStacks: 6, dotDano: 5, dotAp: 0.15, dotTick: 1 },
+  heal: { r: 6, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
+  stun: { r: 4.5, dur: [3, 3.24, 3.48, 3.72, 4.2], dano: [61.568, 70, 80, 92, 104], ap: 2.4 },
+  war: { r: 6, dur: [7, 8.1, 9.2, 10.4, 12.4], cut: 0.4, as: 0.25, dmg: 0.25 },
 };
 
 // ===== MARTILLO A DOS MANOS =====
 const HAMMER = {
-  stomp: { r: 4, stun: 2.5, dano: [45, 48, 52, 55, 60], ap: 2.5 },
+  stomp: { r: 4, stun: 2.5, dano: [35, 40, 45, 50, 55], ap: 2.5 },
   // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
   mace: { arc: 180, r: 4, dano: [45, 55, 65, 75, 85], ap: 3, slow: 0.4, dur: 2.5, empuje: 5.5, stunPared: 3 },
   // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
-  rupture: { len: [10, 13, 16, 19, 22], r: 2, dano: [75, 85, 95, 105, 115], ap: 2, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
+  rupture: { len: [10, 13, 16, 19, 22], r: 1.5, dano: [20, 30, 40, 50, 60], ap: 2, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2 },
 };
 
 // ===== LANZA A DOS MANOS =====
@@ -267,7 +267,7 @@ const SPEAR = {
   passive: { ms: 0.12, dur: 4, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
   basic: { len: 4, w: 1.2 },
   lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dano: [80.8, 89, 108, 120, 134], ap: 4 },
-  multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [200.6, 220, 240, 268, 296], ap: 7, stacks: 2 },                // dano y ap = daño total
+  multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [188.6, 210, 230, 250, 268], ap: 7, stacks: 2 },                // dano y ap = daño total
   charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 2.2, dano: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
 };
 
@@ -380,11 +380,12 @@ const AJUSTES_ARENA = {
   dano: 0.45,                // multiplicador de todo el daño entre jugadores
   curacion: 0.6,             // multiplicador de curaciones y escudos
   controles: 0.8,            // duración de aturdimientos e inmovilizaciones
-  nivelesExtra: 3,           // niveles de estadísticas con los que se empieza
+  nivelesExtra: 2,           // niveles de estadísticas con los que se empieza
   puntos: 2,                 // puntos de habilidad para repartir
+  nivelesPorRonda: 1,        // niveles que sube cada orco al terminar una ronda (0 = no suben; cada nivel da stats + 1 punto de habilidad)
   posicionDefensiva: { melee: 0.3, proj: 0.5, skill: 0.2 },
   pocionGuerraReduccion: 0.25,
-  frenesiIntervalo: 0.85,    // arco: tiempo entre flechas durante el frenesí
+  frenesiIntervalo: 0.65,    // arco: tiempo entre flechas durante el frenesí
   frenesiDur: 9,
   maxTotemsFuego: 5,
 };
