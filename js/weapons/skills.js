@@ -60,11 +60,36 @@ function druidAura(pl,dt){if(pl.down||pl.gone||stlHidden(pl))return;const gu=NET
  for(let j=0;j<DPX;j++)if(n&&Math.random()<rs*n*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xb8f4ff:0x3a7cff,rnd(.8,1.6),1)}
  for(let j=0;j<DPX;j++)for(let k=0;k<b;k++)if(Math.random()<rs*14){const a=-T*(2+k)+k*PI/2+PI/4,r=.9+k*.28;spark(p.x+Math.cos(a)*r,.2+k*.32+rnd(0,.5),p.z+Math.sin(a)*r,k%2?0xb85a10:0xa060ff,rnd(.6,1.4),.9)}
  for(let j=0;j<DPX;j++)if(b&&Math.random()<rs*b*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xc8691a:0x8a3cff,rnd(.8,1.6),1)}}
+// Pasiva del Hacha guerrera (Sangre de guerra): acumulaciones de daño al recibir golpes y, al máximo, parte del daño
+// recibido queda guardada (pl.dif) y se cobra de a partes (warTick; el cobro está en difHurt, damage.js).
+const warStacks=pl=>pl.w==0&&pl.sgT>0?pl.sgS||0:0;
+const warStackBonus=(pl=P)=>HACHA.pasiva.dano+apAdd(HACHA.pasiva.apDano,pl);
+const warBonus=pl=>1+warStacks(pl)*warStackBonus(pl);   // multiplicador de todo el daño que inflige
+function warRefresh(pl){if(warStacks(pl))pl.sgT=HACHA.pasiva.dur*TS}
+function warGain(pl){if(pl.w!=0)return;const c=HACHA.pasiva;pl.sgS=Math.min(c.max,warStacks(pl)+1);pl.sgT=c.dur*TS}
+const warParts=()=>Math.max(1,Math.round(HACHA.pasiva.difDur/HACHA.pasiva.difCada));
+// Takes the deferred share out of d (damage about to cost pl life) and returns what lands right away.
+function warDefer(pl,d){const c=HACHA.pasiva;if(!(d>0)||warStacks(pl)<c.max)return d;const h=d*c.diferido,n=warParts(),iv=c.difCada*TS;
+ (pl.dif||(pl.dif=[])).push({n,iv,t:iv,per:h/n,ow:ARENA.on?pl.lastBy:null,src:TSRC,tow:TOWN});return d-h}
+// Damage still stored; guests read it from the snapshot.
+const warPool=pl=>NET.role=='guest'?pl.sgP||0:(pl.dif||[]).reduce((a,o)=>a+o.per*o.n,0);
+function warTick(dt){const L=P.dif;if(!L||!L.length||state=='over'||ARENA.on&&ARENA.next>0)return;
+ for(const o of L){o.t-=dt;while(o.t<=1e-6&&o.n>0){o.n--;o.t+=o.iv;difHurt(o);if(P.down)return}}
+ P.dif=P.dif.filter(o=>o.n>0)}
+// Trance de guerra wipes whatever is still stored.
+function warCleanse(pl){const h=warPool(pl);if(!(h>0))return;pl.dif=[];V_('cleanse',pid(pl));pop(pl.p,'+'+Math.ceil(h),'#6fe07a')}
+function warEnd(pl){pl.sgS=pl.sgT=pl.sgK=pl.sgP=0;pl.dif=[]}
+// Red and strong-orange balls jumping out of the warrior's head, more with each stack. Drawn for every player on host and guests.
+function warBloodFx(pl,dt){if(pl.down||pl.gone||stlHidden(pl))return;const n=NET.role=='guest'?pl.sgK|0:warStacks(pl);if(!n)return;const p=pl.p,y=2.1*pl.g.scale.y;
+ for(let i=Math.floor(n*7*dt+Math.random());i>0;i--){const a=rnd(0,PI*2),s=rnd(.6,1.9),l=rnd(.6,.85);
+  WARBALLS.add(particle(p.x+Math.cos(a)*.2,y,p.z+Math.sin(a)*.2,Math.random()<.5?0xff1408:0xff6a00,{size:rnd(.11,.17),vx:Math.cos(a)*s/TS,vz:Math.sin(a)*s/TS,vy:rnd(3,4.8)/TS,grav:13/(TS*TS),fade:1/TS,life:l,life0:l}))}}
+// Total healing of one Rejuvenecer cast by pl (the arena reduction applies on each pulse). Shared with the tooltip.
+const rejTotal=pl=>{const c=nv(DRUIDA.rejuvenecer,1,pl);return(c.cura+apAdd(c.apCura,pl))*skillDmgMult()*druidBonus(pl)};
 function druidSkill(i){const p=P.p,sm=skillDmgMult()*druidBonus(P);
  if(i==0){const c=nv(DRUIDA.raices,0),r=c.radio,n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS,per=habDmg(c.dano,c.ap)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);V_('rootZone',tx,tz,r,c.cast,pid());burst(tp,0x7a5a2a,10);
   RTP.push({t:c.cast*TS,tp,r,hold,n,iv,per,ow:P})}
  if(i==1){const tg=allyAim();
-  const c=nv(DRUIDA.rejuvenecer,1),n=c.pulsos,iv=c.dur*TS/n,tot=((tg.max-tg.hp)*c.cura+apAdd(c.apCura))*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});druidFlow(P);
+  const c=nv(DRUIDA.rejuvenecer,1),n=c.pulsos,iv=c.dur*TS/n,tot=rejTotal(P);(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});druidFlow(P);
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{rjArrive(tg);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
  if(i==2){const c=nv(STONESKIN,2),tg=allyAim(),hp=(c.shield+apAdd(c.apEscudo))*sm*arHeal(),du=c.dur*TS;
   tg.skin={hp,max:hp,t:du,dur:du,r:c.r,d:habDmg(c.dano,c.ap)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');druidFlow(P);burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
@@ -72,13 +97,15 @@ function druidSkill(i){const p=P.p,sm=skillDmgMult()*druidBonus(P);
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
 function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||(P.cd[i]>0&&!(P.w==6&&i==2&&P.ffOn))||P.down||P.chan||P.wj||P.wbW||windBusy(P)||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(P.w==14&&i==1&&P.up[i]&&!bruMarked(P).length){if(P===LP)pop(P.p,'Sin marcas','#c9a0ff');return}if(P.w==13&&i==0&&state=='shop'){if(P===LP)pop(P.p,'No en el mercado','#c9a0ff');return}if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;if(P.w==12&&i==1&&P.noStl>0){if(P===LP)pop(P.p,'Recibiste daño hace poco','#c9a0ff');return}{const mc=mcost(P.w,i,P.up[i]);if(P.w==14){if(P.hp<=mc){if(P===LP)pop(P.p,'Sin vida suficiente','#ff5060');return}P.hp-=mc;pop(P.p,'-'+mc,'#ff5060')}else{if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0],[0,0,0],['raise','raise','shout'],['raise',0,0],[0,'raise',0]][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}if(P.w==12){dagSkill(i);return}if(P.w==13){illuSkill(i);return}if(P.w==14){bruSkill(i);return}if(P.w==15){windSkill(i);return}
  if(i==0){const c=nv(HACHA.torbellino,0);P.spin=c.dur*TS;P.spinA=P.g.rotation.y;P.wh={n:c.golpes,iv:P.spin/c.golpes,t:.001,r:c.radio,d:habDmg(c.dano,c.ap)*sm}}
- if(i==1){const c=nv(TRANCE,1);P.trT=c.dur*TS;P.trH=c.heal+apAdd(c.apRobo);P.trD=c.dealt;ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
+ if(i==1){warCleanse(P);const c=nv(TRANCE,1);P.trT=c.dur*TS;P.trH=c.heal+apAdd(c.apRobo);P.trD=c.dealt;ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,'¡Trance de guerra!','#ff7a50')}
  if(i==2){const c=nv(HACHA.grito,2),r=c.radio;ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*sm;kbShove(e,p,c.empuje*Math.sqrt(e.ms||1))}}}}
 const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
 // Passive slot (#s3), indexed by class. null = no passive yet. st(P) -> {v: counter text, f: 0..1 fill} while it is active.
-const PASIVAS=[null,null,null,
+const PASIVAS=[
+ {ic:'🩸',n:'SANGRE DE GUERRA',d:()=>{const c=HACHA.pasiva,b=warStackBonus();return `Cada golpe que te saca vida (no el daño con el tiempo) te da 1 acumulación durante ${c.dur} s, hasta ${c.max}. Infligir daño o recibirlo (también el daño con el tiempo y el que absorben los escudos) reinicia la duración. Todos ven las acumulaciones saltando de tu cabeza.<br>Cada acumulación da <b>+${dec(100*b)}%</b> de daño: ${dec(100*c.dano)}%${apPt(c.apDano)}. Ahora: <b>+${dec(100*warStacks(P)*b)}%</b>.<br><b>Con ${c.max}:</b> el <b>${nr(100*c.diferido)}%</b> del daño que te sacaría vida (después de defensas, bloqueos y escudos) queda guardado, en rosado en tu barra de vida, y lo recibís en ${warParts()} partes a lo largo de ${c.difDur} s, aunque pierdas las acumulaciones. Puede matarte. El golpe que te da la acumulación ${c.max} entra entero.<br><b>Trance de guerra</b> borra todo el daño guardado. Guardado ahora: <b>${nr(warPool(P))}</b>.`},st:p=>warStacks(p)||warPool(p)>0?{v:'×'+warStacks(p),f:warStacks(p)?p.sgT/(HACHA.pasiva.dur*TS):0}:null},
+ null,null,
  {ic:'🎶',n:'CANCIÓN DE LA NATURALEZA',d:()=>{const c=DRUIDA.pasiva;return `<b>Poder:</b> cada vez que una habilidad tuya daña enemigos ganás 1 carga durante ${c.dur} s (hasta ${c.max}; cada carga nueva reinicia la duración). Cada carga da <b>+${dec(100*c.bonus)}%</b> de daño con habilidades y de curación (también al escudo de Piel de piedra). Ahora: <b>+${dec(100*druidPower(P)*c.bonus)}%</b>.<br><b>Flujo:</b> cada vez que curás o escudás a un aliado ganás 1 carga durante ${c.dur} s (hasta ${c.max}). Cada carga regenera <b>${dec(c.mana)}</b> de maná por segundo <span class="tip-ap">(+${dec(100*c.ap)}% AP)</span>. Ahora: <b>${dec(c.mana+apAdd(c.ap))}</b> de maná por segundo por carga.`},st:p=>druidStacks(p)||druidPower(p)?{v:'×'+(druidPower(p)+'|'+druidStacks(p)),f:Math.max(p.dpT>0?p.dpT:0,p.bnT>0?p.bnT:0)/(DRUIDA.pasiva.dur*TS)}:null},
  null,null,null,
  {ic:'🧪',n:'Pociones',d:()=>`Cada poción de ataque que impacta apila 1 carga en los enemigos (la poción de stun, ${ALC.pasiva.stunStacks}; la de curación y la de guerra, ninguna). Cada carga los ralentiza ${String(+(ALC.pasiva.slow*100).toFixed(2)).replace('.',',')}% (se multiplican, sin tope) durante ${ALC.pasiva.dur} s; cada impacto renueva la duración. Con ${ALC.pasiva.dotStacks} cargas o más reciben <b>${nr(ALC.pasiva.dotDano)}</b> <span class="tip-ap">(+${dec(100*ALC.pasiva.dotAp)}% AP)</span> de daño por segundo mientras conserven las cargas.`},

@@ -39,5 +39,5 @@ const CLASS_BASE=CLASES.map(c=>({hp:c[12],mp:c[13],hpLv:c[14],mpLv:c[15],dmgLv:c
 // Sube un nivel de regeneración base (vida/s y maná/s por nivel de la clase).
 const regenLv=pl=>{const b=CLASS_BASE[pl.w];pl.hpR=Math.round(((pl.hpR||0)+b.hpRLv)*1e4)/1e4;pl.mpBase=Math.round(((pl.mpBase||0)+b.mpRLv)*1e4)/1e4};
 const {dano:ARENA_DMG,curacion:ARENA_HEAL,controles:ARENA_CC,nivelesExtra:ARENA_LV,puntos:ARENA_PTS,nivelesPorRonda:ARENA_LV_RONDA,posicionDefensiva:ARENA_STANCE,
- pocionGuerraReduccion:ARENA_WARCUT,frenesiIntervalo:ARENA_POIS_AS,maxTotemsFuego:ARENA_FIRE_MAX}=AJUSTES_ARENA;
+ pocionGuerraReduccion:ARENA_WARCUT,frenesiIntervalo:ARENA_POIS_AS}=AJUSTES_ARENA;
 const ARENA_POIS_T=round4(AJUSTES_ARENA.frenesiDur*TS);

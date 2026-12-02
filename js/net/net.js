@@ -1,5 +1,5 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER=13,NET_MAXP=8,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_VER=14,NET_MAXP=8,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Override with window.ORCG_ICE = [{urls, username, credential}] before loading this file.
 const ICE_SERVERS=(typeof ORCG_ICE!='undefined'&&Array.isArray(ORCG_ICE))?ORCG_ICE:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 const NET_TIMEOUT=10000;

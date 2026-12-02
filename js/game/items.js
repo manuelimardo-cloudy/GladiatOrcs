@@ -77,6 +77,11 @@ function itemTick(dt){const s=dt/TS;
  P.hp=Math.min(P.max,P.hp+hp*s);P.mp=Math.min(P.mmp,P.mp+mp*s)}
 // Maná por segundo: base de la clase (CLASES, más lo ganado por nivel) aumentada por mpRp, más el plano de los objetos.
 const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
+// Regeneración por segundo desglosada [origen, valor]: la leen las barras de vida y maná y su tooltip.
+const stanceRegen=pl=>pl.dstT>0?pl.dstH*arHeal():0,potionRegen=(pl,k)=>(pl.regs||[]).reduce((a,r)=>a+(r[k]||0),0);
+const hpRegenParts=pl=>[['Base, atributos y objetos',pl.hpR||0],['Pociones',potionRegen(pl,'hp')],['Posición defensiva',stanceRegen(pl)]];
+const mpRegenParts=pl=>[['Base, atributos y objetos',manaRegen(pl)],['Pociones',potionRegen(pl,'mp')],['Canción: flujo',druidMana(pl)]];
+const regenSum=L=>L.reduce((a,r)=>a+r[1],0);
 // Cargas del amuleto al lanzar un hechizo.
 function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act?.max||0,(P.chrg||0)+1)}
 

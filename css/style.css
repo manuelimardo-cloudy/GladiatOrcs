@@ -31,7 +31,8 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #wbnowind{position:absolute;left:0;right:0;top:calc(100% + 4px);display:none;font-style:normal;font-weight:bold;font-size:15px;color:#ff9a50;text-shadow:0 1px 3px #000,0 0 6px #000}
 .bar{height:12px;background:var(--panel);border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:4px}
 .bar{position:relative}.bar span{position:absolute;inset:0;text-align:center;font:bold 10px/12px var(--fb);text-shadow:0 1px 2px #000}#st{display:flex;gap:4px;margin-top:4px}#st i{flex:1;height:9px;border:1px solid #000;border-radius:2px;background:#4a4038}.bar i{display:block;height:100%;width:100%;background:var(--hp)}
-#hps{position:absolute;top:0;left:0;width:0;background:#b4bcc6}
+#hps{position:absolute;top:0;left:0;width:0;background:#b4bcc6}#hpd{position:absolute;top:0;left:0;width:0;background:#ff8ac8}
+.bar .rg{position:absolute;top:0;bottom:0;right:4px;pointer-events:auto;font:bold 10px/12px var(--fb);font-style:normal;color:#b9f5a8;text-shadow:0 1px 2px #000,0 0 3px #000;font-variant-numeric:tabular-nums}.bar.mp .rg{font-size:9px;line-height:10px;color:#bfdcff}
 .bar.xp{height:12px}.bar.xp i{background:var(--xp);width:0}
 #skills{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:0;right:0;display:flex;justify-content:center;gap:12px}
 button{pointer-events:auto;position:relative;width:68px;height:68px;border:2px solid #9a7e4c;border-radius:8px;background:var(--panel);color:var(--fg);font:bold 18px var(--fb);overflow:hidden}
@@ -77,6 +78,7 @@ button.aim{border-color:#ffe070;box-shadow:0 0 12px #ffe070}
 #m-code.bad,#m-name.bad{animation:mshake .3s 2}@keyframes mshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 #main #m-go{flex:none;width:54px;height:auto;padding:0;font-size:22px;border:0;border-radius:0;background:none;color:#f5d58a}
 #m-name{width:min(300px,82vw);box-sizing:border-box;padding:10px;font:18px var(--fb);text-align:center;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;color:#f2e8d5;pointer-events:auto;user-select:text;-webkit-user-select:text;margin:-6px 0 6px}#m-name:focus{outline:none;border-color:#f5d58a}#m-name.bad{border-color:#d9534f}
+#killfeed{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 44px);z-index:8;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#killfeed div{max-width:92vw;box-sizing:border-box;padding:5px 18px;border:1px solid #9a7e4c;border-radius:8px;background:rgba(20,16,12,.82);font:700 clamp(18px,2.6vw,30px)/1.25 var(--fd);color:#f5d58a;text-transform:uppercase;text-align:center;text-shadow:0 2px 6px #000;overflow-wrap:anywhere;transition:opacity .6s}#killfeed div.out{opacity:0}
 #msg{z-index:7}
 #msg.big{top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:clamp(56px,11vw,128px);line-height:1.05;background:radial-gradient(ellipse at center,rgba(8,5,3,.72) 0%,rgba(4,2,1,.9) 75%);text-shadow:0 4px 18px #000,0 0 40px rgba(0,0,0,.8)}
 #msg.big small{display:block;margin-top:.6em;font-size:clamp(18px,2.4vw,26px);line-height:1.7}
@@ -217,9 +219,9 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 /* Menu background: bot fights from showcase/*.orcrep play behind the title (js/ui/showcase.js). Pure scenery: no HUD, no sound, no input. */
 #amb-fade{position:fixed;inset:0;background:#000;opacity:1;transition:opacity .6s;pointer-events:none;z-index:5;display:none}
 body.amb #amb-fade,body.amb-boot #amb-fade{display:block}
-body.amb-boot #hud,body.amb-boot #hint,body.amb #hud,body.amb #msg,body.amb .nt,body.amb .pop,body.amb .vl,body.amb #lowhp,body.amb #shopflash,body.amb #tab,body.amb #tip,body.amb #hint{display:none!important}
+body.amb-boot #hud,body.amb-boot #hint,body.amb #hud,body.amb #msg,body.amb #killfeed,body.amb .nt,body.amb .pop,body.amb .vl,body.amb #lowhp,body.amb #shopflash,body.amb #tab,body.amb #tip,body.amb #hint{display:none!important}
 /* From the first paint until the first background clip is up: the old brown menu backdrop, no HUD, no idle world. */
-body.amb-pre canvas,body.amb-pre #hud,body.amb-pre #hint,body.amb-pre .nt,body.amb-pre #msg,body.amb-pre #lowhp,body.amb-pre #vig{visibility:hidden}
+body.amb-pre canvas,body.amb-pre #hud,body.amb-pre #hint,body.amb-pre .nt,body.amb-pre #msg,body.amb-pre #killfeed,body.amb-pre #lowhp,body.amb-pre #vig{visibility:hidden}
 
 /* Menu without a background clip (showcase off/failed/loading): plain colour, never the idle 3D world or the HUD. */
 body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) canvas,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #hud,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #hint,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #vig{visibility:hidden!important}

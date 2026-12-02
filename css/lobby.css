@@ -32,7 +32,7 @@
 #gchat{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(380px,calc(50% - 250px));min-width:220px;z-index:4;display:none;flex-direction:column;gap:4px;pointer-events:none;opacity:.4;transition:opacity .35s;font-size:14px;text-align:left}
 #gchat.on{display:flex}#gchat.hot,#gchat.act{opacity:1}
 #gchat .gc-log{max-height:150px;overflow:hidden;padding:4px 8px;border-radius:6px;overflow-wrap:anywhere;text-shadow:0 1px 2px #000,0 0 4px #000;transition:background .2s}
-#gchat .chat-l{padding:1px 0;line-height:1.3}#gchat .chat-l b{margin-right:2px}
+#gchat .chat-l{padding:1px 0;line-height:1.3}#gchat .chat-l b{margin-right:2px}#lobby .chat-l.kill,#gchat .chat-l.kill{color:#f5d58a}#lobby .chat-l.kill b,#gchat .chat-l.kill b{margin:0 4px 0 0}
 #gchat input{display:none;font:14px var(--fb);padding:6px 8px;border:2px solid #9a7e4c;border-radius:6px;background:rgba(29,23,18,.92);color:#f2e8d5;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 #gchat.act{pointer-events:auto}#gchat.act input{display:block}#gchat.act .gc-log{max-height:220px;overflow-y:auto;background:rgba(20,16,12,.7);user-select:text;-webkit-user-select:text}
 #lobby .code-v{font-family:var(--fb);cursor:pointer;padding:0 6px;border-radius:6px;transition:background .15s}#lobby .code-v:hover{background:rgba(245,213,138,.12)}

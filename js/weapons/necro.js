@@ -79,7 +79,7 @@ function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,
  get dead(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'||!P||ally(P,s.ow)},set dead(v){},
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
 function skelHurt(e,d,crit,q){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}
- skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner')),q?'#8be04a':crit?'#ffd24a':'#fff')}
+ warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;

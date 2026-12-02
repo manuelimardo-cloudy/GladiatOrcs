@@ -16,7 +16,7 @@ const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointe
 const clsInfo=()=>{const f=x=>String(+(+x).toFixed(1)).replace('.',','),pc=x=>f(x*100)+'%',L=o=>lvAt(o,1),ar=w=>WPN[w].arc+'°',
  R=(o,k,g=f)=>{const a=o._lv&&o._lv[k];return a?(a[0]==a[a.length-1]?g(a[0]):g(a[0])+'–'+g(a[a.length-1])):g(o[k])};
 return[
-['Guerrero cuerpo a cuerpo rápido. Golpe en arco de '+ar(0)+', ideal contra grupos.',[['Torbellino','Girás golpeando '+HACHA.torbellino.golpes+' veces a todos a tu alrededor mientras te movés.'],['Trance de guerra','Más daño, velocidad de movimiento y de ataque, y te curás con parte del daño que recibís, pero recibís más daño.'],['Grito','Aturde y empuja a los enemigos cercanos.']]],
+['Guerrero cuerpo a cuerpo rápido. Golpe en arco de '+ar(0)+', ideal contra grupos. Pasiva Sangre de guerra: los golpes que recibe suben su daño y, al máximo, retrasan parte del daño recibido.',[['Torbellino','Girás golpeando '+HACHA.torbellino.golpes+' veces a todos a tu alrededor mientras te movés.'],['Trance de guerra','Más daño, velocidad de movimiento y de ataque, y te curás con parte del daño que recibís, pero recibís más daño.'],['Grito','Aturde y empuja a los enemigos cercanos.']]],
 ['Chamán lento y pesado: golpe de '+ar(1)+' con más daño y rango. Apoya con tótems.',[['Tótem de fuego','Dispara al enemigo más cercano y lanza una nova al colocarlo.'],['Tótem sanador','Cura a los aliados en su radio.'],['Tótem de garra de piedra','Da escudo a los aliados en su radio.']]],
 ['Tirador a distancia: proyectil que frena '+pc(1-PERSONAJE.frenaLeve)+' durante '+f(ARCO.flecha.frenaDur)+' s.',[['Lluvia de flechas','Zona en el cursor que daña durante varios segundos.'],['Flecha penetrante','Atraviesa a todos los enemigos en su camino.'],['Flechas envenenadas','Durante un tiempo tus flechas envenenan (acumulable) y al principio disparás más rápido.']]],
 ['Soporte híbrido: golpe de '+ar(3)+' con orbe que ralentiza. Cura y protege aliados.',[['Raíces enredadoras','Marca una zona en el piso y, a los '+f(L(DRUIDA.raices.cast))+' s, inmoviliza y daña a los enemigos que sigan dentro.'],['Rejuvenecer','Cura progresivamente a un aliado (o a vos).'],['Stoneskin','Armadura de piedra que absorbe daño y explota al romperse o al terminar.']]],
@@ -88,15 +88,19 @@ function toMain(){netClose();players=[];chat=[];mode=0;me.ready=false;hide()}
 const CHAT_MAX=200,cleanChat=x=>String(x||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,CHAT_MAX);
 // The sender's name is looked up live by slot, so renaming updates past messages too (falls back to the name sent if they left).
 const chatName=c=>{const p=!c.gone&&players.find(q=>q.slot==c.s);return(p&&p.name||c.n)+': '};
-function chatLine(c){const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d58a';nm._c=c;return el('div',null,'chat-l',[nm,el('span',c.x)])}
+function chatLine(c){if(c.kf)return killLine(c.kf);const nm=el('b',chatName(c));nm.style.color=COL[c.s]||'#f5d58a';nm._c=c;return el('div',null,'chat-l',[nm,el('span',c.x)])}
+function killLine(kf){const[a,v]=kf.map(([n,col])=>{const b=el('b',n);b.style.color=col;return b});return el('div',null,'chat-l kill',[el('span','⚔ '),a,el('span','asesinó a '),v])}
 // When a slot is vacated, freeze the name on its old messages so a newcomer in that slot doesn't inherit them.
 function chatLeft(p){if(p)for(const c of chat)if(c.s==p.slot&&!c.gone){if(p.name)c.n=p.name;c.gone=1}}
 function chatNames(){if(chatLog&&chatLog.isConnected)for(const b of chatLog.querySelectorAll('b'))if(b._c)b.textContent=chatName(b._c)}
 // Last message per slot, shown as a small bubble over that player's head in game (see nameTags).
 // Exposed on window: this file is an IIFE and update.js reads it from outside.
 const chatHead=window.chatHead={};
-function chatAdd(c){chat.push(c);chatHead[c.s]={x:c.x,t:performance.now()};if(chat.length>100)chat.shift();if(typeof SFX!='undefined')SFX.chat();gchatAdd(c);
+function chatAdd(c){chatHead[c.s]={x:c.x,t:performance.now()};if(typeof SFX!='undefined')SFX.chat();chatPush(c)}
+// Arena kill line (see killShow in arena.js): no sound or overhead bubble; names and team colours are frozen at the time of the kill.
+function chatPush(c){chat.push(c);if(chat.length>100)chat.shift();gchatAdd(c);
  if(chatLog&&chatLog.isConnected){const atEnd=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<30;chatLog.appendChild(chatLine(c));while(chatLog.children.length>101)chatLog.children[1].remove();if(atEnd)chatLog.scrollTop=chatLog.scrollHeight}}
+window.chatKill=(a,v)=>chatPush({kf:[a,v].map(p=>[plName(p),teamCss(p)])});
 function chatHost(slot,x){x=cleanChat(x);if(!x)return;const now=performance.now();if(now-(chatT[slot]||0)<250)return;chatT[slot]=now;
  const p=players.find(q=>q.slot==slot);const c={t:'chat',s:slot,n:p&&p.name||'Gladiador',x};netBroadcast(c);chatAdd(c)}
 function chatSend(x){x=cleanChat(x);if(!x)return;if(NET.role=='host')chatHost(0,x);else if(NET.role=='guest')netSend(NET.conn,{t:'chat',x})}

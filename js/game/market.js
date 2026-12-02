@@ -40,7 +40,7 @@ function undoBtn(){const b=$('shop-undo'),s=LP&&LP.sold&&LP.sold[LP.sold.length-
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];
  for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){kill(TO[ti].g);TO.splice(ti,1)}}
- for(const pl of PL){pl.hp=Math.min(pl.max,pl.hp+pl.max*.2);pl.mp=pl.mmp}
+ for(const pl of PL){pl.hp=Math.min(pl.max,pl.hp+pl.max*.2);pl.mp=pl.mmp;pl.dif=[]}
  state='shop';shopT=45*TS;PL.forEach(p=>p.shopReady=false);
  enterMarket();
  $('shopbar').classList.remove('h');

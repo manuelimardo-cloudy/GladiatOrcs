@@ -10,7 +10,6 @@
 // ARENA_CLS: outgoing damage multiplier per class (spear, ice and necromancer: not tuned yet), tuned with the 1v1 duel
 // simulation so every class lands near 50% against the rest. ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in the waves.
 // ARENA_POIS_AS / ARENA_POIS_T: the poisoned-arrows frenzy (attack interval multiplier, seconds in game time units, i.e. x TS).
-// ARENA_FIRE_MAX: fire totems alive per shaman (placing a new one past the cap replaces the oldest).
 // ARENA_SKL: extra multiplier for skill damage only (hits tagged s0..s2 in the telemetry source), so basic attacks and powers can be tuned apart.
 const arSkl=w=>/^s\d/.test(TSRC||'')?ARENA_SKL[w]||1:1;
 const arHeal=()=>ARENA.on?ARENA_HEAL:1;
@@ -26,17 +25,30 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
 function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
- const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*iceBonus(A,e)*illuAmp(e)*(back?1+DAGAS.espalda.extra:1);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
+ const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*warBonus(A)*iceBonus(A,e)*illuAmp(e)*(back?1+DAGAS.espalda.extra:1);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
  const pool=()=>Vt.hp+(Vt.sh||0)+(Vt.skin&&Vt.skin.hp>0?Vt.skin.hp:0),b=pool();
  // Bone shield only answers real melee: not DoTs, ranged weapons or an enemy necromancer's skeletons.
  const w=WPN[A.w],near=dist(A.p,Vt.p)<4,melee=!q&&!SKHIT&&near&&!(w.bow||w.fire||w.alc||w.ice||w.necro||w.illu||w.lock||w.wind&&TSRC=='s1');
  Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
- A.dd=(A.dd||0)+dealt;tmDmg(dealt);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
+ warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
+ pvpCredit(A,Vt,dealt)}
+// Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by Sangre de guerra.
+function pvpCredit(A,Vt,dealt){A.dd=(A.dd||0)+dealt;tmDmg(dealt);
  if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p']])if(k>0)tmHeal(A,dealt*k,s)
- if(Vt.down){A.kills=(A.kills||0)+1;tmKill();if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
+ if(Vt.down){A.kills=(A.kills||0)+1;tmKill();killFeed(A,Vt);if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
 
 const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');
+// Kill announcement: banner at the top centre (3 s, then fades) plus a line in the game chat. The host calls killFeed;
+// guests get the 'kill' event and run killShow.
+const KILL_MS=3000,KILL_FADE_MS=600,KILL_MAX=4;
+const teamCss=pl=>'#'+teamCol(pl.team).toString(16).padStart(6,'0');
+function killShow(ks,vs){const a=PL.find(p=>p.slot===ks),v=PL.find(p=>p.slot===vs);if(!a||!v)return;
+ const box=$('killfeed'),row=document.createElement('div'),nm=pl=>{const b=document.createElement('b');b.textContent=plName(pl);b.style.color=teamCss(pl);return b};
+ row.append('⚔ ',nm(a),' asesinó a ',nm(v));box.append(row);while(box.children.length>KILL_MAX)box.firstChild.remove();
+ setTimeout(()=>{row.classList.add('out');setTimeout(()=>row.remove(),KILL_FADE_MS)},KILL_MS);
+ if(!REPLAY.on&&window.chatKill)chatKill(a,v)}
+function killFeed(A,V){killShow(A.slot,V.slot);emit('kill',[A.slot,V.slot])}
 // Teams still in the match (someone connected), and those with someone standing.
 const arenaTeams=(ok=p=>!p.gone)=>[...new Set(PL.filter(ok).map(p=>p.team))];
 const teamLabel=t=>{const tm=PL.filter(p=>p.team===t);return ARENA.mode==1||tm.length==1?plName(tm[0]):'equipo '+TEAMN[t]};
@@ -69,7 +81,7 @@ function arenaRound(){
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
-   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
+   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);warEnd(P);spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0;P.clOn=0;illuEnd(P);bruEnd(P);windEnd(P);P.g.rotation.x=0;P.fearT=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
