@@ -110,7 +110,7 @@ const PASSIVES=[
  {ic:'🎶',n:tl('passive.song_of_nature'),d:()=>{const c=DRUID.passive;return tl('passive.power_every_time_one_of_your',[c.dur,c.max,dec(100*c.bonus),dec(100*druidPower(P)*c.bonus),c.dur,c.max,dec(c.mana),dec(100*c.ap),dec(c.mana+apAdd(c.ap))])},st:p=>druidStacks(p)||druidPower(p)?{v:'×'+(druidPower(p)+'|'+druidStacks(p)),f:Math.max(p.dpT>0?p.dpT:0,p.bnT>0?p.bnT:0)/(DRUID.passive.dur*TS)}:null},
  null,null,null,
  {ic:'🧪',n:tl('passive.potions'),d:()=>tl('passive.each_attack_potion_that_hits_stacks',[ALC.passive.stunStacks,String(+(ALC.passive.slow*100).toFixed(2)).replace('.',I18N.dec),ALC.passive.dur,ALC.passive.dotStacks,nr(ALC.passive.dotDamage),dec(100*ALC.passive.dotAp)])},
- {ic:'🔨',n:tl('passive.bonebreaker'),d:()=>{const k=skillDmgMult();return tl('passive.each_stun_on_a_rival_orc',[dec(HAMMER.passive.damage*k),hammerStacks(P),dec(hammerBonus()*k)])},st:p=>hammerStacks(p)?{v:'×'+hammerStacks(p),f:1}:null},
+ {ic:'🔨',n:tl('passive.bonebreaker'),d:()=>{const k=skillDmgMult();return tl('passive.each_stun_on_a_rival_orc',[dec(HAMMER.passive.damage*k),hammerStacks(P),dec(hammerBonus()*k),HAMMER.rupture.breakStacks])},st:p=>hammerStacks(p)?{v:'×'+hammerStacks(p),f:1}:null},
  {ic:'💨',n:tl('passive.momentum'),d:()=>tl('passive.every_basic_attack_or_power_that',[nr(SPEAR.passive.ms*100),SPEAR.passive.dur,SPEAR.passive.max]),st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},
  {ic:'❄️',n:tl('passive.frost'),d:()=>tl('passive.damage_to_chilled_enemies',[nr(ICE.passive*100)])},
  {ic:'💀',n:tl('passive.death_touch'),d:()=>tl('passive.every_th_spike_of_your_basic',[NECRO.passive.strikes,nr(NECRO.passive.pct*100),NECRO.passive.minExtra,NECRO.passive.markDur])},

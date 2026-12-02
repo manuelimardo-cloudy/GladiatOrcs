@@ -192,6 +192,7 @@ const TRANCE = { dur: 7, heal: [0.45, 0.50, 0.55, 0.60, 0.65], apSteal: 0, taken
 // ===== SHAMAN MACE =====
 const TOTEMS = {
   place: { def: 4.5, max: 5 },                                    // distance at which they are placed
+  deathDelay: 1,                                                  // seconds a totem still lasts after its owner dies
   // PASSIVE (Totemic fury): every "every"-th totem summoned (any of the three counts) comes out EMPOWERED.
   // The shaman also gains +speed (fraction) movement speed per own totem, up to "maxStacks"; when a
   // totem disappears, its stack lasts "speedDur" s more.
@@ -287,7 +288,10 @@ const HAMMER = {
   mace: { arc: 180, r: 4, damage: [40, 45, 50, 55, 60], ap: 3, slow: 0.4, dur: 2, knockback: 6.5, stunWall: 2.2,
     ms: [0.20, 0.25, 0.30, 0.35, 0.40], msDur: [1.3, 1.4, 1.5, 1.6, 1.7] },
   // stun = stun on impact; ms / msDur = extra move speed and its duration when hitting a rival orc (also recovers 1 stamina bar)
-  rupture: { len: [7, 9, 11, 13, 15], r: 1.5, damage: [16, 20, 26, 32, 40], ap: 2, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2 },
+  // breakMs / breakMsDur = extra move speed and its duration when it shatters a rival shield (stacks with ms)
+  // breakStacks = passive stacks granted by each orc whose shield it shatters (instead of 1)
+  rupture: { len: [7, 9, 11, 13, 15], r: 1.5, damage: [16, 20, 26, 32, 40], ap: 2, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2,
+    breakMs: [0.20, 0.25, 0.30, 0.35, 0.40], breakMsDur: [1.3, 1.4, 1.5, 1.6, 1.7], breakStacks: 2 },
 };
 
 // ===== TWO-HANDED SPEAR =====
@@ -320,8 +324,8 @@ const NECRO = {
   // If it breaks (not if time runs out): nova of radius r dealing damage + AP x ap and rooting for root seconds
   shield: { dur: 14, shield: [40, 50, 60, 70, 80], apShield: 0.6, low: 0.5, lowBonus: 0.5, r: 5, damage: [40, 48, 56, 64, 75], ap: 2, root: 1.5 },
   // amount = skeletons per summon; hp = health of each; iv = seconds between hits
-  skel: { amount: [2, 3, 4, 5, 6], hp: 45, dur: 12, damage: 28.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.6 },
-  hook: { sp: 21, rng: 30, w: 0.7, damage: [70, 80, 90, 100, 105], ap: 3.5, root: 3, boost: 2, boostBy: 0.40, leap: 0.3 },
+  skel: { amount: [2, 3, 4, 5, 6], hp: 35, dur: 9, damage: 26.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.5 },
+  hook: { sp: 15, rng: 30, w: 0.6, damage: [70, 80, 90, 100, 105], ap: 1.5, root: 2.5, boost: 1, boostBy: 0.30, leap: 0.3 },
 };
 
 // ===== DOUBLE DAGGERS =====

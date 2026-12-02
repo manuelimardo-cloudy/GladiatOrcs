@@ -59,6 +59,8 @@ const totemBlock=i=>[TOTEMS.fire,TOTEMS.healer,TOTEMS.stone][i];
 const totemNext=pl=>(pl.tfN|0)>=TOTEMS.passive.every-1;
 const totemMs=pl=>(pl.tfS|0)*TOTEMS.passive.speed;
 function totemEnd(pl){pl.tfN=pl.tfS=0;pl.tfL=[]}
+// The owner died: their totems only last TOTEMS.deathDelay s more (never longer than they already had).
+function totemOrphan(pl){const l=TOTEMS.deathDelay*TS;for(const t of TO)if(t.ow===pl)t.life=Math.min(t.life,l)}
 // A totem that goes away during play: its owner keeps the stack for a while.
 function totemGone(t){kill(t.g);if(t.ow)(t.ow.tfL||(t.ow.tfL=[])).push(TOTEMS.passive.speedDur*TS)}
 function totemStacksTick(dt){const c=TOTEMS.passive;for(const pl of PL){if(pl.tfL&&pl.tfL.length)pl.tfL=pl.tfL.map(x=>x-dt).filter(x=>x>0);

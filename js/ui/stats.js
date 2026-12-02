@@ -3,7 +3,7 @@
 let statPv=null;
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpBase:pl.mpBase||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,pot:potMsOf(pl),tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),tf:totemMs(pl),rup:pl.rupT>0,mace:maceMs(pl)}}
+function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpBase:pl.mpBase||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,pot:potMsOf(pl),tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),tf:totemMs(pl),rup:pl.rupT>0,mace:maceMs(pl),brk:breakMs(pl)}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;m=withAttrs(m);
  for(const a of['str','agi','int','dmg','ap','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',I18N.dec);
@@ -21,7 +21,7 @@ const STAT_ROWS=[
  ['✨','Poder de habilidad','Mejora el daño de tus habilidades.',s=>s.ap,0,''],
  ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?BOW.poison.frenzyInterval:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
- ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(1+s.tf)*(s.rup?1+HAMMER.rupture.ms:1)*(1+s.mace)*(1+s.pot)*(1+(WPN[w].ms||0))-1)*100,0,'%']
+ ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(1+s.tf)*(s.rup?1+HAMMER.rupture.ms:1)*(1+s.mace)*(1+s.brk)*(1+s.pot)*(1+(WPN[w].ms||0))-1)*100,0,'%']
 ];
 // One entry per window: container id, its rows, whether the name is shown next to the value, fixed header.
 const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:false,head:'<div class="inv-h">Atributos</div>'}];
