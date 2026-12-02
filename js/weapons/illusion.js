@@ -29,10 +29,13 @@ function illuCut(s){const c=ILUSION.corte,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('
   if(!s.hits.has(e))s.hits.add(e);else if(!e.dead&&!e.t.crate){e.slowI=c.slowDur*TS;burst(e.g.position,PINK,5)}}}
 
 // --- Skills
-function starShot(x,z,t,d,c){let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
- const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,c,ow:P,src:'s1'})}
+function starShot(x,z,t,d,c,grp){let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
+ const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,c,ow:P,src:'s1',grp})}
 function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radio);SFX.starboom();
- eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c)},true)}
+ const g=f.grp;
+ eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c);
+  // Enemy hit by both stars of the same cast: the owner recovers mana (once per cast).
+  if(g&&!e.t.crate){if(g.has(e)&&!g.paid&&P.mp<P.mmp){g.paid=1;const m=Math.min(P.mmp-P.mp,P.mmp*c.mana);P.mp+=m;pop(P.p,'+'+Math.round(m)+' maná','#7fb0ff')}g.add(e)}},true)}
 // Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
 function clonePlace(){const c=nv(ILUSION.clon,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
@@ -42,15 +45,17 @@ function clonePlace(){const c=nv(ILUSION.clon,0),t=aimPoint(c.def,c.max),q=V(t.x
 function illuSkill(i){const sk=skillDmgMult(),k=nv(ILUSION.clon,0).dm;
  if(i==0){clonePlace();return}
  if(i==1){const c=nv(ILUSION.estrella,1),d=(c.dano+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
-  starShot(P.p.x,P.p.z,t,d,c);
-  if(cloneOn(P)){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k,c)}}
+  const grp=cloneOn(P)?new Set:null;starShot(P.p.x,P.p.z,t,d,c,grp);
+  if(grp){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k,c,grp)}}
  if(i==2){const c=nv(ILUSION.nova,2);P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.dano+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
   V_('novacast',P.p.x,P.p.z,c.radio);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radio)}}}
 // One nova tick for P: its own aura and the clone's; enemies inside both heal the illusionist.
 function novaPulse(){const c=nv(ILUSION.nova,2),r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
  for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
   if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILUSION.clon,0).dm,false)}
- if(both&&P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}}
+ if(!both)return;
+ if(P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}
+ if(P.mp<P.mmp){const m=Math.min(P.mmp-P.mp,P.mmp*c.mana*c.tick);P.mp+=m;P.nvM=(P.nvM||0)+m;if(P.nvM>=1){pop(P.p,'+'+Math.floor(P.nvM)+' maná','#7fb0ff');P.nvM%=1}}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
 
@@ -89,17 +94,32 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
   if(v.orb){v.orb.position.y=v.oy+Math.sin(T/TS*3)*.07;v.orb.rotation.y=T/TS*2.4}
   if(v.sw>0)v.sw=Math.max(0,v.sw-dt);
   const on=cloneOn(pl);
-  if(on){if(!v.fig){v.fig=cloneFig(pl);v.tether=mesh(geo('Box',1,1,1),0,0,0,0,fx(PINK,.35,{depthWrite:false,blending:THREE.AdditiveBlending}));S.add(v.tether)}
-   v.fig.position.set(pl.clx,0,pl.clz);v.fig.rotation.y=v.sw>0?pl.clr||0:pl.g.rotation.y;anim(v.fig,false,v.sw>0?v.sw:0,null);
-   const dx=pl.clx-p.x,dz=pl.clz-p.z,l=Math.hypot(dx,dz),t=v.tether;
-   t.position.set(p.x+dx/2,1.1,p.z+dz/2);t.rotation.y=Math.atan2(dx,dz);t.scale.set(.05+Math.sin(T/TS*7)*.015,.05,Math.max(.01,l));t.material.opacity=.3+Math.sin(T/TS*5)*.1;
-   // Motes flowing from the illusionist to the twin.
-   for(let k=0,n=Math.min(14,Math.ceil(l/1.4));k<n;k++){const u=(T/TS*.7+k/n)%1;if(often(14,dt))glow(p.x+dx*u,1.1+Math.sin(u*PI*4+T/TS*6)*.18,p.z+dz*u,k%3?PINK:PINKL,{size:.26,life:.18,alpha:.8})}
-   if(often(8,dt))rise(pl.clx,pl.clz,.6,PINK,1)}
+  if(on){if(!v.fig){v.fig=cloneFig(pl);v.tether=mesh(geo('Box',1,1,1),0,0,0,0,fx(PINK,.28,{depthWrite:false,blending:THREE.AdditiveBlending}));
+    v.tether.add(mesh(geo('Box',1,1,1),0,0,0,0,fx(0xffffff,.8,{depthWrite:false,blending:THREE.AdditiveBlending})));v.tether.children[0].scale.set(.3,.3,1);S.add(v.tether);v.vx=v.tx=pl.clx;v.vz=v.tz=pl.clz;v.dT=1}
+   // The twin was moved: the figure is dragged to the new spot, leaving a trail of sparks and a glowing groove.
+   if(Math.hypot(pl.clx-v.tx,pl.clz-v.tz)>.05){v.fx0=v.vx;v.fz0=v.vz;v.tx=pl.clx;v.tz=pl.clz;v.dT=0;v.dLen=Math.hypot(v.tx-v.fx0,v.tz-v.fz0)}
+   const drag=v.dT<1;
+   if(drag){const px=v.vx,pz=v.vz;v.dT=Math.min(1,v.dT+dt/Math.max(.28,Math.min(.6,v.dLen*.04)));const e=1-Math.pow(1-v.dT,3);v.vx=v.fx0+(v.tx-v.fx0)*e;v.vz=v.fz0+(v.tz-v.fz0)*e;
+    const mx=v.vx-px,mz=v.vz-pz,ml=Math.hypot(mx,mz);
+    if(ml>.001){const bx=-mx/ml,bz=-mz/ml;
+     for(let k=0;k<3;k++)glow(v.vx+rnd(-.35,.35),rnd(.1,1.7),v.vz+rnd(-.35,.35),k?PINK:PINKL,{vy:rnd(.2,1),size:rnd(.2,.5),life:rnd(.25,.55),alpha:.8});
+     if(often(40,dt))streak(v.vx,rnd(.3,1.5),v.vz,PINKL,bx*rnd(3,8)+rnd(-1,1),rnd(0,2),bz*rnd(3,8)+rnd(-1,1),{life:.3,w:.06});
+     if(often(22,dt))glow(v.vx,.12,v.vz,PINKD,{size:1.5,life:.6,alpha:.5});
+     if(often(16,dt))decal('wave',v.vx,v.vz,1.3,PINK,{from:.3,life:.35})}
+    if(v.dT>=1){puff(v.tx,v.tz,.8,PINKD,10);decal('wave',v.tx,v.tz,2.4,PINK,{from:.2,life:.4})}}
+   v.fig.position.set(v.vx,0,v.vz);v.fig.rotation.y=drag?Math.atan2(v.tx-v.fx0,v.tz-v.fz0):v.sw>0?pl.clr||0:pl.g.rotation.y;anim(v.fig,drag,v.sw>0?v.sw:0,null);
+   // Tether: a soft glow with a white-hot core, crackling lightning along it, energy pulses and flares at both ends.
+   const dx=v.vx-p.x,dz=v.vz-p.z,l=Math.hypot(dx,dz),t=v.tether,tt=T/TS,pw=1+(drag?.9:0);
+   t.position.set(p.x+dx/2,1.1,p.z+dz/2);t.rotation.y=Math.atan2(dx,dz);t.scale.set((.14+Math.sin(tt*7)*.03)*pw,(.14+Math.sin(tt*9)*.03)*pw,Math.max(.01,l));t.material.opacity=(.22+Math.sin(tt*5)*.06)*pw;
+   if(often(drag?34:14,dt))bolt(p.x,1.1,p.z,v.vx,1.1,v.vz,Math.random()<.5?PINKL:PINK,{n:Math.max(2,Math.round(l/.9)),jit:drag?.35:.16,w:drag?.1:.05,life:.12});
+   for(let k=0,n=Math.min(6,Math.ceil(l/2.2));k<n;k++){const u=(tt*.9+k/n)%1;glow(p.x+dx*u,1.1+Math.sin(u*PI*4+tt*6)*.1,p.z+dz*u,0xffffff,{size:.5,life:.1,alpha:.9})}
+   for(let k=0,n=Math.min(14,Math.ceil(l/1.4));k<n;k++){const u=(tt*.7+k/n)%1;if(often(14,dt))glow(p.x+dx*u+rnd(-.1,.1),1.1+Math.sin(u*PI*4+tt*6)*.22+rnd(-.1,.1),p.z+dz*u+rnd(-.1,.1),k%3?PINK:PINKL,{size:.26,life:.22,alpha:.8})}
+   glow(p.x,1.1,p.z,PINKL,{size:.7+Math.sin(tt*8)*.15,life:.08,alpha:.6});glow(v.vx,1.1,v.vz,PINKL,{size:.8+Math.sin(tt*8+1)*.15,life:.08,alpha:.6});
+   if(often(8,dt))rise(v.vx,v.vz,.6,PINK,1)}
   else{illuDrop(v,'fig');illuDrop(v,'tether')}
   if(pl.nvOn&&!pl.down&&!pl.gone){const viewer=viewPl(),foe=!!viewer&&viewer!==pl&&!ally(viewer,pl);
    if(!v.aura)v.aura=auraMesh();const R=nv(ILUSION.nova,2,pl).radio;auraStep(v.aura,p.x,p.z,foe,dt,R);
-   if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,pl.clx,pl.clz,foe,dt,R)}else illuDrop(v,'aura2')}
+   if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,v.vx,v.vz,foe,dt,R)}else illuDrop(v,'aura2')}
   else{illuDrop(v,'aura');illuDrop(v,'aura2')}}
  for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ICV.delete(pl)}
  // Star marks: one orbiting spark per stack.

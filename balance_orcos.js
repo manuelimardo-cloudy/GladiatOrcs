@@ -257,18 +257,18 @@ const ALC = {
 const HAMMER = {
   stomp: { r: 4, stun: 2.5, dano: [45, 48, 52, 55, 60], ap: 2.5 },
   // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
-  mace: { arc: 180, r: 4, dano: [65, 70, 80, 90, 100], ap: 3, slow: 0.4, dur: 2.5, empuje: 5, stunPared: 3 },
+  mace: { arc: 180, r: 4, dano: [45, 55, 65, 75, 85], ap: 3, slow: 0.4, dur: 2.5, empuje: 5.5, stunPared: 3 },
   // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
-  rupture: { len: 12, r: 2, dano: [85, 90, 95, 100, 105], ap: 3, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
+  rupture: { len: [10, 13, 16, 19, 22], r: 2, dano: [75, 85, 95, 105, 115], ap: 2, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
 };
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
-  passive: { ms: 0.13, dur: 4, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
+  passive: { ms: 0.12, dur: 4, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
   basic: { len: 4, w: 1.2 },
   lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dano: [80.8, 89, 108, 120, 134], ap: 4 },
   multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [200.6, 220, 240, 268, 296], ap: 7, stacks: 2 },                // dano y ap = daño total
-  charge: { dur: 10, ms: 0.15, msIn: 0.35, seek: 12, cone: 180, r: 5, stun: 2.9, dano: [40.9, 45, 50, 60, 65], ap: 2, spin: 0.45 },
+  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 2.2, dano: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
 };
 
 // ===== MAGO DE HIELO =====
@@ -286,26 +286,26 @@ const ICE = {
 const NECRO = {
   // pasiva Toque mortal: cada "golpes"-ésimo golpe básico seguido al mismo blanco hace max(minExtra, pct*vida máx del blanco) de daño extra;
   // markDur = segundos sin golpear al blanco antes de que se pierda la cuenta
-  passive: { golpes: 3, pct: 0.06, minExtra: 30, markDur: 4 },
-  bolt: { sp: 50, rng: 16, mp: 0.01 },   // mp = % del maná máx por disparo
-  shield: { dur: 10, cut: [0.15, 0.17, 0.19, 0.21, 0.25], lowCut: [0.4, 0.43, 0.46, 0.5, 0.56], apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
+  passive: { golpes: 3, pct: 0.06, minExtra: 25, markDur: 5 },
+  bolt: { sp: 55, rng: 16.5, mp: 0.015 },   // mp = % del maná máx por disparo
+  shield: { dur: 14, cut: [0.135, 0.15, 0.165, 0.18, 0.2], lowCut: [0.3, 0.35, 0.4, 0.45, 0.5], apReduccion: 0, low: 0.5, chance: 0.5, root: 0.25 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
-  skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 12, dano: 27.086, ap: 1.6, iv: 0.8, seek: 15, spd: 1.2, rad: 0.70, reach: 0.6 },
-  hook: { sp: 21, rng: 30, w: 0.7, dano: [90, 110, 120, 137, 160], ap: 3.5, root: 4, boost: 3, boostBy: 0.40, leap: 0.3 },
+  skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 12, dano: 28.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.6 },
+  hook: { sp: 21, rng: 30, w: 0.7, dano: [90, 110, 120, 137, 155], ap: 3.5, root: 4, boost: 3, boostBy: 0.40, leap: 0.3 },
 };
 
 // ===== DAGAS DOBLES =====
 const DAGAS = {
   // pasiva: daño extra al golpear por la espalda. arco = grados detrás del objetivo que cuentan como espalda
-  espalda: { extra: 0.35, arco: 180 },
+  espalda: { extra: 0.40, arco: 180 },
   // vuela a la misma velocidad que el tiro del nigromante (NECRO.bolt.sp). ancho = medio ancho del impacto
   // dur = segundos del debuff (y de la velocidad ganada); vel = velocidad que gana el daguero; slow = velocidad que CONSERVA el objetivo
   // vidaMax = fracción de la vida máxima del objetivo que quita, repartida en "pulsos" durante "danoDur" segundos
   // ap = daño extra TOTAL (AP x ap) repartido en los mismos pulsos; se suma al % de vida
-  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.80, vidaMax: [0.26, 0.30, 0.34, 0.38, 0.41], ap: 0.5, danoDur: 5, pulsos: 10 },
+  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.80, vidaMax: [0.2, 0.225, 0.25, 0.275, 0.3], ap: 0.5, danoDur: 5, pulsos: 10 },
   // sinDano = segundos sin recibir daño para poder usarlo; vel = velocidad que CONSERVA; ataque / poder = multiplicador al salir
   sigilo: { dur: 8, sinDano: 5, vel: 0.64, ataque: [5, 6, 6.5, 7, 7.5], poder: 2 },
-  tajo: { arco: 80, alcance: 5, dano: [64, 68, 74, 85, 100], ap: 2 },
+  tajo: { arco: 80, alcance: 5, dano: [64, 68, 74, 80, 88], ap: 2 },
 };
 
 // ===== ILUSIONISTA (orbe de ilusiones) =====
@@ -317,11 +317,12 @@ const ILUSION = {
   // manaMover = maná para moverlo
   clon: { dm: [0.55, 0.58, 0.62, 0.66, 0.73], def: 6, max: 12, manaMover: [10, 12, 13, 14, 16] },
   // dano = daño; ap = parte del Poder de habilidad que suma. extra = daño recibido de más por cada marca
-  estrella: { dano: [45, 50, 57, 64, 74], ap: 1, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4 },
+  estrella: { dano: [45, 50, 57, 64, 74], ap: 1, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4, mana: 0.15 },   // mana = % del maná máx que recuperás (una vez por lanzamiento) si un enemigo recibe la explosión de las dos estrellas
   // dano = daño por segundo; ap = parte del Poder de habilidad que suma por segundo.
   // apCura = puntos de vida por segundo por cada punto de AP, con la misma condición que "cura".
   // cura = vida máxima por segundo que recupera mientras algún enemigo esté dentro de las DOS auras a la vez
-  nova: { dano: [30, 40, 50, 60, 70], ap: 1.7, radio: 5.2, dur: 6, tick: 0.3, cura: 0.15, apCura: 0.3 },
+  // mana = maná máximo por segundo que recupera con esa misma condición
+  nova: { dano: [30, 40, 50, 60, 70], ap: 1.7, radio: 5.2, dur: 6, tick: 0.3, cura: 0.15, apCura: 0.3, mana: 0.10 },
 };
 
 // ===== BRUJO (libro flotante) =====
