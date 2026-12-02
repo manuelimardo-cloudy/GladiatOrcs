@@ -27,9 +27,9 @@ function showVendorItems(ci){hideTip();setStatPv(null);const box=$('vendor-box')
  const sh=document.createElement('span');sh.className='sell-empty sell-h';sh.textContent='💡 Clic derecho en un objeto de tu inventario para venderlo ('+Math.round(SELL_PCT*100)+'% del precio)';box.appendChild(sh);
  $('vendor').classList.remove('h');goldHud()}
 function sellItem(idx){if(NET.role=='guest')return;const L=inv(),id=L[idx],it=ITEM_BY_ID[id];if(!it)return;if(state!='shop'){pop(P.p,'Solo podés vender en el mercado','#e07050');return}
- applyMods(it.m,-1);L.splice(idx,1);if(id=='amuleto_mana')P.chrg=0;const g=sellPrice(it);addGold(g);(P.sold||(P.sold=[])).push({id,g,i:idx});
+ applyMods(it.m,-1);L.splice(idx,1);if(id=='mana_amulet')P.chrg=0;const g=sellPrice(it);addGold(g);(P.sold||(P.sold=[])).push({id,g,i:idx});
  pop(P.p,'+🪙'+g,'#f5d58a');SFX.coin();hideTip();setStatPv(null);if(P===LP)afterInvChange()}
-// Recompra lo último vendido en esta visita al mercado, por el mismo oro que se cobró.
+// Buys back the last item sold during this market visit, for the same gold it was sold for.
 function undoSell(){if(NET.role=='guest'||state!='shop')return;const s=P.sold&&P.sold[P.sold.length-1],it=s&&ITEM_BY_ID[s.id];if(!it)return;const L=inv();
  if(P.gold<s.g){pop(P.p,'No tenés oro suficiente','#e07050');return}
  if(L.length>=INV_MAX){pop(P.p,'Inventario lleno','#e07050');return}

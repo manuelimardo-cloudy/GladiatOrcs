@@ -45,9 +45,9 @@ function totemFig(k,rad,tx,tz,oi){const g=totemModel(k).clone();g.position.set(t
 // Health bar (host and guests): like the enemies', only while hurt. A child of the totem (which never rotates), so it goes away with it.
 function totemBar(g,k){const b=g.userData.hpBar,on=k<1&&k>0;b.visible=on;if(on){b.position.set(0,3.1,0);b.quaternion.copy(cam.quaternion);setBar(b,b.fg,k)}}
 const totemHp=()=>Math.max(20,P.max*.15);
-function totem(i){const c=nv([TOTEMS.fuego,TOTEMS.sanador,TOTEMS.piedra][i],i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radio:c.alcance},place=nv(TOTEMS.colocar,i),{x:tx,z:tz}=aimPoint(place.def,place.max),g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P));
+function totem(i){const c=nv([TOTEMS.fire,TOTEMS.healer,TOTEMS.stone][i],i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radius:c.range},place=nv(TOTEMS.place,i),{x:tx,z:tz}=aimPoint(place.def,place.max),g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P));
  V_('totem',i,tx,tz);
- if(i==0){const nd=habDmg(c.novaDano,c.apNova),nr0=c.novaRadio;if(!ARENA.on)TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd,nr0)});fireNova(tx,tz,nd,nr0)}
+ if(i==0){const nd=abilityDmg(c.novaDamage,c.apNova),nr0=c.novaRadius;if(!ARENA.on)TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd,nr0)});fireNova(tx,tz,nd,nr0)}
  const t={g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,c,ow:P,hp:totemHp(),hpm:totemHp()};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10)}
 // Totems are breakable in the arena, only by basic attacks: a proxy in E (like the player proxies) lets weapons hit it through hurt().
 // It reads as dead to the owner's team, so only opponents can target it, and to anything tagged as a skill (TSRC s0-s2), so skills,

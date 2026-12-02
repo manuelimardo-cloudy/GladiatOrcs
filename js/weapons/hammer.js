@@ -1,17 +1,17 @@
 // Two-handed hammer (weapon 8): electric stomp, mace blow and rupture, plus the stone wall rupture leaves behind.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is abilityDmg(damage,ap): "damage" at the skill's level + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). Rupture hits half-width r on each side of the line.
-// HAMMER is defined in balance_orcos.js.
+// HAMMER is defined in balance_orcs.js.
 // SWALLS: live walls (host/solo only), HWV: wall visuals (everyone).
 const SWALLS=[],HWV=[];
-function hammerSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
+function hammerSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult();
  if(i==0){const c=nv(HAMMER.stomp,0);ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
   eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
  if(i==1){const c=nv(HAMMER.mace,1),a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
    e.slowH=Math.max(e.slowH||0,c.dur*TS);e.slowHk=c.slow;hurt(e,D(c)*rnd(.95,1.05),false);
-   kbShove(e,p,c.empuje,(ux,uz)=>hammerSlam(e,ux,uz,c.stunPared))}}
+   kbShove(e,p,c.knockback,(ux,uz)=>hammerSlam(e,ux,uz,c.stunWall))}}
  if(i==2){const c=nv(HAMMER.rupture,2),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
   let orc=false;
   const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short

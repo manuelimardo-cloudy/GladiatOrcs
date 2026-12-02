@@ -1,0 +1,406 @@
+// =====================================================================
+//  ORC AND WEAPON BALANCE
+//  Enemies and waves are in balance_monsters.js.
+//  Change the numbers, save the file and reload the game (F5).
+//  Decimals use a DOT (1.5, not 1,5). Do not delete commas or brackets.
+// =====================================================================
+
+// #####################################################################
+//  CLASSES
+//
+//  HOW TO READ THE NUMBERS
+//  - Times in seconds. Distances and radii in game units. Angles in degrees.
+//  - Percentages as fractions: 0.25 = 25 %.
+//  - Attack damage (AD) is NOT multiplied by class: it is the number in the "AD" column,
+//    and items and potions add to it directly.
+//  - Abilities: "damage" is the REAL damage of the ability; on hit, Ability Power (AP) x "ap" is added. They do not depend on AD.
+//  - "dm" (only on basic hits, clone and deflected projectiles) = multiplier.
+//
+//  AP % (everything starting with "ap")
+//  - The share of Ability Power each power adds, as a fraction: 1 = 100 % of AP, 0.5 = 50 %, 0 = adds nothing.
+//  - It sits next to the number it accompanies and counts the same way: if that number is per hit, per second, per pulse or
+//    total, so is the "ap".
+//  - ap, apNova, apBurn, apMin, apMax, apHit, apDot = damage.
+//  - apHeal, apShield = health / shield POINTS added per point of AP (0.5 = +50 % of AP).
+//  - apSteal, apReduction, apBlock = add to the adjacent PERCENTAGE per point of AP
+//    (0.001 = +0.1 percentage points per point of AP, i.e. +5 % at 50 AP).
+//  - The basic hit uses AD, not AP.
+//  - "slow" and "frena" = fraction of speed the enemy KEEPS (0.2 = slows 80 %).
+//  ABILITY LEVELS (1 to 5, CHARACTER.levelMaxAbility)
+//  - A single number is the same at every level.  radius: 4
+//  - A list gives one value per level, 1 to 5.          damage: [18.9, 21.2, 23.8, 26.8, 31.2]
+//  - What is written is what is used: there are no hidden multipliers.
+//  - Any number of an ability can be a list (also "ap", cooldown and mana). Lists have 5 entries.
+//  - Basic hits and passives do not level up: use a single number there.
+//  - The main menu and lobby texts describing each class are NOT updated automatically.
+//  - If a comma or bracket is missing in this file, the game will not start.
+// #####################################################################
+
+// ===== CHARACTER (same for all classes) =====
+//  Health, mana and AD (initial and per level) are per class: they are in the last columns of CLASSES.
+// Fraction of damage that bypasses a block (item 'block' stat). Damage and tooltips read this value.
+const BLOCK_REDUCE = 0.8;
+
+const CHARACTER = {
+  speed: 8.25,           // movement speed
+  crit: 0.10,             // critical hit chance
+  critMult: 2,            // critical hit damage multiplier
+  dashCooldown: 4.5,          // seconds to recover one dash bar
+  velOnAttack: 0.3,          // movement speed multiplier while attacking or casting abilities (1 = no penalty)
+  velOnAttackClawsDaggers: 0.6, // same, but only for Claws and Double Daggers (they lose less speed)
+  slowLight: 0.75,          // bow arrows and piercing strike (against players)
+  slowMedium: 0.5,           // druid orb
+
+  // On level up
+  healPerLevel: 0.08,        // health and mana restored
+  xpFirstLevel: 40,
+  xpGrowth: 1.4,        // each level requires x1.4 experience
+
+  // Abilities
+  levelMaxAbility: 5,      // max level of each ability; per-level lists have this many values
+};
+
+// ===== ATTRIBUTES: what each point adds =====
+//  max = health, hpR = health per second, def = defense, as = attack speed, mmp = mana, mpR = mana per second
+const ATTR_PER = {
+  str: { max: 5, hpR: 0.3 },     // strength
+  agi: { def: 1, as: 0.03 },     // agility
+  int: { mmp: 10, mpR: 0.3 },    // intelligence
+};
+
+// ===== BASE STATS OF EACH CLASS =====
+//  hits     = basic hits per second
+//  arc   = melee hit angle (0 = does not hit in an arc)
+//  range = melee reach; for ranged classes it is only what the AI uses
+//            (the real shot range is in each class's block)
+//  mSpd / aSpd = extra movement / attack speed
+//  stl      = life steal
+//  dashes  = dash bars
+//  str, agi, int = initial attribute points
+//  arena   = class damage multiplier in the arena (PvP)
+//  hp / mana = initial max health and mana (str and int points are added on top)
+//  hp/lvl, mana/lvl, AD/lvl = max health, max mana and AD gained per level up
+//  AD      = attack damage at level 1 (what the basic hit deals, before items)
+//  arena skl = extra multiplier on ABILITY damage in the arena (stacks with "arena": they multiply)
+//  hp/s, mana/s = base health and mana regeneration per second at level 1 (items and attributes add on top)
+//  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
+//  Do NOT change the order of the rows.
+const CLASSES = [
+// name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD      arena skl   hp/s    mana/s  hp/s lvl    mana/s lvl
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.05,  0,  0,   1,     0,  0,  0,   0.74,  150,  85,    14,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
+  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      6,       30,       0,   2.4,     2.5,    0.35,         0.6 ],
+  ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.5,   0,     0.2,    0.25,         0.4 ],
+  ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.3 ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   2,     1.6,    0.50,         0.6 ],
+  ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  80,    15,       10,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
+  ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  115,    12,       11,      6,       31,       0,   1.5,     2.2,    0.25,         0.8 ],
+  ['Pociones de alquimia',     1.127,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  110,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
+  ['Martillo a dos manos',     1.24144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  90,    14,       4,      4,       20,      0,   1.7,     1.6,    0.45,         0.6 ],
+  ['Lanza a dos manos',        1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.35,         0.3 ],
+  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.8 ],
+  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.4 ],
+  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.5,         0.35 ],
+  ['Orbe de ilusiones',        1.36,     0,   8,      0.25,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.35,         0.4 ],
+  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    9,       8,      2,       1,        0,   2,     1.6,    0.5,         0 ],
+  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     1.2,    0.25,         0.3 ],
+];
+
+// ===== COOLDOWN AND MANA OF THE ABILITIES =====
+//  Three rows per class, in the same order as CLASSES. Do NOT change the order.
+//  Each column can be a number (same at all levels) or a list [level 1, 2, 3, 4, 5].
+const ABILITIES = [
+// ability                      cooldown (levels 1 to 5)         mana (levels 1 to 5)
+  // Warrior axe
+  ['Torbellino',                [6, 5.7, 5.4, 5.1, 4.8],         [22.5, 26, 29, 33, 37]   ],
+  ['Trance de guerra',          [15, 13.8, 12.6, 11.4, 9.8],     [20, 23, 26, 29, 33]     ],
+  ['Grito',                     [11, 10.2, 9.5, 8.8, 7.9],       [25, 29, 32, 36, 41]     ],
+  // Shaman mace
+  ['Tótem de fuego',            [5, 4.5, 4, 3.5, 3],             [22.5, 26, 29, 33, 37]   ],
+  ['Tótem sanador',             [12, 10, 8, 7, 6],               [25, 29, 32, 36, 41]     ],
+  ['Tótem de garra de piedra',  [10, 9.3, 8.6, 8, 7.2],          [25, 29, 32, 36, 41]     ],
+  // Hunter bow
+  ['Lluvia de flechas',         [8, 7.4, 6.9, 6.4, 5.8],         [25, 29, 32, 36, 41]     ],
+  ['Flecha penetrante',         [3.5, 3.3, 3, 3, 2.8],           [9, 10, 12, 13, 15]      ],
+  ['Flechas envenenadas',       [35, 32.2, 29.4, 26.6, 22.8],    [31.25, 36, 41, 45, 52]  ],
+  // Druid staff
+  ['Raíces enredadoras',        [4.16667, 4, 3.8, 3.5, 3.3],     [26, 28, 30, 32, 34]     ],
+  ['Rejuvenecer',               [5, 4.5, 4, 3.5, 3],             [14, 16, 18, 20, 22]     ],
+  ['Stoneskin',                 [8, 7.5, 7, 6, 5],         [13, 15, 17, 19, 21]     ],
+  // Claws
+  ['Sed de sangre',             [20, 18.4, 16.8, 15.2, 13],      [31.25, 36, 41, 45, 52]  ],
+  ['Rasgar',                    [6, 5.7, 5.4, 5.1, 4.8],         [18.75, 22, 24, 27, 31]  ],
+  ['Golpe punzante',            [5, 4, 3.5, 3.2, 3],         [20.5, 24, 25, 26, 28]   ],
+  // Guardian shield
+  ['Golpe de escudo',           [5, 4.8, 4.5, 4.2, 4],           [30, 34, 39, 44, 50]     ],
+  ['Círculo defensivo',         [7, 6.5, 6, 5.6, 5],             [25, 29, 32, 36, 41]     ],
+  ['Posición defensiva',        [15, 13.8, 12.6, 11.4, 9.8],     [40, 46, 52, 58, 66]     ],
+  // Fire mage
+  ['Esfera de fuego',           [8, 7.4, 6.9, 6.4, 5.8],         [22, 25, 29, 32, 36]     ],
+  ['Nova de fuego',             [10, 9.3, 8.6, 8, 7.2],          [28, 32, 36, 41, 46]     ],
+  ['Pies en llamas',            1,                               0                        ],   // its cooldown and mana are configured in FIRE.feet
+  // Alchemy
+  ['Poción de curación',        [9, 8.4, 7.7, 7.2, 6.5],         [20, 23, 26, 29, 33]     ],
+  ['Poción de stuneo',          [9, 8.4, 7.7, 7.2, 6.5],         [20, 23, 26, 29, 33]     ],
+  ['Poción de guerra',          [9, 8.4, 7.7, 7.2, 6.5],         [20, 23, 26, 29, 33]     ],
+  // Hammer
+  ['Pisotón eléctrico',         [9, 8.4, 7.7, 7.2, 6.5],         [17, 20, 22, 25, 28]     ],
+  ['Golpe de mazo',             [5, 4.8, 4.5, 4.2, 4],           [12, 14, 16, 17, 20]     ],
+  ['Ruptura',                   [14, 12.9, 11.8, 10.6, 9.1],     [20, 23, 26, 29, 33]     ],
+  // Spear
+  ['Lounge attack',             [6, 5.7, 5.4, 5.1, 4.8],         [18, 21, 23, 26, 30]     ],
+  ['Estocada múltiple',         [14, 12.9, 11.8, 10.6, 9.1],     [21, 24, 27, 30, 35]     ],
+  ['Embestida lancera',         [19, 17.5, 16, 14.4, 12.3],      [18, 21, 23, 26, 30]     ],
+  // Ice mage
+  ['Ola de frío',               [6, 5.7, 5.4, 5.1, 4.8],         [20, 23, 26, 29, 33]     ],
+  ['Ventisca',                  [14, 12.9, 11.8, 10.6, 9.1],     [25, 29, 32, 36, 41]     ],
+  ['Cubo de hielo',             [20, 18.4, 16.8, 15.2, 13],      [35, 40, 46, 51, 58]     ],
+  // Necromancer
+  ['Escudo de hueso',           [10, 9.3, 8.6, 8, 7.2],          [20, 23, 26, 29, 33]     ],
+  ['Invocar esqueletos',        [18, 16.6, 15.1, 13.7, 11.7],    [22, 25, 29, 32, 36]     ],
+  ['Encierro sombrío',        [20, 18.4, 16.8, 15.2, 13],      [25, 29, 32, 36, 41]     ],
+  // Double daggers
+  ['Cuchilla maligna',          [11, 10.2, 9.5, 8.8, 7.9],       [20, 23, 26, 29, 33]     ],
+  ['Stealth',                   [14, 12.9, 11.8, 10.6, 9.1],     [25, 29, 32, 36, 41]     ],
+  ['Stab & slash',              [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
+  // Illusionist (the mana to MOVE the clone is configured in ILLUSION.clone.manaMover)
+  ['Alma gemela',               [7, 6.5, 6, 5.6, 5],             [40, 43, 45, 47, 49]     ],
+  ['Estrella fugaz',            [3.8, 3.5, 3.2, 3.4, 3.2],         [10, 12, 15, 17, 19]     ],
+  ['Nova de magia',             [12, 11, 10, 9.9, 8.5],        [25, 27, 29, 31, 33]     ],
+  // Warlock
+  ['Bola de sangre',            [6.5, 6, 5.6, 5.2, 4.7],         [20, 23, 26, 29, 33]     ],
+  ['Detonar marcas',            [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
+  ['Salto de miedo',            [11, 10.2, 9.5, 8.8, 7.9],       [35, 40, 46, 51, 58]     ],
+  // Windblade Master
+  ['Clon de corte',             [14, 10.2, 9.5, 8.8, 7.9],       [20, 25, 28, 29, 33]     ],
+  ['Cortes de viento',          [9, 6.5, 6, 5.6, 5],             [20, 23, 25, 26, 30]     ],
+  ['Salto de viento',           [16, 14.7, 13.4, 12.2, 10.4],    [30, 34, 40, 44, 50]     ],
+];
+
+// ===== WARRIOR AXE =====
+const AXE = {
+  whirlwind: { strikes: 3, dur: [0.91667, 0.99, 1.06, 1.14, 1.28], radius: 4, damage: [18.9, 21.2, 23.8, 26.8, 31.2], ap: 1 },   // damage and ap = per spin
+  shout: { radius: [7, 7.3, 7.6, 7.8, 8.4], stun: [2.05, 2.1, 2.15, 2.2, 2.25], knockback: 1.1 },
+  // passive (War blood): each hit that removes health (not damage over time) adds 1 stack of "dur" s, up to "max";
+  // dealing or taking damage resets the duration. Each gives +damage (fraction) of damage; apDamage adds to "damage" per point of AP (0.0003 = +0.03 percentage points).
+  // At "max" stacks, the "deferred" fraction of damage that would remove health is charged in parts every "deferredEvery" s over "deferredDur" s. War trance clears it.
+  passive: { dur: 4, max: 5, damage: 0.03, apDamage: 0.0003, deferred: 0.65, deferredDur: 5, deferredEvery: 1 },
+};
+//  apSteal = what each point of AP adds to "heal"
+//  heal = taken damage that heals, taken = extra damage taken, dealt = extra damage dealt, ms / as = move / attack speed
+const TRANCE = { dur: 7, heal: [0.55, 0.60, 0.65, 0.70, 0.75], apSteal: 0, taken: 0.25, dealt: [0.35, 0.39, 0.44, 0.5, 0.58], ms: 0.3, as: 0.15 };
+
+// ===== SHAMAN MACE =====
+const TOTEMS = {
+  place: { def: 4.5, max: 7 },                                    // distance at which they are placed
+  // damage and ap = per shot; every = seconds between shots
+  fire: { dur: 25, every: [0.8, 0.7, 0.6, 0.5, 0.4], range: [11, 13, 16, 19, 25], damage: [13.096, 14, 16, 17.8, 20], ap: 0.4,
+    novaRadius: 6, novaDamage: [22, 25, 28, 31, 35], apNova: 0.7 },
+  // heal = max health per second; apHeal = per second
+  healer: { dur: [10, 10.8, 11.6, 12.4, 14], radius: [6.6, 7.2, 8, 7.4, 7.9], heal: [0.05, 0.065, 0.075, 0.085, 0.090], apHeal: 0.3 },
+  // shield and apShield = total points over the whole totem duration
+  stone: { dur: [5, 5.5, 6, 7.4, 8.4], radius: [5, 5, 5, 5.7, 6.1], shield: [65, 73, 80, 85, 99], apShield: 0.3 },
+};
+
+// ===== HUNTER BOW =====
+const BOW = {
+  arrow: { vel: 29, range: 20.3, slowDur: 5 },                  // basic hit (does not level up)
+  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [102.06, 114, 129, 145, 168], ap: 6, manaExtra: 2 },   // damage and ap = total damage
+  piercing: { damage: [54.432, 61, 69, 77, 90], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30] },
+  // damageHit = extra damage on hit; damageDot = total poison over dotDur s. frenzyInterval = time between arrows (0.45 = 55 % less)
+  poison: { dur: [30, 32.4, 34.8, 37.2, 42], damageHit: [4.725, 5.3, 6, 6.7, 7.8], apHit: 0.3375, damageDot: [6.615, 7.4, 8.3, 9.4, 10.9], apDot: 0.4725,
+    dotDur: 3, frenzyInterval: 0.45, frenzyDur: 11.66667 },
+};
+
+// ===== DRUID STAFF =====
+const DRUID = {
+  orb: { dm: 0.58, vel: 24, range: 12.15, radius: 2.2, slowDur: 0.2 },   // basic hit: dm = fraction of AD (does not level up)
+  // damage and ap = total damage
+  roots: { def: 7, max: 14, radius: [3, 3.12, 3.5, 3.36, 3.6], damage: [52, 60, 68, 66, 77], ap: 3, dur: 6, pulses: 10, root: [3, 3.24, 3.48, 3.72, 4.2], cast: 1.2 },
+  rejuvenate: { heal: [35, 40, 45, 50, 55], apHeal: 0.4, dur: 10, pulses: 30 },   // heal and apHeal = total health points
+  // passive (Song of nature): two buffs with the same dur and max. Flow: each heal or shield on an ally adds 1 charge; each charge regenerates mana + AP x ap of mana per second.
+  // Power: each ability that damages enemies adds 1 charge; each charge gives +bonus (fraction) of ability damage and healing.
+  passive: { dur: 9, max: 4, mana: 1, ap: 0.005, bonus: 0.03 },
+};
+const STONESKIN = { dur: 3.5, warning: 1.5, shield: [35, 40, 45, 50, 55], apShield: 0, r: 6, damage: [34, 36, 38, 40, 42], ap: 2.5 };   // shield and apShield = shield points; r, damage and ap = explosion
+
+// ===== CLAWS =====
+const CLAWS = {
+  sed: { dur: [13, 14, 15.1, 16.1, 18.2], steal: [0.25, 0.28, 0.32, 0.35, 0.41], apSteal: 0 },
+  rip: { strikes: 4, every: 0.3, damage: [30, 34, 38, 42, 46], ap: 1.7, arc: 110, range: 5 },   // damage and ap = per swipe
+  stab: { charge: 0.9, damageMin: [17.01, 19, 21, 24, 28], apMin: 1, damageMax: [85.05, 95, 107, 121, 140], apMax: 5, lenMin: 5, lenMax: 13, width: 0.6, velCharging: 0.5, slowDur: 2 },   // slowDur: in game units (not multiplied by TS; the tooltip divides it by TS)
+};
+
+// ===== GUARDIAN SHIELD =====
+// stun / wall = seconds stunned (wall: if the push slams it into a wall, pillar or edge); knockback = push distance; dash = distance before the hit
+// damage = healthMax (fraction of your max health) + damage + AP x aP
+const SHIELD_BASH = { healthMax: [0.18, 0.23, 0.26, 0.30, 0.34], damage: [4, 4.5, 5, 6, 7], ap: 0.5, arc: 180, stun: 1.5, wall: 4.5, knockback: 3.5, dash: 2.5, dashVel: 22 };
+// Deflect projectiles with a click during the Defensive circle. window = margin (s) between the click and the projectile entering the circle;
+// wait = minimum between attempts; extra = seconds the circle gains per projectile; onlineMargin = extra margin for guests (lag); dm = multiplier of the returned damage
+const DEFLECT = { window: 0.19, wait: 0.8, extra: 0.3, onlineMargin: 0.15, dm: 1.1 };
+const GCIR = { r: [3.5, 3.64, 3.78, 3.92, 4.2], dur: 2, block: [0.45, 0.48, 0.51, 0.55, 0.6], apBlock: 0 };      // defensive circle
+const DSTANCE = { dur: 13, regen: [5, 5.6, 6.3, 7.1, 8.2], apHeal: 0, cut: { melee: 0.40, proj: 0.7, skill: 0.3 } };   // defensive stance; regen and apHeal = health per second
+
+// ===== FIRE MAGE =====
+const FIRE = {
+  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025 },   // basic hit (does not level up); mp = % of max mana per shot
+  big: { r: 5, size: 0.94, sp: 19, rng: 12, damage: [161, 180, 203, 229, 266], ap: 1, burn: { dur: 3, damage: [64.4, 72, 81, 91, 106], ap: 2, tick: 0.5 }, dot: { pct: 0.1, dur: 5, tick: 0.5 } },  // dot: on impact, 10% of the damage dealt as a burn over 5 s
+  nova: { r: 10, n: 4, chan: 1.5, damage: [54.74, 61, 69, 78, 90], ap: 1.7 },        // n novas over chan seconds; damage and ap each
+  // drains drain of max mana per second, ramps up to max; cd = cooldown when switched off
+  feet: { ms: [0.4, 0.43, 0.46, 0.5, 0.56], drain: 0.0375, ramp: 0.01, max: 0.075, dur: [5, 5.4, 5.8, 6.2, 7], cd: [15, 13.8, 12.6, 11.4, 9.8] },
+};
+
+// ===== ALCHEMY =====
+const ALC = {
+  sp: 14, def: 7, rng: 12, min: 1,
+  basic: { r: 2.9 },
+  // passive: each basic potion slows by `slow` (multiplicative, uncapped) for `dur` s and refreshes the duration; the stun potion applies `stunStacks` charges
+  // on reaching `dotStacks` charges the target takes `dotDamage` + `dotAp` x caster AP per second (one every `dotTick` s) while it keeps the charges
+  passive: { slow: 0.018, dur: 8, stunStacks: 4, dotStacks: 6, dotDamage: 5, dotAp: 0.15, dotTick: 1 },
+  heal: { r: 6, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apHeal: 0 },   // pct = max health healed per pulse; apHeal = points per pulse
+  stun: { r: 4.5, dur: [2, 2.24, 2.58, 2.72, 3.2], damage: [35, 40, 45, 50, 55], ap: 2.4 },
+  war: { r: 6, dur: [7, 8.1, 9.2, 10.4, 12.4], cut: 0.4, as: 0.25, dmg: 0.25 },
+};
+
+// ===== TWO-HANDED HAMMER =====
+const HAMMER = {
+  stomp: { r: 3.6, stun: 1.9, damage: [30, 35, 40, 45, 50], ap: 2.5 },
+  // knockback = knockback units; stunWall = seconds of stun if the pushed target hits a wall
+  mace: { arc: 180, r: 4, damage: [40, 45, 50, 55, 60], ap: 3, slow: 0.4, dur: 2, knockback: 5.5, stunWall: 2.5 },
+  // stun = stun on impact; ms / msDur = extra move speed and its duration when hitting a rival orc (also recovers 1 stamina bar)
+  rupture: { len: [7, 9, 11, 13, 15], r: 1.5, damage: [16, 20, 26, 32, 40], ap: 2, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2 },
+};
+
+// ===== TWO-HANDED SPEAR =====
+const SPEAR = {
+  passive: { ms: 0.145, dur: 4.5, max: 5 },                                // passive: move speed per stack when hitting a rival orc
+  basic: { len: 4.5, w: 1.2 },
+  lunge: { dash: 5, speed: 80, delay: 0.6, len: 8, w: 0.7, damage: [70.8, 80, 90, 100, 111], ap: 2 },
+  multi: { arc: 90, r: 7, dur: 4, n: 16, damage: [198.6, 220, 235, 245, 255], ap: 7, stacks: 2 },                // damage and ap = total damage
+  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.8, damage: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
+};
+
+// ===== ICE MAGE =====
+const ICE = {
+  passive: 0.15,                                        // extra damage to chilled enemies
+  chill: { dur: 8, slow: 0.85 },                        // chilled (shared by all powers; does not level up)
+  ball: { r: 2.5, size: 0.42, sp: 13, rng: 12, dm: 1, mp: 0.025, slow: 0.05, stacks: 3, slowDur: 4 },   // basic hit; mp = % of max mana per shot
+  // Cold wave: strikes = projectiles, every = seconds between each, rng = range, r = area radius, damage and ap = damage of EACH one, root = seconds rooted
+  wave: { strikes: 3, every: 1.1, sp: 27, rng: 18, size: 0.7, r: 2.6, damage: [24, 26, 29, 32, 37], ap: 0.65, root: 1.1 },
+  blizzard: { r: 3, def: 6, rng: 12, dur: 7, damage: [58.716, 66, 74, 83, 97], ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // damage and ap = per second
+  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4, min: 0.5 },   // min = seconds inside before being able to exit by pressing the ability again
+};
+
+// ===== NECROMANCER =====
+const NECRO = {
+  // Deadly touch passive: every "strikes"-th consecutive basic hit on the same target deals max(minExtra, pct*target max health) extra damage;
+  // markDur = seconds without hitting the target before the count is lost
+  passive: { strikes: 3, pct: 0.06, minExtra: 25, markDur: 5 },
+  bolt: { sp: 55, rng: 16.5, mp: 0.015 },   // mp = % of max mana per shot
+  shield: { dur: 14, cut: [0.135, 0.15, 0.165, 0.18, 0.2], lowCut: [0.3, 0.35, 0.4, 0.45, 0.5], apReduction: 0, low: 0.5, chance: 0.5, root: 0.25 },
+  // amount = skeletons per summon; hp = health of each; iv = seconds between hits
+  skel: { amount: [2, 3, 4, 5, 6], hp: 45, dur: 12, damage: 28.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.6 },
+  hook: { sp: 21, rng: 30, w: 0.7, damage: [70, 80, 90, 100, 105], ap: 3.5, root: 3, boost: 2, boostBy: 0.40, leap: 0.3 },
+};
+
+// ===== DOUBLE DAGGERS =====
+const DAGGERS = {
+  // passive: extra damage when hitting from behind. arc = degrees behind the target that count as behind
+  back: { extra: 0.40, arc: 180 },
+  // flies at the same speed as the necromancer's bolt (NECRO.bolt.sp). width = half width of the impact
+  // dur = seconds of the debuff (and of the speed gained); vel = speed gained by the dagger user; slow = speed the target KEEPS
+  // healthMax = fraction of the target's max health removed, spread over "pulses" during "damageDur" seconds
+  // ap = TOTAL extra damage (AP x ap) spread over the same pulses; added to the % of health
+  blade: { range: 15, width: 0.4, dur: 10, vel: 0.2, slow: 0.80, healthMax: [0.2, 0.225, 0.25, 0.275, 0.3], ap: 0.5, damageDur: 5, pulses: 10 },
+  // sinDamage = seconds without taking damage required to use it; vel = speed KEPT; ataque / power = multiplier on exit
+  stealth: { dur: 8, sinDamage: 5, vel: 0.64, attack: [5, 6, 6.5, 7, 7.5], power: 2 },
+  slash: { arc: 80, range: 5, damage: [64, 68, 74, 80, 88], ap: 2 },
+};
+
+// ===== ILLUSIONIST (orb of illusions) =====
+const ILLUSION = {
+  // basic hit: thin slash in a straight line toward the cursor that lands "delay" seconds later. width = half width.
+  // If your own slash and the clone's hit the same enemy, they slow it (slow = speed KEPT)
+  cut: { len: 7, width: 0.40, delay: 0.6, dm: 1, slow: 0.5, slowDur: 0.6 },
+  // Soulmate. dm = fraction of damage the clone mimics (basic attack, Star and Nova). def / max = distance at which it is placed.
+  // manaMover = mana to move it
+  // When moved (not when summoned) it travels to the new point and hits each enemy it collides with on the way once and, on arrival,
+  // those where it lands (can be dodged):
+  // strikeVel = units per second it travels at (lower = easier to dodge); strike = damage; strikeAp = share of Ability Power added; strikeWidth = half width of the path;
+  // strikeRadius = radius of the landing zone; manaOrc = % of max mana you recover per rival orc hit
+  // If that hit removes health or shield from a rival orc: you and allies within "radius" of Magic Nova gain a shield (once per move):
+  // shield = points; shieldAp = share of Ability Power added; shieldDur = seconds it lasts
+  clone: { dm: [0.55, 0.58, 0.62, 0.66, 0.73], def: 6, max: 12, manaMover: [10, 12, 13, 14, 16],
+    strike: [30, 35, 40, 45, 50], strikeAp: 1.8, strikeWidth: 1.5, strikeRadius: 2.8, manaOrc: 0.08, strikeVel: 24,
+    shield: [20, 30, 40, 50, 60], shieldAp: 0.7, shieldDur: 6 },
+  // damage = damage; ap = share of Ability Power added. extra = extra damage taken per mark
+  star: { damage: [45, 50, 57, 64, 74], ap: 1, range: 14, vel: 45, radius: 2.5, extra: 0.10, dur: 8, max: 4, mana: 0.15 },   // mana = % of max mana you recover (once per cast) if an enemy takes the explosion of both stars
+  // damage = damage per second; ap = share of Ability Power added per second.
+  // apHeal = health points per second per point of AP, with the same condition as "heal".
+  // heal = max health per second recovered while any enemy is inside BOTH auras at once
+  // mana = max mana per second recovered under that same condition
+  nova: { damage: [30, 40, 50, 60, 70], ap: 1.7, radius: 5.2, dur: 6, tick: 0.3, heal: 0.15, apHeal: 0.3, mana: 0.10 },
+};
+
+// ===== WARLOCK (floating book) =====
+//  "damage" = damage; "ap" = share of Ability Power added (0.2 = 20 %). The basic hit uses the "AD" column.
+const WARLOCK = {
+  // basic hit: small blood ball that passes through enemies but is stopped by pillars and low walls. Each impact applies 1 curse charge
+  orb: { vel: 23, range: 14, radius: 0.32 },
+  // passive: each charge deals "damage" over "dur" seconds (one hit every "tick"). A new charge refreshes the duration
+  curse: { damage: 35, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
+  // Blood ball: passes through enemies (pillars stop it). damage = total, spread over "pulses" during "dur" seconds
+  ball: { damage: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.6, charges: 2 },
+  // Detonate marks: channel = channel seconds; vel = speed KEPT while channeling; with 1 charge it deals "damage" and each extra charge adds "extra" (0.8 = 80 % of that damage)
+  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.8, channel: 1.5, vel: 0.6 },
+  // Fear leap: dist = travel distance; vel = x movement speed; radius = explosion; fear = seconds of fear;
+  // fearVel = speed the feared target KEEPS (0.2 = slows 80 %). trailSlow = speed KEPT by whoever steps on the blood
+  jump: { dist: 9, vel: 10, radius: 5, damage: [10, 11, 13, 14, 16], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
+    trailDur: 4, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
+  // The warlock uses no mana: each ability (Ball, Detonate, Leap) costs this % of his max health (it cannot kill him; if he lacks enough it is not cast)
+  healthCost: [0.11, 0.04, 0.11],
+  // Detonate marks: healMark = share of the damage dealt by the explosion that heals the warlock.
+  // Each detonated target leaves a blood clot on the ground: the warlock picks it up (radius) and heals health (% of his max health) over healDur sec.
+  // The clot lasts "dur" seconds and is destroyed by the basic attack of an enemy orc that reaches it.
+  healMark: 0.28,
+  clot: { health: 0.08, healDur: 3, dur: 6, radius: 1.4 },
+};
+
+// ===== WINDBLADE MASTER (wind sword) =====
+//  "damage" = damage; "ap" = share of Ability Power added (0.15 = 15 %).
+//  "orcos" = rivals (arena); "monstruos" = wave enemies. Its passive and the leap clones only act against orcs.
+//  vel / velClone = units per game time unit, as in the other classes.
+const WINDBLADE = {
+  // combo basic hit. dm = AD multiplier of each hit (the first two are arc slashes; the third is the flying cut).
+  // window = seconds since the last slash, without attacking, after which the combo restarts; cooldown = seconds without attacking after the cut
+  // warning = channel seconds before the cut is released (standing still, with the direction already fixed and marked on the ground)
+  combo: { dm: [1, 0.7, 1.6], window: 1.8, cooldown: 0.8, warning: 0.25 },     // NOTE: dm is per combo hit, not per level
+  cut: { range: 9, vel: 24, width: 0.8 },
+  // cut bleed (TOTAL damage of each charge, stackable). healOrc / healMonster = share of damage dealt that heals
+  bleed: { damage: 65, ap: 0.15, dur: 3, every: 0.5, healOrc: 0.6, healMonster: 0.15 },
+  // passive. apVel = movement speed per point of AP (0.001 = +0.1 %); steal = speed stolen with basic hits on orcs (+ apSteal per AP)
+  passive: { apVel: 0.0005, steal: 0.04, apSteal: 0.001, stealDur: 3 },
+  // the two slashes deflect ONE projectile. active: false turns it off; cooldown = seconds until another can be deflected; window = seconds it lasts; dm = multiplier of the returned damage
+  deflect: { active: true, cooldown: 8, window: 0.18, rangeExtra: 0.4, dm: 1 },
+  // Cut clone: dist = dash length; delay = seconds before the clone comes after you; slow = speed KEPT
+  clone: { dist: 12, vel: 60, width: 1.2, delay: 1, velClone: 40, damage1: [40, 45, 48, 50, 58], ap1: 0.2, damage2: [65, 69, 75, 92, 107], ap2: 0.55, slow: 0.9, slowDur: 2 },
+  // Wind cuts: extra = extra bleed damage (+ apExtra per point of AP: 0.003 = +0.3 %)
+  cuts: { dur: 6, attacks: 4, extra: [0.1, 0.14, 0.18, 0.22, 0.25], apExtra: 0.003 },
+  // Wind leap. strikes = attacks of each clone (+ apStrikes per point of AP, rounded down);
+  // velClone = times YOUR speed; cloneHealth = max seconds a clone lasts
+  jump: { def: 7, max: 10, air: 1, radius: 3.5, damage: [45, 55, 60, 85, 99], ap: 1, cloneDamage: [10, 11, 13, 14, 16], cloneAp: 0.15, strikes: 3, apStrikes: 0.02, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 20 },
+};
+
+// ===== ARENA (PvP) =====
+//  Each class's damage multiplier is in the "arena" column of CLASSES.
+const ARENA_SETTINGS = {
+  damage: 0.45,                // multiplier of all damage between players
+  healing: 0.6,             // multiplier of heals and shields
+  controls: 0.8,            // duration of stuns and roots
+  levelsExtra: 2,           // stat levels you start with
+  points: 2,                 // ability points to distribute
+  levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)
+  positionDefensive: { melee: 0.3, proj: 0.5, skill: 0.2 },
+  potionWarReduction: 0.25,
+  frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
+  frenzyDur: 9,
+};

@@ -36,7 +36,7 @@ function gearKit(o,up,hd,aL,wp,lL,lR){const f=!!o.fem,th=f?.88:1,W=f?.9:1,Z=f?.8
    up.add(HS(.33*s,c,x,.97,0,[1.15,1,1.15],r),TC(.345*s,.355*s,.06,trim,x,.965,0,10,[1.15,1,1.15],r),HS(.29*s,lame,sx*(ax+.11),.83,0,[1.05,.8,1.1],[0,0,-sx*.58]),HS(.25*s,c,sx*(ax+.16),.71,0,[1,.7,1.05],[0,0,-sx*.78]))}};
  return K}
 const CLASS_GEAR=[
- // 0 · Hacha guerrera — berserker: horned iron helm, war paint, wolf-fur mantle, crossed harness, spiked bracers.
+ // 0 · Warrior axe — berserker: horned iron helm, war paint, wolf-fur mantle, crossed harness, spiked bracers.
  (K,o,up,hd)=>{const IR=0x5c5f66,BZ=0xb07a3a,FU=0x8f8678,FD=0x5a544c,LT=0x5a3820,BN=0xeee4cc,RD=0xb81e1e,Z=K.Z;
   hd.add(HS(.315,IR,0,.1,-.02,[1.03,1.05,1.1]),TC(.325,.33,.075,BZ,0,.11,-.02,12,[1.03,1,1.1]),B(.06,.24,.05,IR,0,.03,.33),
    B(.035,.12,.02,RD,.11,-.04,.215),B(.035,.12,.02,RD,-.11,-.04,.215),B(.03,.09,.02,RD,0,-.15,.3));
@@ -46,7 +46,7 @@ const CLASS_GEAR=[
   K.mantle([FU,FD],.18);up.add(TC(.32*K.W,.46*K.W,.85,FU,0,.58,-.45*Z,7,[1,1,.2],[.14,0,0]),TC(.1,.1,.05,IR,0,.68,.41*Z,8,null,[PI/2-.3,0,0]),SP(.045,BZ,0,.69,.44*Z),B(.2,.17,.05,BZ,0,.05,.3),SP(.05,IR,0,.05,.33));
   K.bracers(LT);[[K.arms[0],-1],[K.arms[1],1]].forEach(([a,sx])=>{a.add(TC(.17*K.th,.2*K.th,.04,IR,0,-.38,0,8),TC(.18*K.th,.21*K.th,.04,IR,0,-.57,0,8));for(const y of[-.42,-.52])a.add(CN(.03,.12,4,0xd0d0d0,sx*.2*K.th,y,0).rotateZ(-sx*PI/2))});
   for(const l of K.legs)l.add(SP(.17,FU,0,-.5,0,[1.2*K.th,.5,1.2*K.th]))},
- // 1 · Mazo de chamán — keeps the feathered headdress; adds bone armlets and painted anklets.
+ // 1 · Shaman mace — keeps the feathered headdress; adds bone armlets and painted anklets.
  (K)=>{const BN=0xe8dcc0,RD=0xd8402a,TQ=0x2a9ab0;
   for(const a of K.arms){for(const y of[-.38,-.56])a.add(TC(.165*K.th,.18*K.th,.05,BN,0,y,0,8));a.add(SP(.04,TQ,0,-.47,.17*K.th),B(.2*K.th,.03,.02,0xf0e8d0,0,-.15,.16*K.th))}
   for(const l of K.legs)l.add(TC(.165*K.th,.17*K.th,.06,RD,0,-.36,0,8),CN(.035,.2,4,BN,.1,-.42,.12).rotateZ(PI),CN(.035,.2,4,BN,-.1,-.42,.12).rotateZ(PI))},
@@ -61,7 +61,7 @@ const CLASS_GEAR=[
   up.add(B(.16,.18,.12,LT,.42*K.W,-.04,.17),B(.17,.06,.13,LD,.42*K.W,.05,.17),TC(.035,.035,.2,LD,-.43*K.W,-.04,.14,6),CN(.035,.24,4,MT,-.43*K.W,-.26,.14).rotateZ(PI));
   aL.add(TC(.16*K.th,.2*K.th,.34,LT,0,-.47,0,8));for(const y of[-.36,-.47,-.58])aL.add(TC(.205*K.th*(1+(y+.58)*.3),.205*K.th,.03,LD,0,y,0,8));
   K.gloves(LD,1.06);for(const l of K.legs)l.add(TC(.16*K.th,.168*K.th,.24,0xb8a888,0,-.44,0,8),TC(.17*K.th,.17*K.th,.03,LD,0,-.38,0,8),TC(.17*K.th,.17*K.th,.03,LD,0,-.5,0,8));K.boots(LD)},
- // 3 · Báculo de druida — antler crown with a leaf wreath, moss mantle, leaf skirt, bark bracers, a glowing seed.
+ // 3 · Druid staff — antler crown with a leaf wreath, moss mantle, leaf skirt, bark bracers, a glowing seed.
  (K,o,up,hd)=>{const LV=[0x8a4a22,0xa8682e,0x6e3a1c],BK=0x6a4a2e,BD=0x4a3420,AN=0xd8c8a0,MO=0x6a5a40,GL=0xffb060,Z=K.Z;
   hd.add(TC(.29,.3,.06,BK,0,.17,-.01,10,[1.02,1,1.08]),gGlow(SP(.035,0,0,.25,.19),GL));
   for(let i=0;i<12;i++){const a=i/12*PI*2,l=I(.065,LV[i%3],Math.sin(a)*.31,.2,-.01+Math.cos(a)*.33);l.scale.set(1,.6,1.5);l.rotation.y=a;hd.add(l)}
@@ -74,7 +74,7 @@ const CLASS_GEAR=[
   up.add(TC(.03,.04,.1,0xf0e8d0,-.46*K.W,1.08,-.14,6),HS(.08,0xc03028,-.46*K.W,1.12,-.14,[1,.7,1]),TC(.02,.03,.07,0xf0e8d0,-.38*K.W,1.1,-.24,6),HS(.055,0xd8a030,-.38*K.W,1.13,-.24,[1,.7,1]));
   K.bracers(BK);for(const a of K.arms){for(const y of[-.4,-.54])a.add(TC(.19*K.th,.19*K.th,.03,BD,0,y,0,8));for(let j=0;j<7;j++){const t=j*1.3;a.add(SP(.04,LV[j%3],Math.sin(t)*.17*K.th,-.06-j*.05,Math.cos(t)*.17*K.th,[1,.7,1.4]))}}
   for(const l of K.legs){l.add(TC(.15*K.th,.16*K.th,.2,0x8a7a5a,0,-.44,0,8));for(let j=0;j<6;j++){const a=j*PI/3;l.add(SP(.5,LV[j%3],Math.sin(a)*.17,-.36,Math.cos(a)*.17,[.09,.18,.03],[0,a,0]))}}},
- // 4 · Garras — feral punk: keeps the mohawk and spiked pads; adds claw scars, fang necklace, wraps, knee spikes.
+ // 4 · Claws — feral punk: keeps the mohawk and spiked pads; adds claw scars, fang necklace, wraps, knee spikes.
  (K,o,up,hd)=>{const BN=0xeee4cc,WR=0xd8d0c0,BL=0x8a1a1a,DK=0x18181b,ST=0xd8dce4,Z=K.Z;
   for(let i=0;i<3;i++){const m=B(.022,.22,.02,0x5a1414,-.07-i*.05,.06,.25-i*.012);m.rotation.z=-.5;hd.add(m)}
   hd.add(B(.12,.03,.02,0x101010,.12,-.03,.22),B(.12,.03,.02,0x101010,-.12,-.03,.22));
@@ -83,7 +83,7 @@ const CLASS_GEAR=[
   for(let i=0;i<7;i++){const a=-.9+i*.3;up.add(TC(.035,.035,.02,0x8c8f96,Math.sin(a)*.47,-.02-Math.cos(i)*.02,Math.cos(a)*.3,6,null,[i%2?PI/2:0,a,0]))}
   K.bracers(WR,-.48,.3);for(const a of K.arms)a.add(B(.08,.05,.02,BL,0,-.43,.17*K.th),TC(.195*K.th,.195*K.th,.03,0xb8b0a0,0,-.38,0,8),TC(.2*K.th,.2*K.th,.03,0xb8b0a0,0,-.55,0,8));
   K.pants(0x2a2a35);for(const l of K.legs)l.add(SP(.11,DK,0,-.3,.13,[1,1,.8]),CN(.04,.16,4,ST,0,-.3,.24).rotateX(PI/2),TC(.19*K.th,.19*K.th,.03,0x5a1a1a,0,-.08,0,8))},
- // 5 · Escudo de guardián — arena slave shield-bearer: bare chest with whip scars, iron slave collar with a broken
+ // 5 · Guardian shield — arena slave shield-bearer: bare chest with whip scars, iron slave collar with a broken
  //     chain, cloth headband, one battered leather pauldron on the free arm, cross straps, rope belt, cloth wraps.
  (K,o,up,hd)=>{const IR=0x5c6068,RU=0x8a5a34,LT=0x5a3a20,LD=0x3e2814,WR=0xc8bca0,CL=o.cloth,Z=K.Z,W=K.W;
   hd.add(TC(.29,.3,.06,CL,0,.15,-.02,10,[1.02,1,1.08]));for(const sx of[-1,1])hd.add(SP(.5,CL,sx*.06,.06,-.33,[.07,.2,.04],[.3,0,sx*.35]));
@@ -96,7 +96,7 @@ const CLASS_GEAR=[
   {const rp=mesh(geo('Torus',.475,.035,4,16),0xa08a60,0,.14,0);rp.rotation.x=PI/2;rp.scale.set(1,.64,1);up.add(rp,SP(.06,0xa08a60,.12,.13,.31),SP(.5,0xa08a60,.15,.02,.31,[.05,.18,.03]))}
   K.bracers(WR,-.47,.24);for(const a of K.arms)for(const y of[-.4,-.53])a.add(TC(.19*K.th,.19*K.th,.025,LD,0,y,0,8));
   for(const l of K.legs)l.add(TC(.15*K.th,.165*K.th,.2,WR,0,-.45,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.4,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.5,0,8))},
- // 6 · Báculo de fuego — pyromancer: tall crimson hood, burning brazier pauldrons, robe with gold trim, grimoire.
+ // 6 · Fire staff — pyromancer: tall crimson hood, burning brazier pauldrons, robe with gold trim, grimoire.
  (K,o,up,hd)=>{const RB=0x7a1810,RD=0x4a0e0a,GD=0xd8a040,CH=0x2a2220,FL=[0xff4a10,0xff8a20,0xffd040],EM=0xff6a10,Z=K.Z;
   K.hood(RB,GD,0);hd.add(CN(.22,.62,7,RB,0,.5,-.12).rotateX(-.5),gGlow(I(.045,0,0,.3,.29),EM));
   up.add(TC(.3,.44,.26,RD,0,1.15,-.04,10,[1.1,1,.9]),TC(.305,.305,.03,GD,0,1.28,-.04,10,[1.1,1,.9]));
@@ -107,7 +107,7 @@ const CLASS_GEAR=[
   up.add(TC(.11,.11,.04,GD,0,.72,(K.f?.43:.47),8,null,[PI/2-.3,0,0]),gGlow(I(.07,0,0,.725,(K.f?.45:.49)),EM));
   const bk=new THREE.Group();bk.position.set(-.5*K.W,-.06,.1);bk.rotation.y=-1.2;bk.add(B(.22,.28,.09,0x5a1010,0,0,0),B(.2,.26,.095,0xe8dcc0,.012,0,0),B(.05,.05,.1,GD,-.09,.12,0),B(.05,.05,.1,GD,-.09,-.12,0),gGlow(B(.07,.07,.02,0,0,0,.05),EM));up.add(bk);
   K.sleeves(RB,RD);for(const a of K.arms)a.add(TC(.285*K.th,.285*K.th,.04,GD,0,-.59,0,8));K.gloves(CH,1.05);K.boots(CH)},
- // 7 · Pociones de alquimia — keeps the potion satchel; adds brass goggles, leather apron, thick gloves.
+ // 7 · Alchemy potions — keeps the potion satchel; adds brass goggles, leather apron, thick gloves.
  (K,o,up,hd)=>{const BR=0xb08a3a,LT=0x8a6040,LD=0x5a3a22,GV=0x4a2228,Z=K.Z;
   hd.add(TC(.285,.29,.05,0x3a2a1a,0,.2,-.02,10,[1.02,1,1.08]));
   for(const sx of[-1,1])hd.add(TC(.075,.075,.08,BR,sx*.1,.23,.2,8,null,[PI/2-.6,0,0]),gGlow(TC(.058,.058,.02,0,sx*.1,.255,.235,8,null,[PI/2-.6,0,0]),0x70e0c0));
@@ -116,7 +116,7 @@ const CLASS_GEAR=[
   for(const sx of[-1,1])bend(up,[[sx*.2*K.W,.54,.33*Z],[sx*.17,.8,.43*Z],[sx*.12,1.12,.24*Z],[sx*.06,1.18,-.1]],.025,.025,LD,4);
   K.gloves(GV,1.14);for(const a of K.arms)a.add(TC(.17*K.th,.22*K.th,.18,GV,0,-.55,0,8),TC(.185*K.th,.185*K.th,.07,0x8a7a6a,0,-.12,0,8));
   K.pants(0x4a4038);K.boots(LD)},
- // 8 · Martillo a dos manos — forge juggernaut: braided beard, iron headband, colossal riveted pauldrons, chain, apron.
+ // 8 · Two-handed hammer — forge juggernaut: braided beard, iron headband, colossal riveted pauldrons, chain, apron.
  (K,o,up,hd)=>{const IR=0x4a4c52,ID=0x2e3034,BZ=0xa86a2a,LT=0x4a2e1a,HC=0x1a1410,Z=K.Z;
   hd.add(TC(.285,.29,.06,BZ,0,.16,-.02,10,[1.02,1,1.08]));{const s=B(.025,.26,.02,0x8a4a3a,-.11,.05,.28);s.rotation.z=.5;hd.add(s)}
   if(!K.f){hd.add(SP(.2,HC,0,-.3,.18,[1.15,.8,.8]));bend(hd,[[0,-.4,.24],[0,-.55,.22],[0,-.7,.17]],.07,.04,HC);hd.add(TC(.075,.075,.05,BZ,0,-.5,.23,8),TC(.06,.06,.05,BZ,0,-.63,.2,8))}
@@ -127,7 +127,7 @@ const CLASS_GEAR=[
   up.add(TC(.49,.47,.2,LT,0,.06,0,10,[1,1,.64]),B(.22,.2,.06,BZ,0,.06,.31),B(.1,.1,.065,ID,0,.06,.32),B(.5*K.W,.55,.05,LT,0,-.25,.31));for(const sx of[-1,1])for(const y of[-.12,-.38])up.add(SP(.03,0x8a8c92,sx*.17,y,.34));
   K.pants(0x3a3028);K.bracers(ID,-.45,.32);K.gloves(IR,1.24);for(const a of K.arms)for(let j=-1;j<=1;j++)a.add(SP(.035,BZ,j*.08,-.72,.19));
   K.boots(ID,1.16);for(const l of K.legs)l.add(HS(.11,BZ,0,-.62,.27,[1.1,.8,1]))},
- // 9 · Lanza a dos manos — slave hoplite: bare chest, iron slave collar, bronze headband with a red-dyed crest of hair,
+ // 9 · Two-handed spear — slave hoplite: bare chest, iron slave collar, bronze headband with a red-dyed crest of hair,
  //     a single bronze shoulder guard and laminated arm guard on the lead arm, leather pteruges, one bronze greave.
  (K,o,up,hd)=>{const BZ=0xc08a3a,BD=0x8a5a24,RD=0xa81c1c,LT=0x6a4424,LD=0x4a2e18,WR=0xc8bca0,Z=K.Z,W=K.W;
   hd.add(TC(.29,.3,.07,BZ,0,.15,-.02,10,[1.02,1,1.08]),SP(.035,BD,0,.16,.29),ARC(.33,.07,.55,2.05,RD,0,.06,-.04,null,[0,0,PI/2]),ARC(.335,.04,.55,2.05,0x5a0e0e,0,.06,-.04,[1,.5,1],[0,0,PI/2]));
@@ -141,7 +141,7 @@ const CLASS_GEAR=[
   for(let i=0;i<16;i++){const a=i*PI/8,x=Math.sin(a)*.45*W,z=Math.cos(a)*.34*Z;up.add(rotY(B(.1,.3,.03,i%2?LT:0x7a5030,x,-.11,z),a),rotY(B(.1,.04,.035,BZ,x,-.25,z),a))}
   K.legs[0].add(TC(.15*K.th,.172*K.th,.26,BZ,0,-.45,0,8),SP(.1,BD,0,-.31,.12,[1,1,.8]));
   K.legs[1].add(TC(.15*K.th,.165*K.th,.2,WR,0,-.45,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.4,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.5,0,8))},
- // 10 · Báculo de hielo — frost mage: fur-trimmed hood with an ice crown, glowing crystal pauldrons, frost beard.
+ // 10 · Ice staff — frost mage: fur-trimmed hood with an ice crown, glowing crystal pauldrons, frost beard.
  (K,o,up,hd)=>{const RB=0x3a6aa8,RL=0x5a8ac8,FUR=0xeef4fa,FG=0xc8d4e0,IC=0xb8f0ff,IL=0x9ad8f0,SV=0xc8d4e0,Z=K.Z;
   K.hood(RB,null,.4,-1.2);hd.add(TC(.36,.365,.09,FUR,0,.1,-.03,12,[1.04,1,1.1]));
   for(let j=-2;j<=2;j++)hd.add(CN(.045,.24-Math.abs(j)*.05,4,0,j*.08,.43-Math.abs(j)*.04,.17-Math.abs(j)*.02,MB(j%2?0xe8fcff:IC)).rotateZ(-j*.28));
@@ -154,7 +154,7 @@ const CLASS_GEAR=[
   for(let i=0;i<3;i++)up.add(gGlow(rotY(B(.02,.18,.02,0,0,.08,.33),0),IC).rotateZ(i*PI/3));
   K.sleeves(RB,RB);for(const a of K.arms)a.add(SP(.5,FUR,0,-.6,0,[.3*K.th,.08,.3*K.th]));K.gloves(0x2a3a5a,1.05);
   K.boots(0x2a3a5a);for(const l of K.legs)l.add(SP(.5,FUR,0,-.37,0,[.4*K.th,.1,.4*K.th]))},
- // 11 · Vara de nigromante — necromancer: dark hood with green eyes, skull pauldrons, ribcage plate, bone spine collar.
+ // 11 · Necromancer staff — necromancer: dark hood with green eyes, skull pauldrons, ribcage plate, bone spine collar.
  (K,o,up,hd)=>{const RB=0x2a2232,RD=0x1a1420,BN=0xe8dcc0,BD=0xb8a888,GR=0x60ff90,PU=0x5a3a7a,Z=K.Z;
   K.hood(RB,PU,.55,-1.35);for(const sx of[-1,1])hd.add(gGlow(B(.105,.065,.02,0,sx*.11,.05,.28),GR));
   hd.add(SP(.06,BN,0,.36,.25,[1,.9,.8]),B(.07,.03,.03,BN,0,.31,.27),SP(.016,0x100810,.022,.37,.3),SP(.016,0x100810,-.022,.37,.3));
@@ -171,7 +171,7 @@ const CLASS_GEAR=[
   {const l=new THREE.Group();l.position.set(-.48*K.W,-.12,.12);l.add(TC(.05,.07,.04,0x2a2a2e,0,.13,0,6),TC(.07,.07,.04,0x2a2a2e,0,-.08,0,6),gGlow(SP(.055,0,0,.03,0),GR));for(const a of[0,PI/2,PI,PI*1.5])l.add(B(.015,.2,.015,0x2a2a2e,Math.sin(a)*.065,.03,Math.cos(a)*.065));up.add(l)}
   K.sleeves(RB,RD);K.gloves(0x3a3040,1.05);for(const a of K.arms)for(let i=0;i<5;i++){const t=i/5*PI*2;a.add(CN(.04,.12,3,RD,Math.sin(t)*.26*K.th,-.62,Math.cos(t)*.26*K.th).rotateX(PI))}
   K.boots(RD)},
- // 12 · Dagas dobles — assassin: deep hood and face mask, leather vest, crossed straps with throwing blades, wrapped limbs.
+ // 12 · Dual daggers — assassin: deep hood and face mask, leather vest, crossed straps with throwing blades, wrapped limbs.
  (K,o,up,hd)=>{const HG=0x24202e,LT=0x4a3424,LD=0x2a1c14,ST=0xd8dce4,PU=0x6a3a9a,Z=K.Z;
   K.hood(HG,PU,.3,-1.3);hd.add(B(.4,.17,.13,HG,0,-.11,.265),B(.3,.08,.11,HG,0,-.21,.255));
   K.collar(HG,.48,1.1,.18);K.chest(LT,.97);K.waist(LD);up.add(TC(.48,.47,.09,PU,0,.08,0,10,[1,1,.66]));
@@ -179,7 +179,7 @@ const CLASS_GEAR=[
    up.add(CN(.03,.16,4,ST,sx*.13,.72,.46*Z).rotateZ(PI),TC(.018,.018,.08,LD,sx*.13,.84,.46*Z,5))}
   K.cape(HG,.8,.34);K.bracers(LD,-.47,.3);for(const a of K.arms)for(const y of[-.4,-.54])a.add(TC(.19*K.th,.19*K.th,.025,PU,0,y,0,8));
   K.gloves(HG,1.05);K.pants(HG);K.boots(LD)},
- // 13 · Orbe de ilusiones — illusionist: soft rose robes with plum lining and thin gold trim, peaked hood with a gem,
+ // 13 · Illusion orb — illusionist: soft rose robes with plum lining and thin gold trim, peaked hood with a gem,
  //     short mantle and cape, wide sleeves and a long sash. Muted pinks, nothing neon.
  (K,o,up,hd)=>{const RB=0x9a6e80,RL=0xbc929e,PL=0x57394c,GD=0xd8b070,GM=0xff9ad8,Z=K.Z,W=K.W;
   K.hood(RB,GD,.5,-1.25);hd.add(gGlow(I(.065,0,0,.34,.3),GM),SP(.04,GD,0,.27,.31));
@@ -190,8 +190,8 @@ const CLASS_GEAR=[
   for(const sx of[-1,1])bend(up,[[sx*.34*W,1.06,.22*Z],[sx*.16,.9,.44*Z],[0,.76,.45*Z]],.022,.022,GD,5);
   K.sleeves(RB,RL);for(const a of K.arms)a.add(TC(.285*K.th,.285*K.th,.035,GD,0,-.59,0,8));
   K.gloves(PL,1.05);K.pants(PL);K.boots(PL)},
- // 14 · Libro del brujo — warlock: barely dressed (bare chest, very dark violet loincloth, collar and wraps), with tattoos
- //     on face and skin. The tattoo meshes are tagged userData.tat (dyn: not baked) so bruFxTick can light them up.
+ // 14 · Warlock book — warlock: barely dressed (bare chest, very dark violet loincloth, collar and wraps), with tattoos
+ //     on face and skin. The tattoo meshes are tagged userData.tat (dyn: not baked) so wlkFxTick can light them up.
  (K,o,up,hd,aL)=>{const VI=0x1e0a30,VL=0x34144e,GD=0x6a5a80,Z=K.Z,W=K.W,f=K.f;
   const tat=m=>(m.userData.dyn=1,m.userData.tat=1,m.material=MB(0x6a1038),m),line=(par,w,h,x,y,z,rz=0,rx=0)=>{const m=tat(B(w,h,.016,0,x,y,z));m.rotation.set(rx,0,rz);par.add(m)};
   // Face: forehead sigil, tear lines under the eyes and cheek hooks.

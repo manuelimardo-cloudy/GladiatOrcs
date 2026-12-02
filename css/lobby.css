@@ -93,3 +93,19 @@
 #lobby .code-in{text-transform:uppercase;text-align:center;letter-spacing:4px;font-size:20px}
 #lobby .chat-l.warn{color:#ff6050}
 #lobby .gl .gm-g .modes{flex:1}
+
+#wlist{display:contents}
+
+.cls-modal .lang-box{width:min(360px,94vw)}.cls-modal .lang-list{display:flex;flex-direction:column;gap:8px}.cls-modal .lang-list button{width:100%;font-size:18px}
+
+/* Join-with-code row in the games list */
+#lobby .jc{display:flex;align-items:stretch;border:2px solid #9a7e4c;border-radius:8px;background:#1d1712;overflow:hidden;transition:border-color .18s}#lobby .jc:focus-within{border-color:#f5d58a}
+#lobby .jc input.jc-in{flex:1;border:0;border-radius:0;background:none;padding:9px 0 9px 54px;text-align:center;font:bold 22px var(--fb);letter-spacing:6px;color:#f5d58a;text-transform:uppercase}
+#lobby .jc input.jc-in:focus{outline:none}#lobby .jc input.jc-in:placeholder-shown{font-size:16px;font-weight:normal;letter-spacing:0;text-transform:none}
+#lobby .jc input.jc-in::placeholder{font-weight:normal;letter-spacing:0;text-transform:none;color:#f2e8d5;opacity:.6}
+#lobby .jc input.jc-in.bad{animation:mshake .3s 2}
+#lobby .jc button.jc-go{flex:none;width:54px;padding:0;border:0;border-radius:0;background:none;color:#f5d58a;font-size:22px}
+#lobby .ttl{display:flex;align-items:center;justify-content:center;gap:10px}#lobby button.rfs{padding:4px;border:0;background:none;color:#f5d58a;display:flex}#lobby button.rfs svg{display:block}
+#lobby button.rfs.ld{opacity:1}#lobby button.rfs.ld::after{content:none;animation:none}#lobby button.rfs.ld svg{animation:rfspin 1s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
+#lobby button.lnk{display:inline;padding:0;border:0;background:none;color:#f5d58a;font:inherit;text-decoration:underline;cursor:pointer}
+#lobby button.mm-low{margin-top:28px}

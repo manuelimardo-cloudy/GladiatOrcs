@@ -1,7 +1,7 @@
 // Ice mage staff (weapon 10): exploding ice ball, cold wave, blizzard and ice cube.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is abilityDmg(damage,ap): "damage" at the skill's level + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). passive: extra damage the ice mage deals to chilled enemies.
-// ICE is defined in balance_orcos.js.
+// ICE is defined in balance_orcs.js.
 // IBL: ice balls and cold wave shots in flight, IWQ: cold wave casts with shots left, IZN: blizzards (host/solo only). IFZ: blizzard visuals, ISH: ice shells (everyone).
 const IBL=[],IWQ=[],IZN=[],IFZ=[],ISH=new Map();
 // Damage bonus of the passive for attacker pl against enemy e.
@@ -46,7 +46,7 @@ const iceCost=()=>P.mmp*ICE.ball.mp;
 function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:d/c.sp,d:atkDmg()*c.dm,ow:P});SFX.iceshot()}
 function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,10);SFX.iceboom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);iceStack(e);knock(e,V(x,0,z),.5)},true)}
+ eachE(x,z,c.r,e=>{const crit=Math.random()<CHARACTER.crit;hurt(e,f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1),crit);iceStack(e);knock(e,V(x,0,z),.5)},true)}
 // Cold wave shot: flies its full range toward the cursor; on impact damages and roots an area, and the chill starts when the root ends.
 function waveShot(d,c){aimCur(.3);P.sw=.3;const a=P.g.rotation.y,m=waveMesh(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d,c,ow:P,wave:1,src:'s0'});SFX.coldwave()}
@@ -56,20 +56,20 @@ function waveBoom(f){const c=f.c,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('c
 // Chill (no damage) around the caster: played on entering and on leaving the ice cube.
 function iceNova(){const{x,z}=P.p,r=nv(ICE.cube,2).r;ring(x,z,r,0x80d8ff);V_('icenova',x,z,r);burst(P.p,0xb8f0ff,16);SFX.iceboom();
  eachE(x,z,r,e=>{chillE(e)},true)}
-function iceSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
- if(i==0){const c=nv(ICE.wave,0);IWQ.push({n:c.golpes,t:0,d:D(c),c,ow:P})} // the shots leave from iceTick
+function iceSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult();
+ if(i==0){const c=nv(ICE.wave,0);IWQ.push({n:c.strikes,t:0,d:D(c),c,ow:P})} // the shots leave from iceTick
  if(i==1){const c=nv(ICE.blizzard,1),{x,z}=aimPoint(c.def,c.rng),dur=c.dur*TS;
   IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D(c)*c.tick,slow:c.slow,slowDur:c.slowDur,ow:P});V_('blizzard',x,z,c.r,dur)}
  // The cube pins the caster: no moving, attacking, casting, dashing or items; it takes no damage and can't be targeted.
  if(i==2){P.cube=nv(ICE.cube,2).dur*TS;P.cubeIn=0;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova();const m=Math.min(P.mmp-P.mp,P.mmp*ICE.cube.mana);if(m>0){P.mp+=m;pop(p,'+'+Math.round(m)+' maná','#7fb0ff')}}}
 // Called from updPlayer while the cube is up.
 function cubeTick(dt){P.cube-=dt;P.cubeIn+=dt;if(P.cube<=0)cubeEnd()}
-// Leaving the cube, when it runs out or when the caster presses the skill again (after ICE.cube.minimo). The cooldown keeps running.
+// Leaving the cube, when it runs out or when the caster presses the skill again (after ICE.cube.min). The cooldown keeps running.
 function cubeEnd(){P.cube=0;iceNova()}
-function cubeCancel(){if(P.cubeIn>=ICE.cube.minimo*TS)cubeEnd()}
+function cubeCancel(){if(P.cubeIn>=ICE.cube.min*TS)cubeEnd()}
 function iceTick(dt){
  // Pending cold wave shots, each aimed at the cursor at that moment; going down or into the cube cancels the rest.
- for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0||P.pvpE&&(P.pvpE._st>0||P.pvpE._fear>0)){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=q.c.cada*TS;waveShot(q.d,q.c)}});if(q.n<=0)IWQ.splice(i,1)}
+ for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0||P.pvpE&&(P.pvpE._st>0||P.pvpE._fear>0)){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=q.c.every*TS;waveShot(q.d,q.c)}});if(q.n<=0)IWQ.splice(i,1)}
  for(let i=IBL.length-1;i>=0;i--){const f=IBL[i];withPS(f.ow,f.src,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=f.wave?waveHit(f):inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<ICE.ball.size+e.cr)}
   f.life-=dt;if(hit||f.life<=0){(f.wave?waveBoom:iceBoom)(f);kill(f.m);IBL.splice(i,1)}})}

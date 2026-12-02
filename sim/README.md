@@ -1,44 +1,44 @@
-# Simulador de balance PvP
+# PvP balance simulator
 
-Corre partidas de arena entre bots **con el código real del juego** (sin renderizar y con reloj virtual), unas 15–20 partidas por segundo. Guarda resultados, replays y arma un reporte.
+Runs arena matches between bots **with the real game code** (no rendering, virtual clock), about 15-20 matches per second. Saves results and replays and builds a report.
 
 ```bash
-yarn sim --games 40                        # duelos 1v1: las 12 clases contra todas (78 cruces × 40 = 3120 partidas, ~3 min)
-yarn sim:report sim/out/<carpeta>          # reporte en <carpeta>/report.md
-node sim/run.mjs --mode ffa --games 500    # todos contra todos, 4 clases al azar
-node sim/run.mjs --mode teams --games 500  # 2v2 al azar
+yarn sim --games 40                        # 1v1 duels: all 12 classes against each other (78 matchups × 40 = 3120 matches, ~3 min)
+yarn sim:report sim/out/<folder>           # report in <folder>/report.md
+node sim/run.mjs --mode ffa --games 500    # free-for-all, 4 random classes
+node sim/run.mjs --mode teams --games 500  # random 2v2
 ```
 
-Opciones de `run.mjs`: `--classes 0,2,6` · `--workers N` · `--replays 2|all|none` (por cruce, default 2) · `--win 3` · `--map 0|1` · `--sk 0.6` (habilidad de los bots) · `--hz 60` · `--seed N` · `--tag nombre` · `--mult 2=0.8,3=1.2`.
+`run.mjs` options: `--classes 0,2,6` · `--workers N` · `--replays 2|all|none` (per matchup, default 2) · `--win 3` · `--map 0|1` · `--sk 0.6` (bot skill) · `--hz 60` · `--seed N` · `--tag name` · `--mult 2=0.8,3=1.2`.
 
-## Salida (`sim/out/<fecha>-<modo>/`)
-- `results.jsonl`: una línea por partida (clases, ganador, rondas, duración, y la telemetría completa de cada jugador, la misma de `tmRow`).
-- `replays/<cruce>/*.orcrep`: replays que se abren en el juego (ícono de historial → "Abrir archivo", o arrastrándolas al menú). El nombre dice quién ganó. Las rondas que se estancaron (nadie puede matar al otro) se guardan siempre con `-STALL`.
-- `run.json`: configuración, commit y huella del balance (`bal`).
-- `report.md`: ranking, matriz de cruces, peores cruces, fuente del daño, estancamientos.
+## Output (`sim/out/<date>-<mode>/`)
+- `results.jsonl`: one line per match (classes, winner, rounds, duration, and the full telemetry of each player, the same as `tmRow`).
+- `replays/<matchup>/*.orcrep`: replays that open in the game (history icon → "Abrir archivo", or by dragging them onto the menu). The name says who won. Rounds that stalled (nobody can kill the other) are always saved with `-STALL`.
+- `run.json`: configuration, commit and balance fingerprint (`bal`).
+- `report.md`: ranking, matchup matrix, worst matchups, damage source, stalls.
 
-## Probar un cambio de balance sin tocar el código
+## Testing a balance change without touching the code
 ```bash
-node sim/run.mjs --games 40 --replays none --mult 2=0.8     # Arco con 80% del daño en arena
-node sim/compare.mjs sim/out/<antes> sim/out/<después>
+node sim/run.mjs --games 40 --replays none --mult 2=0.8     # Bow with 80% of its arena damage
+node sim/compare.mjs sim/out/<before> sim/out/<after>
 ```
-Cuando el número te guste, pasalo a la columna `arena` de `CLASES` en `balance_orcos.js` (multiplicado por el valor que ya tiene).
+When you like the number, move it to the `arena` column of `CLASSES` in `balance_orcs.js` (multiplied by the value it already has).
 
-## Cosas a tener en cuenta
-- **Los bots deciden mucho.** Todos juegan con la misma habilidad, pero una clase puede salir floja porque al bot le cuesta jugarla. Mirá las replays antes de tocar una clase. Los bots reales de la sala solo usan las clases 0–4; para el simulador `js/game/bot.js` tiene reglas para las 12 (`BOT_USE`), y esas reglas influyen en el resultado.
-- Las peleas son casi deterministas: cuando dos clases están parejas, desempata el orden de proceso (gana siempre el equipo 0). Por eso las partidas alternan el lado y un ~50% en la matriz significa "parejo", no "azar".
-- La habilidad de los bots y los puntos de skill repartidos al azar son la única variación; no hay items en la arena.
-- `--mult` multiplica `ARENA_CLS` (daño de salida). Sensibilidad medida: +1% de daño ≈ +0,3 a +0,6 puntos de win%.
-- El simulador solo vive con `?sim=1` (`js/dev/sim.js`); el juego normal no lo usa y la telemetría de simulación nunca se manda a Supabase.
+## Things to keep in mind
+- **The bots decide a lot.** They all play with the same skill, but a class can look weak because the bot struggles to play it. Watch the replays before touching a class. The real lobby bots only use classes 0-4; for the simulator `js/game/bot.js` has rules for all 12 (`BOT_USE`), and those rules affect the result.
+- Fights are almost deterministic: when two classes are evenly matched, processing order breaks the tie (team 0 always wins). That is why matches alternate sides and ~50% in the matrix means "even", not "chance".
+- Bot skill and the randomly distributed skill points are the only variation; there are no items in the arena.
+- `--mult` multiplies `ARENA_CLS` (outgoing damage). Measured sensitivity: +1% damage ≈ +0.3 to +0.6 points of win%.
+- The simulator only runs with `?sim=1` (`js/dev/sim.js`); the normal game does not use it and simulation telemetry is never sent to Supabase.
 
-## Todo junto: `yarn balance:test`
+## All together: `yarn balance:test`
 ```bash
-yarn balance:test                        # duelos, 30 partidas por cruce, básicos + poderes (~6 min)
-yarn balance:test --games 60 --replays 4 # más muestra y más replays por cruce
-yarn balance:test --only basicos         # una sola variante (basicos | poderes)
-yarn balance:test --mode ffa --games 500 # también acepta las opciones de run.mjs
+yarn balance:test                        # duels, 30 matches per matchup, basic + skills (~6 min)
+yarn balance:test --games 60 --replays 4 # larger sample and more replays per matchup
+yarn balance:test --only basic         # a single variant (basic | skills)
+yarn balance:test --mode ffa --games 500 # also accepts the run.mjs options
 ```
-Genera `sim/out/balance-<fecha>/{basicos,poderes}/` con results.jsonl, replays/, report.md y run.json, y al final imprime el comando de `compare.mjs` para ver cuánto cambian las clases al sumar habilidades. `--skills off` en `run.mjs` hace lo mismo que la variante básicos.
+Generates `sim/out/balance-<date>/{basic,skills}/` with results.jsonl, replays/, report.md and run.json, and at the end prints the `compare.mjs` command to see how much the classes change when skills are added. `--skills off` in `run.mjs` does the same as the basic variant.
 
-## Clips del fondo del menú
-`yarn showcase` genera `showcase/*.orcrep` + `index.json`: peleas cortas de bots avanzados (1v1, 2v2, todos contra todos y cooperativo contra mobs) que `js/ui/showcase.js` reproduce en bucle detrás del título (sin HUD, sin sonido, sin control). Se regeneran solos al correr `yarn dev` / `yarn start` cuando cambia el código del juego (hash en `showcase/.hash`, ~15 s); `yarn showcase` fuerza la regeneración.
+## Menu background clips
+`yarn showcase` generates `showcase/*.orcrep` + `index.json`: short fights between advanced bots (1v1, 2v2, free-for-all and co-op against mobs) that `js/ui/showcase.js` plays in a loop behind the title (no HUD, no sound, no control). They regenerate on their own when running `yarn dev` / `yarn start` when the game code changes (hash in `showcase/.hash`, ~15 s); `yarn showcase` forces regeneration.

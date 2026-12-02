@@ -1,6 +1,6 @@
 // Illusion orb (weapon 13): delayed thin cut, soul twin (clone), shooting star and magic nova.
-// ILUSION is defined in balance_orcos.js. The clone is not an entity: it lives on its owner (clOn, clx, clz, clr), so it can't be
-// hit or targeted. It repeats the basic attack, the star and the nova toward the same aim point at ILUSION.clon.dm damage.
+// ILLUSION is defined in balance_orcs.js. The clone is not an entity: it lives on its owner (clOn, clx, clz, clr), so it can't be
+// hit or targeted. It repeats the basic attack, the star and the nova toward the same aim point at ILLUSION.clone.dm damage.
 // ISL: cuts waiting to land, ISS: stars in flight (host/solo only). ICV: clone / tether / aura visuals per player (everyone).
 const ISL=[],ISS=[],ICV=new Map();
 const PINK=0xff8ac8,PINKL=0xffd0ec,PINKD=0xb0407c;
@@ -16,71 +16,71 @@ const illuAim=rng=>ptype=='mouse'?{x:CUR.x,z:CUR.z}:aimFar(rng);
 function cloneAct(a){P.clr=a;V_('illuact',pid())}
 
 // --- Basic attack: a thin straight cut that lands after a delay. The owner's and the clone's share `hits`.
-function illuAttack(){const c=ILUSION.corte,a=P.g.rotation.y,hits=new Set(),t=illuAim(c.largo),d=atkDmg()*c.dm;
- const add=(x,z,a,d,cl)=>{ISL.push({x,z,a,d,cl,hits,t:c.demora*TS,ow:P});V_('illumark',x,z,a,c.largo,c.demora)};
+function illuAttack(){const c=ILLUSION.cut,a=P.g.rotation.y,hits=new Set(),t=illuAim(c.len),d=atkDmg()*c.dm;
+ const add=(x,z,a,d,cl)=>{ISL.push({x,z,a,d,cl,hits,t:c.delay*TS,ow:P});V_('illumark',x,z,a,c.len,c.delay)};
  add(P.p.x,P.p.z,a,d,0);
- if(cloneOn(P)){const ca=Math.atan2(t.x-P.clx,t.z-P.clz);cloneAct(ca);add(P.clx,P.clz,ca,d*nv(ILUSION.clon,0).dm,1)}
+ if(cloneOn(P)){const ca=Math.atan2(t.x-P.clx,t.z-P.clz);cloneAct(ca);add(P.clx,P.clz,ca,d*nv(ILLUSION.clone,0).dm,1)}
  SFX.illucast()}
-function illuCut(s){const c=ILUSION.corte,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('illucut',s.x,s.z,s.a,c.largo,s.cl);SFX.illuhit();
+function illuCut(s){const c=ILLUSION.cut,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('illucut',s.x,s.z,s.a,c.len,s.cl);SFX.illuhit();
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-s.x,dz=e.g.position.z-s.z,u=dx*fx+dz*fz,v=Math.abs(dx*fz-dz*fx);
-  if(u<-e.cr||u>c.largo+e.cr||v>c.ancho+e.cr)continue;
-  const crit=Math.random()<PERSONAJE.critico;hurt(e,s.d*rnd(.9,1.1)*(crit?PERSONAJE.criticoMult:1),crit);
+  if(u<-e.cr||u>c.len+e.cr||v>c.width+e.cr)continue;
+  const crit=Math.random()<CHARACTER.crit;hurt(e,s.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
   // Hit by both cuts of the same attack: slowed.
   if(!s.hits.has(e))s.hits.add(e);else if(!e.dead&&!e.t.crate){e.slowI=c.slowDur*TS;burst(e.g.position,PINK,5)}}}
 
 // --- Skills
-function starShot(x,z,t,d,c,grp){let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.alcance,l));dx/=l;dz/=l;
+function starShot(x,z,t,d,c,grp){let dx=t.x-x,dz=t.z-z;const l=Math.hypot(dx,dz)||1,len=Math.max(1,Math.min(c.range,l));dx/=l;dz/=l;
  const m=starMesh(x,1.4,z);m.rotation.y=Math.atan2(dx,dz);S.add(m);ISS.push({m,v:V(dx*c.vel,0,dz*c.vel),life:len/c.vel,d,c,ow:P,src:'s1',grp})}
-function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radio);SFX.starboom();
+function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radius);SFX.starboom();
  const g=f.grp;
- eachE(x,z,c.radio,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c);
+ eachE(x,z,c.radius,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c);
   // Enemy hit by both stars of the same cast: the owner recovers mana (once per cast).
   if(g&&!e.t.crate){if(g.has(e)&&!g.paid&&P.mp<P.mmp){g.paid=1;const m=Math.min(P.mmp-P.mp,P.mmp*c.mana);P.mp+=m;pop(P.p,'+'+Math.round(m)+' maná','#7fb0ff')}g.add(e)}},true)}
 // Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
-function clonePlace(){const c=nv(ILUSION.clon,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
+function clonePlace(){const c=nv(ILLUSION.clone,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
  // Moved again before arriving: the new trip starts where the twin is right now.
  const moved=P.clOn,from=P.cmv?cloneAt(P.cmv,P.cmv.s):{x:P.clx,z:P.clz},ox=from.x,oz=from.z;if(moved)V_('illupuff',ox,oz);
  P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
  if(moved)cloneStrike(ox,oz,q.x,q.z,c);else pop(q,'Alma gemela',"#ffa0d8")}
-// The twin was moved: it travels to the new spot at golpeVel, hitting once every enemy it runs into on the way and, when it
+// The twin was moved: it travels to the new spot at strikeVel, hitting once every enemy it runs into on the way and, when it
 // arrives, every enemy where it lands. So the hit can be dodged. P.cmv is the trip in progress (host/solo only).
-function cloneStrike(x0,z0,x1,z1,c){P.cmv={x0,z0,x1,z1,len:Math.hypot(x1-x0,z1-z0),s:0,c,d:(c.golpe+apAdd(c.golpeAp))*skillDmgMult(),hits:new Set};SFX.illucast()}
+function cloneStrike(x0,z0,x1,z1,c){P.cmv={x0,z0,x1,z1,len:Math.hypot(x1-x0,z1-z0),s:0,c,d:(c.strike+apAdd(c.strikeAp))*skillDmgMult(),hits:new Set};SFX.illucast()}
 // Where a travelling twin is after covering s units of its trip.
 const cloneAt=(m,s)=>{const k=m.len?s/m.len:1;return{x:m.x0+(m.x1-m.x0)*k,z:m.z0+(m.z1-m.z0)*k}};
 function cloneHit(m,e){if(m.hits.has(e))return;m.hits.add(e);const before=P.dd||0;hurt(e,m.d,false);
  if(!e.pvp||!((P.dd||0)>before))return;
  // The first rival orc hurt on a trip shields the team; each one hurt gives mana back.
  if(!m.shielded){m.shielded=1;soulShield(m.c)}
- const mp=Math.min(P.mmp-P.mp,P.mmp*m.c.manaOrco);if(mp>0){P.mp+=mp;pop(P.p,'+'+Math.round(mp)+' maná','#7fb0ff')}}
+ const mp=Math.min(P.mmp-P.mp,P.mmp*m.c.manaOrc);if(mp>0){P.mp+=mp;pop(P.p,'+'+Math.round(mp)+' maná','#7fb0ff')}}
 // Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
-const soulAmount=c=>(c.escudo+apAdd(c.escudoAp))*arHeal();
+const soulAmount=c=>(c.shield+apAdd(c.shieldAp))*arHeal();
 // P and every ally within Nova de magia's radius of P get a timed shield. A new one replaces the old one.
-function soulShield(c){const hp=soulAmount(c),du=c.escudoDur*TS,R=nv(ILUSION.nova,2).radio,ids=[];
+function soulShield(c){const hp=soulAmount(c),du=c.shieldDur*TS,R=nv(ILLUSION.nova,2).radius,ids=[];
  for(const pl of PL){if(pl.down||pl.gone||(pl!==P&&(!ally(pl,P)||Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)>R+PCR)))continue;
   pl.soul={hp,max:hp,t:du,dur:du};tmShield(P,hp,'s0');ids.push(PL.indexOf(pl));pop(pl.p,'+'+Math.round(hp)+' escudo','#d8a0ff')}
  V_('soulcast',pid(),R,ids)}
 function soulTick(dt){const s=P.soul;if(!s)return;s.t-=dt;if(s.t<=0||s.hp<=0){P.soul=null;V_('soulpop',pid())}}
 // Advances P's travelling twin: hits along the stretch covered in this step, and the landing zone on arrival.
-function cloneRun(dt){const m=P.cmv,c=m.c,a=cloneAt(m,m.s);m.s=Math.min(m.len,m.s+c.golpeVel*dt/TS);const b=cloneAt(m,m.s),dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
+function cloneRun(dt){const m=P.cmv,c=m.c,a=cloneAt(m,m.s);m.s=Math.min(m.len,m.s+c.strikeVel*dt/TS);const b=cloneAt(m,m.s),dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
  for(const e of E){if(e.dead)continue;const ex=e.g.position.x-a.x,ez=e.g.position.z-a.z,u=l2?Math.max(0,Math.min(1,(ex*dx+ez*dz)/l2)):0;
-  if(Math.hypot(ex-dx*u,ez-dz*u)<c.golpeAncho+e.cr)cloneHit(m,e)}
+  if(Math.hypot(ex-dx*u,ez-dz*u)<c.strikeWidth+e.cr)cloneHit(m,e)}
  if(m.s<m.len)return;
- P.cmv=null;V_('illuland',m.x1,m.z1,c.golpeRadio);SFX.illuhit();
- for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-m.x1,e.g.position.z-m.z1)<c.golpeRadio+e.cr)cloneHit(m,e)}
-function illuSkill(i){const sk=skillDmgMult(),k=nv(ILUSION.clon,0).dm;
+ P.cmv=null;V_('illuland',m.x1,m.z1,c.strikeRadius);SFX.illuhit();
+ for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-m.x1,e.g.position.z-m.z1)<c.strikeRadius+e.cr)cloneHit(m,e)}
+function illuSkill(i){const sk=skillDmgMult(),k=nv(ILLUSION.clone,0).dm;
  if(i==0){clonePlace();return}
- if(i==1){const c=nv(ILUSION.estrella,1),d=(c.dano+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
+ if(i==1){const c=nv(ILLUSION.star,1),d=(c.damage+apAdd(c.ap))*sk,t=aimPoint(c.range,c.range),ct=illuAim(c.range);
   const grp=cloneOn(P)?new Set:null;starShot(P.p.x,P.p.z,t,d,c,grp);
   if(grp){cloneAct(Math.atan2(ct.x-P.clx,ct.z-P.clz));starShot(P.clx,P.clz,ct,d*k,c,grp)}}
- if(i==2){const c=nv(ILUSION.nova,2);P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.dano+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
-  V_('novacast',P.p.x,P.p.z,c.radio);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radio)}}}
+ if(i==2){const c=nv(ILLUSION.nova,2);P.nvT=c.dur*TS;P.nvN=Math.round(c.dur/c.tick);P.nvNx=c.tick*TS;P.nvD=(c.damage+(P.ap||0)*c.ap)*c.tick*sk;P.nvOn=1;
+  V_('novacast',P.p.x,P.p.z,c.radius);if(cloneOn(P)){cloneAct(P.clr||0);V_('novacast',P.clx,P.clz,c.radius)}}}
 // One nova tick for P: its own aura and the clone's; enemies inside both heal the illusionist.
-function novaPulse(){const c=nv(ILUSION.nova,2),r=c.radio,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
+function novaPulse(){const c=nv(ILLUSION.nova,2),r=c.radius,two=cloneOn(P),inR=(e,x,z)=>Math.hypot(e.g.position.x-x,e.g.position.z-z)<r+e.cr;let both=false;
  for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
-  if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILUSION.clon,0).dm,false)}
+  if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILLUSION.clone,0).dm,false)}
  if(!both)return;
- if(P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}
+ if(P.hp<P.max){const h=tmHeal(P,(P.max*c.heal+apAdd(c.apHeal))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}
  if(P.mp<P.mmp){const m=Math.min(P.mmp-P.mp,P.mmp*c.mana*c.tick);P.mp+=m;P.nvM=(P.nvM||0)+m;if(P.nvM>=1){pop(P.p,'+'+Math.floor(P.nvM)+' maná','#7fb0ff');P.nvM%=1}}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
@@ -93,7 +93,7 @@ function illuTick(dt){
   f.life-=dt;if(hit||f.life<=0){starBoom(f);kill(f.m);ISS.splice(i,1)}})}
  for(const pl of PL){if(!pl.cmv)continue;if(!cloneOn(pl)){pl.cmv=null;continue}withPS(pl,'s0',()=>cloneRun(dt))}
  for(const pl of PL){if(!(pl.nvT>0))continue;if(pl.down||pl.gone){illuEnd(pl);continue}
-  withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=nv(ILUSION.nova,2).tick*TS;novaPulse()}
+  withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=nv(ILLUSION.nova,2).tick*TS;novaPulse()}
    if(P.nvT<=0&&P.nvN<=0)illuEnd(P)})}}
 
 // --- Visuals (host and guests) ---
@@ -102,11 +102,11 @@ const cloneMat=new THREE.MeshLambertMaterial({color:0xff78c4,emissive:0x8a1a58,t
 // The clone: the same orc and outfit as its owner, painted entirely pink.
 function cloneFig(pl){const g=fig({skin:pl.fem?0x6a8450:0x5e7a46,cloth:PCLOTH[pl.slot|0],eye:0xffd24a,w:18,tusk:1,cls:13,fem:pl.fem,s:pl.fem?1:1.14});
  g.traverse(m=>{if(m.isMesh&&m.material!==SHADOW_MAT)m.material=cloneMat});S.add(g);g.rotation.order='YXZ';return g}
-function auraMesh(){const g=new THREE.Group(),R=ILUSION.nova.radio,mat=o=>own(new THREE.MeshBasicMaterial({color:PINK,transparent:true,opacity:o,side:2,depthWrite:false,blending:THREE.AdditiveBlending}));
+function auraMesh(){const g=new THREE.Group(),R=ILLUSION.nova.radius,mat=o=>own(new THREE.MeshBasicMaterial({color:PINK,transparent:true,opacity:o,side:2,depthWrite:false,blending:THREE.AdditiveBlending}));
  const fill=flat(geo('Circle',R,48),mat(.08),0,.08,0),edge=flat(geo('Ring',R-.14,R,64),mat(.5),0,.1,0),mid=flat(geo('Ring',R*.62,R*.68,5),mat(.18),0,.09,0);
  g.add(fill,edge,mid);g.userData={fill,edge,mid};S.add(g);return g}
 // Cosmic violet-pink for the owner and allies, red for enemies of the owner.
-function auraStep(m,x,z,foe,dt,R){m.position.set(x,0,z);m.scale.set(R/ILUSION.nova.radio,1,R/ILUSION.nova.radio);const u=m.userData,c=foe?0xff3020:0xc070ff;
+function auraStep(m,x,z,foe,dt,R){m.position.set(x,0,z);m.scale.set(R/ILLUSION.nova.radius,1,R/ILLUSION.nova.radius);const u=m.userData,c=foe?0xff3020:0xc070ff;
  u.fill.material.color.setHex(c);u.edge.material.color.setHex(foe?0xff5040:PINK);u.mid.material.color.setHex(c);
  u.mid.rotation.z=T/TS*.8;u.fill.material.opacity=.08+Math.sin(T/TS*4)*.025;
 
@@ -138,7 +138,7 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
    if(Math.hypot(pl.clx-v.tx,pl.clz-v.tz)>.05){v.fx0=v.vx;v.fz0=v.vz;v.tx=pl.clx;v.tz=pl.clz;v.dT=0;v.dLen=Math.hypot(v.tx-v.fx0,v.tz-v.fz0)}
    const drag=v.dT<1;
    // Same constant speed as the hit (cloneRun), so what you see is what hits.
-   if(drag){const px=v.vx,pz=v.vz;v.dT=Math.min(1,v.dT+dt*ILUSION.clon.golpeVel/v.dLen);v.vx=v.fx0+(v.tx-v.fx0)*v.dT;v.vz=v.fz0+(v.tz-v.fz0)*v.dT;
+   if(drag){const px=v.vx,pz=v.vz;v.dT=Math.min(1,v.dT+dt*ILLUSION.clone.strikeVel/v.dLen);v.vx=v.fx0+(v.tx-v.fx0)*v.dT;v.vz=v.fz0+(v.tz-v.fz0)*v.dT;
     const mx=v.vx-px,mz=v.vz-pz,ml=Math.hypot(mx,mz);
     if(ml>.001){const bx=-mx/ml,bz=-mz/ml;
      for(let k=0;k<3;k++)glow(v.vx+rnd(-.35,.35),rnd(.1,1.7),v.vz+rnd(-.35,.35),k?PINK:PINKL,{vy:rnd(.2,1),size:rnd(.2,.5),life:rnd(.25,.55),alpha:.8});
@@ -157,7 +157,7 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
    if(often(8,dt))rise(v.vx,v.vz,.6,PINK,1)}
   else{illuDrop(v,'fig');illuDrop(v,'tether')}
   if(pl.nvOn&&!pl.down&&!pl.gone){const viewer=viewPl(),foe=!!viewer&&viewer!==pl&&!ally(viewer,pl);
-   if(!v.aura)v.aura=auraMesh();const R=nv(ILUSION.nova,2,pl).radio;auraStep(v.aura,p.x,p.z,foe,dt,R);
+   if(!v.aura)v.aura=auraMesh();const R=nv(ILLUSION.nova,2,pl).radius;auraStep(v.aura,p.x,p.z,foe,dt,R);
    if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,v.vx,v.vz,foe,dt,R)}else illuDrop(v,'aura2')}
   else{illuDrop(v,'aura');illuDrop(v,'aura2')}}
  for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2','bub'])illuDrop(v,k);ICV.delete(pl)}

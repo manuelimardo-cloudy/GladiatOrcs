@@ -47,7 +47,7 @@ const tmUid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toStr
 function tmCid(){try{let c=localStorage.getItem('gcsTid');if(!c){c=tmUid();localStorage.setItem('gcsTid',c)}return c}catch(e){return''}}
 // Fingerprint of the balance tables: rows from different numbers never mix even if TM_BUILD isn't bumped.
 function tmBal(){try{const s=JSON.stringify([WPN,MC_LV,CD_LV,CLASS_ATTRS,CLASS_BASE,ARENA_CLS,ARENA_SKL,ARENA_DMG,ARENA_HEAL,ARENA_CC,ARENA_STANCE,ARENA_WARCUT,ARENA_POIS_AS,ARENA_POIS_T,
-  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,PERSONAJE,ATTR_PER,HACHA,TOTEMS,ARCO,DRUIDA,GARRAS,GOLPE_ESCUDO,DEVOLVER,DAGAS,ILUSION,BRUJO,VIENTO,AJUSTES_ARENA,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
+  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,CHARACTER,ATTR_PER,AXE,TOTEMS,BOW,DRUID,CLAWS,SHIELD_BASH,DEFLECT,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,ARENA_SETTINGS,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
 
 // Match start (end of reset). Host or solo only, never while watching a replay.
 function tmStart(){TM.on=NET.role!='guest'&&!(typeof REPLAY!='undefined'&&REPLAY.on);TM.id=tmUid();TM.dur=0;TM.dev=false;for(const pl of PL)pl.tm=tmNew()}
@@ -68,7 +68,7 @@ function tmRow(pl,res,wt){const t=tmOf(pl),ar=ARENA.on,r=v=>Math.round(v),sum=o=
    abs:r(t.abs),heal_in:r(t.healIn),revives:t.revives}}}
 function tmSend(rows){
  if(TM.dev||!TM_CFG.url||!TM_CFG.key||(TM_LOCAL&&!TM_FORCE)){
-  if(TM_LOCAL)console.info('[telemetría] no enviada'+(TM.dev?' (partida con herramientas dev)':''),rows),console.table(rows.map(o=>({clase:o.cls_name,bot:o.is_bot,res:o.result,dps:+(o.dmg/Math.max(1,o.alive_s)).toFixed(1),daño:o.dmg,cura:o.heal,escudo:o.shield,recibido:o.taken,bajas:o.kills,muertes:o.deaths,...o.data.dmg})));
+  if(TM_LOCAL)console.info('[telemetría] no enviada'+(TM.dev?' (partida con herramientas dev)':''),rows),console.table(rows.map(o=>({classKey:o.cls_name,bot:o.is_bot,res:o.result,dps:+(o.dmg/Math.max(1,o.alive_s)).toFixed(1),damage:o.dmg,heal:o.heal,shield:o.shield,received:o.taken,kills:o.kills,deaths:o.deaths,...o.data.dmg})));
   return}
  try{fetch(TM_CFG.url.replace(/\/+$/,'')+'/rest/v1/'+TM_CFG.table,{method:'POST',keepalive:true,
   // New sb_publishable_ keys go in apikey only; a legacy anon key (a JWT, "eyJ…") also goes as the bearer token.

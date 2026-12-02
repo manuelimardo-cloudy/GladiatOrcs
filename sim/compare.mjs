@@ -1,5 +1,5 @@
 // Compares the class win rates of two runs of the same mode (before / after a balance change).
-//   node sim/compare.mjs sim/out/<antes> sim/out/<después>
+//   node sim/compare.mjs sim/out/<before> sim/out/<after>
 import fs from 'node:fs';
 import path from 'node:path';
 

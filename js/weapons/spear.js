@@ -1,7 +1,7 @@
 // Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is abilityDmg(damage,ap): "damage" at the skill's level + AP x ap.
 // w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
-// SPEAR is defined in balance_orcos.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
+// SPEAR is defined in balance_orcs.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
 // spearHurt returns whether the hit landed on a rival orc (not dodged or immune).
 function spearHurt(e,d,crit){const b=P.dd||0;hurt(e,d,crit);return !!e.pvp&&(P.dd||0)>b}
@@ -10,10 +10,10 @@ const spearMs=pl=>pl.lzT>0?pl.lzS*SPEAR.passive.ms:0;
 // Damages every enemy within half-width w of the segment of length len that starts at the player, facing forward.
 function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a);let hit=false;
  for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz;
-  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<PERSONAJE.critico;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?PERSONAJE.criticoMult:1),c))hit=true;knock(e,P.p,kb)}}
+  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<CHARACTER.crit;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?CHARACTER.critMult:1),c))hit=true;knock(e,P.p,kb)}}
  if(hit)spearStack()}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
-function spearSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
+function spearSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult();
  // The lunge uses the channel slot: no casting until it strikes. The caster can attack, and walk once the dash ends.
  // Dashing cancels it, and so does being stunned, rooted or feared (see ccSet).
  if(i==0){const c=nv(SPEAR.lunge,0),t=aimPoint(c.dash,c.dash),dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz);
@@ -98,7 +98,7 @@ function armTo(arm,fore,target){const d=_spA.copy(target).sub(arm.position),l=d.
  arm.scale.y=fore?Math.min(1.35,Math.max(1,l/(a+b))):Math.max(.75,Math.min(1.35,l/SPEAR_GRIP.arm))}
 // Runs after anim()'s regular pose and replaces torso twist, arms and spear. Poses are written facing forward:
 // x,y,z: rear hand; yaw: negative angles the tip across the body; pitch: positive raises the tip; tw: torso twist.
-function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lanza,ax=u.ax,bob=mov?Math.sin(T*24)*.02:Math.sin(T*3)*.015;
+function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lance,ax=u.ax,bob=mov?Math.sin(T*24)*.02:Math.sin(T*3)*.015;
  let x=.42,y=.42+bob,z=.24,yaw=-.42,pitch=.12,tw=.5,reach=0,two=true;
  if(o&&o.spin>0){x=.45;y=.55;z=.5;yaw=-1.45;pitch=0;tw=0}
  else if(o&&(o.rev||o.dz)){two=false;x=ax+.12;y=.2;z=.35;yaw=0;pitch=o.rev?1.35:-.35;tw=0}

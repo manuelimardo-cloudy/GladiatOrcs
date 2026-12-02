@@ -70,7 +70,7 @@ function pfWindow(){const now=pnow(),secs=(now-PF.t0)/1000,f=Math.max(1,PF.frame
   res:R.domElement.width+'×'+R.domElement.height,scale:resScale,step:QI,post:POST.active(),shadow:GFX.shadow,dpr:devicePixelRatio,low:LOWFX,force:QUAL.force,gpu:PF.gpu,scene:pfScene(),
   heap:mem?{used:mb(mem.usedJSHeapSize),total:mb(mem.totalJSHeapSize),limit:mb(mem.jsHeapSizeLimit),trend,gcMin:PF.gcs.length}:null,
   dom:document.getElementsByTagName('*').length,pops,cache:CACHE.size,
-  ent:{enem:E.length,jug:PL.length,ragdolls:RD.length,fx:FX.length,slash:SL.length,flechas:AW.length,orbes:FB.length,totems:TO.length,oro:GD.length,raices:ROOTS.length,particulas:parts},
+  ent:{enem:E.length,jug:PL.length,ragdolls:RD.length,fx:FX.length,slash:SL.length,arrows:AW.length,orbs:FB.length,totems:TO.length,gold:GD.length,roots:ROOTS.length,particles:parts},
   net:{role:NET.role,rtt:NET.rtt,inKB:dn('bIn')/1024,outKB:dn('bOut')/1024,inMsg:dn('nIn'),outMsg:dn('nOut'),buf:conns},
   audio:typeof AV!='undefined'?AV:0,state,wave};
  W.diag=pfDiag(W);PF.last=W;

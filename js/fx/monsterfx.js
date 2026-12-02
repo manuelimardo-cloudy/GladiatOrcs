@@ -33,7 +33,7 @@ const MSTRIKE={
  sapper(p,a,x,z,e){rake(p,a,e.cr+1.1,0xffa040,1);spray(x,.9,z,0xffd060,12,7);smoke(x,1,z,0x3a3230,{size:.9,life:.45})},
  spec(p,a,x,z,e){rake(p,a,e.cr+1.6,0x8060ff,3,{y:1.1,arc:100,core:0xd8f8ff});glow(x,1.2,z,0x90a0ff,{size:2,life:.2});for(let i=0;i<5;i++)smoke(x+rnd(-.3,.3),rnd(.6,1.5),z+rnd(-.3,.3),0x6050b0,{size:.8,life:.45,alpha:.5})},
  scorp(p,a,x,z,e){for(const s of[-1,1])crescent(p,a+s*.35,80,e.cr+1.1,0xf0d880,{y:.65,life:.2,dir:-s});spray(x,.7,z,0xfff0a0,9,7,{life:.2});splash(x,.7,z,0xa0f030,0,5,4,0);puff(x,z,.4,0xb89868,3)}};
-const monKind=t=>t.brute||t.mino?'ogre':t.slime?'slime':t.bomba?'sapper':t.spec?'spec':t.scorp?'scorp':t.n=='Esqueleto guerrero'?'warrior':'goblin';
+const monKind=t=>t.brute||t.mino?'ogre':t.slime?'slime':t.bomb?'sapper':t.spec?'spec':t.scorp?'scorp':t.n=='mob_skeleton_warrior'?'warrior':'goblin';
 // A ranged monster starts its attack: bowstring snap, blowpipe breath or gathering shadow.
 function muzzle(e,p,a){const x=p.x+Math.sin(a)*.8,z=p.z+Math.cos(a)*.8;
  if(e.t.shade){implode(V(x,0,z),0xb060ff,10,1.1);glow(x,1.4,z,0x7020c0,{size:1.5,life:.28,grow:.4});decal('rune',p.x,p.z,e.cr+.7,0x9040ff,{life:.5,spin:6,alpha:.7})}
@@ -42,21 +42,21 @@ function muzzle(e,p,a){const x=p.x+Math.sin(a)*.8,z=p.z+Math.cos(a)*.8;
 
 // Per-frame hook called by enemyFx(): swings, delayed impacts and each monster's ambient effects.
 function monsterFx(e,dt,bits){const p=e.g.position,a=e.g.rotation.y,v=e.vx,t=e.t,s=Math.sin(a),c=Math.cos(a);
- if(e.sw>v.sw+.05){if(t.rg)muzzle(e,p,a);else v.imp=NPC_HAB.cuerpoACuerpo.carga}
+ if(e.sw>v.sw+.05){if(t.rg)muzzle(e,p,a);else v.imp=NPC_ABILITIES.melee.charge}
  v.sw=e.sw;
  if(v.imp>0){if(bits&1)v.imp=0;else if((v.imp-=dt)<=0){const r=e.cr+.6;MSTRIKE[monKind(t)](p,a,p.x+s*r,p.z+c*r,e)}}
  if(!e.g.visible)return;
  const moved=Math.hypot(p.x-(v.x==null?p.x:v.x),p.z-(v.z==null?p.z:v.z));v.x=p.x;v.z=p.z;v.d=(v.d||0)+moved;
  // Heavy monsters kick up dust; the slime leaves a trail of ooze.
  if(v.d>(t.brute||t.mino?2:1.5)){v.d=0;if(t.brute||t.mino){smoke(p.x,.25,p.z,0xa8885c,{size:1.4,life:.55,alpha:.5});quake(p.x,p.z,.04)}else if(t.slime&&p.y<.2)decal('splat',p.x,p.z,.75,0x2a8a34,{life:1.6,alpha:.5});else if(t.scorp)puff(p.x-s,p.z-c,.5,0xb89868,2)}
- if(t.bomba){const u=e.g.userData;if(u.fuse&&often(16,dt)){const q=u.fuse.getWorldPosition(_mv);spray(q.x,q.y,q.z,Math.random()<.5?0xfff080:0xff8020,2,3,{life:.22,w:.04});if(often(.3,1))smoke(q.x,q.y+.2,q.z,0x4a4440,{size:.5,life:.6,alpha:.5})}}
+ if(t.bomb){const u=e.g.userData;if(u.fuse&&often(16,dt)){const q=u.fuse.getWorldPosition(_mv);spray(q.x,q.y,q.z,Math.random()<.5?0xfff080:0xff8020,2,3,{life:.22,w:.04});if(often(.3,1))smoke(q.x,q.y+.2,q.z,0x4a4440,{size:.5,life:.6,alpha:.5})}}
  else if(t.spec){if(often(10,dt))smoke(p.x+rnd(-.35,.35),rnd(.15,.7),p.z+rnd(-.35,.35),0x4a3a90,{size:rnd(.6,1),life:.7,vy:-.2,alpha:.45});if(often(7,dt))glow(p.x+rnd(-.5,.5),rnd(.3,1.8),p.z+rnd(-.5,.5),0x90c0ff,{vy:.9,size:.22,life:.7})}
  else if(t.slime){if(p.y>.4&&often(30,dt))glow(p.x+rnd(-.5,.5),p.y+rnd(0,.5),p.z+rnd(-.5,.5),0x60e050,{grav:14,size:rnd(.25,.45),life:.45});if(often(4,dt))glow(p.x+rnd(-.6,.6),rnd(.2,1),p.z+rnd(-.6,.6),0xb0ff80,{vy:.5,size:.18,life:.6})}
  else if(t.scorp){if(often(2.5,dt))glow(p.x-s*.05,1.65,p.z-c*.05,0xa0ff30,{grav:9,size:.2,life:.5,grow:-.2})}
  else if(t.shade){if(often(5,dt))smoke(p.x+rnd(-.35,.35),.25,p.z+rnd(-.35,.35),0x2a1048,{size:.9,life:.8,vy:.1,alpha:.5})}
  // Wind-up of the sapper's fuse and the scorpion's sting.
  const aim=e.ws==1||e.tel&&e.tel[0];
- if(aim&&t.bomba&&often(14,dt)){glow(p.x,1.3,p.z,0xff6020,{size:rnd(1.2,2),life:.14,alpha:.55});smoke(p.x,1.8,p.z,0x302820,{size:.8,life:.55})}
+ if(aim&&t.bomb&&often(14,dt)){glow(p.x,1.3,p.z,0xff6020,{size:rnd(1.2,2),life:.14,alpha:.55});smoke(p.x,1.8,p.z,0x302820,{size:.8,life:.55})}
  if(aim&&t.scorp&&often(18,dt))implode(V(p.x,0,p.z),0xa0ff30,1,1.2);
  if(aim&&t.shade&&often(20,dt))implode(V(p.x+s*.5,0,p.z+c*.5),0xb060ff,2,1.6)}
 const _mv=V();
@@ -69,22 +69,22 @@ function monDeathFx(e){const p=e.g.position,t=e.t,x=p.x,z=p.z;
  else if(t.spec||t.shade){const c=t.spec?0x90b0ff:0xb060ff;implode(V(x,0,z),c,20,2);for(let i=0;i<8;i++)smoke(x+rnd(-.5,.5),rnd(.4,1.6),z+rnd(-.5,.5),0x34206a,{size:1.3,life:.9,vy:1.6});pillar(x,z,c,{r:.5,h:5,life:.55,alpha:.6})}
  else if(t.scorp){splash(x,.7,z,0xa0e830,0x3a5a10,18,6,1.7);chunks(x,.7,z,[0xc0a030,0x6a5818,0x9a8026],14,7,.19)}
  else{const big=!!(t.brute||t.mino);splash(x,1,z,0xb01408,0x3c0804,big?26:12,big?7:5,big?2.4:1.1);if(big){dustRing(x,z,2.6,0xa8885c,12);decal('crack',x,z,2.2,0x1c1008,{life:3,alpha:.7});quake(x,z,.25)}
-  if(t.bomba)smoke(x,.9,z,0x403830,{size:1.4,life:.7})}}
+  if(t.bomb)smoke(x,.9,z,0x403830,{size:1.4,life:.7})}}
 
 // --- Special abilities (replace the basic versions in vfxplay.js; same names and arguments) ---
 Object.assign(VX,{
  // Slime leap landing: crater, crown of acid and a lingering pool.
- splat(x,z){const r=NPC_HAB.saltoSlime.radio;decal('wave',x,z,r+.3,0x90ff80,{from:.15,life:.45,alpha:1});decal('crack',x,z,r*.9,0x102408,{life:4,alpha:.7,from:.5});decal('splat',x,z,r*.95,0x28903a,{life:5,alpha:.8,from:.4});
+ splat(x,z){const r=NPC_ABILITIES.slimeJump.radius;decal('wave',x,z,r+.3,0x90ff80,{from:.15,life:.45,alpha:1});decal('crack',x,z,r*.9,0x102408,{life:4,alpha:.7,from:.5});decal('splat',x,z,r*.95,0x28903a,{life:5,alpha:.8,from:.4});
   for(let i=0;i<24;i++){const a=i/24*PI*2,v=r*2.2;glow(x+Math.cos(a),.3,z+Math.sin(a),i%2?0x70ff60:0x30c040,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(5,8),grav:22,drag:1,size:rnd(.4,.7),life:rnd(.45,.65),grow:-.4})}
   splash(x,.5,z,0xb0ff80,0,22,9,0);chunks(x,.3,z,[0x4aba50,0x2e8a3c,0x6a5a48],14,8,.18);for(let i=0;i<7;i++)smoke(x+rnd(-r,r)*.6,.4,z+rnd(-r,r)*.6,0x70c050,{size:1.3,life:1.1,alpha:.4});quake(x,z,.32)},
  // Sapper blast: white flash, rolling fireball, mushroom of smoke, shrapnel and a smouldering crater.
- bomb(x,z){const r=NPC_HAB.explosionBomba.radio;explosion(x,z,r,0xff4a10,0xffe060);glow(x,1.5,z,0xffffff,{size:r*2.2,life:.12,grow:.5});pillar(x,z,0xff8020,{r:1.4,h:7,life:.5});
+ bomb(x,z){const r=NPC_ABILITIES.bombExplosion.radius;explosion(x,z,r,0xff4a10,0xffe060);glow(x,1.5,z,0xffffff,{size:r*2.2,life:.12,grow:.5});pillar(x,z,0xff8020,{r:1.4,h:7,life:.5});
   decal('crack',x,z,r*.95,0x0c0602,{life:6,alpha:.9,from:.5});decal('scorch',x,z,r*.9,0x140a04,{life:6,alpha:.8});decal('glow',x,z,r*.55,0xff5a10,{life:2,alpha:.7});
   for(let i=0;i<26;i++)glow(x+rnd(-1,1),rnd(.4,1.4),z+rnd(-1,1),i%3?0xff6a10:0xffd040,{vx:rnd(-3,3),vz:rnd(-3,3),vy:rnd(1,6),drag:2.5,size:rnd(1,2),life:rnd(.3,.65),grow:.3});
   dustRing(x,z,r,0x8a6a48,14);for(let i=0;i<9;i++)smoke(x+rnd(-.5,.5),.8+i*.32,z+rnd(-.5,.5),i<3?0x5a3820:0x241e1a,{size:i>6?rnd(2.8,3.6):rnd(1.4,2.2),life:rnd(1,1.6),vy:1.4+i*.18,alpha:.85});
   chunks(x,.6,z,[0x2c2a30,0x7a5a30,0x8a7050,0xff7a20],24,10,.18);for(let i=0;i<14;i++){const a=rnd(0,PI*2),v=rnd(6,13);streak(x,1,z,0xffb040,Math.cos(a)*v,rnd(4,11),Math.sin(a)*v,{life:.7,len:.08,w:.1,grav:20})}quake(x,z,.6)},
  // Wraith blink: the soul is sucked away in a vortex and erupts at the destination.
- warp(x0,z0,x1,z1){const r=NPC_HAB.teleportEspectro.radio;implode(V(x0,0,z0),0x90a0ff,20,2.2);for(let i=0;i<5;i++)smoke(x0+rnd(-.4,.4),rnd(.4,1.6),z0+rnd(-.4,.4),0x34206a,{size:1.2,life:.7,vy:.4});
+ warp(x0,z0,x1,z1){const r=NPC_ABILITIES.ghostTeleport.radius;implode(V(x0,0,z0),0x90a0ff,20,2.2);for(let i=0;i<5;i++)smoke(x0+rnd(-.4,.4),rnd(.4,1.6),z0+rnd(-.4,.4),0x34206a,{size:1.2,life:.7,vy:.4});
   for(let i=1;i<12;i++){const u=i/12;smoke(x0+(x1-x0)*u,1,z0+(z1-z0)*u,0x6a50c0,{size:.9,life:.25+u*.3,vy:.2,alpha:.55});glow(x0+(x1-x0)*u,1+Math.sin(u*PI*3)*.4,z0+(z1-z0)*u,0xa0d0ff,{size:.5,life:.2+u*.2})}
   pillar(x1,z1,0x8060e0,{r:1.1,h:5.5,life:.5});decal('rune',x1,z1,r,0xa080ff,{life:.7,spin:-8});decal('crack',x1,z1,r*.8,0x180830,{life:2.5,alpha:.7});
   for(let i=0;i<28;i++){const a=i/28*PI*2;glow(x1+Math.cos(a)*.5,rnd(.3,1),z1+Math.sin(a)*.5,i%3?0x8060ff:0xd8f8ff,{vx:Math.cos(a)*r*2.4-Math.sin(a)*4,vz:Math.sin(a)*r*2.4+Math.cos(a)*4,vy:rnd(0,2),drag:2.8,size:rnd(.35,.65),life:.45})}rise(x1,z1,1.6,0xc0e0ff,14)},
@@ -93,7 +93,7 @@ Object.assign(VX,{
   for(let i=0;i<16;i++){const v=rnd(7,20);glow(x+ax,1.2,z+az,i%3?0x90e020:0xe0ff80,{vx:ax*v+rnd(-2,2),vz:az*v+rnd(-2,2),vy:rnd(-.5,2),grav:8,drag:2,size:rnd(.2,.42),life:rnd(.2,.4)})}
   for(let i=1;i<5;i++)smoke(x+ax*i*.8,1,z+az*i*.8,0x78b820,{size:.7+i*.12,life:.4+i*.08,vy:.3,alpha:.5});decal('splat',x+ax*1.4,z+az*1.4,.9,0x4a7010,{life:2.5,alpha:.6})},
  // Shadow beam: black core wrapped in two violet helixes, with a burning trench under it.
- shadowray(x,z,ax,az){const L=NPC_HAB.rayoSombrio.largo,w=NPC_HAB.rayoSombrio.ancho/2;
+ shadowray(x,z,ax,az){const L=NPC_ABILITIES.shadowRay.len,w=NPC_ABILITIES.shadowRay.width/2;
   for(let d=.8;d<L;d+=.55){const px=x+ax*d,pz=z+az*d;glow(px,1,pz,0x8030e0,{size:w*2.3,life:.34,alpha:.8});glow(px,1,pz,0x12001c,{size:w*.9,life:.28,alpha:.95,grow:-.3});
    for(const s of[0,PI]){const q=d*1.9+s,o=Math.cos(q)*w*.9;glow(px+az*o,1+Math.sin(q)*w*.9,pz-ax*o,0xe8b0ff,{size:.34,life:.28+d/L*.18})}}
   for(let d=1.5;d<L;d+=2){const px=x+ax*d,pz=z+az*d;smoke(px,.6,pz,0x2a0c48,{size:w*2.2,life:.85,vy:1.2,alpha:.6});decal('crack',px,pz,w+.7,0x14042a,{life:2.5,alpha:.8,from:.6});rise(px,pz,w,0xb060ff,3)}

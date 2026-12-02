@@ -1,7 +1,7 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
-// Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
+// Times are in seconds (multiplied by TS when used); ability damage is abilityDmg(damage,ap): "damage" at the skill's level + AP x ap.
 // passive: Toque mortal (golpes, pct, minExtra, markDur), see necroHit.
-// NECRO is defined in balance_orcos.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
+// NECRO is defined in balance_orcs.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
 // hook.w is the half-width of the hitbox. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NPL: enemies being dragged (host/solo only).
 const NSK=[],NHK=[],NPL=[];
@@ -15,20 +15,20 @@ function boneBolt(x,y,z){const g=new THREE.Group(),tip=mesh(geo('Cone',.12,.5,5)
 const necroCost=()=>P.mmp*NECRO.bolt.mp;
 function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.g.rotation.y,m=boneBolt(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  PA.push({m,k:15,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d:atkDmg(),pierce:0,slow:0,bas:0,pen:0,h:[],ow:P});SFX.boneshot()}
-// Every NECRO.passive.golpes-th consecutive bolt on the same target deals extra damage: max(minExtra, pct x target's max health). Runs as the necromancer (P).
+// Every NECRO.passive.strikes-th consecutive bolt on the same target deals extra damage: max(minExtra, pct x target's max health). Runs as the necromancer (P).
 // The count lives on the target (e.nm = {n,t,ow}) so everyone can see it; it expires after NECRO.passive.markDur seconds without a hit.
 function necroHit(e){const c=NECRO.passive,n=e.nm&&e.nm.ow===P?e.nm.n+1:1;
- if(n<c.golpes){e.nm={n,t:c.markDur*TS,ow:P};return}
- e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<c.golpes;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
+ if(n<c.strikes){e.nm={n,t:c.markDur*TS,ow:P};return}
+ e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<c.strikes;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
  if(e.dead&&!e.pvp)return;const x=Math.max(c.minExtra,c.pct*(e.max||e.hp||0));
  hurt(e,x,false,true);SFX.necropop();const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,'¡Toque mortal!','#f0e8d0')}
 // Host/solo: expires marks and clears those of dead targets.
 function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||e.dead||m.ow.down||m.ow.gone)e.nm=null}}
 // Every client: three circles around the target, slowly orbiting. Each hit fills one; the 3rd one pops (see necroHit).
 const NMC=0xe8dcc0,NMR=.8,NMS=.26;
-const nmPos=(p,k,y)=>{const a=T/TS*1.6+k*PI*2/NECRO.passive.golpes;return[p.x+Math.cos(a)*NMR,y,p.z+Math.sin(a)*NMR]};
+const nmPos=(p,k,y)=>{const a=T/TS*1.6+k*PI*2/NECRO.passive.strikes;return[p.x+Math.cos(a)*NMR,y,p.z+Math.sin(a)*NMR]};
 function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
-  for(let k=0;k<NECRO.passive.golpes;k++){const[x,yy,z]=nmPos(p,k,y),on=k<n,m=LOWFX?4:7;
+  for(let k=0;k<NECRO.passive.strikes;k++){const[x,yy,z]=nmPos(p,k,y),on=k<n,m=LOWFX?4:7;
    for(let j=0;j<m;j++){const b=j/m*PI*2;glow(x+Math.cos(b)*NMS,yy+Math.sin(b)*NMS,z,on?NMC:0x8a8068,{size:on?.2:.13,alpha:on?.95:.35,life:.1,grow:0})}
    if(on)glow(x,yy,z,0xfff4d8,{size:.34,alpha:.6,life:.1,grow:0})}};
  const g=NET.role=='guest';
@@ -38,16 +38,16 @@ function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
 // --- Skills ---
 function necroSkill(i){const p=P.p;
  if(i==0){P.bone=nv(NECRO.shield,0).dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,'¡Escudo de hueso!','#f0e8d0')}
- if(i==1)summonSkels(nv(NECRO.skel,1).cantidad);
+ if(i==1)summonSkels(nv(NECRO.skel,1).amount);
  if(i==2){const c=nv(NECRO.hook,2),a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
-  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dano,c.ap)*skillDmgMult(),c,ow:P})}}
+  NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:abilityDmg(c.damage,c.ap)*skillDmgMult(),c,ow:P})}}
 
 // --- Bone shield ---
-const boneCut=low=>{const c=nv(NECRO.shield,0);return Math.min(1,(low?c.lowCut:c.cut)+apAdd(c.apReduccion))};
+const boneCut=low=>{const c=nv(NECRO.shield,0);return Math.min(1,(low?c.lowCut:c.cut)+apAdd(c.apReduction))};
 const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*nv(NECRO.shield,0).low):1;
 // Called as the player being hit in melee by e (a monster or a rival's proxy), before or after the damage.
 function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=nv(NECRO.shield,0).chance)return;
- e.root=Math.max(e.root||0,nv(NECRO.shield,0).root*TS); // halved on players by the proxy
+ e.root=Math.max(e.root||0,nv(NECRO.shield,0).root*TS); // scaled on players by the proxy (ARENA_SETTINGS.controls)
  if(E.includes(e))rootEnemy(e,Math.min(e.root||0,nv(NECRO.shield,0).root*TS),'bone'); // same bone cage as the hook
  const q=e.g.position;V_('bonegrip',q.x,q.z,e.cr);pop(q,'¡Inmovilizado!','#f0e8d0')}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
@@ -61,7 +61,7 @@ function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=
 // Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
 function skelBar(g,hp){const b=g.userData.hpBar,max=g.userData.hpMax,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
 function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
-function summonSkels(n){const c=nv(NECRO.skel,1),p=P.p,d=habDmg(c.dano,c.ap)*skillDmgMult();
+function summonSkels(n){const c=nv(NECRO.skel,1),p=P.p,d=abilityDmg(c.damage,c.ap)*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
  for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,g=skelFig(pid());g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
   const s={nid:++NSKID,g,c,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
@@ -89,7 +89,7 @@ function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.s
  if(!e&&valid(P.nfoc))e=P.nfoc;
  const mult=s.boost>0&&e&&e===s.mark?1+s.boostBy:1,goal=e?e.g.position:P.p,dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,stop=e?e.cr+c.rad+c.reach:2;
  let mov=false;
- if(d>stop+.05){const spd=PERSONAJE.velocidad*(1+(P.msB||0))*c.spd*mult,u0=stuckDir(s,p,dt,dx/d,dz/d,spd),u=steerP(p,c.rad,s.side,u0.x,u0.z),step=Math.min(spd*dt,d-stop);
+ if(d>stop+.05){const spd=CHARACTER.speed*(1+(P.msB||0))*c.spd*mult,u0=stuckDir(s,p,dt,dx/d,dz/d,spd),u=steerP(p,c.rad,s.side,u0.x,u0.z),step=Math.min(spd*dt,d-stop);
   p.x+=u.x*step;p.z+=u.z*step;solid(p,c.rad);if(state!='shop')clampArena(p,1);s.g.rotation.y=Math.atan2(u.x,u.z);mov=true}
  else{s.g.rotation.y=Math.atan2(dx,dz);
   if(e&&s.atk<=0){s.atk=c.iv*TS;s.sw=.3;SKHIT=true;try{hurt(e,s.d*mult*rnd(.95,1.05),false)}finally{SKHIT=false}}}
