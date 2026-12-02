@@ -299,6 +299,6 @@ function areaFx(dt){const g=NET.role=='guest';
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
  if(state!='menu'){for(const pl of PL){if(NET.role!='guest')pl.fxb=buffBits(pl);playerFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);bruFxTick(dtGame);windFxTick(dtGame)}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);necroMarkFx();bruFxTick(dtGame);windFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

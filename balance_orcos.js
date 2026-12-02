@@ -282,7 +282,7 @@ const ICE = {
 // ===== NIGROMANTE =====
 const NECRO = {
   passive: 0.15,                                         // robo de vida (solo en la arena)
-  bolt: { sp: 50, rng: 16, mp: 0.01 },   // mp = % del maná máx por disparo
+  bolt: { sp: 50, rng: 16, mp: 0.01, pct: 0.06, minExtra: 30, markDur: 4 },   // mp = % del maná máx por disparo; cada 3er golpe al mismo blanco: max(minExtra, pct*vida máx del blanco) extra
   shield: { dur: 10, cut: [0.15, 0.17, 0.19, 0.21, 0.25], lowCut: [0.4, 0.43, 0.46, 0.5, 0.56], apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
   skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 16, dano: 25.086, ap: 1.4, iv: 0.8, seek: 16, spd: 1.5, rad: 0.70, reach: 0.6 },

@@ -15,6 +15,25 @@ function boneBolt(x,y,z){const g=new THREE.Group(),tip=mesh(geo('Cone',.12,.5,5)
 const necroCost=()=>P.mmp*NECRO.bolt.mp;
 function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.g.rotation.y,m=boneBolt(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  PA.push({m,k:15,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d:atkDmg(),pierce:0,slow:0,bas:0,pen:0,h:[],ow:P});SFX.boneshot()}
+// Every 3rd consecutive bolt on the same target deals extra damage: max(minExtra, pct x target's max health). Runs as the necromancer (P).
+// The count lives on the target (e.nm = {n,t,ow}) so everyone can see it; it expires after NECRO.bolt.markDur seconds without a hit.
+function necroHit(e){const c=NECRO.bolt,n=e.nm&&e.nm.ow===P?e.nm.n+1:1;
+ if(n<3){e.nm={n,t:c.markDur*TS,ow:P};return}
+ e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<3;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
+ if(e.dead&&!e.pvp)return;const x=Math.max(c.minExtra,c.pct*(e.max||e.hp||0));
+ hurt(e,x,false,true);const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,'¡Toque mortal!','#f0e8d0')}
+// Host/solo: expires marks and clears those of dead targets.
+function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||e.dead||m.ow.down||m.ow.gone)e.nm=null}}
+// Every client: three circles around the target, slowly orbiting. Each hit fills one; the 3rd one pops (see necroHit).
+const NMC=0xe8dcc0,NMR=.8,NMS=.26;
+const nmPos=(p,k,y)=>{const a=T/TS*1.6+k*PI*2/3;return[p.x+Math.cos(a)*NMR,y,p.z+Math.sin(a)*NMR]};
+function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
+  for(let k=0;k<3;k++){const[x,yy,z]=nmPos(p,k,y),on=k<n,m=LOWFX?4:7;
+   for(let j=0;j<m;j++){const b=j/m*PI*2;glow(x+Math.cos(b)*NMS,yy+Math.sin(b)*NMS,z,on?NMC:0x8a8068,{size:on?.2:.13,alpha:on?.95:.35,life:.1,grow:0})}
+   if(on)glow(x,yy,z,0xfff4d8,{size:.34,alpha:.6,life:.1,grow:0})}};
+ const g=NET.role=='guest';
+ for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible)mk(e.g.position,g?e.nmN|0:e.nm?e.nm.n:0,1.3*e.t.s);
+ for(const pl of PL)if(!pl.down&&!pl.gone)mk(pl.p,g?pl.necroN|0:pl.pvpE&&pl.pvpE.nm?pl.pvpE.nm.n:0,1.4)}
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
@@ -32,7 +51,7 @@ function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||M
  const q=e.g.position;V_('bonegrip',q.x,q.z,e.cr);pop(q,'¡Inmovilizado!','#f0e8d0')}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
 function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
-function necroEnd(pl){pl.bone=0;pl.nfoc=null}
+function necroEnd(pl){pl.bone=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
 
 // --- Skeletons ---
 function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
@@ -97,7 +116,7 @@ function hookStep(h,dt){const c=h.c,p=h.m.position,s0=h.s,want=Math.min(c.rng,s0
  return!!hit||wall||h.s>=c.rng}
 
 // Host/solo, after movement and collisions.
-function necroTick(dt){
+function necroTick(dt){necroMarkTick(dt);
  for(let i=NHK.length-1;i>=0;i--){const h=NHK[i];withPS(h.ow,'s2',()=>{if(hookStep(h,dt)){kill(h.m);NHK.splice(i,1)}})}
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}
