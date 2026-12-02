@@ -3,6 +3,14 @@ let CDM=[6,14,11];const camF=V(),off=V(22,22,22);
 function showMsg(h,ms,big){const m=$('msg');m.innerHTML=h;m.classList.toggle('big',!!big);m.style.opacity=1;clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.opacity=0,ms)}
 let pops=0;const popV=V();
 function pop(p,t,c,k){if(pops>=(LOWFX?16:40))return;pops++;const v=popV.copy(p);v.y+=2;v.project(cam);const d=document.createElement('div');d.className=k?'pop '+k:'pop';d.textContent=t;d.style.color=c;d.style.left=(v.x+1)/2*innerWidth+'px';d.style.top=(1-v.y)/2*innerHeight+'px';document.body.appendChild(d);setTimeout(()=>{d.remove();pops--},800)}
+// Healing numbers: every heal in the game shows in HEAL_COL, a bit above the damage numbers so neither hides the other.
+// healShow collects what a player is healed and healTick pops it: at once for a single heal, every HEAL_EVERY s for continuous ones;
+// amounts under 1 wait until HEAL_WAIT s pass without a new heal. Host/solo only (guests get the pops as events).
+const HEAL_COL='#b8ffb0',HEAL_EVERY=.5,HEAL_WAIT=.6,popAt=V();
+function popHeal(p,n){popAt.copy(p).y+=1.1;pop(popAt,'+'+(n<9.95?n.toFixed(1).replace(/\.0$/,'').replace('.',','):Math.round(n)),HEAL_COL)}
+function healShow(pl,a){if(!(a>0))return;pl.hnA=(pl.hnA||0)+a;pl.hnQ=0}
+function healTick(dt){for(const pl of PL){if(pl.hnT>0)pl.hnT-=dt;if(!pl.hnA)continue;pl.hnQ+=dt;
+  if(pl.hnT>0||pl.hnA<.95&&pl.hnQ<=HEAL_WAIT*TS)continue;if(pl.hnA>=.05&&!pl.gone)popHeal(pl.p,pl.hnA);pl.hnA=0;pl.hnT=HEAL_EVERY*TS}}
 function ring(x,z,r,c){const m=flat(geo('Ring',.88,1,40),fx(c),x,.1,z);S.add(m);FX.push({m,t:0,r});shockFx(x,z,r,c)}
 const PSYS=[];// live particle lists, for the perf panel
 function particles(g,mat,max){const im=new THREE.InstancedMesh(g,mat,max),col=new THREE.Color(),o3=new THREE.Object3D(),L=[];im.setColorAt(0,col);im.count=0;im.frustumCulled=false;S.add(im);

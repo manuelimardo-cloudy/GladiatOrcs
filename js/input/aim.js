@@ -5,7 +5,8 @@
 let AIM=null;
 // Preview of a skill: ground circle (def/max = default/max distance, r = radius) or a line of length `line` from the player.
 function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
- if(w==1)return{def:TOTEMS.colocar.def,max:TOTEMS.colocar.max,r:i?nv(i==1?TOTEMS.sanador:TOTEMS.piedra,i).radio:nv(TOTEMS.fuego,0).novaRadio,c:[0xff6a20,0x4cd964,0x9aa0a8][i]};
+ // Totems: the usual reach; when the next one comes out empowered, its nova, in gold.
+ if(w==1){const c=nv(totemBlock(i),i),em=totemNext(LP);return{def:TOTEMS.colocar.def,max:TOTEMS.colocar.max,r:em?c.mejorado.novaRadio:i?c.radio:c.alcance,c:em?TOTEM_EM.gold:TOTC[i]}}
  if(w==2&&i==0)return{def:ARCO.lluvia.def,max:ARCO.lluvia.max,r:nv(ARCO.lluvia,0).radio,c:0xfff0c0};
  if(w==2&&i==1)return{line:nv(ARCO.penetrante,1).alcance,c:0x7fe8ff};
  if(w==3&&i==0)return{def:DRUIDA.raices.def,max:DRUIDA.raices.max,r:nv(DRUIDA.raices,0).radio,c:0x40c060};

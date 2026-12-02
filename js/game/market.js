@@ -39,8 +39,8 @@ function afterInvChange(){hideTip();setStatPv(null);renderInv();undoBtn();refres
 function undoBtn(){const b=$('shop-undo'),s=LP&&LP.sold&&LP.sold[LP.sold.length-1],it=s&&ITEM_BY_ID[s.id];css(b,'display',it&&state=='shop'?'':'none');if(it){const h='↩ Deshacer '+it.ic+' (🪙'+s.g+')';if(b._h!==h){b.innerHTML=h;b._h=h;b.title='Recuperar '+it.n+' por 🪙'+s.g}}}
 function openShop(){
  for(const e of E)removeEnemy(e);E=[];
- for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){kill(TO[ti].g);TO.splice(ti,1)}}
- for(const pl of PL){pl.hp=Math.min(pl.max,pl.hp+pl.max*.2);pl.mp=pl.mmp;pl.dif=[]}
+ for(let ti=TO.length-1;ti>=0;ti--){if(TO[ti].k==2){totemGone(TO[ti]);TO.splice(ti,1)}}
+ for(const pl of PL){const h=Math.min(pl.max,pl.hp+pl.max*.2)-pl.hp;pl.hp+=h;healShow(pl,h);pl.mp=pl.mmp;pl.dif=[]}
  state='shop';shopT=45*TS;PL.forEach(p=>p.shopReady=false);
  enterMarket();
  $('shopbar').classList.remove('h');

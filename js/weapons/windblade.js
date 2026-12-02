@@ -50,8 +50,7 @@ function windBleedTick(e,d){
  const pool=()=>e.pvp?e.pl.hp+shieldOf(e.pl):Math.max(0,e.hp);
  const before=pool();hurt(e,d,false,1);const dealt=Math.max(0,before-pool());
  if(!dealt||P.down||P.gone)return;const c=VIENTO.sangrado;
- P.wbH=(P.wbH||0)+tmHeal(P,dealt*(e.pvp?c.curaOrco:c.curaMonstruo),'p');
- if(P.wbH>=4){pop(P.p,'+'+Math.round(P.wbH),'#6fe07a');P.wbH=0}}
+ tmHeal(P,dealt*(e.pvp?c.curaOrco:c.curaMonstruo),'p')}
 // Per target, per frame (enemyStep / arenaTick): slow and stolen speed timers, bleed ticks.
 function windStatus(e,dt){if(e.slowC>0)e.slowC-=dt;if(e.wbsT>0)e.wbsT-=dt;
  if(!e.wbb||!e.wbb.length)return;

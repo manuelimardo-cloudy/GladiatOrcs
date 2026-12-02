@@ -80,7 +80,7 @@ function novaPulse(){const c=nv(ILUSION.nova,2),r=c.radio,two=cloneOn(P),inR=(e,
  for(const e of E){if(e.dead)continue;const a=inR(e,P.p.x,P.p.z),b=two&&inR(e,P.clx,P.clz);if(a&&b&&!e.t.crate)both=true;
   if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILUSION.clon,0).dm,false)}
  if(!both)return;
- if(P.hp<P.max){const h=tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');if(h>=.5)pop(P.p,'+'+Math.round(h),'#ff9ad8')}
+ tmHeal(P,(P.max*c.cura+apAdd(c.apCura))*c.tick*arHeal(),'s2');
  if(P.mp<P.mmp){const m=Math.min(P.mmp-P.mp,P.mmp*c.mana*c.tick);P.mp+=m;P.nvM=(P.nvM||0)+m;if(P.nvM>=1){pop(P.p,'+'+Math.floor(P.nvM)+' maná','#7fb0ff');P.nvM%=1}}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}

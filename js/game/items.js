@@ -47,13 +47,13 @@ function auraVal(pl,key){if(NET.role=='guest')return pl.au?pl.au[key=='banner'?0
 // --- Activas. Devuelven false si no se pudieron usar (no gastan recarga). ---
 const noMove=()=>{if(state=='play'||state=='rest')return false;if(P===LP)pop(P.p,'Solo en combate','#e07050');return true};
 const ACTIVES={
- potion(a){if(a.hp){if(P.hp>=P.max)return false;P.hp=Math.min(P.max,P.hp+a.hp);pop(P.p,'+'+a.hp,'#6fe07a')}
+ potion(a){if(a.hp){if(P.hp>=P.max)return false;const h=Math.min(a.hp,P.max-P.hp);P.hp+=h;healShow(P,h)}
   if(a.mp){if(P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+a.mp);pop(P.p,'+'+a.mp+' maná','#7fb0ff')}
   burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);V_('drink',pid(),a.hp?1:0);ifx(a.hp&&a.mp?'regen':a.hp?'hp':'mp',P.p.x,P.p.z);SFX.potion();return true},
  regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);V_('regen',pid(),a.hp?1:0);ifx(a.hp?'regen':'regenmp',P.p.x,P.p.z);SFX.regen();return true},
  charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);V_('charge',pid());ifx('charges',P.p.x,P.p.z,n);SFX.charges();return true},
  heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone||!ally(o,P))continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
-  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);V_('mend',pid(tg));ifx('heal',tg.p.x,tg.p.z);if(tg!==P)ifx('link',P.p.x,P.p.z,tg.p.x,tg.p.z);SFX.heal();return true},
+  if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);{const n=Math.min(h,tg.max-tg.hp);tg.hp+=n;healShow(tg,n)}ring(tg.p.x,tg.p.z,2.5,0x9cff7a);V_('mend',pid(tg));ifx('heal',tg.p.x,tg.p.z);if(tg!==P)ifx('link',P.p.x,P.p.z,tg.p.x,tg.p.z);SFX.heal();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
   P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);V_('roll',pid());ifx('roll',P.p.x,P.p.z);SFX.roll();return true},
@@ -74,7 +74,8 @@ function itemTick(dt){const s=dt/TS;
  if(P.unt>0)P.unt-=dt;
  let hp=P.hpR||0,mp=0;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
- P.hp=Math.min(P.max,P.hp+hp*s);P.mp=Math.min(P.mmp,P.mp+mp*s)}
+ // Only timed regen items pop healing numbers, not the passive per-second regeneration (P.hpR).
+ const h=Math.min(P.max,P.hp+hp*s)-P.hp,timed=hp-(P.hpR||0);P.hp+=h;if(timed>0&&!P.down)healShow(P,h*timed/hp);P.mp=Math.min(P.mmp,P.mp+mp*s)}
 // Maná por segundo: base de la clase (CLASES, más lo ganado por nivel) aumentada por mpRp, más el plano de los objetos.
 const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
 // Regeneración por segundo desglosada [origen, valor]: la leen las barras de vida y maná y su tooltip.

@@ -30,7 +30,7 @@ function tmDmg(d){if(!(d>0)||!P)return;const ow=TOWN||P;let rest=d;
 const tmKill=()=>{if(P)tmOf(TOWN||P).kills++};
 // Heals pl by h exactly like pl.hp=Math.min(pl.max,pl.hp+h), and credits what was really healed to giver's src.
 function tmHeal(pl,h,src,giver=pl){const n=Math.min(pl.max,pl.hp+h),a=n-pl.hp;pl.hp=n;tmHealed(pl,a,src,giver);return a}
-function tmHealed(pl,a,src,giver=pl){if(!(a>0))return;tmOf(giver||pl).heal[src]+=a;tmOf(pl).healIn+=a}
+function tmHealed(pl,a,src,giver=pl){if(!(a>0))return;tmOf(giver||pl).heal[src]+=a;tmOf(pl).healIn+=a;healShow(pl,a)}
 function tmShield(giver,a,src){if(a>0&&giver)tmOf(giver).shd[src]+=a}
 // Poison pools (e.pa) mix sources and owners (arrow rain, poisoned arrows): tmPa keeps the shares, tmPaRun splits the hit by them.
 function tmPa(e,ow,src,a){if(!(a>0)||!ow)return;const L=e.tpa||(e.tpa=[]),o=L.find(q=>q[0]===ow&&q[1]===src);if(o)o[2]+=a;else L.push([ow,src,a])}

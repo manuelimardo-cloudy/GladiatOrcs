@@ -27,6 +27,19 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #wbhud b.next{border-color:#e8fff6;color:#e8fff6;box-shadow:0 0 8px 2px #80ffd0}
 #wbhud u{display:block;height:4px;margin-top:4px;background:#2a221c;border-radius:2px;overflow:hidden}
 #wbhud i{display:block;height:100%;width:0;background:#80ffd0}
+/* Shaman passive indicator: same place and shape as the Windblade's, in totem gold. */
+#shhud{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);top:50%;transform:translateY(-50%);width:130px;text-align:center;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000,0 0 5px #000}
+@media(min-width:701px) and (max-width:1140px){#shhud{left:210px}}
+#shhud div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:3px}
+#shhud b{width:30px;height:22px;line-height:22px;border:2px solid #6a5a3a;border-radius:5px;color:#b0a080}
+#shhud b.done{background:#c8861e;border-color:#ffd860;color:#3a2406}
+#shhud b.next{border-color:#fff6d8;color:#fff6d8;box-shadow:0 0 8px 2px #ffd860}
+#shhud.on b.next{background:#ffd860;color:#3a2406;animation:shpulse .7s ease-in-out infinite alternate}
+#shhud.on>span{color:#ffd860}
+@keyframes shpulse{from{box-shadow:0 0 4px 1px #ffd860}to{box-shadow:0 0 14px 5px #ff9a20}}
+#shhud p{margin:6px 0 0;padding-top:5px;border-top:1px solid #6a5a3a;color:#ffe8a8}
+#shhud u{display:block;height:4px;margin-top:4px;background:#2a221c;border-radius:2px;overflow:hidden}
+#shhud i{display:block;height:100%;width:0;background:#ffd860}
 #wbdef{margin:6px 0 0;padding-top:5px;border-top:1px solid #4a6a62;color:#a0ffe0}#wbdef.cd{color:#8aa8a0}#wbdef.cd i{background:#ff9a50}
 #wbnowind{position:absolute;left:0;right:0;top:calc(100% + 4px);display:none;font-style:normal;font-weight:bold;font-size:15px;color:#ff9a50;text-shadow:0 1px 3px #000,0 0 6px #000}
 .bar{height:12px;background:var(--panel);border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:4px}

@@ -101,7 +101,9 @@ function armTo(arm,fore,target){const d=_spA.copy(target).sub(arm.position),l=d.
 function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lanza,ax=u.ax,bob=mov?Math.sin(T*24)*.02:Math.sin(T*3)*.015;
  let x=.42,y=.42+bob,z=.24,yaw=-.42,pitch=.12,tw=.5,reach=0,two=true;
  if(o&&o.spin>0){x=.45;y=.55;z=.5;yaw=-1.45;pitch=0;tw=0}
- else if(o&&(o.rev||o.dz)){two=false;x=ax+.12;y=.2;z=.35;yaw=0;pitch=o.rev?1.35:-.35;tw=0}
+ else if(o&&(o.rev||o.dz||o.zz)){two=false;x=ax+.12;y=.2;z=.35;yaw=0;pitch=o.rev?1.35:-.35;tw=0}
+ // Feared: the spear is waved overhead in one hand, the free arm keeps flailing.
+ else if(o&&o.fear){two=false;x=ax+.14;y=1.55+Math.sin(T*19)*.1;z=.2;yaw=0;pitch=1.25+Math.sin(T*9.5)*.25;tw=0}
  else if(o&&o.dash>0){x=.4;y=.4;z=.18;yaw=-.28;pitch=0;tw=.4}
  else if(sw>0){const t=Math.max(0,Math.min(1,1-sw/.3)),back=t<.2?t/.2:Math.max(0,1-(t-.2)/.2),out=t<.2?0:Math.min(1,(t-.2)/.2)*(t>.7?(1-t)/.3:1);
   z+=-.2*back+.42*out;x-=.1*out;yaw=L(yaw,-.16,out);pitch=L(pitch,0,Math.max(back,out));tw+=.25*back-.35*out;reach=out}

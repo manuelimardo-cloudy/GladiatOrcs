@@ -34,13 +34,20 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  let dz=null;if(o&&o.dz){const a=T*5+(o.ph||0);dz=a;lean=.2+Math.sin(a)*.12;sway=Math.cos(a)*.2;twist=0;bob=-.05+Math.abs(Math.sin(a))*.03;
   aLx=.35+Math.sin(a+1)*.15;aLz=-.4+Math.cos(a)*.12;wpx=.45+Math.sin(a+2)*.15;wpz=.4-Math.cos(a)*.12;u.lL.rotation.x=Math.sin(a)*.18;u.lR.rotation.x=-Math.sin(a)*.18;
   eL=-.15-Math.max(0,Math.sin(a+1))*.3;eR=-.15-Math.max(0,Math.sin(a+2))*.3;kL=.2+Math.max(0,Math.sin(a))*.35;kR=.2+Math.max(0,-Math.sin(a))*.35}
+ // Stunned orc: dozes off on its feet. Slumped torso, head dropped to one side, limp arms, soft knees, slow breathing.
+ let hdR=null;if(o&&o.zz){const br=Math.sin(T*2.2),hn=u.hunch||0;lean=.45+br*.05;twist=0;sway=.07+Math.sin(T*1.1)*.04;bob=-.07+br*.025;
+  aLx=wpx=-lean-hn+.05;aLz=-.16;wpz=.16;eL=eR=-.1;u.lL.rotation.x=u.lR.rotation.x=-.3;kL=.6;kR=.55;hdR=[.62+br*.07,0,.38]}
+ // Feared orc: runs in panic with both arms up, flailing, and the head shaking.
+ else if(o&&o.fear){const f=T*19,q=Math.sin(f);lean=-.1;twist=Math.sin(T*12)*.18;sway=Math.sin(T*9)*.1;
+  aLx=-2.75+q*.35;wpx=-2.75-q*.35;aLz=-.42-Math.sin(f*.5)*.2;wpz=.42-Math.sin(f*.5)*.2;eL=-.35-Math.max(0,q)*.5;eR=-.35-Math.max(0,-q)*.5;
+  if(mov){u.lL.rotation.x=k*1.2;u.lR.rotation.x=-k*1.2}hdR=[-.28,Math.sin(T*15)*.4,Math.sin(T*11)*.15]}
  // Knocked back: torso thrown backwards, limbs trailing forward. Crashed into a wall: pinned spread-eagle, then sliding down.
  u.lL.rotation.z=u.lR.rotation.z=0;
- if(u.kbT>T){g.rotation.y=u.kbA;dz=null;lean=-.75;twist=0;sway=Math.sin(T*18)*.08;bob=.12;aLx=wpx=-1.5;aLz=-.7;wpz=.7;eL=eR=-.35;u.lL.rotation.x=-.95;u.lR.rotation.x=-.55;kL=.5;kR=.9}
- else if(u.slamT>T){const q=Math.min(1,Math.max(0,1-(u.slamT-T)/(.45*TS))),d=Math.max(0,(q-.45)/.55);g.rotation.y=u.kbA;dz=null;lean=-.3+.8*d;twist=0;sway=Math.sin(q*40)*.1*(1-q);bob=.25*(1-d)-.3*d;
+ if(u.kbT>T){g.rotation.y=u.kbA;dz=hdR=null;lean=-.75;twist=0;sway=Math.sin(T*18)*.08;bob=.12;aLx=wpx=-1.5;aLz=-.7;wpz=.7;eL=eR=-.35;u.lL.rotation.x=-.95;u.lR.rotation.x=-.55;kL=.5;kR=.9}
+ else if(u.slamT>T){const q=Math.min(1,Math.max(0,1-(u.slamT-T)/(.45*TS))),d=Math.max(0,(q-.45)/.55);g.rotation.y=u.kbA;dz=hdR=null;lean=-.3+.8*d;twist=0;sway=Math.sin(q*40)*.1*(1-q);bob=.25*(1-d)-.3*d;
   aLx=wpx=-.2;aLz=-1.5+1.1*d;wpz=1.5-1.1*d;eL=eR=-.1;u.lL.rotation.x=u.lR.rotation.x=-.2-.5*d;u.lL.rotation.z=-.4*(1-d);u.lR.rotation.z=.4*(1-d);kL=kR=.15+d}
  u.aL.rotation.x=aLx-eL;u.aL.rotation.z=aLz;u.wp.rotation.x=wpx-eR;u.wp.rotation.z=wpz;
  if(u.fL){u.fL.rotation.x=eL;u.fR.rotation.x=eR;u.sL.rotation.x=kL;u.sR.rotation.x=kR}
  // Bent knees shorten the legs: lower hips and torso together so the planted foot stays on the ground.
  const sink=u.sL?Math.min(.36*(1-Math.cos(Math.min(kL,kR))),.2):0;if(u.sL)u.lL.position.y=u.lR.position.y=.72-sink;
- u.up.position.y=.75+bob-sink;const hn=u.hunch||0;u.up.rotation.set(lean+hn,twist,sway);if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,0,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35-hn*.9,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}
+ u.up.position.y=.75+bob-sink;const hn=u.hunch||0;u.up.rotation.set(lean+hn,twist,sway);if(hdR)u.hd.rotation.set(...hdR);else if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,0,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35-hn*.9,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}

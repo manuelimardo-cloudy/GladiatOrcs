@@ -87,22 +87,22 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab   vida/s  maná/s  vida/s niv  maná/s niv
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.05,  0,  0,   1,     0,  0,  0,   0.74,  150,  85,    14,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
+  ['Hacha guerrera',           1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  140,  85,    13,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
   ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      6,       30,       0,   2.4,     2.5,    0.35,         0.6 ],
   ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.5,   0,     0.2,    0.25,         0.4 ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.3 ],
   ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   2,     1.6,    0.50,         0.6 ],
-  ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  80,    15,       10,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
+  ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
   ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  115,    12,       11,      6,       31,       0,   1.5,     2.2,    0.25,         0.8 ],
-  ['Pociones de alquimia',     1.127,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  110,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
-  ['Martillo a dos manos',     1.24144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  90,    14,       4,      4,       20,      0,   1.7,     1.6,    0.45,         0.6 ],
+  ['Pociones de alquimia',     0.927,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.05,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
+  ['Martillo a dos manos',     1.28144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  90,    15,       5,      4,       20,      0,   1.7,     1.6,    0.45,         0.6 ],
   ['Lanza a dos manos',        1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.35,         0.3 ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.8 ],
   ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.4 ],
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.5,         0.35 ],
   ['Orbe de ilusiones',        1.36,     0,   8,      0.25,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.35,         0.4 ],
-  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    9,       8,      2,       1,        0,   2,     1.6,    0.5,         0 ],
-  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     1.2,    0.25,         0.3 ],
+  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   2,     1.6,    0.4,         0 ],
+  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.3,    0.25,         0.3 ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -111,7 +111,7 @@ const CLASES = [
 const HABILIDADES = [
 // habilidad                    recarga (niveles 1 a 5)          maná (niveles 1 a 5)
   // Hacha guerrera
-  ['Torbellino',                [6, 5.7, 5.4, 5.1, 4.8],         [22.5, 26, 29, 33, 37]   ],
+  ['Torbellino',                [8, 7, 6, 5, 4],                 [22.5, 26, 29, 33, 37]   ],
   ['Trance de guerra',          [15, 13.8, 12.6, 11.4, 9.8],     [20, 23, 26, 29, 33]     ],
   ['Grito',                     [11, 10.2, 9.5, 8.8, 7.9],       [25, 29, 32, 36, 41]     ],
   // Mazo de chamán
@@ -167,8 +167,8 @@ const HABILIDADES = [
   ['Estrella fugaz',            [3.8, 3.5, 3.2, 3.4, 3.2],         [10, 12, 15, 17, 19]     ],
   ['Nova de magia',             [12, 11, 10, 9.9, 8.5],        [25, 27, 29, 31, 33]     ],
   // Brujo
-  ['Bola de sangre',            [6.5, 6, 5.6, 5.2, 4.7],         [20, 23, 26, 29, 33]     ],
-  ['Detonar marcas',            [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
+  ['Bola de sangre',            [7.5, 7, 6, 5, 4.5],         [20, 23, 26, 29, 33]     ],
+  ['Detonar marcas',            [16, 15, 14, 13, 12.1],          [25, 29, 32, 36, 41]     ],
   ['Salto de miedo',            [11, 10.2, 9.5, 8.8, 7.9],       [35, 40, 46, 51, 58]     ],
   // Windblade Master
   ['Clon de corte',             [14, 10.2, 9.5, 8.8, 7.9],       [20, 25, 28, 29, 33]     ],
@@ -178,27 +178,40 @@ const HABILIDADES = [
 
 // ===== HACHA GUERRERA =====
 const HACHA = {
-  torbellino: { golpes: 3, dur: [0.91667, 0.99, 1.06, 1.14, 1.28], radio: 4, dano: [18.9, 21.2, 23.8, 26.8, 31.2], ap: 1 },   // dano y ap = por giro
-  grito: { radio: [7, 7.3, 7.6, 7.8, 8.4], stun: [2.05, 2.1, 2.15, 2.2, 2.25], empuje: 1.1 },
+  torbellino: { golpes: 5, dur: [0.91667, 0.99, 1.06, 1.14, 1.28], radio: 3.5, dano: [11.9, 13.2, 15.8, 17.8, 19.2], ap: 1 },   // dano y ap = por giro
+  grito: { radio: [5, 5.5, 6, 6.5, 7], stun: [2.05, 2.1, 2.15, 2.2, 2.25], empuje: 1.1 },
   // pasiva (Sangre de guerra): cada golpe que le saca vida (no el daño con el tiempo) suma 1 acumulación de "dur" s, hasta "max";
   // infligir o recibir daño reinicia la duración. Cada una da +dano (fracción) de daño; apDano suma a "dano" por cada punto de AP (0.0003 = +0.03 puntos de %).
   // Con "max" acumulaciones, la fracción "diferido" del daño que le sacaría vida se cobra de a partes cada "difCada" s durante "difDur" s. Trance de guerra la borra.
-  pasiva: { dur: 4, max: 5, dano: 0.03, apDano: 0.0003, diferido: 0.65, difDur: 5, difCada: 1 },
+  pasiva: { dur: 4, max: 5, dano: 0.03, apDano: 0.0003, diferido: 0.55, difDur: 4, difCada: 1 },
 };
 //  apRobo = lo que cada punto de AP suma a "heal"
 //  heal = daño recibido que cura, taken = daño extra recibido, dealt = daño extra, ms / as = vel. de mov. / ataque
-const TRANCE = { dur: 7, heal: [0.55, 0.60, 0.65, 0.70, 0.75], apRobo: 0, taken: 0.25, dealt: [0.35, 0.39, 0.44, 0.5, 0.58], ms: 0.3, as: 0.15 };
+const TRANCE = { dur: 7, heal: [0.45, 0.50, 0.55, 0.60, 0.65], apRobo: 0, taken: 0.30, dealt: [0.30, 0.35, 0.40, 0.45, 0.50], ms: 0.23, as: 0.1 };
 
 // ===== MAZO DE CHAMÁN =====
 const TOTEMS = {
-  colocar: { def: 4.5, max: 7 },                                    // distancia a la que se colocan
+  colocar: { def: 4.5, max: 6 },                                    // distancia a la que se colocan
+  // PASIVA (Furia totémica): cada "cada"º tótem invocado (cuenta cualquiera de los tres) sale MEJORADO.
+  // Además el chamán gana +vel (fracción) de velocidad de movimiento por cada tótem suyo, hasta "maxAcum"; cuando un
+  // tótem desaparece, su acumulación dura "velDur" s más.
+  pasiva: { cada: 3, vel: 0.05, maxAcum: 4, velDur: 3 },
+  // En los bloques "mejorado" (listas = nivel de la habilidad de ese tótem): vida = multiplicador de la vida del tótem
+  // (solo importa en la arena, donde se pueden romper) y novaRadio = radio de la nova al colocarlo.
   // dano y ap = por disparo; cada = segundos entre disparos
-  fuego: { dur: 25, cada: [0.8, 0.7, 0.6, 0.5, 0.4], alcance: [11, 13, 16, 19, 25], dano: [13.096, 14, 16, 17.8, 20], ap: 0.4,
-    novaRadio: 6, novaDano: [22, 25, 28, 31, 35], apNova: 0.7 },
+  fuego: { dur: 25, cada: [0.9, 0.8, 0.7, 0.6, 0.5], alcance: [13, 14, 15, 16, 17], dano: [13.096, 14, 16, 17.8, 20], ap: 0.4,
+    // nova de daño (novaDano + apNova) que ralentiza "lenta" (fracción) durante "lentaDur" s;
+    // dano = daño extra de sus disparos (fracción), vel = cuánto más rápido dispara (fracción)
+    mejorado: { vida: 2, novaRadio: 6, novaDano: [22, 25, 28, 31, 35], apNova: 0.7,
+      lenta: [0.10, 0.15, 0.20, 0.25, 0.30], lentaDur: 3, dano: [0.15, 0.18, 0.20, 0.22, 0.25], vel: [0.05, 0.06, 0.07, 0.08, 0.09] } },
   // cura = vida máx por segundo; apCura = por segundo
-  sanador: { dur: [10, 10.8, 11.6, 12.4, 14], radio: [6.6, 7.2, 8, 7.4, 7.9], cura: [0.05, 0.065, 0.075, 0.085, 0.090], apCura: 0.3 },
+  sanador: { dur: [11, 11.8, 12.6, 13.4, 14.2], radio: [6.6, 7.2, 8, 7.4, 7.9], cura: [0.065, 0.070, 0.075, 0.08, 0.085], apCura: 0.3,
+    // novaCura + apNova = curación instantánea al colocarlo; aumento = curación extra del tótem mientras dura (fracción)
+    mejorado: { vida: 2, novaRadio: [6.6, 7.2, 8, 7.4, 7.9], novaCura: [20, 30, 40, 50, 60], apNova: 0.35, aumento: 0.15 } },
   // escudo y apEscudo = puntos totales durante todo el tótem
-  piedra: { dur: [5, 5.5, 6, 7.4, 8.4], radio: [5, 5, 5, 5.7, 6.1], escudo: [65, 73, 80, 85, 99], apEscudo: 0.3 },
+  piedra: { dur: [5, 5.5, 6, 7.4, 8.4], radio: [5, 5, 5, 5.7, 6.1], escudo: [65, 73, 80, 85, 99], apEscudo: 0.3,
+    // nova al colocarlo: aturde "stun" s y hace dano + ap
+    mejorado: { vida: 2, novaRadio: [5, 5, 5, 5.7, 6.1], stun: [1.5, 1.7, 1.9, 2.1, 2.3], dano: [35, 40, 45, 50, 55], ap: 1 } },
 };
 
 // ===== ARCO DE CAZADOR =====
@@ -216,17 +229,17 @@ const DRUIDA = {
   orbe: { dm: 0.58, vel: 24, alcance: 12.15, radio: 2.2, frenaDur: 0.2 },   // golpe básico: dm = fracción del AD (no sube de nivel)
   // dano y ap = daño total
   raices: { def: 7, max: 14, radio: [3, 3.12, 3.5, 3.36, 3.6], dano: [52, 60, 68, 66, 77], ap: 3, dur: 6, pulsos: 10, inmoviliza: [3, 3.24, 3.48, 3.72, 4.2], cast: 1.2 },
-  rejuvenecer: { cura: [35, 40, 45, 50, 55], apCura: 0.4, dur: 10, pulsos: 30 },   // cura y apCura = puntos de vida totales
+  rejuvenecer: { cura: [36, 42, 48, 54, 60], apCura: 0.4, dur: 10, pulsos: 20 },   // cura y apCura = puntos de vida totales
   // pasiva (Canción de la naturaleza): dos buffs con misma dur y max. Flujo: cada cura o escudo a un aliado suma 1 carga; cada carga regenera mana + AP x ap de maná por segundo.
   // Poder: cada habilidad que daña enemigos suma 1 carga; cada carga da +bonus (fracción) de daño con habilidades y de curación.
-  pasiva: { dur: 9, max: 4, mana: 1, ap: 0.005, bonus: 0.03 },
+  pasiva: { dur: 9, max: 4, mana: 1.3, ap: 0.005, bonus: 0.04 },
 };
 const STONESKIN = { dur: 3.5, aviso: 1.5, shield: [35, 40, 45, 50, 55], apEscudo: 0, r: 6, dano: [34, 36, 38, 40, 42], ap: 2.5 };   // shield y apEscudo = puntos de escudo; r, dano y ap = explosión
 
 // ===== GARRAS =====
 const GARRAS = {
   sed: { dur: [13, 14, 15.1, 16.1, 18.2], robo: [0.25, 0.28, 0.32, 0.35, 0.41], apRobo: 0 },
-  rasgar: { golpes: 4, cada: 0.3, dano: [30, 34, 38, 42, 46], ap: 1.7, arco: 110, alcance: 5 },   // dano y ap = por zarpazo
+  rasgar: { golpes: 6, cada: 0.15, dano: [30, 34, 38, 42, 46], ap: 1.7, arco: 110, alcance: 5.5 },   // dano y ap = por zarpazo
   punzante: { carga: 0.9, danoMin: [17.01, 19, 21, 24, 28], apMin: 1, danoMax: [85.05, 95, 107, 121, 140], apMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5, slowDur: 2 },   // slowDur: en unidades de juego (no se multiplica por TS; el tooltip lo divide por TS)
 };
 
@@ -258,7 +271,10 @@ const ALC = {
   pasiva: { slow: 0.018, dur: 8, stunStacks: 4, dotStacks: 6, dotDano: 5, dotAp: 0.15, dotTick: 1 },
   heal: { r: 6, dur: 6, tick: 0.5, pct: [0.08, 0.09, 0.101, 0.114, 0.132], apCura: 0 },   // pct = vida máx curada en cada pulso; apCura = puntos por pulso
   stun: { r: 4.5, dur: [2, 2.24, 2.58, 2.72, 3.2], dano: [35, 40, 45, 50, 55], ap: 2.4 },
-  war: { r: 6, dur: [7, 8.1, 9.2, 10.4, 12.4], cut: 0.4, as: 0.25, dmg: 0.25 },
+  // escudo = puntos; escudoAp = parte del Poder de habilidad que suma. ms = vel. de mov. extra (fracción); msAp suma a "ms" por cada punto de AP (0.001 = +0.1 puntos de %).
+  // El escudo y la velocidad duran lo mismo que la poción; una nueva reemplaza al escudo anterior.
+  war: { r: 6, dur: [7, 8.1, 9.2, 10.4, 12.4], cut: 0.4, as: 0.25, dmg: 0.25,
+    escudo: [35, 45, 55, 65, 75], escudoAp: 0.3, ms: [0.10, 0.11, 0.12, 0.13, 0.14], msAp: 0.001 },
 };
 
 // ===== MARTILLO A DOS MANOS =====
@@ -296,7 +312,9 @@ const NECRO = {
   // markDur = segundos sin golpear al blanco antes de que se pierda la cuenta
   passive: { golpes: 3, pct: 0.06, minExtra: 25, markDur: 5 },
   bolt: { sp: 55, rng: 16.5, mp: 0.015 },   // mp = % del maná máx por disparo
-  shield: { dur: 14, cut: [0.135, 0.15, 0.165, 0.18, 0.2], lowCut: [0.3, 0.35, 0.4, 0.45, 0.5], apReduccion: 0, low: 0.5, chance: 0.5, root: 0.25 },
+  // escudo y apEscudo = puntos de escudo; lanzado con menos de "low" de la vida sale con +lowBonus.
+  // Si se rompe (no si se acaba el tiempo): nova de radio r que hace dano + AP x ap e inmoviliza root segundos
+  shield: { dur: 14, escudo: [40, 50, 60, 70, 80], apEscudo: 0.6, low: 0.5, lowBonus: 0.5, r: 5, dano: [40, 48, 56, 64, 75], ap: 2, root: 1.5 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
   skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 12, dano: 28.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.6 },
   hook: { sp: 21, rng: 30, w: 0.7, dano: [70, 80, 90, 100, 105], ap: 3.5, root: 3, boost: 2, boostBy: 0.40, leap: 0.3 },
@@ -357,12 +375,12 @@ const BRUJO = {
   salto: { dist: 9, vel: 10, radio: 5, dano: [10, 11, 13, 14, 16], ap: 1, cargas: 2, fear: 3, fearVel: 0.3,
     rastroDur: 4, rastroAncho: 1.6, rastroSlow: 0.65, rastroSlowDur: 1, rastroCargas: 1 },
   // El brujo no usa maná: cada habilidad (Bola, Detonar, Salto) cuesta este % de su vida máxima (no puede matarlo; si no le alcanza no se lanza)
-  costoVida: [0.11, 0.04, 0.11],
+  costoVida: [0.10, 0.035, 0.10],
   // Detonar marcas: curaMarca = parte del daño hecho por la explosión que cura al brujo.
   // Cada objetivo detonado deja un coágulo de sangre en el suelo: lo recoge el brujo (radio) y cura vida (% de su vida máxima) a lo largo de curaDur seg.
   // El coágulo dura "dur" segundos y lo destruye el ataque básico de un orco enemigo que lo alcance.
-  curaMarca: 0.28,
-  coagulo: { vida: 0.08, curaDur: 3, dur: 6, radio: 1.4 },
+  curaMarca: 0.29,
+  coagulo: { vida: 0.16, curaDur: 2.5, dur: 9, radio: 1.4 },
 };
 
 // ===== WINDBLADE MASTER (espada de viento) =====

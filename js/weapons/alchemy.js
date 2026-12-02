@@ -9,6 +9,10 @@ const PTL=[],PHZ=[],PSM=[];
 // Damage cut of the war potion: weaker in the arena. warL = level of the potion that buffed this player (the thrower's).
 const warC=()=>lvAt(ALC.war,P.warL),warCut=()=>ARENA.on?lvAt(AJUSTES_ARENA,P.warL).pocionGuerraReduccion:warC().cut;
 const warAs=()=>P.warT>0?1+warC().as:1,atkDmg=()=>P.dmg*(P.warT>0?1+warC().dmg:1);
+// War potion shield points and movement speed (fraction) at the thrower's (pl) AP; c = ALC.war at the skill's level. Also used by the tooltip.
+const potShield=(c,pl=P)=>(c.escudo+apAdd(c.escudoAp,pl))*arHeal(),potSpeed=(c,pl=P)=>c.ms+apAdd(c.msAp,pl);
+// Movement speed the war potion is giving pl right now (fixed when it hit).
+const potMsOf=pl=>pl.warT>0?pl.potMs||0:0;
 // Passive: each basic/stun potion hit stacks a slow (multiplicative, no cap) on the target and refreshes its timer.
 const alcStk=e=>e.alcT>0?Math.pow(1-ALC.pasiva.slow,e.alcN):1,alcLvl=e=>e.alcT>0?Math.min(15,e.alcN|0):0;
 // At ALC.pasiva.dotStacks stacks the target takes dotDano + dotAp x thrower AP every dotTick seconds (AP and owner are saved when applied).
@@ -31,17 +35,36 @@ function potionBreak(f){const{tx:x,tz:z,k}=f,c=lvAt([ALC.basic,ALC.heal,ALC.stun
  if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<PERSONAJE.critico;hurt(e,f.d*rnd(.85,1.15)*(crit?PERSONAJE.criticoMult:1),crit);alcApply(e,1)},true);
  if(k==1){const dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(c.apCura),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
  if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false);alcApply(e,ALC.pasiva.stunStacks)},true);
- if(k==3)for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra!','#ff7a60')}}
+ if(k==3){const sh=potShield(c),ms=potSpeed(c);
+  for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;pl.potSh=sh;pl.potMs=ms;tmShield(P,sh,'s2');V_('potcast',PL.indexOf(pl));burst(pl.p,0xff5040,12);pop(pl.p,'¡Poción de guerra! +'+Math.round(sh)+' escudo','#ff7a60')}}}
 function alcTick(dt){
  for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);
   f.m.position.set(f.fx+(f.tx-f.fx)*u,1.6-1.4*u+Math.sin(u*PI)*f.h,f.fz+(f.tz-f.fz)*u);f.m.rotation.x+=dt*9;
   if(u>=1){PTL.splice(i,1);kill(f.m);withPS(f.ow,f.k?'s'+(f.k-1):'b',()=>potionBreak(f))}}
  for(let i=PHZ.length-1;i>=0;i--){const z=PHZ[i];z.t-=dt;z.nx-=dt;
-  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;if(state!='over')for(const pl of PL){if(pl.down||!ally(pl,z.ow)||Math.hypot(pl.p.x-z.x,pl.p.z-z.z)>z.r+PCR)continue;const h=Math.min((pl.max*z.pct+z.flat)*arHeal(),pl.max-pl.hp);if(h>0){pl.hp+=h;tmHealed(pl,h,'s0',z.ow);pop(pl.p,'+'+Math.max(1,nr(h)),'#9cff7a')}}}
+  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;if(state!='over')for(const pl of PL){if(pl.down||!ally(pl,z.ow)||Math.hypot(pl.p.x-z.x,pl.p.z-z.z)>z.r+PCR)continue;const h=Math.min((pl.max*z.pct+z.flat)*arHeal(),pl.max-pl.hp);if(h>0){pl.hp+=h;tmHealed(pl,h,'s0',z.ow)}}}
   if(z.n<=0)PHZ.splice(i,1)}}
 // Healing smoke, replayed by guests from the 'smoke' event.
 function smokeFx(x,z,r,dur){PSM.push({m:marker(x,z,r,.2,0x50e070,.7,.18),x,z,r,t:dur,acc:0})}
 function smokeTick(dt){for(let i=PSM.length-1;i>=0;i--){const s=PSM[i];s.t-=dt;s.acc+=dt/TS*40;
  while(s.acc>=1){s.acc--;const a=rnd(0,PI*2),d=s.r*Math.sqrt(Math.random());BUBBLES.add(particle(s.x+Math.cos(a)*d,rnd(.1,.7),s.z+Math.sin(a)*d,Math.random()<.5?0x6fe08a:0xb8ffc8,{size:rnd(.18,.42),vy:rnd(.3,.9)/TS,grav:0,fade:1/TS}))}
  if(s.t<=0){kill(s.m);PSM.splice(i,1)}}}
-function alcReset(){for(const f of PTL)kill(f.m);for(const s of PSM)kill(s.m);PTL.length=PHZ.length=PSM.length=0}
+function alcReset(){for(const f of PTL)kill(f.m);for(const s of PSM)kill(s.m);PTL.length=PHZ.length=PSM.length=0;for(const pl of PL)pl.potSh=0;for(const b of PBV.values())kill(b);PBV.clear()}
+// --- War potion shield visuals (host and guests): a red and grey bubble with balls sprouting from whoever holds it.
+const PBV=new Map(),POT_R=1.32,POTBALL=[0xff2818,0xd01008,0x9a9ea8,0xd8dce4];
+function potBalls(p,n,sp){for(let i=0;i<n;i++){const a=rnd(0,PI*2),s=rnd(.8,2.4)*sp,l=rnd(.6,.95);
+  WARBALLS.add(particle(p.x+Math.cos(a)*.25,rnd(.7,1.7),p.z+Math.sin(a)*.25,POTBALL[Math.random()*POTBALL.length|0],{size:rnd(.1,.18),vx:Math.cos(a)*s/TS,vz:Math.sin(a)*s/TS,vy:rnd(2.5,5)*sp/TS,grav:13/(TS*TS),fade:1/TS,life:l,life0:l}))}}
+function potBubbleMesh(){const g=new THREE.Group(),shell=(r,c,o)=>mesh(geo('Sphere',r,24,16),0,0,0,0,fx(c,o,{depthWrite:false,side:0}));
+ g.add(shell(1,0xe02818,.2),shell(1.05,0xa8acb8,.12));
+ // Three grey and red bands turning around the bubble.
+ const bands=new THREE.Group();[[0xc8ccd4,PI/2,0],[0xff3828,.5,.6],[0x8a8e98,-.7,-.4]].forEach(([c,rx,rz])=>{const m=mesh(geo('Torus',1.04,.025,5,40),0,0,0,0,fx(c,.6,{depthWrite:false}));m.rotation.set(rx,0,rz);bands.add(m)});
+ g.add(bands);g.userData.bands=bands;S.add(g);return g}
+function potBubbleTick(dtGame){const dt=dtGame/TS;
+ for(const pl of PL){let b=PBV.get(pl);const on=pl.potSh>0&&!pl.down&&!pl.gone&&state!='menu';
+  if(!on){if(b){if(!pl.down&&!pl.gone)potBalls(pl.p,18,1.4);kill(b);PBV.delete(pl)}continue}
+  if(!b)PBV.set(pl,b=potBubbleMesh());const p=pl.p,tt=T/TS;b.visible=pl.g.visible&&!stlHidden(pl);if(!b.visible)continue;
+  b.position.set(p.x,1.2,p.z);b.scale.setScalar(POT_R*(1+Math.sin(tt*6)*.035));b.userData.bands.rotation.y=tt*1.8;
+  for(let i=Math.floor(16*dt+Math.random());i>0;i--)potBalls(p,1,1.35)}
+ for(const[pl,b]of PBV)if(!PL.includes(pl)){kill(b);PBV.delete(pl)}}
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX,{potcast(i){onPl(i,p=>{potBalls(p,34,1.5);decal('wave',p.x,p.z,2.4,0xff3828,{from:.2,life:.45,follow:p});glow(p.x,1.2,p.z,0xff5040,{size:3,life:.25})})}});

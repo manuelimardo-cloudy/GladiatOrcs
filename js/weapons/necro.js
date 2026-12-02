@@ -37,22 +37,26 @@ function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
- if(i==0){P.bone=nv(NECRO.shield,0).dur*TS;ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,'¡Escudo de hueso!','#f0e8d0')}
+ if(i==0){const hp=boneAmount(P.hp<P.max*nv(NECRO.shield,0).low);P.bone=nv(NECRO.shield,0).dur*TS;P.boneSh=hp;tmShield(P,hp,'s0');ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,'¡Escudo de hueso!','#f0e8d0')}
  if(i==1)summonSkels(nv(NECRO.skel,1).cantidad);
  if(i==2){const c=nv(NECRO.hook,2),a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
   NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:habDmg(c.dano,c.ap)*skillDmgMult(),c,ow:P})}}
 
 // --- Bone shield ---
-const boneCut=low=>{const c=nv(NECRO.shield,0);return Math.min(1,(low?c.lowCut:c.cut)+apAdd(c.apReduccion))};
-const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*nv(NECRO.shield,0).low):1;
-// Called as the player being hit in melee by e (a monster or a rival's proxy), before or after the damage.
-function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=nv(NECRO.shield,0).chance)return;
- e.root=Math.max(e.root||0,nv(NECRO.shield,0).root*TS); // halved on players by the proxy
- if(E.includes(e))rootEnemy(e,Math.min(e.root||0,nv(NECRO.shield,0).root*TS),'bone'); // same bone cage as the hook
- const q=e.g.position;V_('bonegrip',q.x,q.z,e.cr);pop(q,'¡Inmovilizado!','#f0e8d0')}
+// P.bone = time left, P.boneSh = shield points left. Casting it again replaces the shield.
+// Points of a new shield; low: cast below NECRO.shield.low health. Shared with the tooltip.
+const boneAmount=low=>{const c=nv(NECRO.shield,0);return(c.escudo+apAdd(c.apEscudo))*(low?1+c.lowBonus:1)*arHeal()};
+// The shield was destroyed by damage (running as its owner, inside hurtP): the nova goes off on the next necroTick,
+// so nobody is hurt from inside another hit, and it still happens if that same hit kills the necromancer.
+const NBN=[];
+function boneBreak(){P.bone=P.boneSh=0;NBN.push({ow:P,x:P.p.x,z:P.p.z})}
+function boneNova(x,z){const c=nv(NECRO.shield,0),d=habDmg(c.dano,c.ap)*skillDmgMult(),hit=[];V_('bonenova',x,z,c.r);SFX.necropop();
+ eachE(x,z,c.r,e=>hit.push(e),true);
+ for(const e of hit){if(e.dead)continue;hurt(e,d*rnd(.95,1.05),false);if(e.dead||e.t.crate)continue;
+  e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(e.g.position,'¡Inmovilizado!','#f0e8d0')}}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
 function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
-function necroEnd(pl){pl.bone=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
+function necroEnd(pl){pl.bone=pl.boneSh=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
 
 // --- Skeletons ---
 function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
@@ -116,9 +120,10 @@ function hookStep(h,dt){const c=h.c,p=h.m.position,s0=h.s,want=Math.min(c.rng,s0
 
 // Host/solo, after movement and collisions.
 function necroTick(dt){necroMarkTick(dt);
+ for(const q of NBN.splice(0))if(state!='over')withPS(q.ow,'s0',()=>boneNova(q.x,q.z));
  for(let i=NHK.length-1;i>=0;i--){const h=NHK[i];withPS(h.ow,'s2',()=>{if(hookStep(h,dt)){kill(h.m);NHK.splice(i,1)}})}
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}
  for(let i=NSK.length-1;i>=0;i--){const s=NSK[i],ow=s.ow;s.t-=dt;
   if(s.t<=0||s.hp<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt));skelBar(s.g,s.hp)}}
-function necroReset(){for(const s of NSK)skelKill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=0}
+function necroReset(){for(const s of NSK)skelKill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=NBN.length=0}

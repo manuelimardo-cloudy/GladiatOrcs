@@ -70,7 +70,7 @@ function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.
   if(!n||e.dead||bruDodged(e))continue;
   const p=e.g.position,d=ch.d*(1+ch.extra*(n-1));V_('brudet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;dealt+=d;hurt(e,d,false);for(let k=0;k<n;k++)bruClot(p.x,p.z)}
  // Part of the damage dealt by the explosion heals the warlock.
- if(dealt>0){const h=bruHeal(P,dealt*BRUJO.curaMarca,'s1');if(h>.04)pop(P.p,'+'+(h<10?h.toFixed(1).replace('.',','):Math.round(h)),'#ff6070')}
+ if(dealt>0)bruHeal(P,dealt*BRUJO.curaMarca,'s1')
  if(any)SFX.bruboom()}
 
 // --- Blood clots: each detonated target leaves one on the floor. The warlock picks it up to heal over time; an enemy orc's basic attack destroys it ---
@@ -87,9 +87,8 @@ function bruClotTick(dt){const c=BRUJO.coagulo;
   if(b.t<=0){bruClotEnd(i,0);continue}
   if(!o.down&&!o.gone&&PL.includes(o)&&Math.hypot(o.p.x-b.x,o.p.z-b.z)<c.radio+PCR){(o.bhl||(o.bhl=[])).push({t:c.curaDur*TS,rate:o.max*c.vida/(c.curaDur*TS)});bruClotEnd(i,1)}}
  for(const pl of PL){if(!pl.bhl||!pl.bhl.length)continue;
-  for(const r of pl.bhl){const k=Math.min(dt,r.t);r.t-=dt;pl.bhA=(pl.bhA||0)+bruHeal(pl,r.rate*k,'p')}
-  pl.bhl=pl.bhl.filter(r=>r.t>0);
-  if(pl.bhA>=1||(!pl.bhl.length&&pl.bhA>.04)){pop(pl.p,'+'+Math.round(pl.bhA),'#ff6070');pl.bhA=0}}}
+  for(const r of pl.bhl){const k=Math.min(dt,r.t);r.t-=dt;bruHeal(pl,r.rate*k,'p')}
+  pl.bhl=pl.bhl.filter(r=>r.t>0);}}
 
 // Dread leap: a fast charge that bursts on the first enemy or wall; if it touches nothing it just stops at full range.
 function bruLeapTick(dt){const j=P.wj,c=nv(BRUJO.salto,2),p=P.p,step=Math.min(j.left,PERSONAJE.velocidad*c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let hit=false;
