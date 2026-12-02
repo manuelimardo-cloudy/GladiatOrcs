@@ -54,7 +54,7 @@ function devPerf(ms){
 // --- FPS / ping overlay -------------------------------------------------------------------------------------------------
 function devPerfShow(on){DEV.perf=on;if(!perfEl){perfEl=document.createElement('div');perfEl.id='perf';document.body.appendChild(perfEl)}perfEl.style.display=on?'block':'none';ovN=ovT=0;ovNet={bIn:NET.bIn,bOut:NET.bOut};perfEl.textContent='… fps'}
 function ovTick(){const fps=Math.round(ovN*1000/ovT),s=ovT/1000,net=NET.role!='solo'?' · '+NET.role+' · ping '+NET.rtt+' ms · ↓'+((NET.bIn-ovNet.bIn)/1024/s).toFixed(1)+' ↑'+((NET.bOut-ovNet.bOut)/1024/s).toFixed(1)+' KB/s':' · ping — (solo)';
- perfEl.textContent=fps+' fps'+net+' · '+PL.length+' jug · '+E.length+' enem'+(LOWFX?' · bajo':'');perfEl.style.color=fps>=50?'#9f9':fps>=30?'#fd6':'#f77';ovNet={bIn:NET.bIn,bOut:NET.bOut};ovN=ovT=0}
+ perfEl.textContent=fps+' fps'+net+' · '+PL.length+' jug · '+E.length+' enem'+(LOWFX?' · bajo':QI?' · q'+QI:'');perfEl.style.color=fps>=50?'#9f9':fps>=30?'#fd6':'#f77';ovNet={bIn:NET.bIn,bOut:NET.bOut};ovN=ovT=0}
 
 // --- One-second window: aggregate, diagnose, render ---------------------------------------------------------------------
 const mb=b=>b/1048576;
@@ -67,7 +67,7 @@ function pfWindow(){const now=pnow(),secs=(now-PF.t0)/1000,f=Math.max(1,PF.frame
  const parts=PSYS.reduce((a,L)=>a+L.length,0),inf=R.info;
  const W={t:new Date().toISOString(),fps:PF.frames/secs,avg:PF.sumMs/f,max:PF.maxMs,jank:PF.jank,long:PF.long,longMs:PF.longMs,cpu,sys,
   draws:PF.renders?PF.draws/PF.renders:0,tris:PF.renders?PF.tris/PF.renders:0,geo:inf.memory.geometries,tex:inf.memory.textures,prog:(inf.programs||[]).length,
-  res:R.domElement.width+'×'+R.domElement.height,scale:resScale,dpr:devicePixelRatio,low:LOWFX,force:QUAL.force,gpu:PF.gpu,scene:pfScene(),
+  res:R.domElement.width+'×'+R.domElement.height,scale:resScale,step:QI,post:POST.active(),shadow:GFX.shadow,dpr:devicePixelRatio,low:LOWFX,force:QUAL.force,gpu:PF.gpu,scene:pfScene(),
   heap:mem?{used:mb(mem.usedJSHeapSize),total:mb(mem.totalJSHeapSize),limit:mb(mem.jsHeapSizeLimit),trend,gcMin:PF.gcs.length}:null,
   dom:document.getElementsByTagName('*').length,pops,cache:CACHE.size,
   ent:{enem:E.length,jug:PL.length,ragdolls:RD.length,fx:FX.length,slash:SL.length,flechas:AW.length,orbes:FB.length,totems:TO.length,oro:GD.length,raices:ROOTS.length,particulas:parts},
@@ -98,7 +98,7 @@ function profBuild(){profEl=document.createElement('div');profEl.id='prof';
  document.body.appendChild(profEl);profCv=profEl.querySelector('canvas');profEl.querySelector('[data-p="ql"]').textContent=QL_TXT();
  profEl.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.p;
   if(a=='close')profToggle(false);
-  else if(a=='ql'){QUAL.force=QUAL.force==null?true:QUAL.force?false:null;setLowFx(QUAL.force==null?resScale<=.7:QUAL.force);if(QUAL.force===false&&resScale<1){resScale=1;R.setPixelRatio(1)}b.textContent=QL_TXT()}
+  else if(a=='ql'){qualForce(QUAL.force==null?true:QUAL.force?false:null);b.textContent=QL_TXT()}
   else if(a=='copy'){const t=JSON.stringify({ua:navigator.userAgent,cores:navigator.hardwareConcurrency,mem:navigator.deviceMemory,...PF.last},null,1);
    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>devNote('Reporte copiado'),()=>{console.log(t);devNote('Reporte en la consola')})}})}
 function profToggle(on){if(on==null)on=!PF.on;if(on){pfInstall();if(!profEl)profBuild();PF.t0=pnow();PF.net={bIn:NET.bIn,bOut:NET.bOut,nIn:NET.nIn,nOut:NET.nOut};for(const k in PF.sys)PF.sys[k].ms=PF.sys[k].n=0;PF.frames=PF.sumMs=PF.maxMs=0}

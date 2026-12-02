@@ -181,7 +181,7 @@ const FEARFACE=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,depthW
  oval(0,.46,.25,.31,'#2a0440',.07);oval(0,.62,.15,.1,'#8a2a6a');
  // Cold sweat drop.
  g.beginPath();g.moveTo(.72*r,-.78*r);g.quadraticCurveTo(.98*r,-.38*r,.76*r,-.32*r);g.quadraticCurveTo(.52*r,-.38*r,.72*r,-.78*r);g.fillStyle='#8ad8ff';g.fill();g.lineWidth=.05*r;g.stroke()})}));
-FEARFACE.renderOrder=20;
+noMip(FEARFACE.material.map);FEARFACE.renderOrder=20;
 // Floating grimoire, tattoos that light up and the channel / leap look.
 function bruPlayerFx(pl,dt){let v=BRV.get(pl);
  if(!v){v={lit:0,tat:own(new THREE.MeshBasicMaterial({color:TAT_DIM.getHex()})),tats:[]};BRV.set(pl,v);

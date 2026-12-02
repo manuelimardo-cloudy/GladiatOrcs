@@ -51,7 +51,7 @@ const CLASS_GEAR=[
   for(const a of K.arms){for(const y of[-.38,-.56])a.add(TC(.165*K.th,.18*K.th,.05,BN,0,y,0,8));a.add(SP(.04,TQ,0,-.47,.17*K.th),B(.2*K.th,.03,.02,0xf0e8d0,0,-.15,.16*K.th))}
   for(const l of K.legs)l.add(TC(.165*K.th,.17*K.th,.06,RD,0,-.36,0,8),CN(.035,.2,4,BN,.1,-.42,.12).rotateZ(PI),CN(.035,.2,4,BN,-.1,-.42,.12).rotateZ(PI))},
  // 2 · Arco de cazador — ranger: pointed hood, capelet, leather jerkin, quiver on the back, archer's bracer.
- (K,o,up,hd,aL)=>{const HG=0x3d5a2c,HD=0x2c4220,LT=0x7a5230,LD=0x4a3220,FE=0xe8e0c8,RD=0xc03028,MT=0x9a9ca4,Z=K.Z;
+ (K,o,up,hd,aL)=>{const HG=0x5a4228,HD=0x3a2a1a,LT=0x7a5230,LD=0x4a3220,FE=0xe8e0c8,RD=0xc03028,MT=0x9a9ca4,Z=K.Z;
   K.hood(HG,HD,.5,-1.15);K.collar(HG,.52,1.08,.24);K.chest(LT,.98);K.waist(LT);
   for(const y of[.18,.3,.42])up.add(B(.13,.022,.025,LD,0,y,.31*Z));
   bend(up,[[-.34,1.08,.18*Z],[-.12,.82,.44*Z],[.16,.52,.35*Z],[.36,.2,.29]],.04,.04,LD,5);
@@ -62,12 +62,12 @@ const CLASS_GEAR=[
   aL.add(TC(.16*K.th,.2*K.th,.34,LT,0,-.47,0,8));for(const y of[-.36,-.47,-.58])aL.add(TC(.205*K.th*(1+(y+.58)*.3),.205*K.th,.03,LD,0,y,0,8));
   K.gloves(LD,1.06);for(const l of K.legs)l.add(TC(.16*K.th,.168*K.th,.24,0xb8a888,0,-.44,0,8),TC(.17*K.th,.17*K.th,.03,LD,0,-.38,0,8),TC(.17*K.th,.17*K.th,.03,LD,0,-.5,0,8));K.boots(LD)},
  // 3 · Báculo de druida — antler crown with a leaf wreath, moss mantle, leaf skirt, bark bracers, a glowing seed.
- (K,o,up,hd)=>{const LV=[0x4f8a2e,0x6aa83a,0x3d6e24],BK=0x6a4a2e,BD=0x4a3420,AN=0xd8c8a0,MO=0x5a7a3a,GL=0x80ff90,Z=K.Z;
+ (K,o,up,hd)=>{const LV=[0x8a4a22,0xa8682e,0x6e3a1c],BK=0x6a4a2e,BD=0x4a3420,AN=0xd8c8a0,MO=0x6a5a40,GL=0xffb060,Z=K.Z;
   hd.add(TC(.29,.3,.06,BK,0,.17,-.01,10,[1.02,1,1.08]),gGlow(SP(.035,0,0,.25,.19),GL));
   for(let i=0;i<12;i++){const a=i/12*PI*2,l=I(.065,LV[i%3],Math.sin(a)*.31,.2,-.01+Math.cos(a)*.33);l.scale.set(1,.6,1.5);l.rotation.y=a;hd.add(l)}
   for(const sx of[-1,1]){bend(hd,[[sx*.17,.25,-.05],[sx*.28,.45,-.08],[sx*.36,.66,-.04],[sx*.48,.84,-.1]],.05,.018,AN);
    rod(hd,[sx*.29,.48,-.08],[sx*.2,.68,.06],.03,.012,AN);rod(hd,[sx*.37,.68,-.05],[sx*.32,.88,.05],.025,.01,AN);rod(hd,[sx*.42,.75,-.07],[sx*.62,.82,-.02],.022,.01,AN)}
-  K.mantle([MO,LV[2],0x4a6a30],.16);for(let i=0;i<16;i+=2){const a=i*PI/8,x=Math.sin(a)*.6*K.W,z=Math.cos(a)*.4*Z-.05;if(z>.2&&Math.abs(x)<.3)continue;up.add(CN(.09,.3,4,LV[i%3],x,.84,z).rotateX(PI))}
+  K.mantle([MO,LV[2],0x5a4a30],.16);for(let i=0;i<16;i+=2){const a=i*PI/8,x=Math.sin(a)*.6*K.W,z=Math.cos(a)*.4*Z-.05;if(z>.2&&Math.abs(x)<.3)continue;up.add(CN(.09,.3,4,LV[i%3],x,.84,z).rotateX(PI))}
   K.waist(0x5a5a34);for(let i=0;i<16;i++){const a=i*PI/8,x=Math.sin(a)*.48*K.W,z=Math.cos(a)*.38*Z;up.add(SP(.5,LV[i%3],x,-.18,z,[.15,.4,.05],[0,a,0]))}
   up.add(TC(.49,.47,.09,BD,0,.07,0,10,[1,1,.66]),TC(.1,.1,.04,BK,0,.66,.42*Z,8,null,[PI/2-.3,0,0]),gGlow(I(.055,0,0,.67,.45*Z),GL));
   bend(up,[[-.2,1.06,.2*Z],[-.08,.82,.42*Z],[0,.72,.43*Z]],.012,.012,BD,4);bend(up,[[.2,1.06,.2*Z],[.08,.82,.42*Z],[0,.72,.43*Z]],.012,.012,BD,4);
@@ -92,7 +92,7 @@ const CLASS_GEAR=[
   {const x=-(K.ax+.03),r=[0,0,.35];up.add(HS(.28,LT,x,.95,0,[1.1,.9,1.1],r),TC(.29,.3,.04,LD,x,.945,0,10,[1.1,1,1.1],r),HS(.24,IR,x-.08,.82,0,[1,.7,1.05],[0,0,.6]),SP(.04,RU,x+.04,1.12,.14),SP(.04,RU,x+.06,1.1,-.14))}
   bend(up,[[-.42*W,1.02,.2*Z],[-.15,.84,.43*Z],[.15,.54,.37*Z],[.38*W,.24,.3]],.035,.035,LD,5);
   bend(up,[[-.42*W,1.02,-.2*Z],[-.15,.84,-.38*Z],[.15,.54,-.34*Z],[.38*W,.24,-.28]],.035,.035,LD,5);
-  if(!K.f)for(const[x,y,z,a]of[[.16,.9,.39,.6],[.24,.82,.38,.5],[-.2,.66,.36,-.5]])up.add(B(.028,.2,.02,0x3e5a28,x,y,z).rotateZ(a));
+  if(!K.f)for(const[x,y,z,a]of[[.16,.9,.39,.6],[.24,.82,.38,.5],[-.2,.66,.36,-.5]])up.add(B(.028,.2,.02,0x4a3220,x,y,z).rotateZ(a));
   {const rp=mesh(geo('Torus',.475,.035,4,16),0xa08a60,0,.14,0);rp.rotation.x=PI/2;rp.scale.set(1,.64,1);up.add(rp,SP(.06,0xa08a60,.12,.13,.31),SP(.5,0xa08a60,.15,.02,.31,[.05,.18,.03]))}
   K.bracers(WR,-.47,.24);for(const a of K.arms)for(const y of[-.4,-.53])a.add(TC(.19*K.th,.19*K.th,.025,LD,0,y,0,8));
   for(const l of K.legs)l.add(TC(.15*K.th,.165*K.th,.2,WR,0,-.45,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.4,0,8),TC(.168*K.th,.168*K.th,.025,LD,0,-.5,0,8))},
@@ -108,7 +108,7 @@ const CLASS_GEAR=[
   const bk=new THREE.Group();bk.position.set(-.5*K.W,-.06,.1);bk.rotation.y=-1.2;bk.add(B(.22,.28,.09,0x5a1010,0,0,0),B(.2,.26,.095,0xe8dcc0,.012,0,0),B(.05,.05,.1,GD,-.09,.12,0),B(.05,.05,.1,GD,-.09,-.12,0),gGlow(B(.07,.07,.02,0,0,0,.05),EM));up.add(bk);
   K.sleeves(RB,RD);for(const a of K.arms)a.add(TC(.285*K.th,.285*K.th,.04,GD,0,-.59,0,8));K.gloves(CH,1.05);K.boots(CH)},
  // 7 · Pociones de alquimia — keeps the potion satchel; adds brass goggles, leather apron, thick gloves.
- (K,o,up,hd)=>{const BR=0xb08a3a,LT=0x8a6040,LD=0x5a3a22,GV=0x2e4a3a,Z=K.Z;
+ (K,o,up,hd)=>{const BR=0xb08a3a,LT=0x8a6040,LD=0x5a3a22,GV=0x4a2228,Z=K.Z;
   hd.add(TC(.285,.29,.05,0x3a2a1a,0,.2,-.02,10,[1.02,1,1.08]));
   for(const sx of[-1,1])hd.add(TC(.075,.075,.08,BR,sx*.1,.23,.2,8,null,[PI/2-.6,0,0]),gGlow(TC(.058,.058,.02,0,sx*.1,.255,.235,8,null,[PI/2-.6,0,0]),0x70e0c0));
   hd.add(B(.06,.03,.03,BR,0,.23,.24));
@@ -216,7 +216,7 @@ const CLASS_GEAR=[
   for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.12,VI,0,-.5,0,8))},
  // 15 · Windblade Master — barely dressed swordmaster: pointed helmet swept far back, side fins, one light shoulder
  //     guard, sash, flying scarf and wraps.
- (K,o,up,hd)=>{const ST=0xb8d4d0,DK=0x1e4a44,TE=0x2fb894,PA=0xe8fff6,Z=K.Z,W=K.W;
+ (K,o,up,hd)=>{const ST=0xb8d4d0,DK=0x2a3445,TE=0x8ab4d8,PA=0xe8fff6,Z=K.Z,W=K.W;
   // Helmet: close cap, a long blade-like crest and two fins raking backwards.
   hd.add(HS(.31,ST,0,.09,-.03,[1.02,1,1.08]),TC(.318,.322,.05,DK,0,.11,-.03,12,[1.02,1,1.08]),CN(.07,.2,4,PA,0,.2,.28).rotateX(PI/2+.5));
   bend(hd,[[0,.32,.06],[0,.43,-.22],[0,.45,-.55],[0,.4,-.92]],.12,.012,ST,4);

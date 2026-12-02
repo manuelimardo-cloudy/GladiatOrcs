@@ -29,6 +29,12 @@ function totemModel(k){if(TOTEM_MODEL[k])return TOTEM_MODEL[k];
   for(let j=0;j<4;j++){const claw=new THREE.Group();claw.rotation.y=j*PI/2+PI/4;
    claw.add(tilt(TC(.11,.16,.55,0xa8a8a0,.44,1.5,0,5),0,0,-.45),tilt(CN(.11,.6,5,0xe8e0c8,.43,1.98,0),0,0,.5));add(claw)}
   top.add(shp(mesh(geo('Icosahedron',.24,0),0,0,1.92,0,M(0xcfe8ff,0x507090)),[.8,1.5,.8]))}
+ // Tribal dressing common to all totems: bone spikes around the base, two trophy skulls, hanging rags and dark rubble.
+ {const BONE=0xcfc5a8;
+  for(let j=0;j<6;j++){const a=j*PI/3+.25;add(tilt(CN(.07,.55,4,BONE,Math.cos(a)*.86,.28,Math.sin(a)*.86),Math.sin(a)*.55,0,-Math.cos(a)*.55))}
+  for(let j=0;j<5;j++){const a=j*PI*2/5+1;add(shp(I(.26,j%2?0x3a3632:0x2a2724,Math.cos(a)*.98,.12,Math.sin(a)*.98),[1,.6,1],[a,a*2,0]))}
+  for(const s of[-1,1]){add(SP(.16,BONE,s*.62,.2,.48,[1,1.05,1.05]),B(.17,.09,.14,0xb8ad90,s*.62,.07,.55),SP(.045,0x0a0604,s*.57,.23,.62),SP(.045,0x0a0604,s*.67,.23,.62));
+   for(let j=0;j<3;j++)add(B(.05,.5+j*.12,.02,j%2?0x4a1414:0x2a2018,s*(.34+j*.07),.95-j*.04,.32+j*.01))}}
  bake(g,'totem'+k);return TOTEM_MODEL[k]=g}
 function totemAnim(t){const top=t.top,a=T/TS+t.x;
  if(t.k==0){const f=Math.sin(a*17)*.12+Math.sin(a*29)*.07;top.scale.set(1-f*.5,1+f,1-f*.5);top.position.y=-1.6*f;top.rotation.y=a*2.5}

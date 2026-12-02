@@ -28,6 +28,8 @@ function streakTick(dt){let n=0;const L=STK.L,o=STK.o,im=STK.im;
   const k=1-q.t/q.life,sp=Math.hypot(q.vx,q.vy,q.vz)||1;o.position.set(q.x,q.y,q.z);o.lookAt(q.x+q.vx,q.y+q.vy,q.z+q.vz);o.scale.set(q.w*k,q.w*k,Math.max(q.w,sp*q.len*k));o.updateMatrix();im.setMatrixAt(n,o.matrix);im.setColorAt(n,STK.col.setHex(q.c));L[n++]=q}
  L.length=n;im.count=n;if(n){im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}}
 // --- Painted textures ---
+// noMip: textures only ever drawn face-on (Sprites) skip mipmaps (-33% VRAM, no mip generation); ground decals keep them to avoid shimmer at the oblique camera angle.
+const noMip=t=>(t.generateMipmaps=false,t.minFilter=THREE.LinearFilter,t);
 function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.translate(size/2,size/2);draw(g,size/2);return new THREE.CanvasTexture(c)}
 const radial=(g,R0,stops)=>{const gr=g.createRadialGradient(0,0,0,0,0,R0);for(const[k,a]of stops)gr.addColorStop(k,'rgba(255,255,255,'+a+')');g.fillStyle=gr;g.beginPath();g.arc(0,0,R0,0,7);g.fill()};
 const TEX={

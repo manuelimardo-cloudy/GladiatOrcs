@@ -57,12 +57,12 @@ function gearBuild(pl,mask){const fem=pl.fem,f=fem?.84:1,th=fem?.88:1,cy=fem?.78
   hd.add(dynG(h,'spin',{sp:1.4}))}
  if(hasG(mask,'escudo_tosco')){// escudo tosco: rodela de madera en el antebrazo izquierdo
   G.aL.add(SP(.22,LEATH,-.18,-.46,0,[.28,1,1]),SP(.07,IRON,-.25,-.46,0))}
- if(hasG(mask,'guante_orco'))for(const a of arms)a.add(TC(.17*th,.17*th,.1,0x4a6a2a,0,-.66,0,8));
+ if(hasG(mask,'guante_orco'))for(const a of arms)a.add(TC(.17*th,.17*th,.1,0x5a3a2a,0,-.66,0,8));
  if(hasG(mask,'guante_caster'))G.wp.add(TC(.175*th,.175*th,.08,0x2a4a9a,0,-.5,0,8),mesh(geo('Sphere',.045,6,4),0,0,-.5,.18,MB(0x70b0ff)));
  if(hasG(mask,'amuleto_mana'))up.add(SP(.07,GOLD,0,cy+.18,cz+cr*.75),mesh(geo('Octahedron',.05,0),0,0,cy+.18,cz+cr*.75+.07,MB(0x60a0ff)));
  if(hasG(mask,'gema_vida')){const g=mesh(geo('Octahedron',.1,0),0,0,0,0,MB(0xff4060));up.add(dynG(g,'orbit',{r:.8,y:.9,sp:1.8,ph:PI}))}
  // --- Zapatería: se ve el primer par de botas del inventario ---
- const boot=[['botas_desgarradas',0x7a6a50],['botas_usadas',0x8a5a30],['botas_aprendizaje',0x6a3a8a],['botas_regen',0x3a8ad0],['botas_escapista',0xd0b020],['botas_defensor',IRON],['botas_tirador',0x3a7a3a]].find(b=>hasG(mask,b[0]));
+ const boot=[['botas_desgarradas',0x7a6a50],['botas_usadas',0x8a5a30],['botas_aprendizaje',0x6a3a8a],['botas_regen',0x3a8ad0],['botas_escapista',0xd0b020],['botas_defensor',IRON],['botas_tirador',0x6a3a22]].find(b=>hasG(mask,b[0]));
  if(boot)for(const[l]of legs)l.add(TC(.185,.185,.09,boot[1],0,-.5,0,8),SP(.105,boot[1],0,-.63,.25,[1.15,.62,1]));
  return G}
 // quita el equipo anterior, arma el nuevo, lo fusiona por hueso (pocas llamadas de dibujo) y lo cuelga del orco

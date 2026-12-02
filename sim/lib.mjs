@@ -32,13 +32,13 @@ export async function launch(){
  const exe=findChromium();
  return chromium.launch({executablePath:exe,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--mute-audio']})}
 
-export async function openPage(browser,url,log=()=>{}){
+export async function openPage(browser,url,log=()=>{},extra=''){
  const ctx=await browser.newContext({viewport:{width:640,height:360}}),page=await ctx.newPage();
  for(const[re,name]of CDN){const body=await cdnCache(re==CDN[0][0]?'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js':'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',name);
   await page.route(re,r=>r.fulfill({body,contentType:'application/javascript'}))}
  await page.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
  page.on('pageerror',e=>log('[pageerror] '+e.message));
- await page.goto(url+'?sim=1',{waitUntil:'load'});
+ await page.goto(url+'?sim=1'+extra,{waitUntil:'load'});
  await page.waitForFunction(()=>window.SIM&&window.SIM.ready,null,{timeout:60000});
  await page.waitForTimeout(800); // the game bakes its models 200 ms after loading; starting before that would change the random stream
  page.ctx=ctx;return page}
