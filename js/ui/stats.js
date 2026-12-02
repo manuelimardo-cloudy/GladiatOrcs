@@ -3,7 +3,7 @@
 let statPv=null;
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),rup:pl.rupT>0}}
+function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpBase:pl.mpBase||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),rup:pl.rupT>0}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;m=withAttrs(m);
  for(const a of['str','agi','int','dmg','ap','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
@@ -21,9 +21,7 @@ const STAT_ROWS=[
  ['✨','Poder de habilidad','Mejora el daño de tus habilidades.',s=>s.ap,0,''],
  ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?ARCO.veneno.frenesiIntervalo:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
  ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
- ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(s.rup?1+HAMMER.rupture.ms:1)*(1+(WPN[w].ms||0))-1)*100,0,'%'],
- ['❤️','Regeneración de vida','Vida que recuperás por segundo.',s=>s.hpR,1,''],
- ['💧','Regeneración de maná','Maná que recuperás por segundo.',s=>manaRegen(s),1,'']
+ ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(s.rup?1+HAMMER.rupture.ms:1)*(1+(WPN[w].ms||0))-1)*100,0,'%']
 ];
 // One entry per window: container id, its rows, whether the name is shown next to the value, fixed header.
 const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:false,head:'<div class="inv-h">Atributos</div>'}];
@@ -40,7 +38,13 @@ for(const bx of STAT_BOXES){const box=$(bx.id);
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
 function barPv(pl){const m=withAttrs(pvMods());if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),mmp=pl.mmp+k*(m.mmp||0),
  hp=Math.min(max,pl.hp+(k>0?(m.max||0)+(m.hp||0):0)),mp=Math.min(mmp,pl.mp+(k>0?(m.mmp||0)+(m.mp||0):0));
- return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),mmp:mmp-pl.mmp,sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0)}}
+ const nx=statMods(statSnap(pl),pvMods(),k),d1=x=>+x.toFixed(1);
+ return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),mmp:mmp-pl.mmp,sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0),hpR:d1(nx.hpR-(pl.hpR||0)),mpR:d1(manaRegen(nx)-manaRegen(pl))}}
+// Regen label at the empty end of the HP and mana bars: hover shows where it comes from.
+for(const[id,name,parts]of[['hpr','❤️ Regeneración de vida',hpRegenParts],['mpr','💧 Regeneración de maná',mpRegenParts]]){const el=$(id);
+ el.addEventListener('pointerover',e=>{if(e.pointerType!='mouse'||!LP)return;const L=parts(viewPl());
+  showTipAt(el,'<b>'+name+'</b><br>Por segundo: <b>'+numFmt(regenSum(L),1)+'</b>'+L.filter(r=>r[1]>0).map(r=>'<br>'+r[0]+': +'+numFmt(r[1],1)).join(''))});
+ el.addEventListener('pointerleave',hideTip)}
 
 // Inventory height = left column (attributes + stats) height: resize its slots to match.
 function syncInvH(){const inv=$('inv'),ch=$('char'),sl=$('inv-slots');if(!inv||!ch||!sl||getComputedStyle(ch).display=='none'||innerWidth<=1140)return;

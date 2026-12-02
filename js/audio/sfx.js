@@ -3,8 +3,8 @@ let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
 // Recorded one-shots (name -> file); SREC[name] holds the decoded buffer once loaded.
 // SAUD: plain <audio> elements, used when fetch() is blocked (game opened by double-click = file://) so no buffer can be decoded.
-const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.mp3',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.mp3',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.mp3',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.mp3',cwave:'OLA DE FRIO AL DESLIZAR.mp3',chit:'OLA DE FRIO AL IMPACTAR.mp3',cube:'CUBO DE HIELO.mp3',knife:'CUCHILLA MALIGNA AL IMPACTAR.mp3',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.mp3'};
-let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.m4a',d=>WARB=d);ld('audio/dash.m4a',d=>DASHB=d);ld('audio/axeshout.m4a',d=>SHOUTB=d);ld('audio/whoosh.mp3',d=>WHOOB=d);ld('audio/swing.mp3',d=>SWGB=d);ld('audio/grrrrr.m4a',d=>GRRB=d);for(const[k,f]of Object.entries(SRECF)){const u=encodeURI('audio/'+f);const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
+const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.ogg',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.ogg',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.ogg',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.ogg',cwave:'OLA DE FRIO AL DESLIZAR.ogg',chit:'OLA DE FRIO AL IMPACTAR.ogg',cube:'CUBO DE HIELO.ogg',knife:'CUCHILLA MALIGNA AL IMPACTAR.ogg',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.ogg',thorn1:'plant_thorns_growing_#1-1796170343761.ogg',thorn2:'plant_thorns_growing_#2-1796170362887.ogg',thorn3:'plant_thorns_growing_#3-1796170362889.ogg',thorn4:'plant_thorns_growing_#4-1796170362891.ogg'};
+let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.ogg',d=>WARB=d);ld('audio/dash.ogg',d=>DASHB=d);ld('audio/axeshout.ogg',d=>SHOUTB=d);ld('audio/whoosh.ogg',d=>WHOOB=d);ld('audio/swing.ogg',d=>SWGB=d);ld('audio/grrrrr.ogg',d=>GRRB=d);THORN_B64.forEach((s,i)=>{const bin=atob(s),u8=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u8[j]=bin.charCodeAt(j);AC.decodeAudioData(u8.buffer).then(d=>SREC['thorn'+(i+1)]=d).catch(()=>{})});for(const[k,f]of Object.entries(SRECF)){if(k.startsWith('thorn'))continue;const u=encodeURI('audio/'+f).replace(/#/g,'%23');const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
@@ -39,6 +39,9 @@ const lastFx={};
 // Plays a recorded buffer; returns false while it isn't loaded so the caller can fall back to the synth.
 const recSnd=(k,v)=>{const d=SREC[k];if(!d){const a=SAUD[k];if(!a||a.error)return false;if(AV>=AV_MAX)return true;const c=a.cloneNode();c.volume=Math.min(1,v);c.play().catch(()=>{});return true}if(AV>=AV_MAX)return true;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=v;b.connect(g);g.connect(AC.destination);voice(b);b.start();return true};
 const addFx=(k,fn)=>{SFX[k]=()=>{if(!AC||mute)return;const t=AC.currentTime;if(t-lastFx[k]<.04)return;lastFx[k]=t;fn(sTone,sNoise)}};
+// Druid thorns: the 4 recordings layered at once; reversed (also all at once) when the roots catch someone. Reversed buffers are built on first use.
+const THK=['thorn1','thorn2','thorn3','thorn4'],THREV={};
+const thornSnd=rev=>{if(!THK.every(k=>SREC[k])){if(rev||!THK.every(k=>SAUD[k]&&!SAUD[k].error))return false;if(AV<AV_MAX)for(const k of THK)recSnd(k,.5);return true}if(AV>=AV_MAX)return true;for(const k of THK){let d=SREC[k];if(rev){if(!THREV[k]){const r=AC.createBuffer(d.numberOfChannels,d.length,d.sampleRate);for(let c=0;c<d.numberOfChannels;c++)r.getChannelData(c).set(d.getChannelData(c).slice().reverse());THREV[k]=r}d=THREV[k]}const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=.5;b.connect(g);g.connect(AC.destination);voice(b);b.start()}return true};
 Object.entries({
  // War axe: whirlwind, war trance, shout. 'whirl' is each spin.
  w0_0:(T,N)=>{T(0,150,95,.22,'sawtooth',.09,.02,0,900);N(0,.3,500,2600,.12,'bandpass',2)},
@@ -60,9 +63,12 @@ Object.entries({
  w2_1:(T,N)=>{T(0,1600,300,.3,'sawtooth',.06,.008,0,4000);N(0,.35,6000,900,.15,'bandpass',3);T(0,220,90,.12,'triangle',.14)},
  w2_2:(T,N)=>{for(let i=0;i<6;i++)T(i*.06,rnd(180,320),rnd(500,800),.07,'sine',.1);N(0,.45,3500,1500,.05,'highpass')},
  // Druid: roots, rejuvenate, stoneskin, and the stoneskin explosion.
- w3_0:(T,N)=>{T(0,70,130,.55,'sawtooth',.14,.08,18,500);for(let i=0;i<5;i++)N(.05+i*.08,.07,rnd(900,1800),300,.14,'bandpass',5)},
+ w3_0:(T,N)=>{if(thornSnd(false))return;T(0,70,130,.55,'sawtooth',.14,.08,18,500);for(let i=0;i<5;i++)N(.05+i*.08,.07,rnd(900,1800),300,.14,'bandpass',5)},
  w3_1:(T,N)=>{[392,494,587,784,988].forEach((f,i)=>T(i*.09,f,f*1.01,.45,'triangle',.06,.05,6));N(0,.6,4000,7000,.025,'highpass')},
  w3_2:(T,N)=>{N(0,.2,1200,250,.22,'bandpass',2);T(0,160,80,.2,'square',.08,.008,0,700);T(.1,330,326,.45,'triangle',.08)},
+ rootgrab:(T,N)=>{thornSnd(true)},
+ // Stoneskin about to blow: dry stone tick + low knock, repeated faster as the time runs out.
+ skinwarn:(T,N)=>{T(0,1500,1100,.07,'square',.07,.002,0,3000);T(0,300,180,.09,'triangle',.12,.002);N(0,.03,5000,2000,.08,'highpass')},
  skinboom:(T,N)=>{N(0,.45,1800,90,.35);T(0,110,32,.4,'sine',.35);for(let i=0;i<4;i++)N(.06+i*.05,.06,rnd(1500,3000),600,.08,'bandpass',6)},
  // Claws: bloodthirst, rend (and each swipe), piercing strike (charge, full charge, release).
  w4_0:(T,N)=>{T(0,120,60,.5,'sawtooth',.16,.06,22,700);T(.05,62,40,.14,'sine',.3);T(.25,58,38,.16,'sine',.25)},
@@ -115,6 +121,8 @@ Object.entries({
  w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
  boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
  hookhit:(T,N)=>{N(0,.2,1800,300,.22);T(0,120,50,.25,'sine',.25);T(.03,900,300,.25,'sine',.07,.01,18)},
+ // Toque mortal (3er golpe): estallido sombrío — golpe sub-grave, rugido de ruido que se hunde, huesos que crujen y un lamento disonante descendente.
+ necropop:(T,N)=>{N(0,.08,6000,1500,.4,'highpass');T(0,95,24,.9,'sine',.55,.003);T(0,160,45,.6,'sawtooth',.18,.01,0,500);N(0,.7,1400,70,.45);T(.03,311,196,.8,'sawtooth',.07,.03,6,900);T(.03,330,208,.8,'sawtooth',.07,.03,6,900);for(let i=0;i<6;i++)N(.07+i*.06,.05,rnd(900,2400),400,.16*(1-i/9),'bandpass',6)},
  // Dual daggers: malign blade (and its hit), stealth, stab & slash.
  w12_0:(T,N)=>{N(0,.18,4000,900,.18,'bandpass',4);T(0,700,200,.2,'sawtooth',.07)},
  w12_1:(T,N)=>{N(0,.6,1800,200,.16,'bandpass',2);T(0,300,80,.5,'sine',.1,.05,8)},
@@ -153,7 +161,7 @@ Object.entries({
  regen:(T,N)=>{[440,554,659].forEach((f,i)=>T(i*.1,f,f*1.02,.5,'sine',.07,.1,4))},
  charges:(T,N)=>{[700,900,1150,1500].forEach((f,i)=>T(i*.05,f,f*1.2,.1,'triangle',.07))},
  heal:(T,N)=>{[660,880,1320].forEach((f,i)=>T(i*.08,f,f,.45,'sine',.09,.03))},
- // Dash: recorded whoosh (audio/dash.m4a), silent until it has loaded.
+ // Dash: recorded whoosh (audio/dash.ogg), silent until it has loaded.
  dash:(T,N)=>{if(!DASHB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=DASHB;g.gain.value=.5;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
  roll:(T,N)=>{N(0,.3,1400,250,.18);N(.18,.16,900,200,.12)},
  flash:(T,N)=>{T(0,200,2400,.12,'square',.05);T(.1,2400,600,.18,'sine',.1);N(0,.15,7000,2000,.1,'highpass')},

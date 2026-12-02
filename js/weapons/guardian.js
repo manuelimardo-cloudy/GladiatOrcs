@@ -66,9 +66,11 @@ function guardFx(){skinFx();for(const pl of PL){const on=pl.gcR>0&&!pl.down&&!pl
  if(on){pl.gcm.position.set(pl.p.x,.08,pl.p.z);pl.gcm.scale.setScalar(pl.gcR)}}}
 // Stoneskin visual, driven by pl.skinOn so host and guests draw it the same way.
 // skinStone is also what the break effect (VX.rocks) throws, so the stones fly off from where they were orbiting.
-const SKIN_N=14,SKIN_R=.85,SKIN_SPIN=2;
+const SKIN_N=28,SKIN_R=.85,SKIN_SPIN=2,SKIN_FAST=5; // SKIN_FAST: extra spin multiplier reached at the moment of explosion
 const skinStone=j=>{const a=j*PI*2/SKIN_N;return I(j%2?.22:.3,j%2?0x8a8e98:0x6a6e76,Math.cos(a)*SKIN_R,.6+(j%3)*.55,Math.sin(a)*SKIN_R)};
 function skinFx(){for(const pl of PL){const on=pl.skinOn&&!pl.down&&!pl.gone;
  if(on&&!pl.skm){const g=pl.skm=new THREE.Group();for(let j=0;j<SKIN_N;j++)g.add(skinStone(j));S.add(g)}
  if(!pl.skm)continue;pl.skm.visible=on;
- if(on){pl.skm.position.set(pl.p.x,0,pl.p.z);pl.skm.rotation.y=T*SKIN_SPIN}}}
+ if(on){const u=pl.skm.userData,k=pl.skin,w=STONESKIN.aviso*TS,fast=k&&k.t<w?1+SKIN_FAST*(1-Math.max(0,k.t)/w):1;
+  u.a=(u.a||0)+(u.T0==null?0:Math.max(0,T-u.T0))*SKIN_SPIN*fast;u.T0=T;
+  pl.skm.position.set(pl.p.x,0,pl.p.z);pl.skm.rotation.y=u.a}else pl.skm.userData.T0=null}}

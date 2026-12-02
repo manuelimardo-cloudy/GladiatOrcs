@@ -25,6 +25,7 @@ const withPS=(pl,src,fn)=>withP(pl,()=>tmRun(src,null,fn));
 function tmDmg(d){if(!(d>0)||!P)return;const ow=TOWN||P;let rest=d;
  if(TSPLIT)for(const[s,f,o]of TSPLIT){const a=d*f;tmOf(o||ow).dmg[s]+=a;rest-=a}
  if(!TOWN&&P.trT>0&&P.trD>0){const a=rest*P.trD/(1+P.trD);tmOf(P).dmg.s1+=a;rest-=a}
+ if(!TOWN&&warBonus(P)>1){const a=rest*(1-1/warBonus(P));tmOf(P).dmg.p+=a;rest-=a}
  if(rest>0)tmOf(ow).dmg[TSRC||'b']+=rest}
 const tmKill=()=>{if(P)tmOf(TOWN||P).kills++};
 // Heals pl by h exactly like pl.hp=Math.min(pl.max,pl.hp+h), and credits what was really healed to giver's src.

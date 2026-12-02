@@ -13,7 +13,7 @@ const ITEM_ACTS={
 };
 const isNum=v=>typeof v=='number'&&isFinite(v);
 // Reemplaza {dato} y {dato%} en los textos por los números del objeto.
-const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k];
+const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k]??(k=='BLOQUEO_REDUCE'?BLOQUEO_REDUCE:undefined);
  if(!isNum(v)){tiendaError(id+': el texto usa '+all+' pero no existe ese número');return all}
  return String(p?Math.round(v*1000)/10:v).replace('.',',')+p});
 function buildItem(o){const it={id:o.id,ic:o.icono||'',n:o.nombre||o.id,p:o.precio};
@@ -75,8 +75,13 @@ function itemTick(dt){const s=dt/TS;
  let hp=P.hpR||0,mp=0;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
  P.hp=Math.min(P.max,P.hp+hp*s);P.mp=Math.min(P.mmp,P.mp+mp*s)}
-// Maná por segundo: base 1,5 aumentada por mpRp, más el plano de los objetos.
-const manaRegen=pl=>PERSONAJE.manaPorSegundo*(1+(pl.mpRp||0))+(pl.mpR||0);
+// Maná por segundo: base de la clase (CLASES, más lo ganado por nivel) aumentada por mpRp, más el plano de los objetos.
+const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
+// Regeneración por segundo desglosada [origen, valor]: la leen las barras de vida y maná y su tooltip.
+const stanceRegen=pl=>pl.dstT>0?pl.dstH*arHeal():0,potionRegen=(pl,k)=>(pl.regs||[]).reduce((a,r)=>a+(r[k]||0),0);
+const hpRegenParts=pl=>[['Base, atributos y objetos',pl.hpR||0],['Pociones',potionRegen(pl,'hp')],['Posición defensiva',stanceRegen(pl)]];
+const mpRegenParts=pl=>[['Base, atributos y objetos',manaRegen(pl)],['Pociones',potionRegen(pl,'mp')],['Canción: flujo',druidMana(pl)]];
+const regenSum=L=>L.reduce((a,r)=>a+r[1],0);
 // Cargas del amuleto al lanzar un hechizo.
 function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act?.max||0,(P.chrg||0)+1)}
 

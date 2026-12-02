@@ -47,7 +47,7 @@ function windBleed(e,total,src){if(e.dead||e.t.crate||bruDodged(e))return;const 
  (e.wbb||(e.wbb=[])).push({n,iv,t:iv,per:total/n,ow:P,src})}
 // One bleed tick (acting player = the Windblade): heals a share of what was really taken from the target.
 function windBleedTick(e,d){
- const pool=()=>e.pvp?e.pl.hp+(e.pl.sh||0)+(e.pl.skin&&e.pl.skin.hp>0?e.pl.skin.hp:0):Math.max(0,e.hp);
+ const pool=()=>e.pvp?e.pl.hp+shieldOf(e.pl):Math.max(0,e.hp);
  const before=pool();hurt(e,d,false,1);const dealt=Math.max(0,before-pool());
  if(!dealt||P.down||P.gone)return;const c=VIENTO.sangrado;
  P.wbH=(P.wbH||0)+tmHeal(P,dealt*(e.pvp?c.curaOrco:c.curaMonstruo),'p');
@@ -140,7 +140,9 @@ function windPlayerTick(dt){
 function windTick(dt){
  for(let i=WBS.length-1;i>=0;i--){const f=WBS[i];withPS(f.ow,f.src,()=>{const p=f.m.position,t=Math.min(dt,Math.max(0,f.life)),n=Math.max(1,Math.ceil(f.v.length()*t/.4));let wall=false;
   for(let s=0;s<n&&!wall;s++){p.addScaledVector(f.v,t/n);wall=inPillar(p);
-   for(const e of E)if(!e.dead&&!f.h.has(e)&&!bruDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<VIENTO.corte.ancho+e.cr){f.h.add(e);windHit(f,e)}}
+   const cut=e=>{if(!e.dead&&!f.h.has(e)&&!bruDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<VIENTO.corte.ancho+e.cr){f.h.add(e);windHit(f,e)}};
+   // An empowered cut is tagged as a skill, but it is still the basic attack: totems take it as one.
+   for(const e of E)e.tot?tmRun('b',null,()=>cut(e)):cut(e)}
   f.life-=dt;if(wall||f.life<=0){S.remove(f.m);WBS.splice(i,1)}})}
  // The clone left behind by the dash flies back to its owner, cutting on the way.
  for(let i=WBK.length-1;i>=0;i--){const k=WBK[i];if(k.ow.down||k.ow.gone){kill(k.m);WBK.splice(i,1);continue}

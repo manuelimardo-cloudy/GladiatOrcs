@@ -1,6 +1,6 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
 // Times are in seconds (multiplied by TS when used); ability damage is habDmg(dano,ap): "dano" at the skill's level + AP x ap.
-// passive: fraction of the damage dealt to rival orcs that heals the necromancer (arena only, see pvpHurt).
+// passive: Toque mortal (golpes, pct, minExtra, markDur), see necroHit.
 // NECRO is defined in balance_orcos.js. shield.lowCut applies below `low` health; skel.spd is times the necromancer's speed;
 // hook.w is the half-width of the hitbox. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NPL: enemies being dragged (host/solo only).
@@ -15,6 +15,25 @@ function boneBolt(x,y,z){const g=new THREE.Group(),tip=mesh(geo('Cone',.12,.5,5)
 const necroCost=()=>P.mmp*NECRO.bolt.mp;
 function necroAttack(){P.mp=Math.max(0,P.mp-necroCost());const c=NECRO.bolt,a=P.g.rotation.y,m=boneBolt(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  PA.push({m,k:15,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d:atkDmg(),pierce:0,slow:0,bas:0,pen:0,h:[],ow:P});SFX.boneshot()}
+// Every NECRO.passive.golpes-th consecutive bolt on the same target deals extra damage: max(minExtra, pct x target's max health). Runs as the necromancer (P).
+// The count lives on the target (e.nm = {n,t,ow}) so everyone can see it; it expires after NECRO.passive.markDur seconds without a hit.
+function necroHit(e){const c=NECRO.passive,n=e.nm&&e.nm.ow===P?e.nm.n+1:1;
+ if(n<c.golpes){e.nm={n,t:c.markDur*TS,ow:P};return}
+ e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<c.golpes;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
+ if(e.dead&&!e.pvp)return;const x=Math.max(c.minExtra,c.pct*(e.max||e.hp||0));
+ hurt(e,x,false,true);SFX.necropop();const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,'¡Toque mortal!','#f0e8d0')}
+// Host/solo: expires marks and clears those of dead targets.
+function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||e.dead||m.ow.down||m.ow.gone)e.nm=null}}
+// Every client: three circles around the target, slowly orbiting. Each hit fills one; the 3rd one pops (see necroHit).
+const NMC=0xe8dcc0,NMR=.8,NMS=.26;
+const nmPos=(p,k,y)=>{const a=T/TS*1.6+k*PI*2/NECRO.passive.golpes;return[p.x+Math.cos(a)*NMR,y,p.z+Math.sin(a)*NMR]};
+function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
+  for(let k=0;k<NECRO.passive.golpes;k++){const[x,yy,z]=nmPos(p,k,y),on=k<n,m=LOWFX?4:7;
+   for(let j=0;j<m;j++){const b=j/m*PI*2;glow(x+Math.cos(b)*NMS,yy+Math.sin(b)*NMS,z,on?NMC:0x8a8068,{size:on?.2:.13,alpha:on?.95:.35,life:.1,grow:0})}
+   if(on)glow(x,yy,z,0xfff4d8,{size:.34,alpha:.6,life:.1,grow:0})}};
+ const g=NET.role=='guest';
+ for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible)mk(e.g.position,g?e.nmN|0:e.nm?e.nm.n:0,1.3*e.t.s);
+ for(const pl of PL)if(!pl.down&&!pl.gone)mk(pl.p,g?pl.necroN|0:pl.pvpE&&pl.pvpE.nm?pl.pvpE.nm.n:0,1.4)}
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
@@ -29,10 +48,11 @@ const boneMult=()=>P.bone>0?1-boneCut(P.hp<P.max*nv(NECRO.shield,0).low):1;
 // Called as the player being hit in melee by e (a monster or a rival's proxy), before or after the damage.
 function boneGuard(e){if(!(P.bone>0)||P.dash>0||P.inv>0||P.cube>0||P.down||!e||Math.random()>=nv(NECRO.shield,0).chance)return;
  e.root=Math.max(e.root||0,nv(NECRO.shield,0).root*TS); // halved on players by the proxy
+ if(E.includes(e))rootEnemy(e,Math.min(e.root||0,nv(NECRO.shield,0).root*TS),'bone'); // same bone cage as the hook
  const q=e.g.position;V_('bonegrip',q.x,q.z,e.cr);pop(q,'¡Inmovilizado!','#f0e8d0')}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
 function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
-function necroEnd(pl){pl.bone=0;pl.nfoc=null}
+function necroEnd(pl){pl.bone=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
 
 // --- Skeletons ---
 function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
@@ -59,7 +79,7 @@ function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,
  get dead(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'||!P||ally(P,s.ow)},set dead(v){},
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
 function skelHurt(e,d,crit,q){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}
- skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner')),q?'#8be04a':crit?'#ffd24a':'#fff')}
+ warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;
@@ -80,11 +100,9 @@ function hookMesh(x,y,z){const g=new THREE.Group(),m=MB(0x60ffb0),part=(w,h,d,px
  part(1.5,.16,.2,0,0);for(const s of[-1,1]){part(.18,.16,.8,s*.82,-.28,s*.35);part(.14,.14,.4,s*.78,-.7,-s*.7)}part(.16,.16,.7,0,-.35);g.position.set(x,y,z);return g}
 function hookHit(h,e){const c=h.c,p=P.p,t=e.g.position;V_('hookhit',p.x,p.z,t.x,t.z);SFX.hookhit();
  hurt(e,h.d*rnd(.95,1.05),false);if(e.dead)return;
- const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz)||.01,ux=dx/d,uz=dz/d,len=Math.max(0,Math.min(c.pull,d-e.cr-PCR));
- e.slow2=Math.max(e.slow2||0,c.slow*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);
- NPL.push({e,ux,uz,left:len,v:len/(c.pullTime*TS),ow:P});
- // Every skeleton of this necromancer leaps to where the target will end up.
- const lx=t.x+ux*len,lz=t.z+uz*len,mine=NSK.filter(s=>s.ow===P);
+ e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(t,'¡Inmovilizado!','#60ffb0');
+ // Every skeleton of this necromancer leaps onto the rooted target.
+ const lx=t.x,lz=t.z,mine=NSK.filter(s=>s.ow===P);
  mine.forEach((s,k)=>{const a=k/mine.length*PI*2,r=e.cr+s.c.rad+.2,q=s.g.position;s.mark=e;s.boost=c.boost*TS;s.boostBy=c.boostBy;
   s.leap={t:0,d:c.leap*TS,x0:q.x,z0:q.z,x1:lx+Math.sin(a)*r,z1:lz+Math.cos(a)*r}})}
 // Advances the hook and catches the first enemy inside the strip it swept this frame.
@@ -97,7 +115,7 @@ function hookStep(h,dt){const c=h.c,p=h.m.position,s0=h.s,want=Math.min(c.rng,s0
  return!!hit||wall||h.s>=c.rng}
 
 // Host/solo, after movement and collisions.
-function necroTick(dt){
+function necroTick(dt){necroMarkTick(dt);
  for(let i=NHK.length-1;i>=0;i--){const h=NHK[i];withPS(h.ow,'s2',()=>{if(hookStep(h,dt)){kill(h.m);NHK.splice(i,1)}})}
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}

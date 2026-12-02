@@ -78,6 +78,8 @@ const VX={
  hurt(i){onPl(i,p=>{glow(p.x,1.2,p.z,0xff2020,{size:1.8,life:.2});spray(p.x,1.2,p.z,0xc01010,7,5,{grav:20})})},
  block(i){onPl(i,(p,pl)=>{const a=faceOf(pl);glow(p.x,1.3,p.z,0xc9e4ff,{size:2.4,life:.22});crescent(p,a,150,1.3,0xc9e4ff,{y:1.3,life:.25});spray(p.x+Math.sin(a),1.3,p.z+Math.cos(a),0xffffff,12,7)})},
  absorb(i,kind){onPl(i,p=>{const c=kind?0x6ab0ff:0xd8d0b8;decal('wave',p.x,p.z,1.5,c,{from:.5,life:.25,follow:p});spray(p.x,1.3,p.z,c,6,4)})},
+ // Trance de guerra wiping the damage stored by Sangre de guerra.
+ cleanse(i){onPl(i,p=>{pillar(p.x,p.z,0x50ff70,{r:1,h:6,life:.9,follow:p});decal('wave',p.x,p.z,3,0x50ff70,{from:.15,life:.6,follow:p});rise(p.x,p.z,1.1,0x90ffa0,30);icross(p.x,p.z,[0x40ff60,0xb0ffb0],16,1.1)})},
  dash(i){onPl(i,p=>{decal('glow',p.x,p.z,1.4,0x4fc3f7,{life:.35});puff(p.x,p.z,.5,0x9a8868,7)})},
  lvl(i){onPl(i,p=>{pillar(p.x,p.z,0xffd24a,{r:1.2,h:8,life:1.1,follow:p});decal('rune',p.x,p.z,2.8,0xffd24a,{life:1.2,spin:3,follow:p,from:.2});rise(p.x,p.z,1.4,0xffe890,36,{v:1.6});decal('wave',p.x,p.z,5,0xffd24a,{from:.1,life:.6})})},
  revive(i){onPl(i,p=>{pillar(p.x,p.z,0xfff4c0,{r:1,h:9,life:1.2});decal('rune',p.x,p.z,2.4,0xfff4c0,{life:1.2,spin:-3,from:1.8});implode(p,0xffe890,30,3);rise(p.x,p.z,1,0xffffff,24)})},
@@ -298,7 +300,7 @@ function areaFx(dt){const g=NET.role=='guest';
  for(const s of PSM){if(often(20,dt))rise(s.x,s.z,s.r,0xb0ffc0,1);s.vt=(s.vt||0)-dt;if(s.vt<=0){s.vt=.5;decal('wave',s.x,s.z,s.r,0x60ff90,{from:.15,life:.6,alpha:.6})}}}
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
- if(state!='menu'){for(const pl of PL){if(NET.role!='guest')pl.fxb=buffBits(pl);playerFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);bruFxTick(dtGame);windFxTick(dtGame)}
+ if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt);warBloodFx(pl,dt)}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);necroMarkFx();bruFxTick(dtGame);windFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

@@ -44,16 +44,19 @@ function totemFig(k,rad,tx,tz,oi){const g=totemModel(k).clone();g.position.set(t
  const col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):TOTC[k],bar=g.userData.hpBar=makeBar(1.1,.14,.55,1.1,[[.1,col,0]]);bar.visible=false;g.add(bar);return g}
 // Health bar (host and guests): like the enemies', only while hurt. A child of the totem (which never rotates), so it goes away with it.
 function totemBar(g,k){const b=g.userData.hpBar,on=k<1&&k>0;b.visible=on;if(on){b.position.set(0,3.1,0);b.quaternion.copy(cam.quaternion);setBar(b,b.fg,k)}}
+const totemHp=()=>Math.max(20,P.max*.15);
 function totem(i){const c=nv([TOTEMS.fuego,TOTEMS.sanador,TOTEMS.piedra][i],i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radio:c.alcance},place=nv(TOTEMS.colocar,i),{x:tx,z:tz}=aimPoint(place.def,place.max),g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P));
  V_('totem',i,tx,tz);
- if(i==0){const nd=habDmg(c.novaDano,c.apNova),nr0=c.novaRadio;if(ARENA.on){const mine=TO.filter(t=>t.k==0&&t.ow===P);if(mine.length>=ARENA_FIRE_MAX)mine[0].life=0}else TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd,nr0)});fireNova(tx,tz,nd,nr0)}
- const t={g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,c,ow:P,hp:Math.max(20,P.max*.15),hpm:Math.max(20,P.max*.15)};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10)}
-// Totems are breakable in the arena: a proxy in E (like the player proxies) lets every weapon, skill and zone hit it through hurt().
-// It reads as dead to the owner's team, so only opponents can target it. Crate flag: no knockback, stun or lifesteal.
+ if(i==0){const nd=habDmg(c.novaDano,c.apNova),nr0=c.novaRadio;if(!ARENA.on)TO.forEach(t=>{if(t.k==0)fireNova(t.x,t.z,nd,nr0)});fireNova(tx,tz,nd,nr0)}
+ const t={g,top:g.getObjectByName('top'),k:i,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,c,ow:P,hp:totemHp(),hpm:totemHp()};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10)}
+// Totems are breakable in the arena, only by basic attacks: a proxy in E (like the player proxies) lets weapons hit it through hurt().
+// It reads as dead to the owner's team, so only opponents can target it, and to anything tagged as a skill (TSRC s0-s2), so skills,
+// their projectiles, zones and summons go right through it; totHurt also drops damage over time and passives (q).
+// Crate flag: no knockback, stun or lifesteal.
 function totProxy(t){return{tot:t,pvp:1,id:-100-(t.nid||(t.nid=++PID)),ti:-1,g:t.g,cr:.7,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
- get dead(){return !TO.includes(t)||t.hp<=0||!ARENA.on||state!='play'||!P||ally(P,t.ow)},set dead(v){},
+ get dead(){return !TO.includes(t)||t.hp<=0||!ARENA.on||state!='play'||!P||ally(P,t.ow)||/^s\d/.test(TSRC||'')},set dead(v){},
  get hp(){return t.hp},set hp(v){},get max(){return t.hpm},set max(v){}}}
-function totHurt(e,d,crit,q){const t=e.tot;if(e.dead||ARENA.frz>0)return;d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'));t.hp-=d;t.fl=.1;
- if(!q){burst(V(t.x,1,t.z),0xffd070,3);SFX.hit()}pop(V(t.x,1.5,t.z),Math.round(d),q?'#8be04a':crit?'#ffd24a':'',q?'dot':crit?'crit':'');
+function totHurt(e,d,crit,q){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P);t.hp-=d;t.fl=.1;
+ burst(V(t.x,1,t.z),0xffd070,3);SFX.hit();pop(V(t.x,1.5,t.z),Math.round(d),crit?'#ffd24a':'',crit?'crit':'');
  if(t.hp<=0){t.life=0;burst(V(t.x,1,t.z),TOTC[t.k],18);SFX.die()}}
 

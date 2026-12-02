@@ -35,7 +35,9 @@ const lvList=(v,name)=>{if(!Array.isArray(v))return Array(SK_MAX).fill(v);lvChec
 const CD_LV=byClass(h=>lvList(h[1],h[0]+' (recarga)')),MC_LV=byClass(h=>lvList(h[2],h[0]+' (maná)'));
 const CDM_BASE=CD_LV.map(c=>c.map(l=>round4(l[0]*TS)));
 const ARENA_CLS=CLASES.map(c=>c[11]),ARENA_SKL=CLASES.map(c=>c[18]);
-const CLASS_BASE=CLASES.map(c=>({hp:c[12],mp:c[13],hpLv:c[14],mpLv:c[15],dmgLv:c[16],dmg:c[17]}));
-const {dano:ARENA_DMG,curacion:ARENA_HEAL,controles:ARENA_CC,nivelesExtra:ARENA_LV,puntos:ARENA_PTS,posicionDefensiva:ARENA_STANCE,
- pocionGuerraReduccion:ARENA_WARCUT,frenesiIntervalo:ARENA_POIS_AS,maxTotemsFuego:ARENA_FIRE_MAX}=AJUSTES_ARENA;
+const CLASS_BASE=CLASES.map(c=>({hp:c[12],mp:c[13],hpLv:c[14],mpLv:c[15],dmgLv:c[16],dmg:c[17],hpR:c[19],mpR:c[20],hpRLv:c[21],mpRLv:c[22]}));
+// Sube un nivel de regeneración base (vida/s y maná/s por nivel de la clase).
+const regenLv=pl=>{const b=CLASS_BASE[pl.w];pl.hpR=Math.round(((pl.hpR||0)+b.hpRLv)*1e4)/1e4;pl.mpBase=Math.round(((pl.mpBase||0)+b.mpRLv)*1e4)/1e4};
+const {dano:ARENA_DMG,curacion:ARENA_HEAL,controles:ARENA_CC,nivelesExtra:ARENA_LV,puntos:ARENA_PTS,nivelesPorRonda:ARENA_LV_RONDA,posicionDefensiva:ARENA_STANCE,
+ pocionGuerraReduccion:ARENA_WARCUT,frenesiIntervalo:ARENA_POIS_AS}=AJUSTES_ARENA;
 const ARENA_POIS_T=round4(AJUSTES_ARENA.frenesiDur*TS);
