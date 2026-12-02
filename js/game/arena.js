@@ -98,7 +98,7 @@ function arenaTick(dt){const rs=dt/TS;
 
 // Gold ring on the ground marking the fighting area (host and guests).
 let arenaRing=null;
-function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){arenaRing=flat(geo('Ring',ARENA.R-.3,ARENA.R,96),fx(0xffc040,.6,{depthWrite:false}),0,.06,0);S.add(arenaRing)}}
+function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){arenaRing=flat(geo('Ring',ARENA.R-.3,ARENA.R,96),fx(0xc88a30,.5,{depthWrite:false}),0,.06,0);S.add(arenaRing)}}
 
 // Map 0, "Coliseo": purely visual Roman amphitheatre around the ring (sand floor, stepped seating, arched outer wall). The player is clamped to ARENA.R so it needs no collision.
 let coli=null;
@@ -107,18 +107,18 @@ function crowd(add,R){const spots=[];
  for(let i=0;i<5;i++){const r=R+.5+i*3+1.5,h=2.2+i*1.6,n=Math.floor(PI*2*r/1.15);for(let k=0;k<n;k++){if(Math.random()<.22)continue;const a=(k+Math.random()*.5)/n*PI*2,rr=r+rnd(-.6,.6);spots.push([Math.cos(a)*rr,h,Math.sin(a)*rr])}}
  const cl=[0xa03030,0x3a5fa0,0x4a8a48,0xc8a040,0x7a4a8a,0xd8d0c0,0x8a5a30,0x2e6a6a],sk=[0xe0b890,0xc89468,0x9a6a44,0x6e4a30],mat=()=>new THREE.MeshLambertMaterial({color:0xffffff});
  const bo=new THREE.InstancedMesh(geo('Cylinder',.26,.32,.95,6),mat(),spots.length),hd=new THREE.InstancedMesh(geo('Sphere',.21,8,6),mat(),spots.length),m=new THREE.Matrix4(),c=new THREE.Color();
- spots.forEach(([x,y,z],j)=>{const up=Math.random()<.25?.12:0;m.makeTranslation(x,y+.48+up,z);bo.setMatrixAt(j,m);bo.setColorAt(j,c.setHex(cl[Math.random()*cl.length|0]).multiplyScalar(.75+Math.random()*.4));
-  m.makeTranslation(x,y+1.17+up,z);hd.setMatrixAt(j,m);hd.setColorAt(j,c.setHex(sk[Math.random()*sk.length|0]))});
+ spots.forEach(([x,y,z],j)=>{const up=Math.random()<.25?.12:0;m.makeTranslation(x,y+.48+up,z);bo.setMatrixAt(j,m);bo.setColorAt(j,c.setHex(cl[Math.random()*cl.length|0]).multiplyScalar(.38+Math.random()*.3));
+  m.makeTranslation(x,y+1.17+up,z);hd.setMatrixAt(j,m);hd.setColorAt(j,c.setHex(sk[Math.random()*sk.length|0]).multiplyScalar(.5))});
  bo.frustumCulled=hd.frustumCulled=false;add(bo);add(hd)}
 function coliSet(on){if(coli){kill(coli);coli=null}if(!on)return;
  coli=new THREE.Group();S.add(coli);const R=ARENA.R,add=m=>{coli.add(m);return m},open=(r1,r2,h,c,y)=>{const m=add(mesh(geo('Cylinder',r1,r2,h,48,1,true),c,0,y,0));m.material=memo('Lo'+c,()=>new THREE.MeshLambertMaterial({color:c,side:2}));return m};
- add(flat(geo('Circle',R+.5,64),M(0x8a6038),0,.04,0));
+ const st=gtex.clone();st.needsUpdate=true;st.repeat.set(R/3,R/3);add(flat(geo('Circle',R+.5,64),memo('sandM'+R,()=>new THREE.MeshLambertMaterial({color:0x8a7258,map:st})),0,.04,0));
  crowd(add,R);
- for(let i=0;i<5;i++){const r=R+.5+i*3,h=2.2+i*1.6,c=i%2?0xb8a688:0xcdbb98;open(r,r,h,c,h/2);add(flat(geo('Ring',r,r+3,48),M(i%2?0x9a8a6c:0xaa9a7a),0,h,0))}
- const Ro=R+.5+5*3,H=2.2+5*1.6+1.5;open(Ro,Ro,H,0xd8c8a4,H/2);add(flat(geo('Ring',Ro-.2,Ro+.8,48),M(0xb0a080),0,H,0));
+ for(let i=0;i<5;i++){const r=R+.5+i*3,h=2.2+i*1.6,c=i%2?0x6a6052:0x7a6e5a;open(r,r,h,c,h/2);add(flat(geo('Ring',r,r+3,48),M(i%2?0x564e40:0x62584a),0,h,0))}
+ const Ro=R+.5+5*3,H=2.2+5*1.6+1.5;open(Ro,Ro,H,0x6e6452,H/2);add(flat(geo('Ring',Ro-.2,Ro+.8,48),M(0x5a5242),0,H,0));
  for(let i=0;i<24;i++){const a=i/24*PI*2,x=Math.cos(a)*(Ro+.05),z=Math.sin(a)*(Ro+.05);
   const ar=add(B(2.2,3.6,.6,0x2a2018,x,1.8,z));ar.rotation.y=-a+PI/2;
-  const b=a+PI/24,px=Math.cos(b)*(Ro+.2),pz=Math.sin(b)*(Ro+.2);add(CY(.7,.8,H+1,8,0xe0d2b0,px,(H+1)/2,pz))}
+  const b=a+PI/24,px=Math.cos(b)*(Ro+.2),pz=Math.sin(b)*(Ro+.2);add(CY(.7,.8,H+1,8,0x7a705c,px,(H+1)/2,pz))}
  // Gladiator gates and torches at the four cardinal points of the sand.
  for(let i=0;i<4;i++){const a=i*PI/2,x=Math.cos(a)*(R+.4),z=Math.sin(a)*(R+.4),g=add(B(3.4,3,.8,0x1a1410,x,1.5,z));g.rotation.y=-a+PI/2;
   const t=a+.18;add(B(.2,1.8,.2,0x4a3020,Math.cos(t)*(R-.3),.9,Math.sin(t)*(R-.3)));add(I(.28,0xffa030,Math.cos(t)*(R-.3),1.95,Math.sin(t)*(R-.3))).material=MB(0xffa030)}}

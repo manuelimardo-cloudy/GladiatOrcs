@@ -6,7 +6,7 @@ TEX.crack=canvasTex(256,(g,r)=>{radial(g,r*.35,[[0,.8],[1,0]]);g.strokeStyle='#f
  const branch=(x,y,a,w,n,seed)=>{for(let k=0;k<n;k++){a+=(hsh(seed,k)-.5)*.9;const nx=x+Math.cos(a)*r*.13,ny=y+Math.sin(a)*r*.13;g.lineWidth=w*(1-k/n)+1;g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();x=nx;y=ny;if(k==2&&w>5)branch(x,y,a+(hsh(seed,9)>.5?.8:-.8),w*.5,3,seed+31)}};
  for(let i=0;i<9;i++)branch(0,0,i*PI*2/9+hsh(i,5)*.4,9,5+Math.floor(hsh(i,8)*2),i)});
 TEX.splat=canvasTex(128,(g,r)=>{radial(g,r*.52,[[0,.95],[.75,.9],[1,0]]);for(let i=0;i<26;i++){const a=hsh(i,2)*PI*2,d=r*(.3+hsh(i,4)*.6),s=r*(.03+hsh(i,6)*.12)*(1.25-d/r);g.save();g.translate(Math.cos(a)*d,Math.sin(a)*d);radial(g,s*1.6,[[0,.9],[.6,.8],[1,0]]);g.restore()}});
-TEX.smoke=canvasTex(128,(g,r)=>{for(let i=0;i<22;i++){const a=hsh(i,12)*PI*2,d=r*.52*Math.sqrt(hsh(i,14));g.save();g.translate(Math.cos(a)*d,Math.sin(a)*d);radial(g,r*(.22+hsh(i,16)*.24),[[0,.42],[.6,.22],[1,0]]);g.restore()}});
+TEX.smoke=canvasTex(128,(g,r)=>{for(let i=0;i<22;i++){const a=hsh(i,12)*PI*2,d=r*.52*Math.sqrt(hsh(i,14));g.save();g.translate(Math.cos(a)*d,Math.sin(a)*d);radial(g,r*(.22+hsh(i,16)*.24),[[0,.42],[.6,.22],[1,0]]);g.restore()}});noMip(TEX.smoke);
 
 // A soft billboard puff that rises, grows and fades (dust, smoke, gas).
 function smoke(x,y,z,c,o={}){if(LOWFX&&Math.random()<.5)return;const m=new THREE.Sprite(own(new THREE.SpriteMaterial({map:TEX.smoke,color:c,transparent:true,depthWrite:false})));m.renderOrder=4;

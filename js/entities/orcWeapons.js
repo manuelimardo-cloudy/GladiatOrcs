@@ -23,7 +23,7 @@ const ORC_WEAPONS={
  5(g,y){bend(g,[[0,y,-.14],[.025,y,.2],[-.02,y+.01,.55],[.02,y,.86],[0,y,1.06]],.05,.062,0x6a4a28,7);wrap_(g,y,-.02,3,.065);
   g.add(ball(.075,0x5a3a18,0,y,-.15),ball(.07,0x5a3a18,.035,y+.025,.5),ball(.06,0x5a3a18,-.035,y-.02,.82));
   for(const[sx,sy]of[[1,0],[-1,0],[0,1],[0,-1]])bend(g,[[sx*.03,y+sy*.03,1.0],[sx*.2,y+sy*.2,1.1],[sx*.23,y+sy*.23,1.3],[sx*.1,y+sy*.1,1.45]],.045,.01,0x7a5a32,6);
-  for(const[x,dy,z,a]of[[.1,.05,.9,.6],[-.1,.04,.98,-.7],[.07,-.06,.66,.3]])g.add(ball(.07,0x5a9a30,x,y+dy,z,[1.1,.3,1.7],[0,a,.3]));
+  for(const[x,dy,z,a]of[[.1,.05,.9,.6],[-.1,.04,.98,-.7],[.07,-.06,.66,.3]])g.add(ball(.07,0x8a5a2a,x,y+dy,z,[1.1,.3,1.7],[0,a,.3]));
   const orb=mesh(geo('Icosahedron',.16,0),0,0,y,1.25,MB(0x40e060));orb.userData.dyn=1;g.add(orb);ORBS.push(orb)},
  // 6 · Claws: iron-knuckled gauntlet with three long hooked blades.
  6(g){const c=new THREE.Group();c.position.set(0,-.5,.17);c.rotation.x=-.12;

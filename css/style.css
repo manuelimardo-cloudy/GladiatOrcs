@@ -3,7 +3,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 button,select,summary,label[for],input[type=range],input[type=checkbox],input[type=radio],input[type=file],input[type=color]{cursor:pointer}button:disabled,select:disabled,input:disabled{cursor:not-allowed}
 #hud{position:fixed;inset:0;pointer-events:none}
-#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 58%,rgba(8,5,2,.5) 100%)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 42%,rgba(4,2,1,.78) 100%)}
 /* Low health warning: soft red pulse in the screen corners. */
 #lowhp{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;background:radial-gradient(ellipse at center,transparent 52%,rgba(170,10,5,.22) 72%,rgba(190,12,6,.55) 100%)}
 #lowhp.on{opacity:1;visibility:visible;animation:lowhp 1.2s ease-in-out infinite}

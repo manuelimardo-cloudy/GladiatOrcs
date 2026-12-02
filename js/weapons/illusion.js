@@ -100,7 +100,7 @@ function illuTick(dt){
 function starMesh(x,y,z){const m=mesh(geo('Octahedron',.38,0),0,x,y,z,MB(0xfff2fa));m.add(mesh(geo('Octahedron',.24,0),0,0,0,0,MB(PINK)));m.children[0].scale.set(2.2,.35,.35);return m}
 const cloneMat=new THREE.MeshLambertMaterial({color:0xff78c4,emissive:0x8a1a58,transparent:true,opacity:.82});
 // The clone: the same orc and outfit as its owner, painted entirely pink.
-function cloneFig(pl){const g=fig({skin:pl.fem?0x74985a:0x6b8f45,cloth:PCLOTH[pl.slot|0],eye:0xffd24a,w:18,tusk:1,cls:13,fem:pl.fem,s:pl.fem?.95:1});
+function cloneFig(pl){const g=fig({skin:pl.fem?0x6a8450:0x5e7a46,cloth:PCLOTH[pl.slot|0],eye:0xffd24a,w:18,tusk:1,cls:13,fem:pl.fem,s:pl.fem?1:1.14});
  g.traverse(m=>{if(m.isMesh&&m.material!==SHADOW_MAT)m.material=cloneMat});S.add(g);g.rotation.order='YXZ';return g}
 function auraMesh(){const g=new THREE.Group(),R=ILUSION.nova.radio,mat=o=>own(new THREE.MeshBasicMaterial({color:PINK,transparent:true,opacity:o,side:2,depthWrite:false,blending:THREE.AdditiveBlending}));
  const fill=flat(geo('Circle',R,48),mat(.08),0,.08,0),edge=flat(geo('Ring',R-.14,R,64),mat(.5),0,.1,0),mid=flat(geo('Ring',R*.62,R*.68,5),mat(.18),0,.09,0);

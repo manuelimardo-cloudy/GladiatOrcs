@@ -10,27 +10,39 @@ float mn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  float b=mix(mix(mh(i+vec3(0,0,1)),mh(i+vec3(1,0,1)),f.x),mix(mh(i+vec3(0,1,1)),mh(i+vec3(1,1,1)),f.x),f.y);
  return mix(a,b,f.z);}
 `;
-function paintMat(m){m.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;').replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n{float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);vLightFront+=vec3(1.,.8,.5)*(.7*rr*rr*rr);}');
-  s.fragmentShader=PAINT_GLSL+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.7+.42*mn(vP*9.)+.18*mn(vP*vec3(26.,11.,26.));')};
- m.customProgramCacheKey=()=>'paint';return m}
+// Orc skin/leather: soft blotches, pore-scale grain and a fake emboss (noise sampled with a light-ward offset), tuned to read at game scale.
+const ORC_GLSL=`{float b=mn(vP*4.5),n=mn(vP*22.);
+ float bump=(mn(vP*22.+vec3(.3,.45,.2))-n)*2.2;
+ diffuseColor.rgb*=(.92+.16*b)*(1.+.3*bump)*(.94+.12*n);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(1.07,1.,.88),n*.5);}
+ `;
+function paintMat(m,K=1,key='paint',frag){m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;').replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n{float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);vLightFront+=vec3(1.,.8,.5)*(.7*rr*rr*rr);vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);}');
+  s.fragmentShader=PAINT_GLSL+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(frag||'diffuseColor.rgb*=1.+'+K.toFixed(2)+'*(.42*mn(vP*9.)+.18*mn(vP*vec3(26.,11.,26.))-.3);'))};
+ m.customProgramCacheKey=()=>key;return m}
 const MPT=paintMat(new THREE.MeshLambertMaterial({vertexColors:true})),MPF=paintMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322})),
+ MPO=paintMat(new THREE.MeshLambertMaterial({vertexColors:true}),.35,'paintO2',ORC_GLSL),
  MPR=paintMat(new THREE.MeshLambertMaterial({vertexColors:true,color:0xff6a5a,emissive:0x550800}));
 // Warm light from above, cool shadows underneath, soft blotches of pigment.
-function monTint(v,n,c){sat(c,.98);const m=fbm(v.x*5+v.y*3+11,v.z*5-v.y*4+7,3),up=Math.max(0,n.y),dn=Math.max(0,-n.y);
- c.multiplyScalar(.5+m*.8+Math.max(-.12,Math.min(.12,v.y*.18)));c.r*=1+up*.2-dn*.34;c.g*=1+up*.15-dn*.34;c.b*=1+up*.04-dn*.22;
- if(n.z>0)c.multiplyScalar(1+n.z*.05)}
+function monTint(v,n,c){sat(c,.72);c.multiplyScalar(.92);const m=fbm(v.x*5+v.y*3+11,v.z*5-v.y*4+7,3),up=Math.max(0,n.y),dn=Math.max(0,-n.y);
+ c.multiplyScalar(.48+m*1.0+Math.max(-.12,Math.min(.12,v.y*.18)));c.r*=1+up*.2-dn*.34;c.g*=1+up*.15-dn*.34;c.b*=1+up*.04-dn*.22;
+ if(n.z>0)c.multiplyScalar(1+n.z*.05);
+ // Heavier painted shading: darker toward the ground, shadowed far side, deep crevices under overhangs (pauldrons, brow, belt).
+ c.multiplyScalar((.7+.3*Math.min(1,Math.max(0,v.y/1.7)))*1.3);if(n.x>0)c.multiplyScalar(1-n.x*.22);if(n.y<.2)c.multiplyScalar(.86+.14*Math.max(0,n.y+.5)/.7);c.r*=1.04;c.b*=.96}
+// Orc look: flat saturated colors with a gentle top light, so the faceted normals carry the shading.
+function orcTint(v,n,c){sat(c,1.12);const m=fbm(v.x*4+3,v.z*4-v.y*3+9,2);c.multiplyScalar(.9+m*.2);c.multiplyScalar(n.y>0?1+n.y*.12:1+n.y*.3);c.multiplyScalar(.82+.28*Math.min(1,Math.max(0,v.y/1.7)))}
+const faceted=G=>{const F=G.toNonIndexed();F.computeVertexNormals();return F};
 // Merges every opaque piece of each bone into one painted mesh (plus one unlit mesh for glowing bits).
-function monBake(root,key){const bones=[root];root.traverse(o=>{if(o.userData.bone)bones.push(o)});
+function monBake(root,key,facet){const bones=[root];root.traverse(o=>{if(o.userData.bone)bones.push(o)});
  bones.forEach((bone,bi)=>{const lit=[],unlit=[];
   (function walk(o,mx){for(const ch of o.children){if(ch.userData.bone)continue;ch.updateMatrix();const m=mx.clone().multiply(ch.matrix);if(bakeable(ch))(ch.material.isMeshBasicMaterial?unlit:lit).push([ch,m]);walk(ch,m)}})(bone,new THREE.Matrix4());
-  for(const[parts,mat]of[[lit,MPT],[unlit,VB]]){if(!parts.length)continue;const G=memo('mon'+key+'_'+bi+mat.type,()=>merge(parts,mat===MPT?monTint:null));for(const[m]of parts)m.parent.remove(m);bone.add(new THREE.Mesh(G,mat))}})}
+  for(const[parts,mat]of[[lit,facet?MPO:MPT],[unlit,VB]]){if(!parts.length)continue;const lm=mat!==VB;const G=memo('mon'+key+'_'+bi+mat.type+(facet?'F':''),()=>{const g=merge(parts,lm?(facet?orcTint:monTint):null);return facet==='f'&&lm?faceted(g):g});for(const[m]of parts)m.parent.remove(m);bone.add(casts(new THREE.Mesh(G,mat)))}})}
 // A single translucent mesh made of many pieces (ghost robes, slime), so the whole shape fades together.
 function veil(key,pieces,opacity,emissive,tint,depthWrite=false){const G=memo('veil'+key,()=>{const parts=pieces().map(m=>{m.updateMatrix();return[m,m.matrix]});return merge(parts,tint||monTint)});
  const mat=own(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity,emissive,depthWrite}));mat.userData.em=emissive;return new THREE.Mesh(G,mat)}
 
 // --- Shape helpers ---
-const ball=(r,c,x,y,z,sc,rot)=>shp(mesh(geo('Sphere',r,10,8),c,x,y,z),sc,rot);
+const ball=(r,c,x,y,z,sc,rot)=>shp(mesh(geo('Sphere',r,14,10),c,x,y,z),sc,rot);
 const rock=(r,c,x,y,z,sc,rot)=>shp(mesh(geo('Dodecahedron',r,0),c,x,y,z),sc,rot);
 const spike=(par,a,dir,len,r,c,s=6)=>{const A=V(...a),d=V(...dir).normalize(),m=CN(r,len,s,c,A.x+d.x*len/2,A.y+d.y*len/2,A.z+d.z*len/2);m.quaternion.setFromUnitVectors(_GY,d);par.add(m);return m};
 const glowBit=(r,c,x,y,z,sc)=>shp(mesh(geo('Sphere',r,6,5),0,x,y,z,MB(c)),sc);

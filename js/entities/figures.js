@@ -64,6 +64,8 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  else if(o.fem){up.add(TC(.29,.34,.5,BR?SK:CL,0,.32,0,7,[1,1,.72]),SP(.43,SK,0,.78,.04,[1,.6,.66],[.12,0,0]),TC(.45,.41,.25,o.shaman?0x7a5a3a:BR?LE:MT,0,.84,.06,8,[1,1,.68]),TC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]))}
  else{up.add(TC(.37,.42,.5,BR?SK:CL,0,.32,0,7,[1,1,.68]),SP(.52,SK,0,.8,.07,[1.05,.6,.66],[.22,0,0]),SP(.3,SK,0,1.06,-.08,[1.35,.55,1]),TC(.075,.075,1,LE,0,.62,.02,5,[1,1,4.6],[0,0,.6]))}}
  up.add(hd,aL,wp);g.add(lL,lR,up);
+ // Orcs: broad shoulders, long heavy arms, thick legs and a forward hunch (head sits low and forward).
+ if(ORC){const m=!o.fem;up.scale.set(m?1.04:1.02,1,m?1.06:1.04);hd.scale.set(.92/up.scale.x,.92,.92/up.scale.z);hd.position.set(0,m?1.22:1.24,m?.1:.08);aL.scale.y=wp.scale.y=m?1.28:1.22;lL.scale.x=lR.scale.x=m?1.12:1.08}
  if(ORC)orcHead(o,hd);else{
  hd.add(SP(.27,SK,0,.05,-.02,[1,.9,1]),o.fem?TC(.19,.16,.15,SK,0,-.17,.07,6,[1,1,.85]):TC(.25,.21,.22,SK,0,-.19,.09,6,[1.05,1,.85]),TC(.09,.09,.56,DS,0,.12,.2,3,[.7,1,1],[0,0,PI/2]));
  }
@@ -81,7 +83,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.cls!=null&&CLASS_GEAR[o.cls])CLASS_GEAR[o.cls](gearKit(o,up,hd,aL,wp,lL,lR),o,up,hd,aL);
  if(o.skel&&o.w==4)boneQuiver(up);
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
- g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}));g.userData={lL,lR,wp,aL,up,hd,lanza,ax,fL,fR,sL,sR};return g}
+ g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lanza,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.1:.14):0};return g}
 // Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
 // weapon held in the hand) move to a child bone (forearm / shin) that pivots at the joint, so limbs can bend.
 const ELBOW={y:-.36,cut:-.33},KNEE={y:-.36,cut:-.28};

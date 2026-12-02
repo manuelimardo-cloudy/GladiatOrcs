@@ -83,7 +83,7 @@ function windDeflect(){if(P.wbDef>0)return;const c=VIENTO.devolver,w=WPN[15],R=w
 
 // --- Wind clones (see-through figures; not entities, so they can't be hit) ---
 const windCloneMat=new THREE.MeshLambertMaterial({color:0x9cffe0,emissive:0x1c7a60,transparent:true,opacity:.55,depthWrite:false});
-function windCloneFig(x,z,ry){const g=fig({skin:0x6b8f45,cloth:0x1e4a44,eye:0xffffff,w:20,tusk:1,cls:15,s:.95});
+function windCloneFig(x,z,ry){const g=fig({skin:0x5e7a46,cloth:0x2a3445,eye:0xffffff,w:20,tusk:1,cls:15,s:.95});
  g.traverse(m=>{if(m.isMesh&&m.material!==SHADOW_MAT)m.material=windCloneMat});g.rotation.order='YXZ';g.position.set(x,0,z);g.rotation.y=ry;return g}
 // Hits every enemy near (x,z) not hit yet on this pass, and slows it.
 function windSweep(x,z,hit,d){const c=nv(VIENTO.clon,0);
@@ -199,7 +199,7 @@ const WBDEB=new THREE.Group();{const mat=c=>new THREE.MeshBasicMaterial({color:c
  for(const[r,y,c]of[[.95,.3,0x40ffd0],[.75,.75,0xc0fff0],[.55,1.15,0x20c8a0]]){const m=new THREE.Mesh(new THREE.TorusGeometry(r,.07,5,24,PI*1.4),mat(c));m.rotation.x=PI/2;m.position.y=y;m.userData.ring=1;WBDEB.add(m)}
  const icon=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,depthWrite:false,transparent:true,map:canvasTex(64,(g,r)=>{g.beginPath();g.arc(0,0,r*.9,0,7);g.fillStyle='#06382c';g.fill();g.lineWidth=r*.12;g.strokeStyle='#60ffd0';g.stroke();
   g.beginPath();for(const y of[-.4,.1]){g.moveTo(-r*.45,y*r);g.lineTo(0,(y+.38)*r);g.lineTo(r*.45,y*r)}g.lineWidth=r*.17;g.lineCap='round';g.strokeStyle='#e8fff6';g.stroke()})}));
- icon.renderOrder=20;icon.position.y=3.5;icon.scale.set(.8,.8,1);WBDEB.add(icon)}
+ noMip(icon.material.map);icon.renderOrder=20;icon.position.y=3.5;icon.scale.set(.8,.8,1);WBDEB.add(icon)}
 function windPlayerFx(pl,dt){let v=WBV.get(pl);
  if(!v){v={};WBV.set(pl,v);pl.g.traverse(o=>{if(o.userData.wblade)v.blade=o})}
  const guest=NET.role=='guest',st=guest?pl.wbSt|0:windSnap(pl),air=st&127,n=st>>7&7,re=(st>>10&127)/100,p=pl.p,t=T/TS,alive=!pl.down&&!pl.gone;
