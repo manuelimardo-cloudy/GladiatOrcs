@@ -191,27 +191,27 @@ const TRANCE = { dur: 7, heal: [0.45, 0.50, 0.55, 0.60, 0.65], apSteal: 0, taken
 
 // ===== SHAMAN MACE =====
 const TOTEMS = {
-  place: { def: 4.5, max: 6 },                                    // distance at which they are placed
+  place: { def: 4.5, max: 5 },                                    // distance at which they are placed
   // PASSIVE (Totemic fury): every "every"-th totem summoned (any of the three counts) comes out EMPOWERED.
   // The shaman also gains +speed (fraction) movement speed per own totem, up to "maxStacks"; when a
   // totem disappears, its stack lasts "speedDur" s more.
-  passive: { every: 3, speed: 0.05, maxStacks: 4, speedDur: 3 },
+  passive: { every: 3, speed: 0.05, maxStacks: 4, speedDur: 4 },
   // In the "empowered" blocks (lists = level of that totem's ability): health = multiplier of the totem's health
   // (only matters in the arena, where they can be broken) and novaRadius = radius of the nova on placement.
   // damage and ap = per shot; every = seconds between shots
-  fire: { dur: 25, every: [0.9, 0.8, 0.7, 0.6, 0.5], range: [13, 14, 15, 16, 17], damage: [13.096, 14, 16, 17.8, 20], ap: 0.4,
+  fire: { dur: 25, every: [0.9, 0.8, 0.7, 0.6, 0.5], range: [9, 10, 11, 12, 13], damage: [13.096, 14, 16, 17.8, 20], ap: 0.4,
     // damage nova (novaDamage + apNova) that slows "slow" (fraction) for "slowDur" s;
     // damage = extra damage of its shots (fraction), speed = how much faster it fires (fraction)
-    empowered: { health: 2, novaRadius: 6, novaDamage: [22, 25, 28, 31, 35], apNova: 0.7,
-      slow: [0.10, 0.15, 0.20, 0.25, 0.30], slowDur: 3, damage: [0.15, 0.18, 0.20, 0.22, 0.25], speed: [0.05, 0.06, 0.07, 0.08, 0.09] } },
+    empowered: { health: 1.5, novaRadius: 7, novaDamage: [24, 28, 31, 33, 35], apNova: 0.7,
+      slow: [0.10, 0.15, 0.20, 0.25, 0.30], slowDur: 3, damage: [0.16, 0.19, 0.22, 0.25, 0.28], speed: [0.05, 0.06, 0.07, 0.08, 0.09] } },
   // heal = max health per second; apHeal = per second
-  healer: { dur: [11, 11.8, 12.6, 13.4, 14.2], radius: [6.6, 7.2, 8, 7.4, 7.9], heal: [0.065, 0.070, 0.075, 0.08, 0.085], apHeal: 0.3,
+  healer: { dur: [11, 11.8, 12.6, 13.4, 14.2], radius: [6.6, 7.2, 8, 7.4, 7.9], heal: [0.055, 0.060, 0.065, 0.070, 0.075], apHeal: 0.3,
     // novaHeal + apNova = instant heal on placement; boost = extra healing of the totem while it lasts (fraction)
-    empowered: { health: 2, novaRadius: [6.6, 7.2, 8, 7.4, 7.9], novaHeal: [20, 30, 40, 50, 60], apNova: 0.35, boost: 0.15 } },
+    empowered: { health: 2, novaRadius: [6.6, 7.2, 8, 7.4, 7.9], novaHeal: [15, 25, 30, 35, 40], apNova: 0.35, boost: 0.15 } },
   // shield and apShield = total points over the whole totem duration
-  stone: { dur: [5, 5.5, 6, 7.4, 8.4], radius: [5, 5, 5, 5.7, 6.1], shield: [65, 73, 80, 85, 99], apShield: 0.3,
+  stone: { dur: [7, 6, 5, 4, 3], radius: [5, 5, 5, 5.3, 5.5], shield: [65, 73, 80, 85, 99], apShield: 0.3,
     // nova on placement: stuns "stun" s and deals damage + ap
-    empowered: { health: 2, novaRadius: [5, 5, 5, 5.7, 6.1], stun: [1.5, 1.7, 1.9, 2.1, 2.3], damage: [35, 40, 45, 50, 55], ap: 1 } },
+    empowered: { health: 2, novaRadius: [5, 5, 5, 5.7, 6.1], stun: [1.7, 1.9, 2.1, 2.3, 2.5], damage: [35, 40, 45, 50, 55], ap: 1 } },
 };
 
 // ===== HUNTER BOW =====
