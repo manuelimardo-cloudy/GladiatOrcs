@@ -7,6 +7,7 @@ const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in',
 const NET={role:'solo',code:'',slot:0,cap:4,peer:null,conn:null,conns:new Map(),succ:[],gen:0,alias:null,started:false,rtt:0,bIn:0,bOut:0,nIn:0,nOut:0,
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}};
+const NET_HOSTKEY='gcsHost',netForget=()=>{try{sessionStorage.removeItem(NET_HOSTKEY)}catch(e){}};
 const netCode=()=>Array.from({length:5},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
 const netCleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
 // Traffic counters are cumulative (bytes and messages); readers keep their own last value and diff. Outgoing sizes cost a
@@ -19,12 +20,13 @@ const netOpts=()=>({config:{iceServers:ICE_SERVERS}});
 const netErr=e=>e&&(e.type=='network'||e.type=='server-error'||e.type=='socket-error'||e.type=='socket-closed'||e.type=='browser-incompatible')?'offline':'error';
 function netCommon(m,from,c){if(c)c._seen=performance.now();if(m.t=='ping'){if(c&&m.r>0)c._rtt=Math.min(9999,m.r|0);netSend(c,{t:'pong',n:m.n});return true}if(m.t=='pong'){if(typeof m.n=='number')NET.rtt=Math.round(performance.now()-m.n);return true}return false}
 
-function netHost(cb){
+// want: reopen this exact code (a host that refreshed); its old id may take a moment to be released, so it is retried for ~12 s.
+function netHost(cb,want){
  if(typeof Peer=='undefined')return cb('offline');
  let tries=0,done=false;
- const open=()=>{const code=netCode(),peer=new Peer(NET_ID+code,netOpts());
+ const open=()=>{const code=want||netCode(),peer=new Peer(NET_ID+code,netOpts());
   peer.on('open',()=>{done=true;NET.role='host';NET.peer=peer;NET.code=code;NET.slot=0;NET.started=false;netStartWatch();cb(null,code)});
-  peer.on('error',e=>{if(!done&&e.type=='unavailable-id'&&tries++<5){try{peer.destroy()}catch(x){}open();return}
+  peer.on('error',e=>{if(!done&&e.type=='unavailable-id'&&tries++<(want?12:5)){try{peer.destroy()}catch(x){}want?setTimeout(open,1000):open();return}
    if(!done){done=true;try{peer.destroy()}catch(x){}cb(netErr(e))}});// once open, per-connection/signaling errors are not fatal: conn 'close' + watchdog drop the player
   peer.on('disconnected',()=>{if(done&&!peer.destroyed)try{peer.reconnect()}catch(e){}});
   peer.on('connection',hostAccept)};
@@ -47,11 +49,11 @@ function hostAccept(conn){
  conn.on('error',()=>{})}
 
 // id: peer id to dial instead of the room's own (host migration reconnects to the successor).
-function netJoin(code,name,cb,id){
+function netJoin(code,name,cb,id,timeout=12000){
  if(typeof Peer=='undefined')return cb('offline');
  let done=false,timer=0;const fin=(err,slot)=>{if(done)return;done=true;clearTimeout(timer);if(err){netClose();cb(err)}else cb(null,slot)};
  const peer=new Peer(netOpts());NET.peer=peer;
- timer=setTimeout(()=>fin('offline'),12000);
+ timer=setTimeout(()=>fin('offline'),timeout);
  peer.on('error',e=>{if(!done)fin(e.type=='peer-unavailable'?'notfound':netErr(e))});// after joining, conn 'close' + watchdog detect a lost host
  peer.on('open',()=>{const conn=peer.connect(id||NET_ID+code,{reliable:true,serialization:'json'});NET.conn=conn;
   conn.on('open',()=>netSend(conn,{t:'hello',v:NET_VER,name}));
@@ -70,7 +72,7 @@ function netStartWatch(){clearInterval(netWatchT);netWatchT=setInterval(()=>{con
  if(NET.role=='host'){for(const [slot,c] of [...NET.conns]){if(now-(c._seen||now)>NET_TIMEOUT){NET.conns.delete(slot);try{c.close()}catch(e){}NET.on.leave(slot)}}
   netBroadcast({t:'succ',g:NET.gen,o:netOrder()})}
  else if(NET.role=='guest'&&NET.conn&&now-(NET.conn._seen||now)>NET_TIMEOUT)NET.on.closed('timeout')},2000)}
-function netClose(){regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
+function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
  for(const k of NET.conns.values())try{netSend(k,{t:'bye'});setTimeout(()=>{try{k.close()}catch(e){}},50)}catch(e){}
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0;NET.cap=4;NET.succ=[];NET.gen=0}
@@ -121,7 +123,7 @@ function regStop(){REG.want=0;REG.cb=null;if(!REG.mine)regKill()}
 // every guest walks that order: the first one takes over under a deterministic peer id, the rest rejoin it with the normal join flow.
 // A match can't continue (only the host simulates it), so the room is rebuilt and everyone lands in the waiting room.
 const netOrder=()=>[...NET.conns].sort((a,b)=>(a[1]._rtt||9999)-(b[1]._rtt||9999)||a[0]-b[0]).map(([s])=>s);
-const netHostId=(code,gen,slot)=>NET_ID+code+'-'+gen+'-'+slot,NET_MIGRATE_WAIT=15000;
+const netHostId=(code,gen,slot)=>NET_ID+code+'-'+gen+'-'+slot,NET_MIGRATE_WAIT=15000,NET_GRACE=10000,NET_TRY=4000;// NET_TRY: per-attempt timeout while migrating, so a dead peer id can't stall a retry loop
 // Successor: open the peer the others expect (generation gen, our old slot) and start hosting as slot 0.
 function netPromote(code,gen,slot,cap,cb){
  const peer=new Peer(netHostId(code,gen,slot),netOpts());let done=false;
@@ -137,12 +139,17 @@ function netClaim(code,tries=0){if(NET.role!='host'||NET.code!==code||NET.alias|
  p.on('error',e=>{if(NET.alias===p)return;try{p.destroy()}catch(x){}if(e.type=='unavailable-id')setTimeout(()=>netClaim(code,tries+1),5000)});
  p.on('disconnected',()=>{if(NET.alias===p&&!p.destroyed)try{p.reconnect()}catch(e){}})}
 // Guest whose host is gone. cb(err) or cb(null,'host'|'guest').
-function netMigrate(name,cb){
+// A host that only refreshed the page comes back under the same code within seconds, so unless it said goodbye (left=true) the guests
+// first keep dialing the original id for NET_GRACE ms (cb(null,'back') when it answers) and only then walk the succession order.
+function netMigrate(name,cb,left){
  const order=NET.succ.slice(),code=NET.code,gen=NET.gen+1,me=NET.slot,cap=NET.cap;
  netClose();
  const next=i=>{if(i>=order.length)return cb('host');const s=order[i];
   if(s==me)return netPromote(code,gen,s,cap,er=>er?next(i+1):cb(null,'host'));
   const t0=performance.now(),dial=()=>netJoin(code,name,er=>{
    if(!er)return cb(null,'guest');
-   if(er=='notfound'||er=='offline'||er=='error'){if(performance.now()-t0<NET_MIGRATE_WAIT)setTimeout(dial,1000);else next(i+1)}else cb(er)},netHostId(code,gen,s));dial()};
- next(0)}
+   if(er=='notfound'||er=='offline'||er=='error'){if(performance.now()-t0<NET_MIGRATE_WAIT)setTimeout(dial,1000);else next(i+1)}else cb(er)},netHostId(code,gen,s),NET_TRY);dial()};
+ const g0=performance.now(),retry=()=>netJoin(code,name,er=>{
+  if(!er)return cb(null,'back');
+  if(er=='notfound'||er=='offline'||er=='error'){if(performance.now()-g0<NET_GRACE)setTimeout(retry,1000);else next(0)}else cb(er)},undefined,NET_TRY);
+ left?next(0):retry()}

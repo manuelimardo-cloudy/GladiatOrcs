@@ -252,7 +252,10 @@ function roomScreen(){setUrl(NET.code);
  show(btn('← Salir de la sala',toMain,'exitbtn'),...(isH?[btn('🛠 Dev tools',devToggle,'devbtn')]:[]),head,top,el('div',null,'cols room',[left,right]),classes);scr.classList.add('wide');
  draw()}
 
-function pubLobby(){netBroadcast({t:'lobby',players,mode,win,map,cap:NET.cap,live:NET.started,p:priv?1:0});regSync();if(roomScreen.draw)roomScreen.draw()}
+// A host that refreshes the page gets its room back (same code, mode, map, bots...) if it returns within 30 s; see resumeHost.
+function saveHost(){if(NET.role!='host')return;try{sessionStorage.setItem(NET_HOSTKEY,JSON.stringify({code:NET.code,gen:NET.gen,p:priv?1:0,mode,win,map,cap:NET.cap,bots:players.filter(p=>p.bot),t:Date.now()}))}catch(e){}}
+addEventListener('pagehide',saveHost);
+function pubLobby(){saveHost();netBroadcast({t:'lobby',players,mode,win,map,cap:NET.cap,live:NET.started,p:priv?1:0});regSync();if(roomScreen.draw)roomScreen.draw()}
 function sendPick(){const q=clean({...me,name:myName()});
  if(NET.role=='host'){q.ready=true;const p=players.find(x=>x.slot==0);if(p)Object.assign(p,q);pubLobby()}
  else if(NET.role=='guest')netSend(NET.conn,{t:'pick',...q})}
@@ -276,17 +279,17 @@ NET.on.msg=(slot,m)=>{
  else if(NET.role=='guest'&&m.t=='dvn'){if(NET.started&&typeof m.x=='string')devAnnounce(String(m.x).replace(/[\u0000-\u001f<>]/g,'').slice(0,80),m.s)}
  else if(NET.role=='guest'&&m.t=='pause'){if(NET.started)onHostPause(m.on|0)}
  else if(NET.role=='guest'&&m.t=='lobbyback'){toRoom()}
- else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host')}};
+ else if(m.t=='bye'&&NET.role=='guest'){NET.on.closed('host',true)}};
 // Host lost: if a successor order is known, the room moves on (see netMigrate in net.js) instead of closing.
 let migrating=false;
-function migrateRoom(){migrating=true;const was=NET.started,bots=players.filter(p=>p.bot),name=myName();
+function migrateRoom(left){migrating=true;const was=NET.started,bots=players.filter(p=>p.bot),name=myName();
  live=false;me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);
- msgScreen('El anfitrión se desconectó. Buscando nuevo anfitrión…');
+ msgScreen('Se perdió la conexión con el anfitrión. Reconectando…');
  netMigrate(name,(er,role)=>{migrating=false;
   if(er){players=[];chat=[];return msgScreen(WHY[er]||WHY.host)}
   if(role=='host'){me.team=0;players=[{slot:0,...clean({...me,name}),ready:true},...bots];regSync();roomScreen();pubLobby();toast('Ahora sos el anfitrión de la sala')}
-  else{players=[];sendPick();roomScreen();toast(was?'Nuevo anfitrión: la partida se canceló':'Nuevo anfitrión')}})}
-NET.on.closed=why=>{if(migrating)return;if(NET.role=='guest'&&NET.succ.length)return migrateRoom();const was=NET.started;live=false;netClose();players=[];chat=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
+  else{players=[];sendPick();roomScreen();toast(role=='back'?(was?'El anfitrión volvió: la partida se canceló':'Reconectado a la sala'):(was?'Nuevo anfitrión: la partida se canceló':'Nuevo anfitrión'))}},left)}
+NET.on.closed=(why,left)=>{if(migrating)return;if(NET.role=='guest')return migrateRoom(left);const was=NET.started;live=false;netClose();players=[];chat=[];me.ready=false;if(was||state!='menu')showMenu(true);if(typeof onHostPause=='function')onHostPause(0);msgScreen(WHY[why]||WHY.error)};
 
 function toRoom(){live=false;NET.started=false;me.ready=false;players.forEach(p=>p.ready=!!p.bot||p.slot==0);if(typeof onHostPause=='function')onHostPause(false);showMenu(true);roomScreen()}
 // Late joiners: a player who connects while a match runs waits in the lobby. Arena: they play from the next match. Co-op: the host adds
@@ -321,9 +324,16 @@ mCode.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){e.pr
 mCode.addEventListener('input',()=>{const c=netCleanCode(mCode.value);if(mCode.value!==c)mCode.value=c});
 mCode.addEventListener('pointerdown',e=>e.stopPropagation());
 $('m-go').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mJoin()});
+function resumeHost(o){msgScreen('Reabriendo la sala…');
+ netHost((er)=>{if(er){netForget();return msgScreen(WHY[er]||WHY.error)}
+  NET.gen=Number.isInteger(o.gen)?o.gen:0;NET.cap=Number.isInteger(o.cap)&&o.cap>=2&&o.cap<=NET_MAXP?o.cap:4;priv=!!o.p;mode=[0,1,2].includes(o.mode)?o.mode:0;win=WINS.includes(o.win)?o.win:3;map=o.map==1?1:0;me.team=0;
+  const bots=(Array.isArray(o.bots)?o.bots:[]).filter(b=>b&&Number.isInteger(b.slot)&&b.slot>0&&b.slot<NET.cap).map(b=>({slot:b.slot,...clean(b),bot:1,lv:b.lv|0,ready:true}));
+  players=[{slot:0,...clean({...me,name:myName()}),ready:true},...bots];regSync();roomScreen();pubLobby();toast('Sala reabierta')},o.code)}
 const lazy=()=>setTimeout(preload,800);document.readyState=='complete'?lazy():addEventListener('load',lazy);
 const q=netCleanCode(new URLSearchParams(location.search).get('room'));
-if(q.length==5&&typeof Peer!='undefined'){
+const hs=(()=>{try{const o=JSON.parse(sessionStorage.getItem(NET_HOSTKEY)||'null');return o&&netCleanCode(o.code).length==5&&Date.now()-o.t<30000&&me.name.trim()?o:null}catch(e){return null}})();
+if(hs&&typeof Peer!='undefined')resumeHost(hs);
+else if(q.length==5&&typeof Peer!='undefined'){
  // Opened from a shared link: join straight into the lobby; the form only shows up if it fails.
  // Without a saved name, ask for it first (the code comes prefilled).
  if(!me.name.trim())joinScreen(q);else{msgScreen('Conectando…');
