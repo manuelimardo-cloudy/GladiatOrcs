@@ -47,7 +47,7 @@ function windBleed(e,total,src){if(e.dead||e.t.crate||bruDodged(e))return;const 
  (e.wbb||(e.wbb=[])).push({n,iv,t:iv,per:total/n,ow:P,src})}
 // One bleed tick (acting player = the Windblade): heals a share of what was really taken from the target.
 function windBleedTick(e,d){
- const pool=()=>e.pvp?e.pl.hp+(e.pl.sh||0)+(e.pl.skin&&e.pl.skin.hp>0?e.pl.skin.hp:0):Math.max(0,e.hp);
+ const pool=()=>e.pvp?e.pl.hp+shieldOf(e.pl):Math.max(0,e.hp);
  const before=pool();hurt(e,d,false,1);const dealt=Math.max(0,before-pool());
  if(!dealt||P.down||P.gone)return;const c=VIENTO.sangrado;
  P.wbH=(P.wbH||0)+tmHeal(P,dealt*(e.pvp?c.curaOrco:c.curaMonstruo),'p');

@@ -61,9 +61,12 @@ function iceSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
  if(i==1){const c=nv(ICE.blizzard,1),{x,z}=aimPoint(c.def,c.rng),dur=c.dur*TS;
   IZN.push({x,z,r:c.r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),d:D(c)*c.tick,slow:c.slow,slowDur:c.slowDur,ow:P});V_('blizzard',x,z,c.r,dur)}
  // The cube pins the caster: no moving, attacking, casting, dashing or items; it takes no damage and can't be targeted.
- if(i==2){P.cube=nv(ICE.cube,2).dur*TS;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova();const m=Math.min(P.mmp-P.mp,P.mmp*ICE.cube.mana);if(m>0){P.mp+=m;pop(p,'+'+Math.round(m)+' maná','#7fb0ff')}}}
+ if(i==2){P.cube=nv(ICE.cube,2).dur*TS;P.cubeIn=0;P.dash=0;P.dest=null;P.cast=null;P.aimT=0;pop(p,'¡Cubo de hielo!','#a0e8ff');iceNova();const m=Math.min(P.mmp-P.mp,P.mmp*ICE.cube.mana);if(m>0){P.mp+=m;pop(p,'+'+Math.round(m)+' maná','#7fb0ff')}}}
 // Called from updPlayer while the cube is up.
-function cubeTick(dt){P.cube-=dt;if(P.cube<=0){P.cube=0;iceNova()}}
+function cubeTick(dt){P.cube-=dt;P.cubeIn+=dt;if(P.cube<=0)cubeEnd()}
+// Leaving the cube, when it runs out or when the caster presses the skill again (after ICE.cube.minimo). The cooldown keeps running.
+function cubeEnd(){P.cube=0;iceNova()}
+function cubeCancel(){if(P.cubeIn>=ICE.cube.minimo*TS)cubeEnd()}
 function iceTick(dt){
  // Pending cold wave shots, each aimed at the cursor at that moment; going down or into the cube cancels the rest.
  for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0||P.pvpE&&(P.pvpE._st>0||P.pvpE._fear>0)){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=q.c.cada*TS;waveShot(q.d,q.c)}});if(q.n<=0)IWQ.splice(i,1)}

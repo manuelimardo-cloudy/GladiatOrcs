@@ -26,7 +26,7 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
 function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
  const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*warBonus(A)*iceBonus(A,e)*illuAmp(e)*(back?1+DAGAS.espalda.extra:1);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
- const pool=()=>Vt.hp+(Vt.sh||0)+(Vt.skin&&Vt.skin.hp>0?Vt.skin.hp:0),b=pool();
+ const pool=()=>Vt.hp+shieldOf(Vt),b=pool();
  // Bone shield only answers real melee: not DoTs, ranged weapons or an enemy necromancer's skeletons.
  const w=WPN[A.w],near=dist(A.p,Vt.p)<4,melee=!q&&!SKHIT&&near&&!(w.bow||w.fire||w.alc||w.ice||w.necro||w.illu||w.lock||w.wind&&TSRC=='s1');
  Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
@@ -81,7 +81,7 @@ function arenaRound(){
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
-   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);warEnd(P);spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
+   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);warEnd(P);spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;P.soul=null;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0;P.clOn=0;illuEnd(P);bruEnd(P);windEnd(P);P.g.rotation.x=0;P.fearT=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}

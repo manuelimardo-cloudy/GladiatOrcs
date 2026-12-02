@@ -87,22 +87,22 @@ const ATTR_PER = {
 //  NO cambies el orden de las filas.
 const CLASES = [
 // nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab   vida/s  maná/s  vida/s niv  maná/s niv
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.74,  160,  85,    16,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.05,  0,  0,   1,     0,  0,  0,   0.74,  150,  85,    14,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
   ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      6,       30,       0,   2.4,     2.5,    0.35,         0.6 ],
   ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.5,   0,     0.2,    0.25,         0.4 ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.3 ],
   ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   2,     1.6,    0.50,         0.6 ],
-  ['Escudo de guardián',       3.0036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    16,       8,      2.5,       4,        0,   2,     1.4,    0.40,         0.35 ],
+  ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  80,    15,       10,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
   ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  115,    12,       11,      6,       31,       0,   1.5,     2.2,    0.25,         0.8 ],
   ['Pociones de alquimia',     1.127,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  110,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
   ['Martillo a dos manos',     1.24144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  90,    14,       4,      4,       20,      0,   1.7,     1.6,    0.45,         0.6 ],
-  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   95,  90,    11,       6,      6,       26,       0,   19,     1.1,    0.4,         0.3 ],
+  ['Lanza a dos manos',        1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.35,         0.3 ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.8 ],
   ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.4 ],
   ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.5,         0.35 ],
-  ['Orbe de ilusiones',        1.31,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.35,         0.4 ],
+  ['Orbe de ilusiones',        1.36,     0,   8,      0.25,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.35,         0.4 ],
   ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    9,       8,      2,       1,        0,   2,     1.6,    0.5,         0 ],
-  ['Windblade Master',         2,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     1.2,    0.25,         0.3 ],
+  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     1.2,    0.25,         0.3 ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -179,11 +179,11 @@ const HABILIDADES = [
 // ===== HACHA GUERRERA =====
 const HACHA = {
   torbellino: { golpes: 3, dur: [0.91667, 0.99, 1.06, 1.14, 1.28], radio: 4, dano: [18.9, 21.2, 23.8, 26.8, 31.2], ap: 1 },   // dano y ap = por giro
-  grito: { radio: [7, 7.3, 7.6, 7.8, 8.4], stun: [2.2, 2.38, 2.55, 2.73, 3.08], empuje: 2 },
+  grito: { radio: [7, 7.3, 7.6, 7.8, 8.4], stun: [2.05, 2.1, 2.15, 2.2, 2.25], empuje: 1.1 },
   // pasiva (Sangre de guerra): cada golpe que le saca vida (no el daño con el tiempo) suma 1 acumulación de "dur" s, hasta "max";
   // infligir o recibir daño reinicia la duración. Cada una da +dano (fracción) de daño; apDano suma a "dano" por cada punto de AP (0.0003 = +0.03 puntos de %).
   // Con "max" acumulaciones, la fracción "diferido" del daño que le sacaría vida se cobra de a partes cada "difCada" s durante "difDur" s. Trance de guerra la borra.
-  pasiva: { dur: 4, max: 5, dano: 0.03, apDano: 0.0003, diferido: 0.62, difDur: 5, difCada: 1 },
+  pasiva: { dur: 4, max: 5, dano: 0.03, apDano: 0.0003, diferido: 0.65, difDur: 5, difCada: 1 },
 };
 //  apRobo = lo que cada punto de AP suma a "heal"
 //  heal = daño recibido que cura, taken = daño extra recibido, dealt = daño extra, ms / as = vel. de mov. / ataque
@@ -272,11 +272,11 @@ const HAMMER = {
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
-  passive: { ms: 0.12, dur: 4, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
-  basic: { len: 4, w: 1.2 },
-  lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dano: [80.8, 89, 108, 120, 134], ap: 4 },
-  multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [188.6, 210, 230, 250, 268], ap: 7, stacks: 2 },                // dano y ap = daño total
-  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 2.2, dano: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
+  passive: { ms: 0.145, dur: 4.5, max: 5 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
+  basic: { len: 4.5, w: 1.2 },
+  lunge: { dash: 5, speed: 80, delay: 0.6, len: 8, w: 0.7, dano: [70.8, 80, 90, 100, 111], ap: 2 },
+  multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [198.6, 220, 235, 245, 255], ap: 7, stacks: 2 },                // dano y ap = daño total
+  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.8, dano: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
 };
 
 // ===== MAGO DE HIELO =====
@@ -287,7 +287,7 @@ const ICE = {
   // Ola de frío: golpes = proyectiles, cada = segundos entre uno y otro, rng = alcance, r = radio del área, dano y ap = daño de CADA uno, root = segundos inmovilizado
   wave: { golpes: 3, cada: 1.1, sp: 27, rng: 18, size: 0.7, r: 2.6, dano: [24, 26, 29, 32, 37], ap: 0.65, root: 1.1 },
   blizzard: { r: 3, def: 6, rng: 12, dur: 7, dano: [58.716, 66, 74, 83, 97], ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },   // dano y ap = por segundo
-  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4 },
+  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4, minimo: 0.5 },   // minimo = segundos dentro antes de poder salir apretando de nuevo la habilidad
 };
 
 // ===== NIGROMANTE =====
@@ -323,7 +323,15 @@ const ILUSION = {
   corte: { largo: 7, ancho: 0.40, demora: 0.6, dm: 1, slow: 0.5, slowDur: 0.6 },
   // Alma gemela. dm = fracción del daño que imita el clon (ataque básico, Estrella y Nova). def / max = distancia a la que se coloca.
   // manaMover = maná para moverlo
-  clon: { dm: [0.55, 0.58, 0.62, 0.66, 0.73], def: 6, max: 12, manaMover: [10, 12, 13, 14, 16] },
+  // Al moverlo (no al invocarlo) viaja hasta el punto nuevo y golpea una vez a cada enemigo que choca en el camino y, al llegar,
+  // a los que están donde aterriza (se puede esquivar):
+  // golpeVel = unidades por segundo a las que viaja (menos = más fácil de esquivar); golpe = daño; golpeAp = parte del Poder de habilidad que suma; golpeAncho = medio ancho del recorrido;
+  // golpeRadio = radio de la zona donde aterriza; manaOrco = % del maná máx que recuperás por cada orco rival golpeado
+  // Si ese golpe le saca vida o escudo a un orco rival: vos y los aliados a distancia "radio" de Nova de magia ganan un escudo (una vez por movimiento):
+  // escudo = puntos; escudoAp = parte del Poder de habilidad que suma; escudoDur = segundos que dura
+  clon: { dm: [0.55, 0.58, 0.62, 0.66, 0.73], def: 6, max: 12, manaMover: [10, 12, 13, 14, 16],
+    golpe: [30, 35, 40, 45, 50], golpeAp: 1.8, golpeAncho: 1.5, golpeRadio: 2.8, manaOrco: 0.08, golpeVel: 24,
+    escudo: [20, 30, 40, 50, 60], escudoAp: 0.7, escudoDur: 6 },
   // dano = daño; ap = parte del Poder de habilidad que suma. extra = daño recibido de más por cada marca
   estrella: { dano: [45, 50, 57, 64, 74], ap: 1, alcance: 14, vel: 45, radio: 2.5, extra: 0.10, dur: 8, max: 4, mana: 0.15 },   // mana = % del maná máx que recuperás (una vez por lanzamiento) si un enemigo recibe la explosión de las dos estrellas
   // dano = daño por segundo; ap = parte del Poder de habilidad que suma por segundo.

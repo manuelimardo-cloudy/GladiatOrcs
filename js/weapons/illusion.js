@@ -39,9 +39,35 @@ function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radio);S
 // Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
 function clonePlace(){const c=nv(ILUSION.clon,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
- const moved=P.clOn;if(moved)V_('illupuff',P.clx,P.clz);
+ // Moved again before arriving: the new trip starts where the twin is right now.
+ const moved=P.clOn,from=P.cmv?cloneAt(P.cmv,P.cmv.s):{x:P.clx,z:P.clz},ox=from.x,oz=from.z;if(moved)V_('illupuff',ox,oz);
  P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
- if(!moved)pop(q,'Alma gemela',"#ffa0d8")}
+ if(moved)cloneStrike(ox,oz,q.x,q.z,c);else pop(q,'Alma gemela',"#ffa0d8")}
+// The twin was moved: it travels to the new spot at golpeVel, hitting once every enemy it runs into on the way and, when it
+// arrives, every enemy where it lands. So the hit can be dodged. P.cmv is the trip in progress (host/solo only).
+function cloneStrike(x0,z0,x1,z1,c){P.cmv={x0,z0,x1,z1,len:Math.hypot(x1-x0,z1-z0),s:0,c,d:(c.golpe+apAdd(c.golpeAp))*skillDmgMult(),hits:new Set};SFX.illucast()}
+// Where a travelling twin is after covering s units of its trip.
+const cloneAt=(m,s)=>{const k=m.len?s/m.len:1;return{x:m.x0+(m.x1-m.x0)*k,z:m.z0+(m.z1-m.z0)*k}};
+function cloneHit(m,e){if(m.hits.has(e))return;m.hits.add(e);const before=P.dd||0;hurt(e,m.d,false);
+ if(!e.pvp||!((P.dd||0)>before))return;
+ // The first rival orc hurt on a trip shields the team; each one hurt gives mana back.
+ if(!m.shielded){m.shielded=1;soulShield(m.c)}
+ const mp=Math.min(P.mmp-P.mp,P.mmp*m.c.manaOrco);if(mp>0){P.mp+=mp;pop(P.p,'+'+Math.round(mp)+' maná','#7fb0ff')}}
+// Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
+const soulAmount=c=>(c.escudo+apAdd(c.escudoAp))*arHeal();
+// P and every ally within Nova de magia's radius of P get a timed shield. A new one replaces the old one.
+function soulShield(c){const hp=soulAmount(c),du=c.escudoDur*TS,R=nv(ILUSION.nova,2).radio,ids=[];
+ for(const pl of PL){if(pl.down||pl.gone||(pl!==P&&(!ally(pl,P)||Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)>R+PCR)))continue;
+  pl.soul={hp,max:hp,t:du,dur:du};tmShield(P,hp,'s0');ids.push(PL.indexOf(pl));pop(pl.p,'+'+Math.round(hp)+' escudo','#d8a0ff')}
+ V_('soulcast',pid(),R,ids)}
+function soulTick(dt){const s=P.soul;if(!s)return;s.t-=dt;if(s.t<=0||s.hp<=0){P.soul=null;V_('soulpop',pid())}}
+// Advances P's travelling twin: hits along the stretch covered in this step, and the landing zone on arrival.
+function cloneRun(dt){const m=P.cmv,c=m.c,a=cloneAt(m,m.s);m.s=Math.min(m.len,m.s+c.golpeVel*dt/TS);const b=cloneAt(m,m.s),dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
+ for(const e of E){if(e.dead)continue;const ex=e.g.position.x-a.x,ez=e.g.position.z-a.z,u=l2?Math.max(0,Math.min(1,(ex*dx+ez*dz)/l2)):0;
+  if(Math.hypot(ex-dx*u,ez-dz*u)<c.golpeAncho+e.cr)cloneHit(m,e)}
+ if(m.s<m.len)return;
+ P.cmv=null;V_('illuland',m.x1,m.z1,c.golpeRadio);SFX.illuhit();
+ for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-m.x1,e.g.position.z-m.z1)<c.golpeRadio+e.cr)cloneHit(m,e)}
 function illuSkill(i){const sk=skillDmgMult(),k=nv(ILUSION.clon,0).dm;
  if(i==0){clonePlace();return}
  if(i==1){const c=nv(ILUSION.estrella,1),d=(c.dano+apAdd(c.ap))*sk,t=aimPoint(c.alcance,c.alcance),ct=illuAim(c.alcance);
@@ -65,6 +91,7 @@ function illuTick(dt){
  for(let i=ISS.length-1;i>=0;i--){const f=ISS[i];withPS(f.ow,f.src,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.4+e.cr)}
   f.life-=dt;if(hit||f.life<=0){starBoom(f);kill(f.m);ISS.splice(i,1)}})}
+ for(const pl of PL){if(!pl.cmv)continue;if(!cloneOn(pl)){pl.cmv=null;continue}withPS(pl,'s0',()=>cloneRun(dt))}
  for(const pl of PL){if(!(pl.nvT>0))continue;if(pl.down||pl.gone){illuEnd(pl);continue}
   withPS(pl,'s2',()=>{P.nvT-=dt;P.nvNx-=dt;while(P.nvNx<=1e-6&&P.nvN>0){P.nvN--;P.nvNx+=nv(ILUSION.nova,2).tick*TS;novaPulse()}
    if(P.nvT<=0&&P.nvN<=0)illuEnd(P)})}}
@@ -85,6 +112,17 @@ function auraStep(m,x,z,foe,dt,R){m.position.set(x,0,z);m.scale.set(R/ILUSION.no
 
  if(often(30,dt)){const a=rnd(0,PI*2),d=R*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,rnd(.2,1.8),z+Math.sin(a)*d,Math.random()<.35?0xffffff:c,{vy:rnd(.1,.7),size:rnd(.12,.3),life:rnd(.4,.9),alpha:.7})}
  if(often(18,dt)){const a=T/TS*1.6+rnd(-.2,.2);glow(x+Math.cos(a)*R,.35,z+Math.sin(a)*R,foe?0xff6040:0xffa0e0,{size:.5,life:.5,alpha:.7})}}
+// Violet bubble around whoever holds the twin's shield.
+function bubbleMesh(){const g=new THREE.Group(),mat=(c,o)=>fx(c,o,{depthWrite:false,blending:THREE.AdditiveBlending});
+ g.add(mesh(geo('Sphere',1,24,16),0,0,0,0,fx(0x9040e0,.2,{depthWrite:false,side:0})),mesh(geo('Sphere',1.06,24,16),0,0,0,0,mat(0xb060ff,.12)));
+ const rim=flat(geo('Ring',.92,1.06,40),mat(0xd090ff,.55),0,-1.05,0);g.add(rim);S.add(g);return g}
+const BUBBLE_R=1.45;
+function bubbleStep(v,pl,dt){if(!(pl.soul&&pl.soul.hp>0)||pl.down||pl.gone){illuDrop(v,'bub');return}
+ const b=v.bub||(v.bub=bubbleMesh()),p=pl.p,tt=T/TS;b.visible=pl.g.visible;if(!b.visible)return;
+ b.position.set(p.x,1.2,p.z);b.scale.setScalar(BUBBLE_R*(1+Math.sin(tt*5)*.035));
+ if(often(14,dt)){const a=rnd(0,PI*2),h=rnd(-.8,1),r=BUBBLE_R*Math.sqrt(1-h*h);glow(p.x+Math.cos(a)*r,1.2+h*BUBBLE_R,p.z+Math.sin(a)*r,Math.random()<.5?PINKL:0xc070ff,{vy:rnd(.1,.6),size:rnd(.16,.32),life:rnd(.3,.6)})}}
+// Light pink orbs leaping out of a character.
+function pinkLeap(p,n){for(let i=0;i<n;i++){const a=rnd(0,PI*2),v=rnd(1,5);glow(p.x,rnd(.6,1.8),p.z,i%3?PINKL:0xffa8da,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(2.5,8),grav:11,size:rnd(.28,.62),life:rnd(.6,1.2),grow:-.4,alpha:.95})}}
 function illuVis(pl){let v=ICV.get(pl);if(!v)ICV.set(pl,v={});return v}
 function illuDrop(v,k){if(v[k]){kill(v[k]);v[k]=null}}
 function illuFxTick(dtGame){const dt=dtGame/TS;
@@ -99,7 +137,8 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
    // The twin was moved: the figure is dragged to the new spot, leaving a trail of sparks and a glowing groove.
    if(Math.hypot(pl.clx-v.tx,pl.clz-v.tz)>.05){v.fx0=v.vx;v.fz0=v.vz;v.tx=pl.clx;v.tz=pl.clz;v.dT=0;v.dLen=Math.hypot(v.tx-v.fx0,v.tz-v.fz0)}
    const drag=v.dT<1;
-   if(drag){const px=v.vx,pz=v.vz;v.dT=Math.min(1,v.dT+dt/Math.max(.28,Math.min(.6,v.dLen*.04)));const e=1-Math.pow(1-v.dT,3);v.vx=v.fx0+(v.tx-v.fx0)*e;v.vz=v.fz0+(v.tz-v.fz0)*e;
+   // Same constant speed as the hit (cloneRun), so what you see is what hits.
+   if(drag){const px=v.vx,pz=v.vz;v.dT=Math.min(1,v.dT+dt*ILUSION.clon.golpeVel/v.dLen);v.vx=v.fx0+(v.tx-v.fx0)*v.dT;v.vz=v.fz0+(v.tz-v.fz0)*v.dT;
     const mx=v.vx-px,mz=v.vz-pz,ml=Math.hypot(mx,mz);
     if(ml>.001){const bx=-mx/ml,bz=-mz/ml;
      for(let k=0;k<3;k++)glow(v.vx+rnd(-.35,.35),rnd(.1,1.7),v.vz+rnd(-.35,.35),k?PINK:PINKL,{vy:rnd(.2,1),size:rnd(.2,.5),life:rnd(.25,.55),alpha:.8});
@@ -121,12 +160,14 @@ function illuFxTick(dtGame){const dt=dtGame/TS;
    if(!v.aura)v.aura=auraMesh();const R=nv(ILUSION.nova,2,pl).radio;auraStep(v.aura,p.x,p.z,foe,dt,R);
    if(on){if(!v.aura2)v.aura2=auraMesh();auraStep(v.aura2,v.vx,v.vz,foe,dt,R)}else illuDrop(v,'aura2')}
   else{illuDrop(v,'aura');illuDrop(v,'aura2')}}
- for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ICV.delete(pl)}
+ for(const[pl,v]of ICV)if(!PL.includes(pl)){for(const k of['fig','tether','aura','aura2','bub'])illuDrop(v,k);ICV.delete(pl)}
+ // The shield can be on anyone, not only illusionists.
+ for(const pl of PL)bubbleStep(illuVis(pl),pl,dt);
  // Star marks: one orbiting spark per stack.
  const marks=(p,n,y)=>{for(let k=0;k<n;k++){const a=T/TS*3+k*PI*2/n;glow(p.x+Math.cos(a)*.7,y,p.z+Math.sin(a)*.7,0xffb0e0,{size:.32,life:.12})}};
  for(const e of E)if(!e.dead&&!e.pvp){const n=NET.role=='guest'?(e.vst|0)>>7&7:e.starT>0?e.starN:0;if(n&&e.g.visible)marks(e.g.position,n,2.2*e.t.s)}
  for(const pl of PL){const n=NET.role=='guest'?pl.starFx|0:pl.pvpE&&pl.pvpE.starT>0?pl.pvpE.starN:0;if(n&&!pl.down&&!pl.gone)marks(pl.p,n,2.4)}}
-function illuReset(){for(const f of ISS)kill(f.m);for(const v of ICV.values())for(const k of['fig','tether','aura','aura2'])illuDrop(v,k);ISL.length=ISS.length=0;ICV.clear()}
+function illuReset(){for(const pl of PL)pl.cmv=pl.soul=null;for(const f of ISS)kill(f.m);for(const v of ICV.values())for(const k of['fig','tether','aura','aura2','bub'])illuDrop(v,k);ISL.length=ISS.length=0;ICV.clear()}
 
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX,{
@@ -137,6 +178,9 @@ Object.assign(VX,{
   for(let i=1;i<=12;i++){const u=i/12*len;glow(x+sx*u,1.2,z+sz*u,i%2?PINK:PINKL,{size:.55,life:.16+i*.008,alpha:.7})}},
  illuact(i){onPl(i,(p,pl)=>{illuVis(pl).sw=.3;if(pl.clOn)glow(pl.clx,1.4,pl.clz,PINK,{size:1.8,life:.25})})},
  illuspawn(x,z){pillar(x,z,PINK,{r:.8,h:4,life:.5});decal('rune',x,z,1.8,PINK,{life:.8,spin:5,from:.3});implode({x,y:0,z},PINKL,22,2.2)},
+ soulcast(i,r,ids){onPl(i,p=>{decal('wave',p.x,p.z,r,0xc070ff,{from:.15,life:.55});pinkLeap(p,70)});for(const j of ids)if(j!==i)onPl(j,p=>pinkLeap(p,30))},
+ soulpop(i){onPl(i,p=>spray(p.x,1.3,p.z,0xc070ff,16,5))},
  illupuff(x,z){puff(x,z,.9,PINKD,12);spray(x,1.2,z,PINKL,10,5)},
+ illuland(x,z,r){decal('wave',x,z,r,PINK,{from:.2,life:.45});spray(x,1.1,z,PINKL,14,6)},
  starboom(x,z,r){explosion(x,z,r,0xff60b0,0xffe8f6);decal('rune',x,z,r*.8,PINK,{life:.7,spin:6,from:.3});for(let i=0;i<10;i++){const a=i*PI/5;streak(x,1,z,i%2?0xffffff:PINK,Math.cos(a)*11,rnd(1,6),Math.sin(a)*11,{life:.35,w:.08})}},
  novacast(x,z,r){decal('wave',x,z,r,0xc070ff,{from:.1,life:.5});decal('rune',x,z,r*.6,PINK,{life:.8,spin:3,from:.3})}});

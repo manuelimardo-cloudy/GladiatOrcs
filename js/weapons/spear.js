@@ -65,7 +65,22 @@ function chargeTick(dt,mov){P.emb-=dt;if(!mov)return;const c=nv(SPEAR.charge,2),
  if(!E.some(e=>!e.dead&&!e.t.crate&&Math.hypot(e.g.position.x-p.x,e.g.position.z-p.z)<e.cr+PCR+.2))return;
  P.emb=0;P.spin=c.spin;P.spinA=P.g.rotation.y;ring(p.x,p.z,c.r,0x60e0ff);V_('lancespin',p.x,p.z,c.r);SFX.whirl();
  let hit=false;eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0}if(spearHurt(e,P.embD*rnd(.95,1.05),false))hit=true},true);if(hit)spearStack()}
-function spearEnd(pl){pl.flur=null;pl.emb=pl.lzS=pl.lzT=0}
+function spearEnd(pl){pl.flur=null;pl.emb=pl.lzS=pl.lzT=pl.lzK=0}
+// Passive stacks; guests and replays read them from the snapshot (lzK).
+const spearStacks=pl=>NET.role=='guest'?pl.lzK|0:pl.lzT>0?pl.lzS||0:0;
+// One small spear per stack circling the lancer, seen by everyone, so rivals can read the charge. Cosmetic.
+// LZ_ORB: orbit radius and height, spear scale and turns in radians per second.
+const LZ_ORB={r:1.5,y:1.2,s:1.4,w:3.4},LANCES=new Map();
+function miniLance(){const g=new THREE.Group(),part=(type,args,c,z)=>{const m=mesh(geo(type,...args),0,0,0,z,MB(c));m.rotation.x=PI/2;g.add(m)};
+ part('Cylinder',[.028,.028,.72,6],0x8a5a30,0);part('Cone',[.095,.3,4],0xe0ffff,.5);part('Cylinder',[.058,.058,.07,6],0x80e8ff,.33);part('Cone',[.07,.16,5],0xd8402a,.24);
+ g.scale.setScalar(LZ_ORB.s);S.add(g);return g}
+function lanceFx(){for(const[pl,L]of LANCES)if(!PL.includes(pl)){L.forEach(kill);LANCES.delete(pl)}
+ for(const pl of PL){const n=state=='over'||pl.down||pl.gone||stlHidden(pl)?0:spearStacks(pl);let L=LANCES.get(pl);
+  if(!L){if(!n)continue;LANCES.set(pl,L=[])}
+  while(L.length<n)L.push(miniLance());while(L.length>n)kill(L.pop());
+  if(!n){LANCES.delete(pl);continue}
+  // Evenly spaced, each one pointing the way it flies.
+  L.forEach((g,i)=>{const a=T/TS*LZ_ORB.w+i*PI*2/n;g.position.set(pl.p.x+Math.sin(a)*LZ_ORB.r,LZ_ORB.y+Math.sin(T/TS*4+i*1.7)*.07,pl.p.z+Math.cos(a)*LZ_ORB.r);g.rotation.y=a+PI/2})}}
 
 // --- Two-handed grip ---
 // The spear hangs from the torso (not from a hand) and each arm is aimed at its grip point on the shaft every frame.

@@ -27,10 +27,10 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  camCull()}
 function upd(dt){
  reflectTick();tick(dt);tmTick(dt);view(dt);if(NET.role=='host')syncHost();else recSolo();
- if(state=='over'){for(const pl of PL){if(pl.down)withP(pl,()=>downAnim(dt));withP(pl,()=>{revFx(dt);itemFx(dt)})}lungeFx();return}
+ if(state=='over'){for(const pl of PL){if(pl.down)withP(pl,()=>downAnim(dt));withP(pl,()=>{revFx(dt);itemFx(dt)})}lungeFx();lanceFx();return}
  localInput();
  for(const pl of PL)withP(pl,()=>updPlayer(dt));
- gearTick(dt);guardFx();lungeFx();
+ gearTick(dt);guardFx();lungeFx();lanceFx();
  for(const o of ORBS){const oa=T*7;o.position.set(Math.cos(oa)*.32,-.65+Math.sin(oa)*.32,1.25)}
  rjTick(dt);SPARKS.tick(dt);
  slTick(dt);totemsTick(dt);projTick(dt);
