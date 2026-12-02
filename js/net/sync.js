@@ -129,7 +129,7 @@ function applySnap(m){
   if(st=='shop'){$('shopbar').classList.remove('h');nearVendor=vDismiss=-1}else if(was=='shop')exitMarket();GS.cam=1}
  if(fin(m.sh))shopT=m.sh;if(Array.isArray(m.rd)&&m.rd.every(fin))RDY=m.rd;
  if(Number.isInteger(m.w))wave=m.w;
- if(Array.isArray(m.ar)&&m.ar.length==5&&m.ar.every(Number.isInteger)){ARENA.round=m.ar[0];ARENA.score=m.ar.slice(1)}
+ if(Array.isArray(m.ar)&&m.ar.length==9&&m.ar.every(Number.isInteger)){ARENA.round=m.ar[0];ARENA.score=m.ar.slice(1)}
  if(m.me)applyMe(m.me);
  if(Array.isArray(m.al))for(const a of m.al.slice(0,8)){if(!Array.isArray(a)||!a[1]||typeof a[1]!='object')continue;const pl=PL.find(o=>o.id==a[0]);if(pl&&pl!==LP)applyPl(pl,a[1])}
  if(Array.isArray(m.tb))for(const a of m.tb.slice(0,8)){if(!Array.isArray(a)||a.length<12||!a.slice(0,11).every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;

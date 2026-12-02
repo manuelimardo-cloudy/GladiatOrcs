@@ -1,10 +1,10 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER=12,NET_MAXP=4,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_VER=13,NET_MAXP=8,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Override with window.ORCG_ICE = [{urls, username, credential}] before loading this file.
 const ICE_SERVERS=(typeof ORCG_ICE!='undefined'&&Array.isArray(ORCG_ICE))?ORCG_ICE:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 const NET_TIMEOUT=10000;
 const NET_TYPES=new Set(['hello','welcome','reject','lobby','pick','start','in','cmd','snap','end','bye','ping','pong','pause','lobbyback','chat','addp','vote','dev','dvn']);
-const NET={role:'solo',code:'',slot:0,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,nIn:0,nOut:0,
+const NET={role:'solo',code:'',slot:0,cap:4,peer:null,conn:null,conns:new Map(),started:false,rtt:0,bIn:0,bOut:0,nIn:0,nOut:0,
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}};
 const netCode=()=>Array.from({length:5},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
@@ -36,7 +36,7 @@ function hostAccept(conn){
   if(!slot){if(m.t!='hello')return;clearTimeout(wait);
    if(m.v!==NET_VER)return reject('version');
    // Joining mid-match is allowed: the newcomer waits in the lobby (see lobby.js). Slots of players already in the match stay reserved.
-   for(let s=1;s<NET_MAXP;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))&&!(NET.started&&PL.some(p=>p.slot==s))){slot=s;break}
+   for(let s=1;s<NET.cap;s++)if(!NET.conns.has(s)&&!(NET.isBot&&NET.isBot(s))&&!(NET.started&&PL.some(p=>p.slot==s))){slot=s;break}
    if(!slot)return reject('full');
    if(NET.nameTaken&&NET.nameTaken(m.name))return reject('name');
    NET.conns.set(slot,conn);conn._slot=slot;netSend(conn,{t:'welcome',slot,code:NET.code});NET.on.join(slot,m);return}
@@ -70,7 +70,7 @@ function netStartWatch(){clearInterval(netWatchT);netWatchT=setInterval(()=>{con
 function netClose(){regSet(null);try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
  for(const k of NET.conns.values())try{netSend(k,{t:'bye'});setTimeout(()=>{try{k.close()}catch(e){}},50)}catch(e){}
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
- NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0}
+ NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0;NET.cap=4}
 
 // Room directory (no server): the first client to claim a peer id (REG_P+slot) keeps the list in memory. Hosts of public rooms report
 // to it over a data connection (it drops the room when that closes) and "Ver partidas" asks it for the list. If the holder leaves,
@@ -79,7 +79,7 @@ function netClose(){regSet(null);try{if(location.search)history.replaceState(nul
 // localhost uses its own ids so dev tabs never block the real site.
 const REG_P=/^(localhost|127\.)/.test(location.hostname)?'orcg-dev-reg':'orcg-v1-reg',REG_N=3,REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null};
 const regInfo=r=>{if(!r||typeof r!='object')return null;const code=netCleanCode(r.code);if(code.length!=5)return null;const n=x=>Math.max(0,Math.min(99,x|0));
- return{code,host:String(r.host||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),mode:n(r.mode),map:n(r.map),n:n(r.n),live:r.live?1:0,v:r.v|0}};
+ return{code,host:String(r.host||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),mode:n(r.mode),map:n(r.map),n:n(r.n),c:Math.max(2,Math.min(NET_MAXP,r.c|0||4)),live:r.live?1:0,v:r.v|0}};
 const regAll=()=>[...REG.rooms.values()];
 function regAccept(c){c.on('data',m=>{if(!m||typeof m!='object')return;
   if(m.r=='room'){const i=regInfo(m.room);if(i&&(REG.rooms.has(c)||REG.rooms.size<60))REG.rooms.set(c,i);else REG.rooms.delete(c)}

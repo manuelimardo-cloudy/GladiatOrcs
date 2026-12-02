@@ -122,7 +122,7 @@ function fortSet(on){if(!fort&&!on)return;
 
 (()=>{
  const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
-  ARENA.score=[0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
+  ARENA.score=[0,0,0,0,0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no leveling in the arena.
   for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=CLASS_BASE[pl.w].hpLv;pl.dmg+=CLASS_BASE[pl.w].dmgLv;pl.mmp+=CLASS_BASE[pl.w].mpLv}pl.hp=pl.max;pl.mp=pl.mmp;
    pl.up=[1,1,1];pl.pend=ARENA_PTS;capPend(pl);if(pl.bot){if(pl.sk==null)pl.sk=.6;autoSpend(pl)}
