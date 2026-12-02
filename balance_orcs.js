@@ -279,6 +279,8 @@ const ALC = {
 
 // ===== TWO-HANDED HAMMER =====
 const HAMMER = {
+  // passive (arena): each stun landed on a rival orc grants a permanent stack; damage = flat mace damage per stack (no cap)
+  passive: { damage: 4 },
   stomp: { r: 3.6, stun: 1.9, damage: [30, 35, 40, 45, 50], ap: 2.5 },
   // knockback = knockback units; stunWall = seconds of stun if the pushed target hits a wall
   mace: { arc: 180, r: 4, damage: [40, 45, 50, 55, 60], ap: 3, slow: 0.4, dur: 2, knockback: 5.5, stunWall: 2.5 },

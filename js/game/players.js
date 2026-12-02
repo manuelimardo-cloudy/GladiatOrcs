@@ -17,7 +17,8 @@ function makeOrc(w,fem,cloth,local,col=local?0x40ff60:0x40a0ff){const wmap=[0,9,
 function hitPlayers(x,z,r,d){skelArea(x,z,r,d);for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<r)withP(pl,()=>hurtP(d,'skill'))}
 function blockedAt(x,z,ox,oz,r,self){const chk=(bx,bz,q)=>{const dn=(x-bx)**2+(z-bz)**2;return dn<q*q&&dn<(ox-bx)**2+(oz-bz)**2};
  if(state=='play')for(const pl of PL){if(pl===self||pl.down||pl.inv>0||pl.wbj)continue;if(chk(pl.p.x,pl.p.z,r+PCR-.02))return pl.p}
- for(const o of E){if(o===self||o.skel||o.dead||o.ls==2)continue;const op=o.g.position;if(Math.abs(x-op.x)>r+o.cr||Math.abs(z-op.z)>r+o.cr)continue;if(chk(op.x,op.z,r+o.cr-.02))return op}return null}
+ // Only empowered totems block the way: units walk through the regular ones (arena proxies, see totProxy).
+ for(const o of E){if(o===self||o.skel||o.dead||o.ls==2||o.tot&&!o.tot.em)continue;const op=o.g.position;if(Math.abs(x-op.x)>r+o.cr||Math.abs(z-op.z)>r+o.cr)continue;if(chk(op.x,op.z,r+o.cr-.02))return op}return null}
 function tryMove(self,p,r,mx,mz){const b=blockedAt(p.x+mx,p.z+mz,p.x,p.z,r,self);if(!b){p.x+=mx;p.z+=mz;return true}
  let ux=p.x-b.x,uz=p.z-b.z;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const dot=mx*ux+mz*uz,m=Math.hypot(mx,mz);if(dot<0){const sx=mx-ux*dot,sz=mz-uz*dot;if(Math.hypot(sx,sz)>m*.3&&!blockedAt(p.x+sx,p.z+sz,p.x,p.z,r,self)){p.x+=sx;p.z+=sz;return true}}
  if(self&&self.inp&&!self.bot)return false;const tc=-mx*uz+mz*ux,s=tc>m*.05?1:tc<-m*.05?-1:(self&&self.side)||1,tx=-uz*s*m*.8,tz=ux*s*m*.8;

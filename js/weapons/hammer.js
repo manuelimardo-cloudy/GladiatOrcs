@@ -4,27 +4,34 @@
 // HAMMER is defined in balance_orcs.js.
 // SWALLS: live walls (host/solo only), HWV: wall visuals (everyone).
 const SWALLS=[],HWV=[];
+// Passive: every stun the hammer lands on a rival orc is a permanent stack (pl.hmS, kept for the whole match) that adds mace damage.
+const hammerStacks=pl=>pl.hmS||0;
+const hammerBonus=(pl=P)=>hammerStacks(pl)*HAMMER.passive.damage;
+// Mace damage before the skill damage multiplier. Shared with the tooltip.
+const maceDmg=c=>abilityDmg(c.damage,c.ap)+hammerBonus();
+// Stuns e for secs as the acting player. Crates and totems (crate flag) are immune; only rival orcs (pvp proxies) give a stack.
+function hammerStun(e,secs){if(e.t.crate)return false;e.stun=Math.max(e.stun||0,secs*TS);e.dz=e.stun;e.ap=0;if(e.pvp)P.hmS=hammerStacks(P)+1;return true}
 function hammerSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult();
  if(i==0){const c=nv(HAMMER.stomp,0);ring(p.x,p.z,c.r,0xffe860);V_('stomp',p.x,p.z,c.r);
-  eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,D(c)*rnd(.95,1.05),false)},true)}
+  eachE(p.x,p.z,c.r,e=>{if(hammerStun(e,c.stun))burst(e.g.position,0xfff6a0,4);hurt(e,D(c)*rnd(.95,1.05),false)},true)}
  if(i==1){const c=nv(HAMMER.mace,1),a=P.g.rotation.y;P.sw=.3;V_('smash',p.x,p.z,a,c.r);
   for(const e of E){if(e.dead)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,q=Math.atan2(dx,dz)-a;
    if(Math.hypot(dx,dz)>=c.r+e.cr||Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>c.arc*PI/360)continue;
-   e.slowH=Math.max(e.slowH||0,c.dur*TS);e.slowHk=c.slow;hurt(e,D(c)*rnd(.95,1.05),false);
+   e.slowH=Math.max(e.slowH||0,c.dur*TS);e.slowHk=c.slow;hurt(e,maceDmg(c)*skillDmgMult()*rnd(.95,1.05),false);
    kbShove(e,p,c.knockback,(ux,uz)=>hammerSlam(e,ux,uz,c.stunWall))}}
  if(i==2){const c=nv(HAMMER.rupture,2),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),{x,z}=p;P.sw=.3;
   let orc=false;
   const reach=groundReach(x,z,sx,sz,c.len); // the rupture runs along the floor: pillars and half walls cut it short
   for(const e of E){if(e.dead)continue;const rx=e.g.position.x-x,rz=e.g.position.z-z,al=rx*sx+rz*sz;
    if(!(al>-.3&&al<reach+e.cr&&Math.abs(rx*sz-rz*sx)<c.r+e.cr))continue;
-   if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0}
+   hammerStun(e,c.stun);
    const b=P.dd||0;hurt(e,D(c)*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
   if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
   const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
   if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,thick:c.thick,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // The mace blow threw e into a wall: long stun, with its own sound and crash so it can't be mistaken.
-function hammerSlam(e,ux,uz,secs){e.stun=Math.max(e.stun||0,secs*TS);e.dz=e.stun;e.ap=0;
+function hammerSlam(e,ux,uz,secs){hammerStun(e,secs);
  const a=[e.pvp?1:0,e.pvp?PL.indexOf(e.pl):e.id,r2(ux),r2(uz)];slamFx(...a);emit('slam',a);
  SFX.wallslam();pop(e.g.position,'¡CRAAAC!','#ffe040');burst(e.g.position,0xfff6a0,10)}
 // Whether moving from (ox,oz) to p runs into the rupture wall w.
@@ -46,5 +53,10 @@ function wallFx(x,z,sx,sz,len,dur){const g=new THREE.Group(),n=Math.ceil(len/.8)
  g.scale.y=.05;S.add(g);HWV.push({g,t:dur,age:0})}
 function wallFxTick(dt){for(let i=HWV.length-1;i>=0;i--){const w=HWV[i];w.t-=dt;w.age+=dt;
   if(w.t<=0){kill(w.g);HWV.splice(i,1);continue}w.g.scale.y=Math.max(.05,Math.min(1,w.age/.1,w.t/.15))}}
+// HUD (left edge, like the Windblade's): passive stacks and the extra mace damage (own or watched player). Arena only: stacks need rival orcs.
+function hammerHud(){const box=$('hmhud'),on=P.w==8&&ARENA.on&&!P.down;css(box,'display',on?'':'none');if(!on)return;
+ txt(box.querySelector('b'),'🔨 ×'+hammerStacks(P));
+ txt(box.querySelector('span'),tl('hud.mace_bonus',[dec(hammerBonus()*skillDmgMult())]))}
+// Falling and new arena rounds keep the passive stacks (a new match builds new players).
 function hammerEnd(pl){pl.rupT=0}
 function hammerReset(){kbReset();for(const w of HWV)kill(w.g);HWV.length=SWALLS.length=0}

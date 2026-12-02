@@ -27,6 +27,10 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #wbhud b.next{border-color:#e8fff6;color:#e8fff6;box-shadow:0 0 8px 2px #80ffd0}
 #wbhud u{display:block;height:4px;margin-top:4px;background:#2a221c;border-radius:2px;overflow:hidden}
 #wbhud i{display:block;height:100%;width:0;background:#80ffd0}
+/* Two-handed hammer passive indicator: same place as the Windblade's, stone gray and electric yellow. */
+#hmhud{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);top:50%;transform:translateY(-50%);width:130px;text-align:center;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000,0 0 5px #000}
+@media(min-width:701px) and (max-width:1140px){#hmhud{left:210px}}
+#hmhud b{display:block;margin-bottom:4px;padding:3px 0;font-size:18px;border:2px solid #8a8e98;border-radius:5px;color:#ffe860}
 /* Shaman passive indicator: same place and shape as the Windblade's, in totem gold. */
 #shhud{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);top:50%;transform:translateY(-50%);width:130px;text-align:center;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000,0 0 5px #000}
 @media(min-width:701px) and (max-width:1140px){#shhud{left:210px}}
