@@ -11,11 +11,11 @@ function orod(par,a,b,ra,rb,c,s=6){const A=V(...a),d=V(...b).sub(A),l=d.length()
 function obend(par,pts,r0,r1,c,s){const n=pts.length-1;for(let i=0;i<n;i++)orod(par,pts[i],pts[i+1],r0+(r1-r0)*i/n,r0+(r1-r0)*(i+1)/n,c,s)}
 // Continuous organic body part: a smooth tube through elliptical rings [y,rx,rz,x,z] (muscle swells come from the ring radii).
 // The mesh sits at the middle ring so joint() in figures.js sorts it onto the right bone by its position.y.
-function otube(c,rings,seg=14,ymid){const n=rings.length;ymid=ymid==null?(rings[0][0]+rings[n-1][0])/2:ymid;const pos=[],idx=[];
+function otube(c,rings,seg=14,ymid){const n=rings.length;ymid=ymid==null?(rings[0][0]+rings[n-1][0])/2:ymid;const pos=[],idx=[],dn=rings[0][0]>rings[n-1][0];
  for(const[y,rx,rz,x=0,z=0]of rings)for(let i=0;i<seg;i++){const a=i/seg*PI*2;pos.push(x+Math.cos(a)*rx,y-ymid,z+Math.sin(a)*rz)}
  const b0=pos.length/3;pos.push(rings[0][3]||0,rings[0][0]-ymid,rings[0][4]||0);const t0=pos.length/3;pos.push(rings[n-1][3]||0,rings[n-1][0]-ymid,rings[n-1][4]||0);
- for(let j=0;j<n-1;j++)for(let i=0;i<seg;i++){const a=j*seg+i,b=j*seg+(i+1)%seg,cc=(j+1)*seg+i,d=(j+1)*seg+(i+1)%seg;idx.push(a,cc,b,b,cc,d)}
- for(let i=0;i<seg;i++){idx.push(b0,i,(i+1)%seg);const o=(n-1)*seg;idx.push(t0,o+(i+1)%seg,o+i)}
+ for(let j=0;j<n-1;j++)for(let i=0;i<seg;i++){const a=j*seg+i,b=j*seg+(i+1)%seg,cc=(j+1)*seg+i,d=(j+1)*seg+(i+1)%seg;dn?idx.push(a,b,cc,b,d,cc):idx.push(a,cc,b,b,cc,d)}
+ for(let i=0;i<seg;i++){const o=(n-1)*seg;if(dn)idx.push(b0,(i+1)%seg,i,t0,o+i,o+(i+1)%seg);else idx.push(b0,i,(i+1)%seg,t0,o+(i+1)%seg,o+i)}
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setIndex(idx);G.computeVertexNormals();
  const m=new THREE.Mesh(G,M(c));m.position.y=ymid;return m}
 const oscale=(rings,k,kz=k)=>rings.map(([y,rx,rz,x,z])=>[y,rx*k,rz*kz,x,z]);
