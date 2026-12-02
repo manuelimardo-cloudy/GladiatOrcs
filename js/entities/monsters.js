@@ -91,7 +91,7 @@ function rig(y,key,o,build){const g=new THREE.Group(),up=boneG(0,.75),hd=boneG(0
  const w=new THREE.Group();w.userData.hand=1;if(o.weapon){MWEAP[o.weapon](w);wp.add(w)}
  build({g,up,hd,aL,wp,lL,lR,arms:[[aL,-1],[wp,1]],legs:[[lL,-1],[lR,1]]});
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
- g.scale.setScalar(y.s);monBake(g,key);g.userData={lL,lR,wp,aL,up,hd,lanza:null,ax,fL,fR,sL,sR};return g}
+ g.scale.setScalar(y.s);monBake(g,key);g.userData={lL,lR,wp,aL,up,hd,lance:null,ax,fL,fR,sL,sR};return g}
 // Muscular limbs. Pieces above y -.33 (arm) / -.28 (leg) stay on the upper bone, the rest bends with the joint.
 function brawnArm(a,sx,sk,t=1,hand=1){a.add(ball(.19*t,sk,sx*.02,-.02,0,[1,1.05,1]),rod(a,[0,-.02,0],[0,-.36,0],.15*t,.1*t,sk,8),ball(.14*t,sk,sx*.02,-.18,.03,[1,1.3,1]),
   ball(.105*t,sk,0,-.37,0),rod(a,[0,-.37,0],[0,-.6,0],.13*t,.1*t,sk,8),ball(.15*t,sk,0,-.44,0,[1,1.3,1]),
@@ -246,7 +246,7 @@ function minoFig(y){const fur=0x6a3a22,dk=0x2e180c,mz=0xa87860,LT=0x3a2414,IR=0x
   for(let i=0;i<5;i++)spike(hd,[(i-2)*.06,Y-.2,Z+.18],[0,-1,.1],.18,.05,dk,4);
  })}
 
-// --- Goblin sapper: carries a live powder bomb on its back (the "Bomba"). The bomb is userData.body, so it swells before blowing. ---
+// --- Goblin sapper: carries a live powder bomb on its back (the bomb). The bomb is userData.body, so it swells before blowing. ---
 function sapperFig(y){const sk=0x5c8030,CL=0x5a3416;
  const body=new THREE.Mesh(geo('Sphere',.46,14,11),own(new THREE.MeshLambertMaterial({color:0x2c2a30,emissive:0x140804})));body.material.userData.em=0x140804;body.userData.bone=1;body.position.set(0,.62,-.52);
  for(const r of[[PI/2,0,0],[0,0,0],[0,PI/2,0]])body.add(mesh(geo('Torus',.465,.045,6,22),0x7a5a30,0,0,0).rotateX(r[0]).rotateY(r[1]));

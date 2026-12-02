@@ -7,7 +7,7 @@ function pop(p,t,c,k){if(pops>=(LOWFX?16:40))return;pops++;const v=popV.copy(p);
 // healShow collects what a player is healed and healTick pops it: at once for a single heal, every HEAL_EVERY s for continuous ones;
 // amounts under 1 wait until HEAL_WAIT s pass without a new heal. Host/solo only (guests get the pops as events).
 const HEAL_COL='#b8ffb0',HEAL_EVERY=.5,HEAL_WAIT=.6,popAt=V();
-function popHeal(p,n){popAt.copy(p).y+=1.1;pop(popAt,'+'+(n<9.95?n.toFixed(1).replace(/\.0$/,'').replace('.',','):Math.round(n)),HEAL_COL)}
+function popHeal(p,n){popAt.copy(p).y+=1.1;pop(popAt,'+'+String(n<9.95?n.toFixed(1).replace(/\.0$/,''):Math.round(n)).replace('.',I18N.dec),HEAL_COL)}
 function healShow(pl,a){if(!(a>0))return;pl.hnA=(pl.hnA||0)+a;pl.hnQ=0}
 function healTick(dt){for(const pl of PL){if(pl.hnT>0)pl.hnT-=dt;if(!pl.hnA)continue;pl.hnQ+=dt;
   if(pl.hnT>0||pl.hnA<.95&&pl.hnQ<=HEAL_WAIT*TS)continue;if(pl.hnA>=.05&&!pl.gone)popHeal(pl.p,pl.hnA);pl.hnA=0;pl.hnT=HEAL_EVERY*TS}}
@@ -26,7 +26,7 @@ const PLUS=(()=>{const a=.12,b=.4,s=new THREE.Shape();s.moveTo(-a,b);[[a,b],[a,a
  const g=new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false});g.translate(0,0,-.06);return particles(g,new THREE.MeshBasicMaterial(),120)})();
 const particle=(x,y,z,c,o)=>({x,y,z,c,vx:0,vy:0,vz:0,grav:14,spin:0,rot:0,size:1,fade:1,life:.8,life0:.8,...o});
 const BUBBLES=particles(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false}),240);
-// Opaque balls (Sangre de guerra).
+// Opaque balls (War Blood).
 const WARBALLS=particles(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial(),240);
 function bubble(p,r){const a=rnd(0,PI*2),d=rnd(r*.3,r);BUBBLES.add(particle(p.x+Math.cos(a)*d,rnd(.3,2.2),p.z+Math.sin(a)*d,Math.random()<.5?0xff3a2a:0xff8a6a,{size:rnd(.09,.2),vy:rnd(1,2.2)/TS,grav:0,fade:1/TS}))}
 function burst(p,c,n=7){burstFx(p.x,p.z,c,n);for(let i=0;i<n;i++)BITS.add(particle(p.x,1,p.z,c,{size:rnd(.08,.18),vx:rnd(-3,3),vy:rnd(3,6),vz:rnd(-3,3)}))}

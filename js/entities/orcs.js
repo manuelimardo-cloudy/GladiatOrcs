@@ -1,5 +1,5 @@
 // Orc body in the same Warcraft 3 style as the monsters: muscular limbs, big fists, a heavy brow, curved tusks and long
-// ears. Built on the bones of fig() and inside the same envelope, so class outfits (classGear.js), shop gear (gear.js)
+// ears. Built on the bones of fig() and inside the same envelope, so class outfits (class_gear.js), shop gear (gear.js)
 // and anim() keep fitting. Painted material and bake come from monsters.js (monBake). Purely cosmetic.
 const TUSK=0xf0e6c8,ORC_GOLD=0xc9a24a,ORC_SOLE=0x16100c;
 // Orc primitives (same smooth look as before).

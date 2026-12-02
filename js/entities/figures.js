@@ -13,7 +13,7 @@ function weapon(k){const g=new THREE.Group(),y=-.65;
   const halo=dyn(mesh(geo('Icosahedron',.27,1),0,0,0,0,own(new THREE.MeshBasicMaterial({color:0xff9ad8,opacity:.35,transparent:true,depthWrite:false}))));
   const r1=dyn(mesh(geo('Torus',.31,.018,5,22),0,0,0,0,MB(0xe8c070))),r2=dyn(mesh(geo('Torus',.36,.012,5,22),0,0,0,0,MB(0xffd0ec)));r1.rotation.x=PI/2.4;r2.rotation.set(-PI/3,.6,0);
   orb.add(dyn(mesh(geo('Icosahedron',.17,1),0,0,0,0,MB(0xff6ab8))),dyn(mesh(geo('Octahedron',.09,0),0,.05,.06,.1,MB(0xfff2fa))),halo,r1,r2);g.add(orb)}
- // Warlock grimoire: an open book floating beside the hand (dyn: bruFxTick bobs it and flips the pages).
+ // Warlock grimoire: an open book floating beside the hand (dyn: wlkFxTick bobs it and flips the pages).
  if(k==19){const book=new THREE.Group(),dyn=m=>(m.userData.dyn=1,m);book.position.set(.22,y+.3,.34);book.rotation.x=-.5;book.userData.book=1;
   for(const s of[-1,1]){const side=new THREE.Group();side.rotation.z=s*.32;side.add(dyn(B(.34,.05,.48,0x2a0c40,s*.17,0,0)),dyn(B(.3,.04,.43,0xe8d8c0,s*.165,.04,0)),dyn(B(.05,.06,.05,0xc9a24a,s*.32,.01,.22)),dyn(B(.05,.06,.05,0xc9a24a,s*.32,.01,-.22)));
    for(let i=0;i<3;i++)side.add(dyn(mesh(geo('Box',.2,.006,.025),0,s*.16,.064,-.12+i*.11,MB(0xc01028))));book.add(side)}
@@ -56,8 +56,8 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
   if(ORC)orcArm(p,Math.sign(x),SK,th,LE,ORC_SLEEVED[o.cls]);else p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?.56:.62,lL=leg(-.22),lR=leg(.22),aL=arm(-ax),wp=arm(ax);
- const arma=weapon(o.w),lanza=o.w==14?spearMount(arma):null;arma.userData.hand=1;if(lanza)up.add(lanza);else wp.add(arma);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
- if(o.w==4&&o.bowS)arma.children[0].scale.setScalar(o.bowS);
+ const weaponMesh=weapon(o.w),lance=o.w==14?spearMount(weaponMesh):null;weaponMesh.userData.hand=1;if(lance)up.add(lance);else wp.add(weaponMesh);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
+ if(o.w==4&&o.bowS)weaponMesh.children[0].scale.setScalar(o.bowS);
  if(ORC)orcTorso(o,up,SK,CL,LE,BR);else{
  up.add(TC(.47,.45,.15,LE,0,.05,0,8,[1,1,.62]),B(.42,.42,.06,CL,0,-.18,.28),B(.42,.36,.06,CL,0,-.16,-.28));
  if(o.skel){up.add(TC(.09,.11,.6,SK,0,.45,0,5),SP(.3,SK,0,.8,0,[1.05,.75,.65]));for(let r=0;r<3;r++)up.add(TC(.36-r*.03,.36-r*.03,.05,DS,0,.6+r*.13,0,8,[1,1,.6]))}
@@ -83,7 +83,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.cls!=null&&CLASS_GEAR[o.cls])CLASS_GEAR[o.cls](gearKit(o,up,hd,aL,wp,lL,lR),o,up,hd,aL);
  if(o.skel&&o.w==4)boneQuiver(up);
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
- g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lanza,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.1:.14):0};return g}
+ g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lance,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.1:.14):0};return g}
 // Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
 // weapon held in the hand) move to a child bone (forearm / shin) that pivots at the joint, so limbs can bend.
 const ELBOW={y:-.36,cut:-.33},KNEE={y:-.36,cut:-.28};

@@ -3,8 +3,8 @@ let AC,mute=false;
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
 // Recorded one-shots (name -> file); SREC[name] holds the decoded buffer once loaded.
 // SAUD: plain <audio> elements, used when fetch() is blocked (game opened by double-click = file://) so no buffer can be decoded.
-const SREC={},SAUD={},SRECF={hammer:'RUPTURA DEL MARTILLO DOBLE.ogg',bruboom:'RUIDO AL EXPLOTAR LA MARCA BRUJO.ogg',bone:'RUIDO ESCUDO DE HUESO DEL NIGROMANTE.ogg',fear:'RUDIO AL LANZAR FEAR DE BRUJO SOBRE ALGUIEN.ogg',cwave:'OLA DE FRIO AL DESLIZAR.ogg',chit:'OLA DE FRIO AL IMPACTAR.ogg',cube:'CUBO DE HIELO.ogg',knife:'CUCHILLA MALIGNA AL IMPACTAR.ogg',fireboom:'PISO PRENDIDO FUEGO AL EXPLOTAR LA BOLA DE FUEGO DEL MAGO DE FUEGO.ogg',thorn1:'plant_thorns_growing_#1-1796170343761.ogg',thorn2:'plant_thorns_growing_#2-1796170362887.ogg',thorn3:'plant_thorns_growing_#3-1796170362889.ogg',thorn4:'plant_thorns_growing_#4-1796170362891.ogg'};
-let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/wardrums.ogg',d=>WARB=d);ld('audio/dash.ogg',d=>DASHB=d);ld('audio/axeshout.ogg',d=>SHOUTB=d);ld('audio/whoosh.ogg',d=>WHOOB=d);ld('audio/swing.ogg',d=>SWGB=d);ld('audio/grrrrr.ogg',d=>GRRB=d);THORN_B64.forEach((s,i)=>{const bin=atob(s),u8=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u8[j]=bin.charCodeAt(j);AC.decodeAudioData(u8.buffer).then(d=>SREC['thorn'+(i+1)]=d).catch(()=>{})});for(const[k,f]of Object.entries(SRECF)){if(k.startsWith('thorn'))continue;const u=encodeURI('audio/'+f).replace(/#/g,'%23');const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
+const SREC={},SAUD={},SRECF={hammer:'hammer_break.ogg',wlkboom:'warlock_mark_explode.ogg',bone:'necro_bone_shield.ogg',fear:'warlock_fear_cast.ogg',cwave:'cold_wave_slide.ogg',chit:'cold_wave_hit.ogg',cube:'ice_cube.ogg',knife:'evil_knife_hit.ogg',fireboom:'fireball_ground_burn.ogg',thorn1:'thorns_1.ogg',thorn2:'thorns_2.ogg',thorn3:'thorns_3.ogg',thorn4:'thorns_4.ogg'};
+let WARB=null,DASHB=null,SHOUTB=null,WHOOB=null,SWGB=null,GRRB=null,warReq=false;const warLoad=()=>{if(warReq)return;warReq=true;const ld=(u,set)=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(set).catch(()=>{});ld('audio/war_drums.ogg',d=>WARB=d);ld('audio/dash.ogg',d=>DASHB=d);ld('audio/axe_shout.ogg',d=>SHOUTB=d);ld('audio/whoosh.ogg',d=>WHOOB=d);ld('audio/swing.ogg',d=>SWGB=d);ld('audio/growl.ogg',d=>GRRB=d);THORN_B64.forEach((s,i)=>{const bin=atob(s),u8=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u8[j]=bin.charCodeAt(j);AC.decodeAudioData(u8.buffer).then(d=>SREC['thorn'+(i+1)]=d).catch(()=>{})});for(const[k,f]of Object.entries(SRECF)){if(k.startsWith('thorn'))continue;const u=encodeURI('audio/'+f).replace(/#/g,'%23');const a=new Audio(u);a.preload='auto';SAUD[k]=a;fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>SREC[k]=d).catch(()=>{})}};
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();warLoad()}));
 const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
@@ -58,10 +58,10 @@ Object.entries({
  w1_0:(T,N)=>{N(0,.6,2400,200,.28);T(0,200,55,.45,'sawtooth',.12,.02,0,1200);T(0,75,35,.3,'sine',.25)},
  w1_1:(T,N)=>{[523,659,784,1047].forEach((f,i)=>T(i*.07,f,f,.4,'sine',.07,.03,5))},
  w1_2:(T,N)=>{T(0,95,38,.35,'sine',.35);N(0,.35,900,120,.25);N(.08,.18,2200,700,.08,'bandpass',4)},
- // Empowered totems (Furia totémica): a shared war horn and drum, then fire roar / healing bells / breaking rock.
- furia0:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);N(.12,.9,400,2800,.2,'bandpass',1.5);N(.2,.8,3200,250,.2);T(.2,70,28,.7,'sawtooth',.1,.02,0,800)},
- furia1:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);[784,988,1175,1568,1976].forEach((f,i)=>T(.14+i*.08,f,f,.8,'sine',.09,.01,6));N(.15,.8,4000,7000,.05,'highpass')},
- furia2:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);N(.12,.55,600,60,.45);T(.12,62,24,.85,'sine',.4);N(.26,.35,2600,500,.12,'bandpass',5);N(.4,.3,1800,350,.1,'bandpass',6)},
+ // Empowered totems (Totemic fury): a shared war horn and drum, then fire roar / healing bells / breaking rock.
+ fury0:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);N(.12,.9,400,2800,.2,'bandpass',1.5);N(.2,.8,3200,250,.2);T(.2,70,28,.7,'sawtooth',.1,.02,0,800)},
+ fury1:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);[784,988,1175,1568,1976].forEach((f,i)=>T(.14+i*.08,f,f,.8,'sine',.09,.01,6));N(.15,.8,4000,7000,.05,'highpass')},
+ fury2:(T,N)=>{T(0,110,108,.75,'sawtooth',.12,.05,6,900);T(0,165,162,.75,'sawtooth',.07,.05,6,900);T(0,70,30,.45,'sine',.35);N(.12,.55,600,60,.45);T(.12,62,24,.85,'sine',.4);N(.26,.35,2600,500,.12,'bandpass',5);N(.4,.3,1800,350,.1,'bandpass',6)},
  // Bow: arrow rain, piercing arrow, poison arrows.
  w2_0:(T,N)=>{for(let i=0;i<5;i++)N(i*.05,.12,2000,5200,.07,'bandpass',6);T(0,320,140,.2,'triangle',.1)},
  w2_1:(T,N)=>{T(0,1600,300,.3,'sawtooth',.06,.008,0,4000);N(0,.35,6000,900,.15,'bandpass',3);T(0,220,90,.12,'triangle',.14)},
@@ -78,7 +78,7 @@ Object.entries({
  w4_0:(T,N)=>{T(0,120,60,.5,'sawtooth',.16,.06,22,700);T(.05,62,40,.14,'sine',.3);T(.25,58,38,.16,'sine',.25)},
  w4_1:(T,N)=>{N(0,.2,4500,1200,.12,'bandpass',4);T(0,200,110,.25,'sawtooth',.08,.02,16,900)},
  w4_2:(T,N)=>{T(0,110,440,.42,'sawtooth',.08,.2,10,1400);N(0,.42,300,2500,.07,'bandpass',3)},
- // Rasgar: desgarro grave y fuerte — chirrido metálico descendente + tres rasguños de ruido + golpe sordo.
+ // Rend: deep, heavy tearing: descending metallic screech + three noise scratches + dull thud.
  rend:(T,N)=>{N(0,.16,7500,1500,.3,'bandpass',5);N(.025,.1,6000,2200,.22,'highpass');N(.05,.09,5200,1200,.2,'bandpass',6);T(0,1500,260,.17,'sawtooth',.11,.004,0,5000);T(0,2300,700,.1,'square',.04,.003,0,6000);T(0,150,48,.16,'sine',.3,.004)},
  charged:(T,N)=>{T(0,880,1320,.18,'triangle',.12)},
  pierce:(T,N)=>{N(0,.3,6500,500,.28,'bandpass',2);T(0,420,60,.28,'sawtooth',.11,.008,0,2000)},
@@ -125,7 +125,7 @@ Object.entries({
  w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
  boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
  hookhit:(T,N)=>{N(0,.2,1800,300,.22);T(0,120,50,.25,'sine',.25);T(.03,900,300,.25,'sine',.07,.01,18)},
- // Toque mortal (3er golpe): estallido sombrío — golpe sub-grave, rugido de ruido que se hunde, huesos que crujen y un lamento disonante descendente.
+ // Deadly touch (3rd hit): dark burst: sub-bass thump, sinking noise roar, cracking bones and a descending dissonant wail.
  necropop:(T,N)=>{N(0,.08,6000,1500,.4,'highpass');T(0,95,24,.9,'sine',.55,.003);T(0,160,45,.6,'sawtooth',.18,.01,0,500);N(0,.7,1400,70,.45);T(.03,311,196,.8,'sawtooth',.07,.03,6,900);T(.03,330,208,.8,'sawtooth',.07,.03,6,900);for(let i=0;i<6;i++)N(.07+i*.06,.05,rnd(900,2400),400,.16*(1-i/9),'bandpass',6)},
  // Dual daggers: malign blade (and its hit), stealth, stab & slash.
  w12_0:(T,N)=>{N(0,.18,4000,900,.18,'bandpass',4);T(0,700,200,.2,'sawtooth',.07)},
@@ -142,13 +142,13 @@ Object.entries({
  w14_0:(T,N)=>{N(0,.35,900,200,.2);T(0,260,70,.4,'sawtooth',.09,.02,11,900)},
  w14_1:(T,N)=>{[0,.4,.72,.98,1.18,1.33].forEach(t=>{T(t,85,45,.12,'sine',.4);N(t+.05,.04,2600,1400,.16,'bandpass',9)});T(0,70,520,1.5,'sawtooth',.11,1.2,14,1800);N(0,1.5,200,3200,.1,'bandpass',3)},
  w14_2:(T,N)=>{N(0,.3,500,3000,.2,'bandpass',2);T(0,200,60,.3,'sawtooth',.1)},
- brushot:(T,N)=>{N(0,.09,1100,350,.09,'bandpass',3);T(0,300,110,.1,'sine',.07)},
- brublast:(T,N)=>{N(0,.5,1600,80,.35);T(0,130,35,.45,'sine',.35);T(.08,900,300,.7,'sawtooth',.06,.05,13,1500)},
+ wlkshot:(T,N)=>{N(0,.09,1100,350,.09,'bandpass',3);T(0,300,110,.1,'sine',.07)},
+ wlkblast:(T,N)=>{N(0,.5,1600,80,.35);T(0,130,35,.45,'sine',.35);T(.08,900,300,.7,'sawtooth',.06,.05,13,1500)},
  // The jaws snapping shut, then the burst.
- bruboom:(T,N)=>{if(recSnd('bruboom',.7))return;N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
- brufear:(T,N)=>{if(recSnd('fear',.7))return;T(0,500,160,.4,'sawtooth',.08,.02,14,1200);N(0,.4,2500,500,.1,'bandpass',3)},
- bruhop:(T,N)=>{N(0,.1,500,1800,.12,'bandpass',3);T(0,180,520,.14,'sine',.16)},
- bruland:(T,N)=>{N(0,.09,900,200,.2);T(0,160,60,.16,'sine',.3)},
+ wlkboom:(T,N)=>{if(recSnd('wlkboom',.7))return;N(0,.05,6000,2500,.4,'bandpass',6);T(0,1400,200,.07,'square',.14);N(.07,.6,2800,60,.45);T(.07,150,30,.6,'sine',.45);T(.1,700,90,.5,'sawtooth',.09,.02,20)},
+ wlkfear:(T,N)=>{if(recSnd('fear',.7))return;T(0,500,160,.4,'sawtooth',.08,.02,14,1200);N(0,.4,2500,500,.1,'bandpass',3)},
+ wlkhop:(T,N)=>{N(0,.1,500,1800,.12,'bandpass',3);T(0,180,520,.14,'sine',.16)},
+ wlkland:(T,N)=>{N(0,.09,900,200,.2);T(0,160,60,.16,'sine',.3)},
  knifehit:(T,N)=>{if(recSnd('knife',.8))return;N(0,.15,2500,500,.2);T(0,900,150,.3,'square',.07,.008,20)},
  // Stealth: a soft puff of smoke with a rising-then-falling whistle.
  stealth:(T,N)=>{N(0,.5,2200,300,.22,'bandpass',1.5);N(.05,.7,900,150,.16);T(0,500,1900,.22,'sine',.09,.03,6);T(.2,1900,700,.4,'sine',.07,.01,5)},

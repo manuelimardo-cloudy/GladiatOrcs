@@ -41,7 +41,7 @@ function totemAnim(t){const top=t.top,a=T/TS+t.x,cr=t.cr!==undefined?t.cr:(t.cr=
  if(t.k==0){const f=Math.sin(a*17)*.12+Math.sin(a*29)*.07;top.scale.set(1-f*.5,1+f,1-f*.5);top.position.y=-1.6*f;top.rotation.y=a*2.5}
  else{top.rotation.y=a*(t.k==1?1.6:.9);top.position.y=Math.sin(a*2.5)*.09}}
 const TOTC=[0xff6a20,0x4cd964,0x9aa0a8];
-// Empowered totems (Furia totémica): the same model, bigger, with a spinning crown of shards and a golden base ring.
+// Empowered totems (Totemic fury): the same model, bigger, with a spinning crown of shards and a golden base ring.
 const TOTEM_EM={s:1.3,gold:0xffd860,shard:[0xffa020,0x80ffa0,0xd8f0ff]};
 function totemCrown(k){const c=new THREE.Group();c.name='crown';
  for(let j=0;j<8;j++){const a=j*PI/4,big=!(j%2),m=mesh(geo('Icosahedron',big?.2:.12,0),0,Math.cos(a)*1.15,big?3.35:3.05,Math.sin(a)*1.15,MB(big?TOTEM_EM.gold:TOTEM_EM.shard[k]));m.scale.y=2.1;c.add(m)}
@@ -53,42 +53,42 @@ function totemFig(k,rad,tx,tz,oi,em){let g=totemModel(k).clone();
 // Health bar (host and guests): like the enemies', only while hurt. A child of the totem (which never rotates), so it goes away with it.
 function totemBar(g,k){const b=g.userData.hpBar,on=k<1&&k>0;b.visible=on;if(on){b.position.set(0,g.userData.hpY,0);b.quaternion.copy(cam.quaternion);setBar(b,b.fg,k)}}
 const totemHp=()=>Math.max(20,P.max*.15);
-const totemBlock=i=>[TOTEMS.fuego,TOTEMS.sanador,TOTEMS.piedra][i];
-// --- Furia totémica (shaman passive, TOTEMS.pasiva). pl.tfN = totems counted towards the next empowered one,
+const totemBlock=i=>[TOTEMS.fire,TOTEMS.healer,TOTEMS.stone][i];
+// --- Totemic fury (shaman passive, TOTEMS.passive). pl.tfN = totems counted towards the next empowered one,
 // pl.tfS = speed stacks, pl.tfL = time left of the stacks of totems already gone.
-const totemNext=pl=>(pl.tfN|0)>=TOTEMS.pasiva.cada-1;
-const totemMs=pl=>(pl.tfS|0)*TOTEMS.pasiva.vel;
+const totemNext=pl=>(pl.tfN|0)>=TOTEMS.passive.every-1;
+const totemMs=pl=>(pl.tfS|0)*TOTEMS.passive.speed;
 function totemEnd(pl){pl.tfN=pl.tfS=0;pl.tfL=[]}
 // A totem that goes away during play: its owner keeps the stack for a while.
-function totemGone(t){kill(t.g);if(t.ow)(t.ow.tfL||(t.ow.tfL=[])).push(TOTEMS.pasiva.velDur*TS)}
-function totemStacksTick(dt){const c=TOTEMS.pasiva;for(const pl of PL){if(pl.tfL&&pl.tfL.length)pl.tfL=pl.tfL.map(x=>x-dt).filter(x=>x>0);
- pl.tfS=pl.down||pl.w!=1?0:Math.min(c.maxAcum,TO.reduce((n,t)=>n+(t.ow===pl),0)+(pl.tfL?pl.tfL.length:0))}}
+function totemGone(t){kill(t.g);if(t.ow)(t.ow.tfL||(t.ow.tfL=[])).push(TOTEMS.passive.speedDur*TS)}
+function totemStacksTick(dt){const c=TOTEMS.passive;for(const pl of PL){if(pl.tfL&&pl.tfL.length)pl.tfL=pl.tfL.map(x=>x-dt).filter(x=>x>0);
+ pl.tfS=pl.down||pl.w!=1?0:Math.min(c.maxStacks,TO.reduce((n,t)=>n+(t.ow===pl),0)+(pl.tfL?pl.tfL.length:0))}}
 // Numbers of a placed totem, shared by the game, the tooltips and the buff chips. c = its level block, em = empowered.
-const fireTotemDmg=(c,em)=>habDmg(c.dano,c.ap)*(em?1+c.mejorado.dano:1);
-const fireTotemRate=(c,em)=>c.cada/(em?1+c.mejorado.vel:1);
-const healTotemRate=(c,em,pl,ow=P)=>(pl.max*c.cura+apAdd(c.apCura,ow))*arHeal()*(em?1+c.mejorado.aumento:1);
-const healTotemNova=m=>(m.novaCura+apAdd(m.apNova))*arHeal();
-const totemHpMul=(c,em)=>totemHp()*(em?c.mejorado.vida:1);
+const fireTotemDmg=(c,em)=>abilityDmg(c.damage,c.ap)*(em?1+c.empowered.damage:1);
+const fireTotemRate=(c,em)=>c.every/(em?1+c.empowered.speed:1);
+const healTotemRate=(c,em,pl,ow=P)=>(pl.max*c.heal+apAdd(c.apHeal,ow))*arHeal()*(em?1+c.empowered.boost:1);
+const healTotemNova=m=>(m.novaHeal+apAdd(m.apNova))*arHeal();
+const totemHpMul=(c,em)=>totemHp()*(em?c.empowered.health:1);
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
-function totemFury(t){const m=t.c.mejorado,{x,z}=t,r=m.novaRadio;
- V_('totemFury',t.k,x,z,r);SFX['furia'+t.k]();pop(V(x,3.6,z),'¡Furia totémica!','#ffd860');
- if(t.k==0)fireNova(x,z,habDmg(m.novaDano,m.apNova),r,e=>{if(!e.t.crate){e.slowF=m.lentaDur*TS;e.slowFk=1-m.lenta}});
+function totemFury(t){const m=t.c.empowered,{x,z}=t,r=m.novaRadius;
+ V_('totemFury',t.k,x,z,r);SFX['fury'+t.k]();pop(V(x,3.6,z),tl('fx.totemic_fury'),'#ffd860');
+ if(t.k==0)fireNova(x,z,abilityDmg(m.novaDamage,m.apNova),r,e=>{if(!e.t.crate){e.slowF=m.slowDur*TS;e.slowFk=1-m.slow}});
  else if(t.k==1){ring(x,z,r,0x50ff80);for(const pl of PL)if(!pl.down&&!pl.gone&&ally(pl,P)&&Math.hypot(pl.p.x-x,pl.p.z-z)<r){tmHeal(pl,healTotemNova(m),'s1',P);burst(pl.p,0x80ffa0,12)}}
- else{ring(x,z,r,0xd8e8ff);burst(V(x,1,z),0xc8ccd4,22);const d=habDmg(m.dano,m.ap);eachE(x,z,r,e=>{if(blocked({x,z},e.g.position))return;if(!e.t.crate){e.stun=Math.max(e.stun||0,m.stun*TS);e.dz=e.stun;e.ap=0}hurt(e,d,false)})}}
-function totem(i){const c=nv(totemBlock(i),i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radio:c.alcance},place=nv(TOTEMS.colocar,i),{x:tx,z:tz}=aimPoint(place.def,place.max),em=totemNext(P)?1:0;
+ else{ring(x,z,r,0xd8e8ff);burst(V(x,1,z),0xc8ccd4,22);const d=abilityDmg(m.damage,m.ap);eachE(x,z,r,e=>{if(blocked({x,z},e.g.position))return;if(!e.t.crate){e.stun=Math.max(e.stun||0,m.stun*TS);e.dz=e.stun;e.ap=0}hurt(e,d,false)})}}
+function totem(i){const c=nv(totemBlock(i),i),dConf={c:TOTC[i],l:c.dur*TS,r:i?c.radius:c.range},place=nv(TOTEMS.place,i),{x:tx,z:tz}=aimPoint(place.def,place.max),em=totemNext(P)?1:0;
  P.tfN=em?0:(P.tfN|0)+1;
  const g=totemFig(i,dConf.r,tx,tz,PL.indexOf(P),em),hp=totemHpMul(c,em);
  V_('totem',i,tx,tz);
  const t={g,top:g.getObjectByName('top'),k:i,em,life:dConf.l,life_total:dConf.l,x:tx,z:tz,r:dConf.r,f:0,c,ow:P,hp,hpm:hp};TO.push(t);if(ARENA.on&&NET.role!='guest')E.push(totProxy(t));burst(V(tx,.5,tz),dConf.c,10);if(em)totemFury(t)}
 // HUD (left edge, like the Windblade's): pips towards the empowered totem and the speed stacks (own or watched player).
 function totemHud(){const box=$('shhud'),on=P.w==1&&!P.down;css(box,'display',on?'':'none');if(!on)return;
- const c=TOTEMS.pasiva,n=P.tfN|0,next=totemNext(P),pips=box.querySelector('div'),s=P.tfS|0;
- if(pips.children.length!=c.cada)pips.innerHTML=Array.from({length:c.cada},(_,i)=>'<b>'+(i<c.cada-1?i+1:'⚡')+'</b>').join('');
+ const c=TOTEMS.passive,n=P.tfN|0,next=totemNext(P),pips=box.querySelector('div'),s=P.tfS|0;
+ if(pips.children.length!=c.every)pips.innerHTML=Array.from({length:c.every},(_,i)=>'<b>'+(i<c.every-1?i+1:'⚡')+'</b>').join('');
  [...pips.children].forEach((el,i)=>{const k=i<n?'done':i==n?'next':'';if(el.className!==k)el.className=k});
  const cls=next?'on':'';if(box.className!==cls)box.className=cls;
- txt(box.querySelector('span'),next?'¡Próximo tótem MEJORADO!':'Mejorado en '+(c.cada-n)+' tótems');
- txt(box.querySelector('p span'),'Velocidad +'+dec(100*totemMs(P))+'% ('+s+'/'+c.maxAcum+')');
- css(box.querySelector('i'),'width',(100*Math.min(1,s/c.maxAcum)).toFixed(1)+'%')}
+ txt(box.querySelector('span'),next?tl('hud.next_totem_empowered'):tl('hud.empowered_in_totems',[c.every-n]));
+ txt(box.querySelector('p span'),tl('hud.totem_speed',[dec(100*totemMs(P)),s,c.maxStacks]));
+ css(box.querySelector('i'),'width',(100*Math.min(1,s/c.maxStacks)).toFixed(1)+'%')}
 // Totems are breakable in the arena, only by basic attacks: a proxy in E (like the player proxies) lets weapons hit it through hurt().
 // It reads as dead to the owner's team, so only opponents can target it, and to anything tagged as a skill (TSRC s0-s2), so skills,
 // their projectiles, zones and summons go right through it; totHurt also drops damage over time and passives (q).

@@ -1,8 +1,8 @@
 // Bow skills, per-frame ability ticks and DoT/HoT effects.
-const GD=[],PA=[],ZN=[],RD=[],FLS=[],cdm=i=>{const c=CD_LV[P.w][i];return c[skLv(i)-1]/c[0]},dec=x=>String(+x.toFixed(1)).replace('.',','),rt=x=>x.toFixed(1).replace('.',','),nr=Math.round;
-// Costo de maná por nivel de la habilidad (balance_orcos.js, HABILIDADES). cdm: recarga del nivel actual respecto de la de nivel 1.
+const GD=[],PA=[],ZN=[],RD=[],FLS=[],cdm=i=>{const c=CD_LV[P.w][i];return c[skLv(i)-1]/c[0]},dec=x=>String(+x.toFixed(1)).replace('.',I18N.dec),rt=x=>x.toFixed(1).replace('.',I18N.dec),nr=Math.round;
+// Mana cost per ability level (balance_orcs.js, ABILITIES). cdm: cooldown of the current level relative to level 1.
 // The illusionist pays less to move the clone than to summon it.
-const mcost=(w,i,lv=0)=>w==14?Math.ceil((P&&P.max||100)*BRUJO.costoVida[i]):Math.round(w==13&&i==0&&P&&P.clOn?lvAt(ILUSION.clon,lv).manaMover:MC_LV[w][i][lvClamp(lv)-1])+(w==2&&i==0?lvAt(ARCO.lluvia,lv).manaExtra:0),
+const mcost=(w,i,lv=0)=>w==14?Math.ceil((P&&P.max||100)*WARLOCK.healthCost[i]):Math.round(w==13&&i==0&&P&&P.clOn?lvAt(ILLUSION.clone,lv).manaMover:MC_LV[w][i][lvClamp(lv)-1])+(w==2&&i==0?lvAt(BOW.rain,lv).manaExtra:0),
  // Mana label for the HUD and tooltips: burning feet drains a share of max mana per second instead of a flat cost.
  mtxt=(w,i,lv=0)=>w==6&&i==2?dec((P.ffOn?feetRate():nv(FIRE.feet,2).drain)*100)+'%/s':w==14?mcost(w,i,lv)+' ♥':''+mcost(w,i,lv);
 // rainMark: sc scales the circle relative to the level-1 radius (guests get it from the snapshot).
@@ -13,18 +13,18 @@ function drop(p){const m=mesh(geo('Cylinder',.22,.22,.07,8),0,p.x,.4,p.z,M(0xffd
 function tickPoison(e,dt){e.pt-=dt;let s=0;e.pz=e.pz.filter(p=>{const x=Math.min(dt,p.t);p.t-=x;s+=p.r*x;tmPa(e,p.ow||P,'s2',p.r*x);return p.t>0});e.pa+=s;if(e.pt<=0&&e.pa>0){tmPaRun(e,()=>hurt(e,e.pa,false,1));e.pa=0;e.pt=.5}}
 function parrow(d,pierce,slow,bas,sp,life){aimCur();const a=P.g.rotation.y,m=pierce?mesh(geo('Box',.16,.16,1.5),0,P.p.x,1.4,P.p.z,M(0x7fe8ff,0x2a8aaa)):B(.08,.08,.9,0xe8d8a8,P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);PA.push({m,v:V(Math.sin(a)*sp,0,Math.cos(a)*sp),life,d,pierce,slow,bas,pen:pierce,h:[],ow:P,src:TSRC})}
 // Poisoned arrows: extra damage on hit and total poison damage at the skill's level, plus AP.
-const venomHit=()=>{const c=nv(ARCO.veneno,2);return c.danoImpacto+apAdd(c.apImpacto)},venomTot=()=>{const c=nv(ARCO.veneno,2);return c.danoDot+apAdd(c.apDot)};
-const venomDot=()=>{const t=nv(ARCO.veneno,2).dotDur*TS;return{t,r:venomTot()/t,ow:P}};
-function rainMark(x,z,sc){const m=marker(x,z,ARCO.lluvia.radio,.5,0xfff0c0,.85,.15,32);m.position.y=.08;m.scale.setScalar(sc);return m}
+const venomHit=()=>{const c=nv(BOW.poison,2);return c.damageHit+apAdd(c.apHit)},venomTot=()=>{const c=nv(BOW.poison,2);return c.damageDot+apAdd(c.apDot)};
+const venomDot=()=>{const t=nv(BOW.poison,2).dotDur*TS;return{t,r:venomTot()/t,ow:P}};
+function rainMark(x,z,sc){const m=marker(x,z,BOW.rain.radius,.5,0xfff0c0,.85,.15,32);m.position.y=.08;m.scale.setScalar(sc);return m}
 function bowSkill(i){const p=P.p;
- if(i==0){const c=nv(ARCO.lluvia,0),{x,z}=aimPoint(c.def,c.max);V_('rain',x,z);const m=rainMark(x,z,c.radio/ARCO.lluvia.radio),du=c.dur*TS;ZN.push({x,z,r:c.radio,t:du,dur:du,sp:0,rate:habDmg(c.dano,c.ap)/du,m,ow:P})}
- if(i==1){const c=nv(ARCO.penetrante,1);P.chan={k:'bowpen',t:ARCO.penetrante.cast*TS,dur:ARCO.penetrante.cast*TS,c};P.dest=null}
- if(i==2){const c=nv(ARCO.veneno,2);P.pois=c.dur*TS;P.poisAtkBoost=ARENA.on?round4(nv(AJUSTES_ARENA,2).frenesiDur*TS):c.frenesiDur*TS;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
-function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);dzTick(dt);fireTick(dt);fireFxTick(dt);iceTick(dt);illuTick(dt);bruTick(dt);windTick(dt);alcTick(dt);smokeTick(dt);
+ if(i==0){const c=nv(BOW.rain,0),{x,z}=aimPoint(c.def,c.max);V_('rain',x,z);const m=rainMark(x,z,c.radius/BOW.rain.radius),du=c.dur*TS;ZN.push({x,z,r:c.radius,t:du,dur:du,sp:0,rate:abilityDmg(c.damage,c.ap)/du,m,ow:P})}
+ if(i==1){const c=nv(BOW.piercing,1);P.chan={k:'bowpen',t:BOW.piercing.cast*TS,dur:BOW.piercing.cast*TS,c};P.dest=null}
+ if(i==2){const c=nv(BOW.poison,2);P.pois=c.dur*TS;P.poisAtkBoost=ARENA.on?round4(nv(ARENA_SETTINGS,2).frenzyDur*TS):c.frenzyDur*TS;burst(P.p,0x6fe04a,14);ring(p.x,p.z,2,0x6fe04a)}}
+function tick(dt){rdTick(dt);flsTick(dt);rootTick(dt);dzTick(dt);fireTick(dt);fireFxTick(dt);iceTick(dt);illuTick(dt);wlkTick(dt);windTick(dt);alcTick(dt);smokeTick(dt);
  for(let i=GD.length-1;i>=0;i--){const c=GD[i];const np=nearest(PL,c.position,posP)||LP,dx=np.p.x-c.position.x,dz=np.p.z-c.position.z,d=Math.hypot(dx,dz);c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(collectT>0){const k=Math.min(1,dt*7);c.position.x+=dx*k;c.position.z+=dz*k}else if(d<2.5){c.position.x+=dx*dt*4;c.position.z+=dz*dt*4}if(d<1){S.remove(c);GD.splice(i,1);for(const pl of PL)addGold(1,pl);SFX.coin()}}
  for(let i=PA.length-1;i>=0;i--){const a=PA[i],p=a.m.position;withPS(a.ow||LP,a.src,()=>{p.addScaledVector(a.v,dt);a.life-=dt;let x=a.life<=0||inPillar(p);if(a.pen)trail(p);
   if(!x)for(const e of E){if(e.dead||a.h.includes(e))continue;const ex=e.g.position.x-p.x,ez=e.g.position.z-p.z,st=Math.max(-dt,Math.min(0,(ex*a.v.x+ez*a.v.z)/a.v.lengthSq()));// swept over this frame's path so fast arrows don't skip enemies
-   if(Math.hypot(a.v.x*st-ex,a.v.z*st-ez)<.25+e.cr){a.h.push(e);const c=Math.random()<PERSONAJE.critico;let d=a.d*rnd(.85,1.15)*(c?PERSONAJE.criticoMult:1),pb=0;if((a.bas||a.pen)&&P.pois>0){pb=venomHit();d+=pb;e.pz.push(venomDot())}tmSplit(pb?[['s2',pb/d]]:null,()=>hurt(e,d,c));if(a.k==15)necroHit(e);knock(e,p,.4);if(a.slow)e.slow=ARCO.flecha.frenaDur*TS;if(!a.pierce){x=true;break}}}
+   if(Math.hypot(a.v.x*st-ex,a.v.z*st-ez)<.25+e.cr){a.h.push(e);const c=Math.random()<CHARACTER.crit;let d=a.d*rnd(.85,1.15)*(c?CHARACTER.critMult:1),pb=0;if((a.bas||a.pen)&&P.pois>0){pb=venomHit();d+=pb;e.pz.push(venomDot())}tmSplit(pb?[['s2',pb/d]]:null,()=>hurt(e,d,c));if(a.k==15)necroHit(e);knock(e,p,.4);if(a.slow)e.slow=BOW.arrow.slowDur*TS;if(!a.pierce){x=true;break}}}
   if(x){S.remove(a.m);PA.splice(i,1)}})}
  for(let i=ZN.length-1;i>=0;i--){const z=ZN[i];withP(z.ow||LP,()=>{z.t-=dt;z.sn=(z.sn||0)-dt;if(z.sn<=0){z.sn=.16*TS;SFX.rain()}for(const e of E)if(!e.dead&&Math.hypot(e.g.position.x-z.x,e.g.position.z-z.z)<z.r){e.pa+=z.rate*dt;tmPa(e,P,'s0',z.rate*dt);if(P.pois>0&&Math.random()<dt*4)e.pz.push(venomDot())}
   z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,P.pois>0?0x8be04a:0xfff0c0,{vy:-24}))}

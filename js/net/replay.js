@@ -48,11 +48,11 @@ async function rpParse(file){
  if(!L.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('vacío');
  return{hd,lines:L,ts}}
 async function replayLoad(file){
- if(!recOk)return alert('Tu navegador no soporta replays');
+ if(!recOk)return alert(tl('replay.unsupported'));
  let hd,lines,ts;
  try{({hd,lines,ts}=await rpParse(file))}
- catch(e){console.warn('replay',e);alert('No se pudo abrir el replay (archivo inválido o dañado).');return}
- if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm('Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?'))return;
+ catch(e){console.warn('replay',e);alert(tl('replay.open_error'));return}
+ if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm(tl('replay.version_mismatch')))return;
  REPLAY.blob=file;replayStart(hd,lines,ts)}
 // Wave / round marks for the timeline (top-level "w" is the 3rd key of every snapshot; "ar" starts with the round).
 function rpMarks(lines,ts,arena){const out=[];let last=-1;
@@ -101,7 +101,7 @@ let rpBar=null,rpDrag=false,rpLast=0;
 const rpFmt=ms=>{const s=Math.max(0,ms/1000|0);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 const rpEsc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function rpBuildBar(){if(!rpBar){rpBar=document.createElement('div');rpBar.id='rpbar';document.body.appendChild(rpBar);
-  rpBar.innerHTML='<button data-r="play"></button><span class="rp-sp">'+[.5,1,2,4].map(s=>'<button data-s="'+s+'">'+String(s).replace('.',',')+'x</button>').join('')+'</span>'+
+  rpBar.innerHTML='<button data-r="play"></button><span class="rp-sp">'+[.5,1,2,4].map(s=>'<button data-s="'+s+'">'+String(s).replace('.',I18N.dec)+'x</button>').join('')+'</span>'+
    '<div class="rp-tl"><div class="rp-mk"></div><input type="range" min="0" step="100"></div><span class="rp-t"></span><button data-r="fol" class="rp-fol" title="Click en el mapa o C"></button><button data-r="dl">DESCARGAR REPLAY</button><button data-r="exit">Salir</button>';
   rpBar.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
    if(b.dataset.s){REPLAY.spd=+b.dataset.s;rpSync(true)}else if(b.dataset.r=='play')rpToggle();else if(b.dataset.r=='fol')rpCycle();else if(b.dataset.r=='dl')rpDownload();else if(b.dataset.r=='exit')replayExit()});
@@ -121,7 +121,7 @@ function rpDownload(){const hd=REPLAY.hd||{},me=(hd.roster||[]).find(r=>(r.slot|
  if(REPLAY.blob)rpSaveBlob(REPLAY.blob,rpFileName(me&&me.name,hd.date))}
 // ---------- Browser storage ----------
 // Every finished recording (15 s or more) is kept in IndexedDB; only the RS_MAX most recent survive. Export turns one into a .orcrep.
-const RS_MAX=5,RS_MIN_MS=15e3;let rsDb=null;
+const RS_MAX=20,RS_MIN_MS=15e3;let rsDb=null;
 function rsOpen(){return rsDb||(rsDb=new Promise((ok,ko)=>{const q=indexedDB.open('orcgladiators-replays',1);
  q.onupgradeneeded=()=>q.result.createObjectStore('replays',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}).catch(e=>{rsDb=null;throw e}))}
 async function rsTx(mode,fn){const db=await rsOpen();return new Promise((ok,ko)=>{const tx=db.transaction('replays',mode),st=tx.objectStore('replays');let r;fn(st,v=>r=v);
@@ -140,18 +140,19 @@ async function rsSave(){if(!recOk||typeof indexedDB=='undefined'||REC.t<RS_MIN_M
 // ---------- Main menu ----------
 // History icon opens the list of stored replays (play / export) plus "open file"; files can also be dropped on the menu.
 let rpList=null;
-const rpClass=w=>{const c=typeof TB_WN!='undefined'&&TB_WN[w|0];return c?c[1]:''};
+const RP_CLASS_IDS=['warrior_axe','shaman_mace','hunter_s_bow','druid_staff','claws','guardian_shield','fire_staff','alchemy_potions','two_handed_hammer','two_handed_spear','ice_staff','necromancer_rod','dual_daggers','illusion_orb','warlock_s_book','windblade_master'];
+const rpClass=w=>{const k=RP_CLASS_IDS[w|0];return k?tl('lobby.'+k).replace(/^\S+\s/,''):''};
 function rpDateTxt(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`}
 async function rpListDraw(){if(!rpList||rpList.hidden)return;const ul=rpList.querySelector('ul');let rs=[];
- try{rs=await rsList()}catch(e){ul.innerHTML='<li class="rs-none">No se pudo leer el almacenamiento del navegador</li>';return}
+ try{rs=await rsList()}catch(e){ul.innerHTML='<li class="rs-none">'+tl('replay.storage_error')+'</li>';return}
  rpList._rs=rs;
- ul.innerHTML=rs.length?rs.map((r,i)=>'<li><button class="rs-play" data-i="'+i+'" title="Ver replay"><b><span>'+rpEsc(r.name||'Orco')+'</span>'+(rpClass(r.w)?' · '+rpEsc(rpClass(r.w)):'')+'</b><small>'+rpDateTxt(r.date)+' · '+(r.mode?'Arena':'Oleadas')+' · '+rpFmt(r.dur)+'</small></button>'+
-  '<button class="rs-exp" data-i="'+i+'" title="Exportar .orcrep" aria-label="Exportar">⬇</button></li>').join(''):'<li class="rs-none">Todavía no hay partidas guardadas</li>'}
+ ul.innerHTML=rs.length?rs.map((r,i)=>'<li><button class="rs-play" data-i="'+i+'" title="'+tl('replay.watch')+'"><b><span>'+rpEsc(r.name||tl('replay.default_name'))+'</span>'+(rpClass(r.w)?' · '+rpEsc(rpClass(r.w)):'')+'</b><small>'+rpDateTxt(r.date)+' · '+(r.mode?tl('replay.mode_arena'):tl('replay.mode_waves'))+' · '+rpFmt(r.dur)+'</small></button>'+
+  '<button class="rs-exp" data-i="'+i+'" title="'+tl('replay.export_title')+'" aria-label="'+tl('replay.export')+'">⬇</button></li>').join(''):'<li class="rs-none">'+tl('replay.none')+'</li>'}
 function rpListShow(on){rpList.hidden=!on;$('m-rpl').classList.toggle('on',on);if(on)rpListDraw()}
 {const fi=document.createElement('input');fi.type='file';fi.accept='.orcrep';fi.hidden=true;document.body.appendChild(fi);
- const rb=document.createElement('button');rb.id='m-rpl';rb.innerHTML='<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3"/><path d="M3 3v5.3h5.3"/><path d="M12 7.5V12l3 2"/></svg>';rb.dataset.tip='Últimas partidas';rb.setAttribute('aria-label','Replays');$('main').appendChild(rb);
+ const rb=$('m-rpl');
  rpList=document.createElement('div');rpList.id='rplist';rpList.hidden=true;
- rpList.innerHTML='<h3>Replays guardadas<small>Se guardan las últimas '+RS_MAX+' partidas</small></h3><ul></ul><button class="rs-open">📂 Abrir archivo .orcrep</button>';$('main').appendChild(rpList);
+ rpList.innerHTML='<h3>'+tl('replay.saved')+'<small>'+tl('replay.keep_last',[RS_MAX])+'</small></h3><ul></ul><button class="rs-open">'+tl('replay.open_file')+'</button>';$('main').appendChild(rpList);
  rb.addEventListener('click',e=>{e.stopPropagation();rpListShow(rpList.hidden)});
  rpList.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('rs-open')){fi.click();return}
@@ -162,7 +163,7 @@ function rpListShow(on){rpList.hidden=!on;$('m-rpl').classList.toggle('on',on);i
  fi.addEventListener('change',()=>{const f=fi.files[0];fi.value='';if(f){rpListShow(false);replayLoad(f)}})}
 function rpMenuSync(){if(rpList&&!rpList.hidden)rpListDraw()}
 // While a file is dragged over the menu the history icon lights up as the drop target; dropping it anywhere (icon included) plays it right away.
-const rpFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'),rpDrop=on=>{const b=$('m-rpl');if(b){b.classList.toggle('drop',on);b.dataset.tip=on?'Soltá para ver la grabación':'Últimas partidas'}};
+const rpFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'),rpDrop=on=>{const b=$('m-rpl');if(b)b.classList.toggle('drop',on)};
 addEventListener('dragenter',e=>{if(state=='menu'&&!REPLAY.on&&rpFiles(e))rpDrop(true)});
 addEventListener('dragover',e=>{if(state=='menu'&&!REPLAY.on){e.preventDefault();if(rpFiles(e))rpDrop(true)}});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)rpDrop(false)});

@@ -6,7 +6,7 @@ function deathView(on){DVG.style.transition=on?'opacity .12s':'opacity .7s';DVG.
 // Red corner warning while your own hero is alive under 15% health.
 const LOWHP=.15;
 function lowHpFx(){$('lowhp').classList.toggle('on',!!LP&&!LP.down&&state!='menu'&&state!='over'&&LP.hp<LP.max*LOWHP)}
-function pDeath(){const g=P.g,me=P===LP;if(g.userData.lanza)spearDrop(g.userData);P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
+function pDeath(){const g=P.g,me=P===LP;if(g.userData.lance)spearDrop(g.userData);P.dT=0;P.revK=0;P.dBn=0;P.dHb=0;P.dRoll=rnd(-.35,.35);P.dHead=rnd(-.7,.7);g.rotation.order='YXZ';
  P.dMat=own(VL.clone());g.traverse(m=>{if(m.material===VL)m.material=P.dMat});
  burst(P.p,0xa01010,16);burst(P.p,0x5a0808,8);burst(P.p,0xffd070,5);ring(P.p.x,P.p.z,2.6,0xff2020);
  SFX.pdie(me?1:.55);if(me){slowT=.9;shk=.6;deathView(true)}}
@@ -57,7 +57,7 @@ function revFx(dt){const k=P.down&&!P.gone&&state!='over'?Math.min(1,P.revK||0):
  if(tg){txt='Reviviendo a '+(tg.name||'aliado');kk=Math.min(1,tg.revK||0)}else if(k>0){txt='Te están reviviendo';kk=k}
  if(!txt||state=='over'){if(rvShown){RVB.style.display='none';rvShown=''}return}
  const s=txt+'|'+Math.round(kk*100);if(s===rvShown)return;rvShown=s;RVB.style.display='block';
- RVT.textContent=txt+' · '+((1-kk)*3).toFixed(1).replace('.',',')+'s';RVF.style.width=(kk*100).toFixed(1)+'%'}
+ RVT.textContent=txt+' · '+((1-kk)*3).toFixed(1).replace('.',I18N.dec)+'s';RVF.style.width=(kk*100).toFixed(1)+'%'}
 // Spectate: while downed, click cycles the camera through living teammates.
 let SPEC=null;const SPL=document.createElement('div');SPL.style.cssText='position:fixed;left:50%;bottom:158px;transform:translateX(-50%);pointer-events:none;font:bold 15px var(--fb);color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';document.body.appendChild(SPL);
 const specOk=o=>o&&o!==LP&&!o.down&&!o.gone;

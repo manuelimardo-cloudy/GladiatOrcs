@@ -55,12 +55,12 @@ function syncHost(){const now=performance.now();if(now-snapT<1000/SYNC_HZ)return
 // Shared part of a snapshot (no per-guest fields). Also used by the replay recorder in solo.
 function buildSnap(){
  const m={t:'snap',q:++snapSeq,w:wave,s:Math.max(0,STC.indexOf(state)),k:kills,
-  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(nv(GARRAS.punzante,2,p).carga*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p),Math.round(lungeW(p)*100),p.clOn?1:0,r2(p.clx||0),r2(p.clz||0),r2(p.clr||0),p.nvT>0?1:0,p.pvpE&&p.pvpE.starT>0?p.pvpE.starN:0,p.pvpE?enemyBits(p.pvpE)>>10:0,bruStateOf(p),windSnap(p),p.pvpE&&p.pvpE.nm?p.pvpE.nm.n:0,druidStacks(p),druidStacks(p)?Math.round(Math.min(1,p.dpT/(DRUIDA.pasiva.dur*TS))*100):0,druidPower(p),druidPower(p)?Math.round(Math.min(1,p.bnT/(DRUIDA.pasiva.dur*TS))*100):0,warStacks(p),r2(warPool(p)),spearStacks(p),p.soul?Math.ceil(p.soul.hp):0,p.boneSh>0?Math.ceil(p.boneSh):0,p.potSh>0?Math.ceil(p.potSh):0,p.pvpE&&p.pvpE.stun>0?1:0)),
+  p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(nv(CLAWS.stab,2,p).charge*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p),Math.round(lungeW(p)*100),p.clOn?1:0,r2(p.clx||0),r2(p.clz||0),r2(p.clr||0),p.nvT>0?1:0,p.pvpE&&p.pvpE.starT>0?p.pvpE.starN:0,p.pvpE?enemyBits(p.pvpE)>>10:0,wlkStateOf(p),windSnap(p),p.pvpE&&p.pvpE.nm?p.pvpE.nm.n:0,druidStacks(p),druidStacks(p)?Math.round(Math.min(1,p.dpT/(DRUID.passive.dur*TS))*100):0,druidPower(p),druidPower(p)?Math.round(Math.min(1,p.bnT/(DRUID.passive.dur*TS))*100):0,warStacks(p),r2(warPool(p)),spearStacks(p),p.soul?Math.ceil(p.soul.hp):0,p.boneSh>0?Math.ceil(p.boneSh):0,p.potSh>0?Math.ceil(p.potSh):0,p.pvpE&&p.pvpE.stun>0?1:0)),
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0||e.stun>0?1:0,e.nm?e.nm.n:0]),
   r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.r?18:a.k?7:a.dart?19:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,a.wave?20:14)),...DKN.map(a=>prj(a,17)),...ISS.map(a=>prj(a,21)),...BRB.map(a=>prj(a,a.k)),...WBS.map(a=>prj(a,a.k)),...WBK.map(a=>prj(a,26)),...WBG.map(a=>prj(a,26))],
   sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp)]),
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total),PL.indexOf(t.ow),r2(Math.max(0,t.hp/t.hpm)),t.em?1:0]),
-  z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/ARCO.lluvia.radio),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
+  z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/BOW.rain.radius),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
  if(ARENA.on)m.ar=[ARENA.round,...ARENA.score];
  if(snapSeq%5==0)m.tb=PL.map(p=>[p.id,p.lvl,Math.round(p.xp),p.nx,Math.round(p.mp),p.mmp,p.kills||0,Math.round(p.dd||0),p.downs||0,p.gold||0,Math.round(p.sh||0),inv(p).join(','),(p.up||[]).join('')]);
@@ -74,9 +74,9 @@ function syncSend(m){
 const CASTK=['raise','drink','shout'];
 const prj=(a,k)=>[k,a.nid||(a.nid=++PID),r2(a.m.position.x),r2(a.m.position.y),r2(a.m.position.z),r2(a.m.rotation.y)];
 function telOf(e){const k=w=>r2(1-Math.max(0,w));
- if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(NPC_HAB.saltoSlime.carga*TS))];
+ if(e.t.slime&&e.ls==1)return[1,r2(e.lx),r2(e.lz),k(e.lt/(NPC_ABILITIES.slimeJump.charge*TS))];
  if(e.t.mino&&e.ws)return[6,r2(e.ax),r2(e.az),e.ws==2?1:Math.min(.99,k(e.wt/e.wm))];
- if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomba)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q];if(e.t.shade)return[5,r2(e.ax),r2(e.az),q]}
+ if(e.ws==1&&e.wm){const q=k(e.wt/e.wm);if(e.t.bomb)return[2,r2(e.ind?e.ind.position.x:e.g.position.x),r2(e.ind?e.ind.position.z:e.g.position.z),q];if(e.t.spec)return[3,r2(e.tx),r2(e.tz),q];if(e.t.scorp)return[4,r2(e.ax),r2(e.az),q];if(e.t.shade)return[5,r2(e.ax),r2(e.az),q]}
  return 0}
 const ME_N=['hp','max','mp','mmp','sh','st','sm','stt','pend','lvl','xp','nx','dmg','ap','atk','dc','pois','poisAtkBoost','berserk','tempDmg','tempDmgT','ls','lsr','stR','msB','skillDmg','dmgReduce','killHeal','gold','dstT','dstH','def','as','hpR','str','agi','int','mpR','mpBase','mpRp','xpB','block','manaHit','chrg','unt','trT','trH','trD','warT','warD','warL','potSh','potMs','ffOn','emb','lzS','lzT','rupT','cube','bone','boneSh','stl','ambAtk','ambSk','mvB','noStl','nvT','fearT','wbN','wbBT','wbC','wbT','wbR','wbDef','wbB','wbsT','wbsK','wbsD','wbsDK','dpS','dpT','bnS','bnT','sgS','sgT','tfN','tfS'],ME_A=['cd','cmx','CDM','up'];
 function meBlock(pl){const o={};for(const k of ME_N)o[k]=r2(pl[k]||0);for(const k of ME_A)o[k]=(pl[k]||[]).map(r2);
@@ -136,7 +136,7 @@ function applySnap(m){
  if(Array.isArray(m.tb))for(const a of m.tb.slice(0,8)){if(!Array.isArray(a)||a.length<12||!a.slice(0,11).every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
   pl.kills=a[6];pl.dd=a[7];pl.downs=a[8];if(pl!==LP){[pl.lvl,pl.xp,pl.nx,pl.mp,pl.mmp]=a.slice(1,6);pl.gold=a[9];pl.sh=a[10];if(typeof a[12]=='string'&&a[12].length==3)pl.up=[...a[12]].map(Number);if(typeof a[11]=='string')pl.items=a[11]?a[11].split(',').filter(id=>ITEM_BY_ID[id]).slice(0,INV_MAX):[]}}
  for(const a of m.p){if(!Array.isArray(a)||a.length<10||!a.every(fin))continue;const pl=PL.find(o=>o.id==a[0]);if(!pl)continue;
-  addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.revK=pl.fl&1?a[8]/100:0;pl.chgK=a[9]/100;if(Number.isInteger(a[10])&&a[10]>=0)pl.gm=a[10];pl.gcR=a[11]||0;pl.skinOn=a[12]==1;pl.fxb=a[13]|0;pl.lgW=(a[14]|0)/100;pl.clOn=a[15]==1?1:0;pl.clx=a[16]||0;pl.clz=a[17]||0;pl.clr=a[18]||0;pl.nvOn=a[19]==1?1:0;pl.starFx=a[20]|0;pl.bruE=a[21]|0;pl.bruSt=a[22]|0;pl.wbSt=a[23]|0;pl.necroN=a[24]|0;pl.dpK=a[25]|0;pl.dpF=(a[26]|0)/100;pl.bnK=a[27]|0;pl.bnF=(a[28]|0)/100;pl.sgK=a[29]|0;pl.sgP=a[30]||0;pl.lzK=a[31]|0;pl.stunFx=a[35]|0;if(pl!==LP){pl.soul=a[32]>0?{hp:a[32]}:null;pl.boneSh=a[33]||0;pl.potSh=a[34]||0}}
+  addSmp(pl,a[1],a[2],a[3]);pl.hp=a[4];pl.max=a[5]||pl.max;pl.sw=a[6]/100;pl.fl=a[7];pl.castT=a[8]/100;pl.revK=pl.fl&1?a[8]/100:0;pl.chgK=a[9]/100;if(Number.isInteger(a[10])&&a[10]>=0)pl.gm=a[10];pl.gcR=a[11]||0;pl.skinOn=a[12]==1;pl.fxb=a[13]|0;pl.lgW=(a[14]|0)/100;pl.clOn=a[15]==1?1:0;pl.clx=a[16]||0;pl.clz=a[17]||0;pl.clr=a[18]||0;pl.nvOn=a[19]==1?1:0;pl.starFx=a[20]|0;pl.wlkE=a[21]|0;pl.wlkSt=a[22]|0;pl.wbSt=a[23]|0;pl.necroN=a[24]|0;pl.dpK=a[25]|0;pl.dpF=(a[26]|0)/100;pl.bnK=a[27]|0;pl.bnF=(a[28]|0)/100;pl.sgK=a[29]|0;pl.sgP=a[30]||0;pl.lzK=a[31]|0;pl.stunFx=a[35]|0;if(pl!==LP){pl.soul=a[32]>0?{hp:a[32]}:null;pl.boneSh=a[33]||0;pl.potSh=a[34]||0}}
  if(Array.isArray(m.ev))for(const ev of m.ev.slice(0,120))try{evPlay(ev)}catch(e){}
  const seen=new Set();
  for(const a of m.e){if(!Array.isArray(a)||a.length<10||!a.slice(0,9).every(fin)||!TY[a[1]])continue;
@@ -149,7 +149,7 @@ function applySnap(m){
   (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
  syncList(GSK,m.sk,7,a=>({g:skelFig(a[6])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100;o.hp=a[7]},o=>skelKill(o.g),0);
  syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const em=a[9]?1:0,g=totemFig(k,a[4],a[2],a[3],a[7],em);return{k,em,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5];o.hpk=a[8]},o=>kill(o.g),0);
- syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:ARCO.lluvia.radio*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
+ syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:BOW.rain.radius*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
 function syncList(map,list,len,mk,upd,del,smp){if(!Array.isArray(list))return;const seen=new Set();
  for(const a of list.slice(0,300)){if(!Array.isArray(a)||a.length<len||!a.every(fin))continue;const id=smp?a[1]:a[0];seen.add(id);let o=map.get(id);
@@ -199,7 +199,7 @@ function telUpd(e){const tel=e.tel,b=e.g.userData.body;
  if(!tel){if(e.telT)telEnd(e);else if(e.t.slime&&b){if(e.y>.2)b.scale.set(.95,1.1,.95);else b.scale.set(1.15,.8+Math.sin(T*5+e.ph)*.05,1.15)}return}
  const ty=tel[0],k=tel[3];
  if(e.telT!=ty){if(e.telT)telEnd(e);e.telT=ty;
-  e.ind=ty==1?marker(tel[1],tel[2],NPC_HAB.saltoSlime.radio,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],NPC_HAB.explosionBomba.radio,0xff6a10):ty==3?gInd(tel[1],tel[2],NPC_HAB.teleportEspectro.radio,0xa080ff):ty==5?shadeInd(e.g.position,tel[1],tel[2]):ty==6?minoInd(e.g.position,tel[1],tel[2]):lInd(e.g.position,tel[1],tel[2],NPC_HAB.aguijonEscorpion.alcance);
+  e.ind=ty==1?marker(tel[1],tel[2],NPC_ABILITIES.slimeJump.radius,.5,0xff3b2f,.8,.25):ty==2?gInd(tel[1],tel[2],NPC_ABILITIES.bombExplosion.radius,0xff6a10):ty==3?gInd(tel[1],tel[2],NPC_ABILITIES.ghostTeleport.radius,0xa080ff):ty==5?shadeInd(e.g.position,tel[1],tel[2]):ty==6?minoInd(e.g.position,tel[1],tel[2]):lInd(e.g.position,tel[1],tel[2],NPC_ABILITIES.scorpionStinger.range);
   if(ty<4)e.ind.children[0].scale.setScalar(.05)}
  if(ty<4)e.ind.children[0].scale.setScalar(Math.max(.05,k));else e.ind.children[0].material.opacity=.15+.45*k;
  if(!b)return;

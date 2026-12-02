@@ -86,7 +86,7 @@ const MUSIC=(()=>{
  function update(){if(!AC)return;const want=on&&!mute&&state!='menu'&&state!='over';if(want&&!gain)start();else if(!want&&gain)stop();if(gain)queue()}
  setInterval(update,250);
  // Speaker icon pinned bottom-right of the pause overlay (outside #pmb so it survives menu redraws); slashed when off.
- const mb=document.getElementById('musbtn'),sync=()=>{if(!mb)return;mb.classList.toggle('off',!on);mb.title=on?'Música activada':'Música desactivada';mb.setAttribute('aria-pressed',on?'true':'false')};
+ const mb=document.getElementById('musbtn'),sync=()=>{if(!mb)return;mb.classList.toggle('off',!on);mb.title=on?tl('ui.music_on'):tl('ui.music_off');mb.setAttribute('aria-pressed',on?'true':'false')};
  const toggle=()=>{on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}sync();update()};
  if(mb){mb.addEventListener('pointerdown',e=>{e.stopPropagation();toggle()});sync()}
  return{btn:()=>'',toggle}

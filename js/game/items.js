@@ -1,50 +1,50 @@
-// Shop catalog (built from tienda.js), item effects, inventory and item tooltips.
-// Los objetos se editan en tienda.js (raíz del juego), no acá. Este archivo traduce y valida esa tabla.
-const tiendaError=m=>{if(typeof gameError=='function')gameError('tienda.js: '+m);else console.error('tienda.js: '+m)};
-const ITEM_STATS={dano:'dmg',poder:'ap',fuerza:'str',agilidad:'agi',inteligencia:'int',defensa:'def',vida:'max',mana:'mmp',velMov:'msB',velAtaque:'as',vidaPorSegundo:'hpR',manaPorSegundo:'mpR',regenMana:'mpRp',experiencia:'xpB',bloqueo:'block',manaPorGolpe:'manaHit',roboVidaAura:'vamp',danoAura:'banner'};
-// tipo en tienda.js: [clave en ACTIVES, {dato en tienda.js: nombre interno}, datos obligatorios]
+// Shop catalog (built from shop.js), item effects, inventory and item tooltips.
+// Items are edited in shop.js (game root), not here. This file translates and validates that table.
+const shopError=m=>{if(typeof gameError=='function')gameError('shop.js: '+m);else console.error('shop.js: '+m)};
+const ITEM_STATS={damage:'dmg',power:'ap',strength:'str',agility:'agi',intelligence:'int',defense:'def',health:'max',mana:'mmp',velMov:'msB',velAttack:'as',healthPerSecond:'hpR',manaPerSecond:'mpR',regenMana:'mpRp',experience:'xpB',block:'block',manaPerStrike:'manaHit',stealHealthAura:'vamp',damageAura:'banner'};
+// type in shop.js: [key in ACTIVES, {shop.js field: internal name}, required fields]
 const ITEM_ACTS={
- pocion:['potion',{vida:'hp',mana:'mp'},[]],
- regeneracion:['regen',{duracion:'t',vida:'hp',mana:'mp'},['duracion']],
- cargas:['charges',{manaPorCarga:'per',cargasMax:'max'},['manaPorCarga','cargasMax']],
- curar:['heal',{porcentaje:'pct'},['porcentaje']],
- rodar:['roll',{duracion:'t'},['duracion']],
- flash:['flash',{distancia:'dist'},['distancia']]
+ potion:['potion',{health:'hp',mana:'mp'},[]],
+ regeneration:['regen',{duration:'t',health:'hp',mana:'mp'},['duration']],
+ charges:['charges',{manaPerCharge:'per',chargesMax:'max'},['manaPerCharge','chargesMax']],
+ heal:['heal',{percent:'pct'},['percent']],
+ roll:['roll',{duration:'t'},['duration']],
+ flash:['flash',{distance:'dist'},['distance']]
 };
 const isNum=v=>typeof v=='number'&&isFinite(v);
-// Reemplaza {dato} y {dato%} en los textos por los números del objeto.
-const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k]??(k=='BLOQUEO_REDUCE'?BLOQUEO_REDUCE:undefined);
- if(!isNum(v)){tiendaError(id+': el texto usa '+all+' pero no existe ese número');return all}
- return String(p?Math.round(v*1000)/10:v).replace('.',',')+p});
-function buildItem(o){const it={id:o.id,ic:o.icono||'',n:o.nombre||o.id,p:o.precio};
- if(!isNum(it.p)||it.p<0){tiendaError(o.id+': falta "precio" o no es un número');it.p=9999}
+// Replaces {field} and {field%} in the texts with the item numbers.
+const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.active?.[k]??o.stats?.[k]??(k=='BLOCK_REDUCE'?BLOCK_REDUCE:undefined);
+ if(!isNum(v)){shopError(id+': el texto usa '+all+' pero no existe ese número');return all}
+ return String(p?Math.round(v*1000)/10:v).replace('.',I18N.dec)+p});
+function buildItem(o){const it={id:o.id,ic:o.icon||'',n:o.name||o.id,p:o.price};
+ if(!isNum(it.p)||it.p<0){shopError(o.id+': falta "precio" o no es un número');it.p=9999}
  for(const k in o.stats||{}){const v=o.stats[k];
-  if(!ITEM_STATS[k])tiendaError(o.id+': no existe el stat "'+k+'"');else if(!isNum(v))tiendaError(o.id+': "'+k+'" no es un número');else(it.m||(it.m={}))[ITEM_STATS[k]]=v}
- if(o.texto)it.x=itemText(o.texto,o,o.id);
- const a=o.activa;
- if(a){const def=ITEM_ACTS[a.tipo];
-  if(!def)tiendaError(o.id+': no existe el tipo de activa "'+a.tipo+'"');
-  else{const[k,names,req]=def,act={k,cd:a.recarga,d:itemText(a.texto,o,o.id)};let ok=isNum(a.recarga);
+  if(!ITEM_STATS[k])shopError(o.id+': no existe el stat "'+k+'"');else if(!isNum(v))shopError(o.id+': "'+k+'" no es un número');else(it.m||(it.m={}))[ITEM_STATS[k]]=v}
+ if(o.text)it.x=itemText(o.text,o,o.id);
+ const a=o.active;
+ if(a){const def=ITEM_ACTS[a.type];
+  if(!def)shopError(o.id+': no existe el tipo de activa "'+a.type+'"');
+  else{const[k,names,req]=def,act={k,cd:a.cooldown,d:itemText(a.text,o,o.id)};let ok=isNum(a.cooldown);
    if(k=='regen')act.hp=act.mp=0;
-   for(const f in a){if(f=='tipo'||f=='recarga'||f=='texto')continue;if(!names[f])tiendaError(o.id+': la activa "'+a.tipo+'" no usa "'+f+'"');else if(!isNum(a[f]))ok=false;else act[names[f]]=a[f]}
-   if(ok&&req.every(f=>isNum(a[f])))it.act=act;else tiendaError(o.id+': faltan números en "activa" (se desactivó)')}}
- if(o.consumible){it.rep=true;if(!it.act||it.m)tiendaError(o.id+': un consumible necesita "activa" y no puede tener "stats"')}
+   for(const f in a){if(f=='type'||f=='cooldown'||f=='text')continue;if(!names[f])shopError(o.id+': la activa "'+a.type+'" no usa "'+f+'"');else if(!isNum(a[f]))ok=false;else act[names[f]]=a[f]}
+   if(ok&&req.every(f=>isNum(a[f])))it.act=act;else shopError(o.id+': faltan números en "activa" (se desactivó)')}}
+ if(o.consumable){it.rep=true;if(!it.act||it.m)shopError(o.id+': un consumible necesita "activa" y no puede tener "stats"')}
  return it}
-if(TIENDA.length!=5)tiendaError('tiene que haber exactamente 5 categorías (una por vendedor)');
-const SHOP_CATS=TIENDA.map(c=>({id:c.id,name:c.nombre,items:c.objetos.map(buildItem)}));
-const INV_MAX=6,SELL_PCT=AJUSTES_TIENDA.venta,AURA_R=AJUSTES_TIENDA.radioAura,ITEM_BY_ID={};
-SHOP_CATS.forEach(c=>c.items.forEach(i=>{if(ITEM_BY_ID[i.id])tiendaError('hay dos objetos con el id "'+i.id+'"');ITEM_BY_ID[i.id]=i}));
+if(SHOP.length!=5)shopError('tiene que haber exactamente 5 categorías (una por vendedor)');
+const SHOP_CATS=SHOP.map(c=>({id:c.id,name:c.name,items:c.items.map(buildItem)}));
+const INV_MAX=6,SELL_PCT=SHOP_SETTINGS.sale,AURA_R=SHOP_SETTINGS.radiusAura,ITEM_BY_ID={};
+SHOP_CATS.forEach(c=>c.items.forEach(i=>{if(ITEM_BY_ID[i.id])shopError('hay dos objetos con el id "'+i.id+'"');ITEM_BY_ID[i.id]=i}));
 const sellPrice=it=>Math.round(it.p*SELL_PCT);
 function inv(pl=P){return Array.isArray(pl.items)?pl.items:(pl.items=[])}
 const hasItem=(pl,id)=>inv(pl).includes(id);
 // Sum of one item stat over everything the player owns (for effects that are not stored on the player).
 const itemSum=(pl,key)=>inv(pl).reduce((a,id)=>a+(ITEM_BY_ID[id]?.m?.[key]||0),0);
 
-// --- Auras (no se acumulan entre jugadores). Los invitados reciben el resultado en pl.au. ---
+// --- Auras (they do not stack between players). Guests receive the result in pl.au. ---
 function auraVal(pl,key){if(NET.role=='guest')return pl.au?pl.au[key=='banner'?0:1]:0;
  let v=0;for(const o of PL){if(o.down||o.gone||!ally(o,pl)||key=='vamp'&&dist(o.p,pl.p)>AURA_R)continue;v=Math.max(v,itemSum(o,key))}return v}
 
-// --- Activas. Devuelven false si no se pudieron usar (no gastan recarga). ---
+// --- Actives. They return false if they could not be used (no cooldown spent). ---
 const noMove=()=>{if(state=='play'||state=='rest')return false;if(P===LP)pop(P.p,'Solo en combate','#e07050');return true};
 const ACTIVES={
  potion(a){if(a.hp){if(P.hp>=P.max)return false;const h=Math.min(a.hp,P.max-P.hp);P.hp+=h;healShow(P,h)}
@@ -58,7 +58,7 @@ const ACTIVES={
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
   P.dash=.18;P.inv=P.unt=a.t*TS;P.dest=null;ring(P.p.x,P.p.z,1.6,0xc8b090);V_('roll',pid());ifx('roll',P.p.x,P.p.z);SFX.roll();return true},
  flash(a){if(noMove())return false;aimCur(.2);const t=aimPoint(a.dist,a.dist),dx=t.x-P.p.x,dz=t.z-P.p.z,d=Math.hypot(dx,dz);if(d<.5)return false;
-  // si el destino está ocupado, retrocede por la línea hasta el primer punto libre
+  // if the destination is occupied, step back along the line to the first free spot
   for(let k=d;k>.5;k-=.5){const x=P.p.x+dx/d*k,z=P.p.z+dz/d*k;if(Math.hypot(x,z)>AR-1||!ptFree(x,z,PCR))continue;
    V_('blink',P.p.x,P.p.z,x,z);ifx('flash',P.p.x,P.p.z,x,z);burst(P.p,0xffe040,14);ring(P.p.x,P.p.z,1.5,0xffe040);P.p.x=x;P.p.z=z;P.dest=null;burst(P.p,0xffe040,14);ring(x,z,1.5,0xffe040);SFX.flash();return true}
   return false}
@@ -68,7 +68,7 @@ function useItem(idx){if(NET.role=='guest'||!canAct()||P.down||P.cube>0||windBus
  if(!ACTIVES[it.act.k](it.act,it))return;
  (P.icd||(P.icd={}))[id]=it.act.cd*TS;if(it.rep)L.splice(idx,1);
  if(P===LP){hideTip();renderInv()}}
-// Recargas y regeneración de objetos, por jugador y por cuadro.
+// Item cooldowns and regeneration, per player and per frame.
 function itemTick(dt){const s=dt/TS;
  if(P.icd)for(const k in P.icd){P.icd[k]-=dt;if(P.icd[k]<=0)delete P.icd[k]}
  if(P.unt>0)P.unt-=dt;
@@ -76,40 +76,40 @@ function itemTick(dt){const s=dt/TS;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
  // Only timed regen items pop healing numbers, not the passive per-second regeneration (P.hpR).
  const h=Math.min(P.max,P.hp+hp*s)-P.hp,timed=hp-(P.hpR||0);P.hp+=h;if(timed>0&&!P.down)healShow(P,h*timed/hp);P.mp=Math.min(P.mmp,P.mp+mp*s)}
-// Maná por segundo: base de la clase (CLASES, más lo ganado por nivel) aumentada por mpRp, más el plano de los objetos.
+// Mana per second: class base (CLASSES, plus what is gained per level) increased by mpRp, plus the flat bonus from items.
 const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
-// Regeneración por segundo desglosada [origen, valor]: la leen las barras de vida y maná y su tooltip.
+// Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
 const stanceRegen=pl=>pl.dstT>0?pl.dstH*arHeal():0,potionRegen=(pl,k)=>(pl.regs||[]).reduce((a,r)=>a+(r[k]||0),0);
 const hpRegenParts=pl=>[['Base, atributos y objetos',pl.hpR||0],['Pociones',potionRegen(pl,'hp')],['Posición defensiva',stanceRegen(pl)]];
 const mpRegenParts=pl=>[['Base, atributos y objetos',manaRegen(pl)],['Pociones',potionRegen(pl,'mp')],['Canción: flujo',druidMana(pl)]];
 const regenSum=L=>L.reduce((a,r)=>a+r[1],0);
-// Cargas del amuleto al lanzar un hechizo.
-function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act?.max||0,(P.chrg||0)+1)}
+// Amulet charges when casting a spell.
+function onCast(){if(!hasItem(P,'mana_amulet'))return;P.chrg=Math.min(ITEM_BY_ID.mana_amulet.act?.max||0,(P.chrg||0)+1)}
 
 // --- Inventario ---
-// Mueve el objeto de la casilla a a la b: si b tiene un objeto se intercambian, si está vacía va al final.
+// Moves the item from slot a to slot b: if b holds an item they swap, if it is empty it goes to the end.
 function moveItem(a,b){const L=inv();if(a==b||a<0||a>=L.length||b<0||b>=INV_MAX)return;
  if(b<L.length)[L[a],L[b]]=[L[b],L[a]];else L.push(L.splice(a,1)[0]);
  if(P===LP)renderInv()}
-// Teclas extra (Q/E) asignadas a objetos activos: pasá el mouse sobre el objeto y tocá la tecla. Se guardan por id en este navegador.
+// Extra keys (Q/E) bound to active items: hover the item and press the key. Stored by id in this browser.
 const BIND_K=['q','e'];let invHover=-1,BIND={};try{BIND=JSON.parse(localStorage.getItem('gcsBind')||'{}')||{}}catch(_){}
 const bindOf=id=>BIND_K.find(k=>BIND[k]==id);
 function bindKey(k){if(invHover<0||!LP||SPEC)return false;const id=inv(LP)[invHover],it=ITEM_BY_ID[id];if(!it||!it.act)return false;
  const had=BIND[k]==id;for(const q of BIND_K)if(BIND[q]==id)delete BIND[q];if(!had)BIND[k]=id;
  try{localStorage.setItem('gcsBind',JSON.stringify(BIND))}catch(_){}
  renderInv();const el=$('inv-slots').children[invHover];if(el)showTipAt(el,itemTip(it,false));SFX.coin();return true}
-// Índice en el inventario del objeto asignado a la tecla k, o -1.
+// Inventory index of the item bound to key k, or -1.
 const boundIdx=k=>BIND[k]&&LP?inv(LP).indexOf(BIND[k]):-1;
 function renderInv(){const box=$('inv-slots');if(!box||!LP)return;const L=inv(viewPl());let h='';
  for(let i=0;i<INV_MAX;i++){const it=L[i]&&ITEM_BY_ID[L[i]],bk=it&&bindOf(it.id);h+=it?'<div class="isl on'+(it.act?' act':'')+'" data-i="'+i+'">'+it.ic+(it.act?'<small>'+(i+4)+(bk?' <b>'+bk.toUpperCase()+'</b>':'')+'</small><em></em><u></u>':'')+'</div>':'<div class="isl"></div>'}
  if(box._h!==h){box.innerHTML=h;box._h=h}$('inv-cnt').textContent=L.length+'/'+INV_MAX;invTick()}
-// Actualiza recarga y cargas sin reconstruir las casillas.
+// Updates cooldown and charges without rebuilding the slots.
 function invTick(){const box=$('inv-slots');if(!box||!LP)return;const who=viewPl(),L=inv(who);
  for(const el of box.children){const it=ITEM_BY_ID[L[el.dataset.i]];if(!it||!it.act)continue;const cd=itemCd(who,it.id),u=el.querySelector('u'),em=el.querySelector('em');if(!u)continue;
   css(u,'height',(Math.max(0,Math.min(1,cd/(it.act.cd*TS)))*100).toFixed(0)+'%');
   txt(em,cd>TS?''+Math.ceil(cd/TS):it.act.k=='charges'?'×'+(who.chrg||0):'')}}
 function skillDmgMult(){return P.skillDmg||1}
-function stRT(pl=P){return PERSONAJE.dashRecarga*TS/(1+(pl.stR||0))}
+function stRT(pl=P){return CHARACTER.dashCooldown*TS/(1+(pl.stR||0))}
 
 // --- Textos ---
 const pct=v=>Math.round(v*100)+'%';
@@ -147,7 +147,7 @@ function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=
  box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');invHover=s2?+s2.dataset.i:-1;if(drag&&drag.gh)return;if(!s2||!LP)return;const it=ITEM_BY_ID[inv(viewPl())[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
  box.addEventListener('pointerleave',()=>{invHover=-1;invOut()});
  box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))invOut()});
- // Clic en un objeto activo lo usa; arrastrarlo a otra casilla lo mueve (intercambia si está ocupada).
+ // Clicking an active item uses it; dragging it to another slot moves it (swaps if occupied).
  let drag=null;
  const dragEnd=()=>{if(!drag)return;if(drag.gh)drag.gh.remove();drag.el.classList.remove('drag');box.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));drag=null};
  const slotAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest&&t.closest('#inv-slots .isl')};

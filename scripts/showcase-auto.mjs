@@ -16,7 +16,7 @@ function files(p,acc=[]){
  for(const e of fs.readdirSync(p,{withFileTypes:true})){const f=path.join(p,e.name);
   if(e.isDirectory())files(f,acc);else if(/\.(js|mjs|html)$/.test(e.name)&&f!==path.join(ROOT,'js/ui/showcase.js'))acc.push(f)}
  return acc}
-const srcs=[...files(path.join(ROOT,'js')),'index.html','balance_orcos.js','balance_monstruos.js','tienda.js','sim/showcase.mjs','sim/lib.mjs']
+const srcs=[...files(path.join(ROOT,'js')),'index.html','balance_orcs.js','balance_monsters.js','shop.js','sim/showcase.mjs','sim/lib.mjs']
  .map(f=>path.resolve(ROOT,f)).filter(f=>fs.existsSync(f)).sort();
 const h=crypto.createHash('sha1');for(const f of srcs){h.update(path.relative(ROOT,f));h.update(fs.readFileSync(f))}
 const hash=h.digest('hex');

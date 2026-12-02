@@ -1,4 +1,4 @@
--- Balance telemetry for GladiatorCS. Paste it whole into Supabase > SQL Editor and run it once (it can be re-run safely).
+-- Balance telemetry for Gladiatorcs. Paste it whole into Supabase > SQL Editor and run it once (it can be re-run safely).
 -- The game (js/core/telemetry.js) inserts one row per player when a match ends. The anon key can only insert:
 -- nobody can read, change or delete rows through the API. You read the data here, in the SQL Editor (see the views at the end).
 
@@ -80,38 +80,40 @@ create schema if not exists stats;
 -- One row per class and mode: popularity, win rate, DPS, healing, deaths.
 -- wr_vs_expected: win rate minus the fair share (1/players in free-for-all, 50% in teams). Positive = stronger than expected.
 -- wr_low/wr_high: 95% Wilson interval of the win rate; while it is wide, there aren't enough matches to conclude anything.
-create or replace view stats.classes as
+drop view if exists stats.classes;
+create view stats.classes as
 with r as (
   select *, (n_humans + n_bots) as n_players from public.match_results where not test and not is_bot
 ), g as (
-  select bal, mode, cls, max(cls_name) as clase, count(*) as partidas,
-    count(won) as decididas, count(*) filter (where won) as victorias,
-    avg(case when mode = 'ffa' then 1.0 / greatest(n_players, 2) when mode = 'teams' then 0.5 end) filter (where won is not null) as wr_esperado,
+  select bal, mode, cls, max(cls_name) as class_name, count(*) as matches,
+    count(won) as decided, count(*) filter (where won) as wins,
+    avg(case when mode = 'ffa' then 1.0 / greatest(n_players, 2) when mode = 'teams' then 0.5 end) filter (where won is not null) as wr_expected,
     sum(dmg)::numeric / nullif(sum(alive_s), 0) as dps,
     sum(heal)::numeric / nullif(sum(alive_s), 0) as hps,
-    sum(shield)::numeric / nullif(sum(alive_s), 0) as escudo_ps,
-    sum(taken)::numeric / nullif(sum(alive_s), 0) as recibido_ps,
-    avg(dmg) as dmg_partida, avg(heal) as cura_partida,
-    avg(kills) as bajas, avg(deaths) as muertes,
-    sum(deaths)::numeric * 60 / nullif(sum(alive_s), 0) as muertes_min,
+    sum(shield)::numeric / nullif(sum(alive_s), 0) as shield_ps,
+    sum(taken)::numeric / nullif(sum(alive_s), 0) as taken_ps,
+    avg(dmg) as dmg_per_match, avg(heal) as heal_per_match,
+    avg(kills) as kills_avg, avg(deaths) as deaths_avg,
+    sum(deaths)::numeric * 60 / nullif(sum(alive_s), 0) as deaths_per_min,
     sum(kills)::numeric / nullif(sum(deaths), 0) as kd,
-    avg(wave) as oleada_media
+    avg(wave) as wave_avg
   from r group by bal, mode, cls
 )
-select bal, mode, cls, clase, partidas,
-  round(100.0 * partidas / sum(partidas) over (partition by bal, mode), 1) as pick_pct,
-  round(100.0 * victorias / nullif(decididas, 0), 1) as wr_pct,
-  round(100.0 * (victorias::numeric / nullif(decididas, 0) - wr_esperado), 1) as wr_vs_expected,
+select bal, mode, cls, class_name, matches,
+  round(100.0 * matches / sum(matches) over (partition by bal, mode), 1) as pick_pct,
+  round(100.0 * wins / nullif(decided, 0), 1) as wr_pct,
+  round(100.0 * (wins::numeric / nullif(decided, 0) - wr_expected), 1) as wr_vs_expected,
   round(100 * ((p + z*z/(2*n) - z*sqrt((p*(1-p) + z*z/(4*n))/n)) / (1 + z*z/n)), 1) as wr_low,
   round(100 * ((p + z*z/(2*n) + z*sqrt((p*(1-p) + z*z/(4*n))/n)) / (1 + z*z/n)), 1) as wr_high,
-  round(dps, 1) as dps, round(hps, 1) as hps, round(escudo_ps, 1) as escudo_ps, round(recibido_ps, 1) as recibido_ps,
-  round(dmg_partida) as dmg_partida, round(cura_partida) as cura_partida,
-  round(bajas, 2) as bajas, round(muertes, 2) as muertes, round(muertes_min, 2) as muertes_min, round(kd, 2) as kd,
-  round(oleada_media, 1) as oleada_media
-from g, lateral (select victorias::numeric / nullif(decididas, 0) as p, nullif(decididas, 0)::numeric as n, 1.96::numeric as z) w;
+  round(dps, 1) as dps, round(hps, 1) as hps, round(shield_ps, 1) as shield_ps, round(taken_ps, 1) as taken_ps,
+  round(dmg_per_match) as dmg_per_match, round(heal_per_match) as heal_per_match,
+  round(kills_avg, 2) as kills_avg, round(deaths_avg, 2) as deaths_avg, round(deaths_per_min, 2) as deaths_per_min, round(kd, 2) as kd,
+  round(wave_avg, 1) as wave_avg
+from g, lateral (select wins::numeric / nullif(decided, 0) as p, nullif(decided, 0)::numeric as n, 1.96::numeric as z) w;
 
 -- One row per class, mode and damage/heal source: how much each skill (and the basic attack) contributes.
-create or replace view stats.skills as
+drop view if exists stats.skills;
+create view stats.skills as
 with r as (
   select * from public.match_results where not test and not is_bot
 ), s as (
@@ -120,34 +122,35 @@ with r as (
     coalesce((r.data->'heal'->>k.src)::numeric, 0) as heal,
     coalesce((r.data->'shd'->>k.src)::numeric, 0) as shd,
     case when k.src = 'b' then coalesce((r.data->>'atk')::int, 0)
-         when k.src in ('s0','s1','s2') then coalesce((r.data->'casts'->>(substr(k.src, 2)::int))::int, 0) end as usos,
+         when k.src in ('s0','s1','s2') then coalesce((r.data->'casts'->>(substr(k.src, 2)::int))::int, 0) end as uses,
     r.dmg as dmg_total, r.alive_s
   from r cross join (values ('b'),('s0'),('s1'),('s2'),('p'),('x')) k(src)
 )
-select s.bal, s.mode, s.cls, max(s.cls_name) as clase, s.src,
-  coalesce(n.name, case s.src when 'b' then 'Ataque básico' when 'p' then 'Pasiva' when 'x' then 'Objetos/otros' end) as habilidad,
-  count(*) as partidas,
-  round(avg(s.usos), 1) as usos_partida,
-  round(100.0 * count(*) filter (where s.usos > 0) / count(*), 1) as pct_partidas_que_la_usan,
-  round(sum(s.dmg) / nullif(sum(s.usos), 0), 1) as dmg_por_uso,
-  round(sum(s.heal) / nullif(sum(s.usos), 0), 1) as cura_por_uso,
-  round(sum(s.shd) / nullif(sum(s.usos), 0), 1) as escudo_por_uso,
+select s.bal, s.mode, s.cls, max(s.cls_name) as class_name, s.src,
+  coalesce(n.name, case s.src when 'b' then 'Ataque básico' when 'p' then 'Pasiva' when 'x' then 'Objetos/otros' end) as ability,
+  count(*) as matches,
+  round(avg(s.uses), 1) as uses_per_match,
+  round(100.0 * count(*) filter (where s.uses > 0) / count(*), 1) as pct_matches_using,
+  round(sum(s.dmg) / nullif(sum(s.uses), 0), 1) as dmg_per_use,
+  round(sum(s.heal) / nullif(sum(s.uses), 0), 1) as heal_per_use,
+  round(sum(s.shd) / nullif(sum(s.uses), 0), 1) as shield_per_use,
   round(100.0 * sum(s.dmg) / nullif(sum(s.dmg_total), 0), 1) as pct_del_dmg,
-  round(sum(s.dmg) / nullif(sum(s.alive_s), 0), 2) as dps_aporte,
-  round(sum(s.heal) / nullif(sum(s.alive_s), 0), 2) as hps_aporte
+  round(sum(s.dmg) / nullif(sum(s.alive_s), 0), 2) as dps_share,
+  round(sum(s.heal) / nullif(sum(s.alive_s), 0), 2) as hps_share
 from s left join public.skill_names n on n.cls = s.cls and n.src = s.src
 group by s.bal, s.mode, s.cls, s.src, n.name
-having sum(s.dmg) > 0 or sum(s.heal) > 0 or sum(s.shd) > 0 or sum(s.usos) > 0;
+having sum(s.dmg) > 0 or sum(s.heal) > 0 or sum(s.shd) > 0 or sum(s.uses) > 0;
 
 -- Head to head in 1v1 arena duels: win rate of each class against each other class.
-create or replace view stats.duels as
+drop view if exists stats.duels;
+create view stats.duels as
 with d as (
-  select a.bal, a.cls as cls, a.cls_name as clase, b.cls as rival_cls, b.cls_name as rival, a.won
+  select a.bal, a.cls as cls, a.cls_name as class_name, b.cls as rival_cls, b.cls_name as rival, a.won
   from public.match_results a join public.match_results b on a.match_id = b.match_id and a.id <> b.id
   where a.mode in ('ffa','teams') and a.n_humans + a.n_bots = 2 and not a.test and not a.is_bot and a.won is not null
 )
-select bal, cls, clase, rival_cls, rival, count(*) as partidas, round(100.0 * count(*) filter (where won) / count(*), 1) as wr_pct
-from d group by bal, cls, clase, rival_cls, rival;
+select bal, cls, class_name, rival_cls, rival, count(*) as matches, round(100.0 * count(*) filter (where won) / count(*), 1) as wr_pct
+from d group by bal, cls, class_name, rival_cls, rival;
 
 revoke all on all tables in schema stats from anon, authenticated;
 revoke usage on schema stats from anon, authenticated;

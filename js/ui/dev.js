@@ -1,6 +1,7 @@
 // Dev tools: the dev menu (toggled from the pause menu). The FPS/ping overlay and the performance panel live in dev/perf.js.
 // Cheats act on the player who used them. Guests send them to the host (t:'dev'), who runs them and announces the cheat to everyone in the big message.
-const DEV={god:false,noCd:false,mana:false,spd:1,prof:false,perf:new URLSearchParams(location.search).get('debug')=='1'};
+const DEV_SAVED=(()=>{try{return JSON.parse(localStorage.getItem('gcsDev'))||{}}catch(_){return {}}})();
+const DEV={god:!!DEV_SAVED.god,noCd:!!DEV_SAVED.noCd,mana:!!DEV_SAVED.mana,spd:1,prof:false,perf:new URLSearchParams(location.search).get('debug')=='1'};
 const devCan=()=>!!LP&&state!='menu';
 let devEl=null;
 
@@ -31,11 +32,12 @@ const DEV_ACT={
  spawn(pl,v){const t=v&&v.t|0,n=Math.max(1,Math.min(50,v&&v.n|0));if(state!='play'||!TY[t])return devNote('Solo en combate');for(let i=0;i<n;i++)spawn(t)},
  die(pl){if(!PL.some(o=>o!==pl&&!o.down&&!o.gone))devNote('Sin aliados vivos: perderías la partida (agregá IA en la sala)');else devDown(pl)},
  downAlly(pl){const al=PL.filter(o=>o!==pl&&!o.down&&!o.gone);if(!al.length)return devNote('No hay aliados vivos');const t=pl===LP&&specOk(SPEC)?SPEC:al[Math.random()*al.length|0];devDown(t);devNote('Cayó '+(t.name||'aliado'))},
- god(pl){pl.dv.god=!pl.dv.god},
- noCd(pl){pl.dv.noCd=!pl.dv.noCd},
- mana(pl){pl.dv.mana=!pl.dv.mana},
+ // Toggles receive the desired state (v) so they stay in sync with the persisted DEV flags.
+ god(pl,v){pl.dv.god=!!v},
+ noCd(pl,v){pl.dv.noCd=!!v},
+ mana(pl,v){pl.dv.mana=!!v},
  spd(pl,v){DEV.spd=[.25,.5,1,2,4].includes(+v)?+v:1}};
-const DEV_LOCAL={perf(){devPerfShow(!DEV.perf)},prof(){profToggle()}};
+const DEV_LOCAL={perf(){devPerfShow(!DEV.perf)},prof(){profToggle()},lang(){setLang(I18N.lang=='es'?'en':'es')}};
 const DEV_TOG=['god','noCd','mana'];
 
 // Small stacked notice seen by everyone; its timer only runs while the game is not paused, so a pause never hides it.
@@ -51,7 +53,7 @@ function devExec(pl,a,v){if(!DEV_ACT[a]||!pl||state=='menu')return;
  if(NET.role){const t=String(pl.name||'Jugador').replace(/[\u0000-\u001f<>]/g,'').slice(0,16)+' usó: '+DEV_LBL[a]+(a=='wave'?' '+(+v||''):a=='spd'?' ×'+(+v||''):'')+(DEV_TOG.includes(a)?(pl.dv[a]?' (on)':' (off)'):'');devAnnounce(t,pl.slot);if(NET.role=='host')netBroadcast({t:'dvn',x:t,s:pl.slot})}}
 // Entry point of the dev menu: local on solo/host, over the net on guests.
 function devRun(a,v){if(DEV_LOCAL[a])return DEV_LOCAL[a]();
- if(DEV_TOG.includes(a))DEV[a]=!DEV[a];
+ if(DEV_TOG.includes(a)){DEV[a]=!DEV[a];v=DEV[a]?1:0;try{localStorage.setItem('gcsDev',JSON.stringify({god:DEV.god,noCd:DEV.noCd,mana:DEV.mana}))}catch(_){}}
  if(NET.role=='guest')netSend(NET.conn,{t:'dev',a,v});else devExec(LP,a,v)}
 function devRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.gone||!NET.started||typeof m.a!='string'||!rl(slot,'dev',4,6))return;
  const a=m.a;if(!Object.hasOwn(DEV_ACT,a))return;let v=m.v;
@@ -62,12 +64,12 @@ const devArg=a=>a=='gold'?+$('dev-gold').value||0:a=='wave'?+$('dev-wave').value
 function devBuild(){devEl=document.createElement('div');devEl.id='dev';
  const b=(a,l)=>'<button data-a="'+a+'">'+l+'</button>';
  devEl.innerHTML='<h4>🛠 Dev <button data-a="close">✕</button></h4><div id="dev-st"></div>'+
-  '<fieldset><legend>Toggles</legend>'+b('god','Invulnerable')+b('noCd','No cooldowns')+b('mana','Maná infinito')+b('perf','FPS / ping')+b('prof','📊 Rendimiento')+'</fieldset>'+
+  '<fieldset><legend>Toggles</legend>'+b('god','Invulnerable')+b('noCd','No cooldowns')+b('mana','Maná infinito')+b('perf','FPS / ping')+b('prof','📊 Rendimiento')+b('lang','🌐 Idioma ES / EN')+'</fieldset>'+
   '<fieldset><legend>Flujo</legend>'+b('shop','Ir a la tienda')+b('leave','Salir de la tienda')+b('next','Siguiente oleada')+b('kill','Matar enemigos')+
   '<label>Oleada <input id="dev-wave" type="number" min="1" max="'+TOTAL_WAVES+'" value="1">'+b('wave','Ir')+'</label></fieldset>'+
   '<fieldset><legend>Jugador</legend><label>Oro <input id="dev-gold" type="number" min="0" step="50">'+b('gold','Fijar')+b('gold1k','+1000')+'</label>'+b('heal','Curar / revivir')+b('lvl','Subir nivel')+'</fieldset>'+
   '<fieldset><legend>Espectador</legend>'+b('die','Caer (espectar)')+b('downAlly','Tumbar aliado')+b('heal','Revivir')+'</fieldset>'+
-  '<fieldset><legend>Enemigos</legend><label><select id="dev-ety">'+TY.map((t,i)=>'<option value="'+i+'">'+t.n+'</option>').join('')+'</select> × <input id="dev-ecnt" type="number" min="1" max="50" value="1">'+b('spawn','Spawn')+'</label></fieldset>'+
+  '<fieldset><legend>Enemigos</legend><label><select id="dev-ety">'+TY.map((t,i)=>'<option value="'+i+'">'+mobName(t)+'</option>').join('')+'</select> × <input id="dev-ecnt" type="number" min="1" max="50" value="1">'+b('spawn','Spawn')+'</label></fieldset>'+
   '<fieldset><legend>IA (sala coop)</legend>'+b('botAdd','Agregar IA')+b('botDel','Quitar IA')+'<div id="dev-bn"></div><div id="dev-bots"></div></fieldset>'+
   '<fieldset><legend>Velocidad</legend>'+[.25,.5,1,2,4].map(s=>'<button data-spd="'+s+'">×'+s+'</button>').join('')+'</fieldset>';
  document.body.appendChild(devEl);
@@ -87,3 +89,6 @@ function devToggle(){if(!devEl)devBuild();const on=!devOpen();devEl.style.displa
  if(on){if(LP)$('dev-gold').value=LP.gold;if(wave)$('dev-wave').value=Math.min(TOTAL_WAVES,wave+1);devSync()}}
 
 setInterval(devSync,500);
+// Persisted toggles are re-applied once to each new match's local player (their dv is created empty every game).
+setInterval(()=>{if(!devCan()||LP.devInit||(NET.role=='guest'&&!NET.started))return;LP.devInit=true;
+ for(const k of DEV_TOG)if(DEV[k]){if(NET.role=='guest')netSend(NET.conn,{t:'dev',a:k,v:1});else devExec(LP,k,1)}},500);

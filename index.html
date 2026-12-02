@@ -1,29 +1,39 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Orc Gladiators – Prototipo</title>
+<title data-t="ui.page_title">Gladiatorcs</title>
+<meta name="description" content="Gladiatorcs: fight as an orc gladiator in team arenas, free-for-all or co-op waves against monsters.">
+<meta name="theme-color" content="#1a1410">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<meta property="og:url" content="https://manuelimardo-cloudy.github.io/GladiatOrcs/"><meta property="og:type" content="website"><meta property="og:site_name" content="Gladiatorcs">
+<meta property="og:title" content="Gladiatorcs"><meta property="og:description" content="Gladiatorcs: fight as an orc gladiator in team arenas, free-for-all or co-op waves against monsters.">
+<meta property="og:image" content="https://manuelimardo-cloudy.github.io/GladiatOrcs/img/og.webp"><meta property="og:image:type" content="image/webp"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Gladiatorcs">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Gladiatorcs"><meta name="twitter:description" content="Gladiatorcs: fight as an orc gladiator in team arenas, free-for-all or co-op waves against monsters."><meta name="twitter:image" content="https://manuelimardo-cloudy.github.io/GladiatOrcs/img/og.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700;900&family=Grenze:ital,wght@0,400;0,600;0,800;1,400&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/lobby.css">
 </head><body class="amb-pre">
 <div id="vig"></div><div id="lowhp"></div><div id="shopflash"></div><div id="hud">
-<div id="inv"><div id="gold-row"><span id="gold">🪙 0</span></div><div class="inv-h">🎒 Inventario <em id="inv-cnt">0/6</em></div><div id="inv-slots"></div></div><div id="char"><div id="attrs"></div><div id="stats"></div></div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
-<div id="hint">WASD mover · clic (mantener) o espacio: golpear · Shift: dash · 1, 2, 3: habilidades · 4–9: objetos · Tab: equipo · P / Esc: pausa · M: sonido</div>
-<div id="shhud" style="display:none"><div></div><span></span><p><span></span><u><i></i></u></p></div><div id="wbhud" style="display:none"><div><b>1</b><b>2</b><b>🌪</b></div><span></span><u><i></i></u><p id="wbdef"><span></span><u><i></i></u></p><em id="wbnowind">¡SIN VIENTO!</em></div><div id="bars"><div id="st"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><i id="hps"></i><i id="hpd"></i><span id="hpt"></span><em id="hpr" class="rg"></em></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span><em id="mpr" class="rg"></em></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
+<div id="inv"><div id="gold-row"><span id="gold">🪙 0</span></div><div class="inv-h"><span data-t="ui.inventory">🎒 Inventory</span> <em id="inv-cnt">0/6</em></div><div id="inv-slots"></div></div><div id="char"><div id="attrs"></div><div id="stats"></div></div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
+<div id="hint" data-t="ui.hint">WASD move · click (hold) or space: attack · Shift: dash · 1, 2, 3: skills · 4–9: items · Tab: gear · P / Esc: pause · M: sound</div>
+<div id="shhud" style="display:none"><div></div><span></span><p><span></span><u><i></i></u></p></div><div id="wbhud" style="display:none"><div><b>1</b><b>2</b><b>🌪</b></div><span></span><u><i></i></u><p id="wbdef"><span></span><u><i></i></u></p><em id="wbnowind" data-t="ui.no_wind">NO WIND!</em></div><div id="bars"><div id="st"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><i id="hps"></i><i id="hpd"></i><span id="hpt"></span><em id="hpr" class="rg"></em></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span><em id="mpr" class="rg"></em></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
 <div id="skills"><button id="s0">1<small>Torbellino</small><u></u></button><button id="s1">2<small>Trance</small><u></u></button><button id="s2">3<small>Grito</small><u></u></button><button id="s3">—<small>Pasiva</small><b></b><u></u></button><button id="s4">⚔<small>Golpe</small><u></u></button></div>
 </div>
-<div id="main"><div><h1>Orc Gladiators</h1><span id="m-ver"></span><input id="m-name" maxlength="16" placeholder="Tu nombre" autocomplete="off" spellcheck="false"><button id="m-class"></button><button id="m-host">Jugar<small>Solo o con hasta 7 amigos</small></button><button id="m-list">Ver partidas</button><div id="m-join"><input id="m-code" maxlength="5" placeholder="Unirse con código" autocomplete="off" spellcheck="false"><button id="m-go" aria-label="Unirse">➜</button></div></div></div>
+<div id="main"><div id="m-top"><button id="m-class"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></button><span id="m-prof"></span></div><div><h1>Gladiatorcs</h1><span id="m-ver"></span><button id="m-host" class="primary"><span data-t="ui.play">Play</span><small data-t="ui.play_sub">Solo or with up to 7 friends</small></button><button id="m-list" class="primary" data-t="ui.browse">Browse games</button><button id="m-rpl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3"/><path d="M3 3v5.3h5.3"/><path d="M12 7.5V12l3 2"/></svg><span data-t="ui.replays">View games</span></button></div><button id="m-lang" data-t-al="ui.language" aria-label="Language"></button></div>
 <script>(function(){var d=document.documentElement,done=0;function go(){if(done)return;done=1;d.classList.add("ready")}setTimeout(go,2000);var f=document.fonts;if(!f||!f.load)return go();Promise.all([f.load('900 40px "Grenze Gotisch"'),f.load('700 40px "Grenze Gotisch"'),f.load('400 18px "Grenze"'),f.load('800 18px "Grenze"')]).then(function(){return f.ready}).then(go,go)})()</script>
-<div id="menu" class="ov h"><div><h2>Elegí tu orco</h2><div id="gsel"><button data-g="m" class="on">♂ Orco</button><button data-g="f">♀ Orca</button></div><h2 style="margin:6px 0 0;font-size:18px">Elegí tu arma</h2><button data-w="0">🪓 Hacha guerrera<small>Golpe de 140° · rápida · pasiva: sangre de guerra · torbellino, trance de guerra, grito</small></button><button data-w="1">🔨 Mazo de chamán<small>90° · +60% AD por golpe · +20% rango · golpe más lento · tótems</small></button><button data-w="2">🏹 Arco de cazador<small>Proyectil que frena 25% · +50% velocidad · lluvia de flechas, flecha penetrante, veneno</small></button><button data-w="3">🌿 Báculo de druida<small>Golpe 100° · invoca raíces, orbe de vida, stoneskin</small></button><button data-w="4">🐾 Garras<small>Zarpazo 120° muy rápido · sed de sangre, rasgar, golpe punzante</small></button><button data-w="5">🛡️ Escudo de guardián<small>Golpe 180° muy rápido · golpe de escudo, círculo defensivo, posición defensiva</small></button><button data-w="6">🔥 Báculo de mago de fuego<small>Esfera que explota en área · lenta y potente · esfera de fuego, nova de fuego, columna de fuego</small></button><button data-w="7">⚗️ Pociones de alquimia<small>Poción que explota en área · humo curativo, poción de stuneo, poción de guerra</small></button><button data-w="8">⚒️ Martillo a dos manos<small>Golpe de 180° · lento · pisotón eléctrico, golpe de mazo, ruptura</small></button><button data-w="9">🔱 Lanza a dos manos<small>Estocada recta de 3 · +50% AD · lounge attack, estocada múltiple, embestida lancera</small></button><button data-w="10">❄️ Báculo de mago de hielo<small>Bola de hielo que explota en área · pasiva: +15% a enemigos enfriados · ola de frío, ventisca, cubo de hielo</small></button><button data-w="11">💀 Vara de nigromante<small>Estaca de hueso veloz · pasiva en la arena: robo de vida 10% · escudo de hueso, invocar esqueletos, gancho espectral</small></button><button data-w="12">🗡️ Dagas dobles<small>Golpe de 80° muy rápido · pasiva: +35% por la espalda · cuchilla maligna, stealth, stab & slash</small></button><button data-w="13">🔮 Orbe de ilusiones<small>Tajo a distancia con demora · 2 dashes · alma gemela (clon), estrella fugaz, nova de magia</small></button><button data-w="14">📕 Libro del brujo<small>Bolas de sangre que atraviesan paredes · maldiciones acumulables · bola de sangre, detonar marcas, salto de miedo</small></button><button data-w="15">🌪️ Windblade Master<small>Combo de 3: dos tajos y un corte de viento que sangra y cura · 2 dashes · clon de corte, cortes de viento, salto de viento</small></button><button id="m-back">← Volver</button></div></div>
-<div id="up" class="ov h"><div><h2>¡Subiste de nivel!<br><small>Elige un poder para mejorar</small></h2><div id="upb"></div></div></div><div id="pm" class="ov h"><div><h2 id="pmt">Pausa</h2><div id="pmb"></div></div><button id="musbtn" aria-label="Música"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.5"/></svg></button></div>
-<div id="shopbar" class="h"><span>🏪 Mercado</span><span>🪙 <b id="sh-gold">0</b></span><span>Oleada en <b id="sh-cnt">45</b>s</span><button id="shop-undo" style="display:none"></button><button id="shop-go">⚔ Ir al combate</button></div>
-<div id="vendor" class="h"><div class="shop-cat" id="vendor-box"></div><button id="vendor-close">✕ Salir del vendedor</button></div>
+<div id="menu" class="ov h"><div><h2 data-t="ui.pick_orc">Choose your orc</h2><div id="gsel"><button data-g="m" class="on" data-t="ui.orc_m">♂ Orc</button><button data-g="f" data-t="ui.orc_f">♀ Orc</button></div><h2 style="margin:6px 0 0;font-size:18px" data-t="ui.pick_weapon">Choose your weapon</h2><div id="wlist"></div><button id="m-back" data-t="ui.back">← Back</button></div></div>
+<div id="up" class="ov h"><div><h2><span data-t="ui.level_up">Level up!</span><br><small data-t="ui.pick_power">Pick a power to upgrade</small></h2><div id="upb"></div></div></div><div id="pm" class="ov h"><div><h2 id="pmt" data-t="ui.pause">Pause</h2><div id="pmb"></div></div><button id="musbtn" data-t-al="ui.music" aria-label="Music"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.5"/></svg></button></div>
+<div id="shopbar" class="h"><span data-t="ui.market">🏪 Market</span><span>🪙 <b id="sh-gold">0</b></span><span><span data-t="ui.wave_in">Wave in</span> <b id="sh-cnt">45</b>s</span><button id="shop-undo" style="display:none"></button><button id="shop-go" data-t="ui.go_fight">⚔ Go to battle</button></div>
+<div id="vendor" class="h"><div class="shop-cat" id="vendor-box"></div><button id="vendor-close" data-t="ui.leave_vendor">✕ Leave vendor</button></div>
 <div class="vl" id="vl0"></div><div class="vl" id="vl1"></div><div class="vl" id="vl2"></div><div class="vl" id="vl3"></div><div class="vl" id="vl4"></div>
 <div id="tab" class="h"></div>
 <div id="tip"></div>
 <div id="killfeed"></div>
 <div id="msg"></div>
+<script src="js/core/i18n.js"></script>
+<script src="js/i18n/en.js"></script>
+<script src="js/i18n/es.js"></script>
 <script src="js/core/errors.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
@@ -39,15 +49,15 @@
 <script src="js/ui/minimap.js"></script>
 <script src="js/game/combat.js"></script>
 <script src="js/entities/figures.js"></script>
-<script src="js/entities/classGear.js"></script>
+<script src="js/entities/class_gear.js"></script>
 <script src="js/entities/orcs.js"></script>
-<script src="js/entities/orcWeapons.js"></script>
+<script src="js/entities/orc_weapons.js"></script>
 <script src="js/entities/animation.js"></script>
 <script src="js/entities/types.js"></script>
 <script src="js/entities/monsters.js"></script>
-<script src="balance_orcos.js"></script>
-<script src="balance_monstruos.js"></script>
-<script src="tienda.js"></script>
+<script src="balance_orcs.js"></script>
+<script src="balance_monsters.js"></script>
+<script src="shop.js"></script>
 <script src="js/game/difficulty.js"></script>
 <script src="js/game/classes.js"></script>
 <script src="js/game/attrs.js"></script>
@@ -56,7 +66,7 @@
 <script src="js/core/telemetry.js"></script>
 <script src="js/game/items.js"></script>
 <script src="js/game/market.js"></script>
-<script src="js/world/marketMap.js"></script>
+<script src="js/world/market_map.js"></script>
 <script src="js/fx/effects.js"></script>
 <script src="js/fx/vfx.js"></script>
 <script src="js/fx/vfxplay.js"></script>
@@ -90,9 +100,9 @@
 <script src="js/fx/itemfx.js"></script>
 <script src="js/ui/buffs.js"></script>
 <script src="js/ui/levelup.js"></script>
-<script src="js/entities/monsterAI.js"></script>
+<script src="js/entities/monster_ai.js"></script>
 <script src="js/fx/ragdoll.js"></script>
-<script src="js/game/playerUpdate.js"></script>
+<script src="js/game/player_update.js"></script>
 <script src="js/game/death.js"></script>
 <script src="js/game/bot.js"></script>
 <script src="js/ui/pause.js"></script>

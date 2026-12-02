@@ -50,4 +50,4 @@ function anim(g,mov,sw,o){const u=g.userData,ph=T*12,k=mov?Math.sin(ph)*.75:0,L=
  if(u.fL){u.fL.rotation.x=eL;u.fR.rotation.x=eR;u.sL.rotation.x=kL;u.sR.rotation.x=kR}
  // Bent knees shorten the legs: lower hips and torso together so the planted foot stays on the ground.
  const sink=u.sL?Math.min(.36*(1-Math.cos(Math.min(kL,kR))),.2):0;if(u.sL)u.lL.position.y=u.lR.position.y=.72-sink;
- u.up.position.y=.75+bob-sink;const hn=u.hunch||0;u.up.rotation.set(lean+hn,twist,sway);if(hdR)u.hd.rotation.set(...hdR);else if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,0,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35-hn*.9,twist*.4,0);if(u.lanza)spearPose(u,mov,sw,o)}
+ u.up.position.y=.75+bob-sink;const hn=u.hunch||0;u.up.rotation.set(lean+hn,twist,sway);if(hdR)u.hd.rotation.set(...hdR);else if(dz!=null)u.hd.rotation.set(.3+Math.sin(dz+.6)*.18,0,Math.cos(dz+.6)*.4);else u.hd.rotation.set(-lean*.35-hn*.9,twist*.4,0);if(u.lance)spearPose(u,mov,sw,o)}

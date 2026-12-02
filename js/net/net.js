@@ -1,5 +1,5 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER=15,NET_MAXP=8,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_VER=16,NET_MAXP=8,NET_ID='orcg-v1-',NET_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Override with window.ORCG_ICE = [{urls, username, credential}] before loading this file.
 const ICE_SERVERS=(typeof ORCG_ICE!='undefined'&&Array.isArray(ORCG_ICE))?ORCG_ICE:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 const NET_TIMEOUT=10000;
@@ -8,8 +8,10 @@ const NET={role:'solo',code:'',slot:0,cap:4,peer:null,conn:null,conns:new Map(),
  lag:Math.max(0,Math.min(2000,+new URLSearchParams(location.search).get('lag')||0)),
  on:{msg(){},join(){},leave(){},closed(){}}};
 const NET_HOSTKEY='gcsHost',netForget=()=>{try{sessionStorage.removeItem(NET_HOSTKEY)}catch(e){}};
-const netCode=()=>Array.from({length:5},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
-const netCleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+// Room code length (shared by the lobby inputs, the URL parser and share/worker.js).
+const NET_CODE_LEN=3;
+const netCode=()=>Array.from({length:NET_CODE_LEN},()=>NET_CHARS[Math.random()*NET_CHARS.length|0]).join('');
+const netCleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CODE_LEN);
 // Traffic counters are cumulative (bytes and messages); readers keep their own last value and diff. Outgoing sizes cost a
 // JSON.stringify, so they are only measured while a perf overlay is open; incoming sizes come free from the size guard.
 const netDbg=()=>typeof DEV!='undefined'&&(DEV.perf||DEV.prof);
@@ -84,7 +86,7 @@ function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;i
 // localhost uses its own ids so dev tabs never block the real site.
 const REG_P=/^(localhost|127\.)/.test(location.hostname)?'orcg-dev-reg':'orcg-v1-reg',REG_N=3,REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null,rtt:-1,pt:0};
 // Private rooms are listed too (p:1) but never carry their code: it is only shared by the host. ms = the host's RTT to the directory (-1 unknown).
-const regInfo=r=>{if(!r||typeof r!='object')return null;const p=r.p?1:0,code=p?'':netCleanCode(r.code);if(!p&&code.length!=5)return null;const n=x=>Math.max(0,Math.min(99,x|0));
+const regInfo=r=>{if(!r||typeof r!='object')return null;const p=r.p?1:0,code=p?'':netCleanCode(r.code);if(!p&&code.length!=NET_CODE_LEN)return null;const n=x=>Math.max(0,Math.min(99,x|0));
  return{code,p,ms:typeof r.ms=='number'&&r.ms>=0?Math.min(9999,r.ms|0):-1,host:String(r.host||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),mode:n(r.mode),map:n(r.map),n:n(r.n),c:Math.max(2,Math.min(NET_MAXP,r.c|0||4)),live:r.live?1:0,v:r.v|0}};
 const regAll=()=>[...REG.rooms.values()];
 function regAccept(c){c.on('data',m=>{if(!m||typeof m!='object')return;
