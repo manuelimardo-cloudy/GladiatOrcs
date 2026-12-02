@@ -61,14 +61,14 @@ function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
 // Passive slot (#s3), indexed by class. null = no passive yet. st(P) -> {v: counter text, f: 0..1 fill} while it is active.
 const PASIVAS=[null,null,null,null,null,null,null,
- {ic:'🧪',n:'Pociones',d:'Cada poción apila una ralentización y un daño con el tiempo en los enemigos.'},
+ {ic:'🧪',n:'Pociones',d:()=>`Cada poción de ataque que impacta apila 1 carga en los enemigos (la poción de stun, ${ALC.pasiva.stunStacks}; la de curación y la de guerra, ninguna). Cada carga los ralentiza ${String(+(ALC.pasiva.slow*100).toFixed(2)).replace('.',',')}% (se multiplican, sin tope) durante ${ALC.pasiva.dur} s; cada impacto renueva la duración. Con ${ALC.pasiva.dotStacks} cargas o más reciben <b>${nr(ALC.pasiva.dotDano)}</b> <span class="tip-ap">(+${dec(100*ALC.pasiva.dotAp)}% AP)</span> de daño por segundo mientras conserven las cargas.`},
  null,
- {ic:'💨',n:'Impulso',d:'Cada golpe a un orco rival te da velocidad de movimiento acumulable.',st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},
- {ic:'❄️',n:'Escarcha',d:'+15% de daño a los enemigos enfriados.'},
- {ic:'🩸',n:'Sifón',d:'En la arena te curás con el 10% del daño que hacés a otros orcos.'},
- {ic:'🗡️',n:'Espalda',d:'Más daño a los enemigos golpeados por la espalda.'},
+ {ic:'💨',n:'Impulso',d:()=>`Cada golpe o poder que daña a un orco rival te da +${nr(SPEAR.passive.ms*100)}% de velocidad de movimiento durante ${SPEAR.passive.dur} s, acumulable hasta ${SPEAR.passive.max} veces (cada stack nuevo reinicia la duración).`,st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},
+ {ic:'❄️',n:'Escarcha',d:()=>`+${nr(ICE.passive*100)}% de daño a los enemigos enfriados.`},
+ {ic:'🩸',n:'Sifón',d:()=>`En la arena te curás con el ${nr(NECRO.passive*100)}% del daño que hacés a otros orcos.`},
+ {ic:'🗡️',n:'Espalda',d:()=>`+${nr(DAGAS.espalda.extra*100)}% de daño a los enemigos que golpeás por la espalda (golpe básico y poderes; no el daño con el tiempo).`},
  null,
- {ic:'☠️',n:'Maldición',d:'Cada impacto acumula una maldición que daña con el tiempo (hasta 6).'},
- {ic:'🌪️',n:'Viento',d:'Robás velocidad de movimiento a los orcos y ganás más con tu poder de habilidad.',st:p=>p.wbsT>0?{v:'+',f:p.wbsT/(VIENTO.pasiva.roboDur*TS)}:null}];
+ {ic:'☠️',n:'Maldición',d:()=>`Tu golpe básico, Bola de sangre y Salto de miedo aplican cargas de maldición. Cada carga hace <b>${nr(BRUJO.maldicion.dano+(P.ap||0)*BRUJO.maldicion.ap)}</b>${apTxt(BRUJO.maldicion.ap)} de daño en ${BRUJO.maldicion.dur} s; una carga nueva renueva la duración (hasta ${BRUJO.maldicion.max} por objetivo). Detonar marcas las consume.`},
+ {ic:'🌪️',n:'Viento',d:()=>`Tus básicos a orcos rivales les roban un ${dec(windStealK()*100)}% de velocidad de movimiento durante ${VIENTO.pasiva.roboDur} s y la ganás vos (el robo sube ${dec(VIENTO.pasiva.apRobo*100)}% por punto de AP). Además ganás +${String(+(VIENTO.pasiva.apVel*100).toFixed(2)).replace('.',',')}% de velocidad de movimiento por punto de AP (ahora +${dec((P.ap||0)*VIENTO.pasiva.apVel*100)}%).`,st:p=>p.wbsT>0?{v:'+',f:p.wbsT/(VIENTO.pasiva.roboDur*TS)}:null}];
 function skillButtons(w){shownKit=w;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+t+'</small><em>'+mtxt(w,i)+'</em><u></u>');const a=PASIVAS[w];$('s3').innerHTML=(a?a.ic:'—')+'<small>'+(a?a.n:'Pasiva')+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
 function fireNova(tx,tz,dmg,r=NOVA_R){V_('totemNova',tx,tz,r);eachE(tx,tz,r,e=>{if(!blocked({x:tx,z:tz},e.g.position))hurt(e,dmg,false)});ring(tx,tz,r,0xff6a20);burst(V(tx,1,tz),0xff6a20,16);SFX.fire()}

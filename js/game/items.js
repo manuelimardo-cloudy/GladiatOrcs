@@ -13,7 +13,7 @@ const ITEM_ACTS={
 };
 const isNum=v=>typeof v=='number'&&isFinite(v);
 // Reemplaza {dato} y {dato%} en los textos por los números del objeto.
-const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k];
+const itemText=(s,o,id)=>String(s||'').replace(/\{(\w+)(%?)\}/g,(all,k,p)=>{const v=o.activa?.[k]??o.stats?.[k]??(k=='BLOQUEO_REDUCE'?BLOQUEO_REDUCE:undefined);
  if(!isNum(v)){tiendaError(id+': el texto usa '+all+' pero no existe ese número');return all}
  return String(p?Math.round(v*1000)/10:v).replace('.',',')+p});
 function buildItem(o){const it={id:o.id,ic:o.icono||'',n:o.nombre||o.id,p:o.precio};

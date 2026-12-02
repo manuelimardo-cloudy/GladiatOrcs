@@ -219,9 +219,12 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 body.amb #amb-fade,body.amb-boot #amb-fade{display:block}
 body.amb-boot #hud,body.amb-boot #hint,body.amb #hud,body.amb #msg,body.amb .nt,body.amb .pop,body.amb .vl,body.amb #lowhp,body.amb #shopflash,body.amb #tab,body.amb #tip,body.amb #hint{display:none!important}
 /* From the first paint until the first background clip is up: the old brown menu backdrop, no HUD, no idle world. */
-body.amb-pre{background:radial-gradient(ellipse at center,#3c2818,#0e0b09)}
 body.amb-pre canvas,body.amb-pre #hud,body.amb-pre #hint,body.amb-pre .nt,body.amb-pre #msg,body.amb-pre #lowhp,body.amb-pre #vig{visibility:hidden}
-#amb-fade.pre{background:radial-gradient(ellipse at center,#3c2818,#0e0b09)}
+
+/* Menu without a background clip (showcase off/failed/loading): plain colour, never the idle 3D world or the HUD. */
+body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) canvas,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #hud,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #hint,body:not(.amb):not(.rp):not(.amb-boot):has(#main:not(.h)) #vig{visibility:hidden!important}
+body.amb-pre{background:var(--bg)}
+#amb-fade.pre{background:var(--bg)}
 
 /* ---- smooth intro & transitions ---- */
 @keyframes sIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}

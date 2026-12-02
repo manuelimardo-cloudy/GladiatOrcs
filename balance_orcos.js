@@ -38,6 +38,9 @@
 
 // ===== PERSONAJE (igual para todas las clases) =====
 //  La vida, el maná y el AD (iniciales y por nivel) son por clase: están en las últimas columnas de CLASES.
+// Fracción del daño que ignora un bloqueo (stat 'bloqueo' de los objetos). Daño y tooltips leen este valor.
+const BLOQUEO_REDUCE = 0.8;
+
 const PERSONAJE = {
   velocidad: 8.25,           // velocidad de movimiento
   critico: 0.10,             // probabilidad de golpe crítico
@@ -216,7 +219,7 @@ const STONESKIN = { dur: 3.5, shield: [35, 40, 45, 50, 55], apEscudo: 0, r: 6, d
 const GARRAS = {
   sed: { dur: [13, 14, 15.1, 16.1, 18.2], robo: [0.25, 0.28, 0.32, 0.35, 0.41], apRobo: 0 },
   rasgar: { golpes: 4, cada: 0.3, dano: [30, 34, 38, 42, 46], ap: 1.7, arco: 110, alcance: 5 },   // dano y ap = por zarpazo
-  punzante: { carga: 0.9, danoMin: [17.01, 19, 21, 24, 28], apMin: 1, danoMax: [85.05, 95, 107, 121, 140], apMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5 },
+  punzante: { carga: 0.9, danoMin: [17.01, 19, 21, 24, 28], apMin: 1, danoMax: [85.05, 95, 107, 121, 140], apMax: 5, largoMin: 5, largoMax: 13, ancho: 0.6, velCargando: 0.5, slowDur: 2 },   // slowDur: en unidades de juego (no se multiplica por TS; el tooltip lo divide por TS)
 };
 
 // ===== ESCUDO DE GUARDIÁN =====

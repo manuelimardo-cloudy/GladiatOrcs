@@ -27,7 +27,7 @@
 //    manaPorSegundo      = maná regenerado por segundo
 //    regenMana           = % de regeneración de maná
 //    experiencia         = % de experiencia extra
-//    bloqueo             = probabilidad de bloquear (un bloqueo ignora el 80 % del daño)
+//    bloqueo             = probabilidad de bloquear (un bloqueo ignora el % del daño que dice BLOQUEO_REDUCE en balance_orcos.js; en los textos usá {BLOQUEO_REDUCE%})
 //    manaPorGolpe        = maná que recupera cada ataque
 //    roboVidaAura        = % del daño que roban como vida los aliados cercanos (y vos)
 //    danoAura            = % de daño extra para todos los aliados
@@ -77,7 +77,7 @@ const TIENDA = [
   { id: 'arm', nombre: '🛡️ Armaduras', objetos: [
     { id: 'escudo_tosco', icono: '🛡️', nombre: 'Escudo tosco', precio: 30,
       stats: { defensa: 8, bloqueo: 0.09 },
-      texto: '{bloqueo%} de probabilidad de ignorar el 80% del daño de un ataque' },
+      texto: '{bloqueo%} de probabilidad de ignorar el {BLOQUEO_REDUCE%} del daño de un ataque' },
     { id: 'cuero_liviano', icono: '🦺', nombre: 'Armadura de cuero liviano', precio: 150,
       stats: { defensa: 18 },
       activa: { tipo: 'rodar', recarga: 14, duracion: 1.5, texto: 'rodás hacia el cursor y quedás inapuntable {duracion} s' } },

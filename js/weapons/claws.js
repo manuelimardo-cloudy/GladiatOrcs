@@ -18,7 +18,7 @@ function clawCharge(){aimCur();P.chg={t:0}}
 function chgTick(dt){const c=P.chg;c.t+=dt;const k=Math.min(1,c.t/(nv(GARRAS.punzante,2).carga*TS));aimCur();if(k>=1){ring(P.p.x,P.p.z,1.5,0xff3030);SFX.charged();clawRelease()}}
 function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;const G=nv(GARRAS.punzante,2),k=Math.min(1,c.t/(G.carga*TS)),dmg=habDmg(G.danoMin+(G.danoMax-G.danoMin)*k,G.apMin+(G.apMax-G.apMin)*k)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=G.largoMin+(G.largoMax-G.largoMin)*k;let first=null;
  P.cd[2]=P.cmx[2]=CDM[2]*cdm(2);P.sw=.3;SFX.pierce();
- for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz,pp=Math.abs(rx*sz-rz*sx);if(al>-.3&&al<L+e.cr&&pp<G.ancho+e.cr){hurt(e,dmg*rnd(.95,1.05),k>.95);knock(e,P.p,.6+k);if(e.pvp)e.slow=Math.max(e.slow||0,2);if(!first||al<first.al)first={e,al}}}
+ for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz,pp=Math.abs(rx*sz-rz*sx);if(al>-.3&&al<L+e.cr&&pp<G.ancho+e.cr){hurt(e,dmg*rnd(.95,1.05),k>.95);knock(e,P.p,.6+k);if(e.pvp)e.slow=Math.max(e.slow||0,G.slowDur);if(!first||al<first.al)first={e,al}}}
  if(first){const e=first.e,gap=e.cr+PCR+.2,go=first.al-gap;if(go>0){const nx=P.p.x+sx*go,nz=P.p.z+sz*go;if(!inPillar({x:nx,z:nz}))P.p.set(nx,P.p.y,nz)}}
  FLS.push({m:lInd(P.p,sx,sz,L,k>=1?0xffffff:0xff6060,.8),t:0});emit('fls',[P.p.x,P.p.z,sx,sz,L,k>=1?0xffffff:0xff6060]);
  V_('pierce',P.p.x,P.p.z,sx,sz,L,k>=1?1:0);
