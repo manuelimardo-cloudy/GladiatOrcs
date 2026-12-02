@@ -15,7 +15,7 @@ const ok=()=>!main.classList.contains('h')&&(REPLAY.amb||(NET.role=='solo'&&stat
 function pick(){if(!AMB.q.length){AMB.q=AMB.list.map((_,i)=>i).sort(()=>Math.random()-.5);if(AMB.list[AMB.q[0]].f===AMB.last)AMB.q.push(AMB.q.shift())}
  const i=AMB.q.findIndex(k=>AMB.list[k].kind!==(AMB.list[AMB.last]||{}).kind);const k=AMB.q.splice(i<0?0:i,1)[0];AMB.last=k;return AMB.list[k]}
 async function load(c){const r=await fetch('showcase/'+c.f);if(!r.ok)throw Error(r.status);const p=await rpParse(await r.blob());
- if(p.hd.rv!==REPLAY_VER||p.hd.nv!==NET_VER)throw Error('clip de otra versión: corré yarn showcase');
+ // Clips from older game versions still play (scenery only): no version check.
  return{p,skip:Math.max(0,Math.min(c.skip|0,p.ts[p.ts.length-1]-p.ts[0]-8000))}}
 // Next playable clip (a broken or stale one is skipped); null only if several in a row fail.
 const nextClip=async()=>{for(let n=0;n<4;n++){try{return await load(pick())}catch(e){console.warn('showcase',e)}}return null};

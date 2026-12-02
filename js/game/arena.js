@@ -63,7 +63,7 @@ function arenaRound(){
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
  wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);fireReset();alcReset();hammerReset();iceReset();necroReset();dagReset();illuReset();bruReset();windReset();
  const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=ARENA.map?FORT_SPAWN:12;
- if(ARENA.mode==1)ffa.forEach((pl,i)=>{const a=PI+i/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*sd,Math.sin(a)*sd))});
+ if(ARENA.mode==1){const ord=ffa.map((_,i)=>i);for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}ffa.forEach((pl,i)=>{const a=PI+ord[i]/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*sd,Math.sin(a)*sd))})}
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
