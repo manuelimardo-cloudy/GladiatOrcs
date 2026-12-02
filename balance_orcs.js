@@ -95,7 +95,7 @@ const CLASSES = [
   ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
   ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  115,    12,       11,      6,       31,       0,   1.5,     2.2,    0.25,         0.8 ],
   ['Pociones de alquimia',     0.927,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.05,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
-  ['Martillo a dos manos',     1.28144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  90,    15,       5,      4,       20,      0,   1.7,     1.6,    0.45,         0.6 ],
+  ['Martillo a dos manos',     1.18144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   1,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.7,    0.85,         0.6 ],
   ['Lanza a dos manos',        1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.35,         0.3 ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.8 ],
   ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.4 ],
@@ -280,10 +280,12 @@ const ALC = {
 // ===== TWO-HANDED HAMMER =====
 const HAMMER = {
   // passive (arena): each stun landed on a rival orc grants a permanent stack; damage = flat mace damage per stack (no cap)
-  passive: { damage: 4 },
+  passive: { damage: 6 },
   stomp: { r: 3.6, stun: 1.9, damage: [30, 35, 40, 45, 50], ap: 2.5 },
   // knockback = knockback units; stunWall = seconds of stun if the pushed target hits a wall
-  mace: { arc: 180, r: 4, damage: [40, 45, 50, 55, 60], ap: 3, slow: 0.4, dur: 2, knockback: 5.5, stunWall: 2.5 },
+  // ms / msDur = extra move speed (fraction) and its duration when the blow throws nobody into a wall (a miss counts)
+  mace: { arc: 180, r: 4, damage: [40, 45, 50, 55, 60], ap: 3, slow: 0.4, dur: 2, knockback: 6.5, stunWall: 2.2,
+    ms: [0.20, 0.25, 0.30, 0.35, 0.40], msDur: [1.3, 1.4, 1.5, 1.6, 1.7] },
   // stun = stun on impact; ms / msDur = extra move speed and its duration when hitting a rival orc (also recovers 1 stamina bar)
   rupture: { len: [7, 9, 11, 13, 15], r: 1.5, damage: [16, 20, 26, 32, 40], ap: 2, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2 },
 };
