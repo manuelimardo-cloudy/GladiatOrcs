@@ -30,7 +30,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'burn':if(nums(4))burnFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
   case'smoke':if(nums(4))smokeFx(a[0],a[1],Math.min(20,a[2]),Math.min(20,a[3]));break;
   case'vx':if(typeof a[0]=='string'&&Object.prototype.hasOwnProperty.call(VX,a[0])&&a.slice(1).every(v=>fin(v)&&Math.abs(v)<400))VX[a[0]](...a.slice(1,8));break;
-  case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))rootEnemy(GM.get(id),a[1]);break;
+  case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))if(fin(id))rootEnemy(id>0?GM.get(id):rootTarget(id),Math.min(a[1],30),a[2]===1?'bone':undefined);break;
   case'kb':if(nums(5))kbFx(a[0],a[1],a[2],a[3],Math.min(1,a[4]));break;
   case'slam':if(nums(4))slamFx(a[0],a[1],a[2],a[3]);break;
   case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}

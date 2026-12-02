@@ -119,6 +119,8 @@ Object.entries({
  w11_2:(T,N)=>{T(0,700,180,.45,'sine',.12,.02,14);N(0,.4,500,2600,.1,'bandpass',3)},
  boneshot:(T,N)=>{N(0,.08,2600,1200,.09,'bandpass',5);T(0,520,260,.07,'triangle',.05)},
  hookhit:(T,N)=>{N(0,.2,1800,300,.22);T(0,120,50,.25,'sine',.25);T(.03,900,300,.25,'sine',.07,.01,18)},
+ // Toque mortal (3er golpe): estallido sombrío — golpe sub-grave, rugido de ruido que se hunde, huesos que crujen y un lamento disonante descendente.
+ necropop:(T,N)=>{N(0,.08,6000,1500,.4,'highpass');T(0,95,24,.9,'sine',.55,.003);T(0,160,45,.6,'sawtooth',.18,.01,0,500);N(0,.7,1400,70,.45);T(.03,311,196,.8,'sawtooth',.07,.03,6,900);T(.03,330,208,.8,'sawtooth',.07,.03,6,900);for(let i=0;i<6;i++)N(.07+i*.06,.05,rnd(900,2400),400,.16*(1-i/9),'bandpass',6)},
  // Dual daggers: malign blade (and its hit), stealth, stab & slash.
  w12_0:(T,N)=>{N(0,.18,4000,900,.18,'bandpass',4);T(0,700,200,.2,'sawtooth',.07)},
  w12_1:(T,N)=>{N(0,.6,1800,200,.16,'bandpass',2);T(0,300,80,.5,'sine',.1,.05,8)},

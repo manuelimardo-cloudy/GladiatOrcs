@@ -50,7 +50,7 @@ const PERSONAJE = {
   velAlAtacar: 0.3,          // multiplicador de velocidad de movimiento mientras atacás o lanzás habilidades (1 = sin penalización)
   velAlAtacarGarrasDagas: 0.6, // igual, pero solo para Garras y Dagas dobles (pierden menos velocidad)
   frenaLeve: 0.75,          // flechas del arco y golpe punzante (contra jugadores)
-  frenaMedia: 0.5,           // orbe del druida y gancho del nigromante
+  frenaMedia: 0.5,           // orbe del druida
 
   // Al subir de nivel
   curaPorNivel: 0.08,        // vida y maná que se restauran
@@ -156,7 +156,7 @@ const HABILIDADES = [
   // Nigromante
   ['Escudo de hueso',           [10, 9.3, 8.6, 8, 7.2],          [20, 23, 26, 29, 33]     ],
   ['Invocar esqueletos',        [18, 16.6, 15.1, 13.7, 11.7],    [22, 25, 29, 32, 36]     ],
-  ['Gancho espectral',          [20, 18.4, 16.8, 15.2, 13],      [25, 29, 32, 36, 41]     ],
+  ['Encierro sombrío',        [20, 18.4, 16.8, 15.2, 13],      [25, 29, 32, 36, 41]     ],
   // Dagas dobles
   ['Cuchilla maligna',          [11, 10.2, 9.5, 8.8, 7.9],       [20, 23, 26, 29, 33]     ],
   ['Stealth',                   [14, 12.9, 11.8, 10.6, 9.1],     [25, 29, 32, 36, 41]     ],
@@ -284,12 +284,14 @@ const ICE = {
 
 // ===== NIGROMANTE =====
 const NECRO = {
-  passive: 0.15,                                         // robo de vida (solo en la arena)
-  bolt: { sp: 50, rng: 16, mp: 0.01, pct: 0.06, minExtra: 30, markDur: 4 },   // mp = % del maná máx por disparo; cada 3er golpe al mismo blanco: max(minExtra, pct*vida máx del blanco) extra
+  // pasiva Toque mortal: cada "golpes"-ésimo golpe básico seguido al mismo blanco hace max(minExtra, pct*vida máx del blanco) de daño extra;
+  // markDur = segundos sin golpear al blanco antes de que se pierda la cuenta
+  passive: { golpes: 3, pct: 0.06, minExtra: 30, markDur: 4 },
+  bolt: { sp: 50, rng: 16, mp: 0.01 },   // mp = % del maná máx por disparo
   shield: { dur: 10, cut: [0.15, 0.17, 0.19, 0.21, 0.25], lowCut: [0.4, 0.43, 0.46, 0.5, 0.56], apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
-  skel: { cantidad: [1, 2, 3, 4, 5], hp: 40, dur: 12, dano: 28.086, ap: 1.6, iv: 0.8, seek: 15, spd: 1.2, rad: 0.70, reach: 0.6 },
-  hook: { sp: 18, rng: 12, w: 1, dano: [96.705, 119, 142, 137, 160], ap: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
+  skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 12, dano: 27.086, ap: 1.6, iv: 0.8, seek: 15, spd: 1.2, rad: 0.70, reach: 0.6 },
+  hook: { sp: 21, rng: 30, w: 0.7, dano: [90, 110, 120, 137, 160], ap: 3.5, root: 4, boost: 3, boostBy: 0.40, leap: 0.3 },
 };
 
 // ===== DAGAS DOBLES =====

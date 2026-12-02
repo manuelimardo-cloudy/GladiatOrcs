@@ -33,7 +33,7 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  Vt.lastBy=A;withP(Vt,()=>{if(melee)boneGuard(A.pvpE);if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
  A.dd=(A.dd||0)+dealt;tmDmg(dealt);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
- if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p'],[A.w==11?NECRO.passive:0,'p']])if(k>0)tmHeal(A,dealt*k,s)
+ if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p']])if(k>0)tmHeal(A,dealt*k,s)
  if(Vt.down){A.kills=(A.kills||0)+1;tmKill();if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
 
 const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');

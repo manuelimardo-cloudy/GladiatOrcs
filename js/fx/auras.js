@@ -21,10 +21,35 @@ const ROOTS=[],ROOT=new THREE.Group();{const up=V(0,1,0),limb=(a,b,r0,r1,c)=>{co
   for(let k=0;k<3;k++)limb(p[k],p[k+1],.14-k*.04,.1-k*.04,c);
   ROOT.add(mesh(geo('Icosahedron',.13,0),0x6fd040,p[2].x,p[2].y+.08,p[2].z,M(0x6fd040,0x205010)))}
  bake(ROOT,'roots')}
-function rootEnemy(e,t){if(!e||e.dead||e.t.crate)return;let r=ROOTS.find(o=>o.e===e);if(!r){r={e,g:ROOT.clone(),t:0,age:0};S.add(r.g);ROOTS.push(r)}r.t=Math.max(r.t,t);rootPose(r)}
+// Necromancer root: a prison of bone — a ring of leaning ribs/bars closing over the target, studded with skulls.
+const BONECAGE=new THREE.Group();{const up=V(0,1,0),BN=0xe8dcc0,BD=0xcfc2a2,DK=0x100810,
+ limb=(a,b,r0,r1,c)=>{const d=b.clone().sub(a),m=mesh(geo('Cylinder',r1,r0,d.length(),5),c);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());BONECAGE.add(m)},
+ skull=(x,y,z,ry,s)=>{const g=new THREE.Group();
+  g.add(mesh(geo('Sphere',.17,7,5),BN,0,0,0,undefined),mesh(geo('Box',.17,.08,.13),BD,0,-.14,.04));
+  for(const sx of[-1,1]){g.add(mesh(geo('Sphere',.05,5,4),DK,sx*.065,.01,.135));g.add(mesh(geo('Sphere',.024,5,4),0,sx*.065,.01,.165,MB(0x60ff90)))}
+  g.add(mesh(geo('Cone',.028,.06,3),DK,0,-.06,.16));
+  g.position.set(x,y,z);g.rotation.y=ry;g.scale.setScalar(s);BONECAGE.add(g)};
+ const N=10,H=1.9;
+ const r0=flat(geo('Torus',1,.1,5,20),M(BD),0,.1,0);r0.rotation.x=PI/2;BONECAGE.add(r0);
+ const r1=flat(geo('Torus',.62,.07,5,16),M(BN),0,H,0);r1.rotation.x=PI/2;BONECAGE.add(r1);
+ const rm=flat(geo('Torus',.9,.05,4,18),M(BD),0,.95,0);rm.rotation.x=PI/2;BONECAGE.add(rm);
+ for(let i=0;i<N;i++){const a=i/N*PI*2,c=Math.cos(a),s=Math.sin(a),at=(r,y)=>V(c*r,y,s*r),mid=at(.93,.95),c0=i%2?BN:BD;
+  limb(at(1,0),mid,.1,.08,c0);limb(mid,at(.62,H),.08,.05,c0);
+  BONECAGE.add(mesh(geo('Sphere',.1,5,4),BD,c*1,.06,s*1)); // knuckle at the base of each bar
+  skull(c*1.04,.34,s*1.04,Math.atan2(c,s),.9+(i%3)*.12); // skull on the ground ring, facing out
+  if(i%2===0)skull(c*.66,H+.08,s*.66,Math.atan2(c,s),.8)} // skulls crowning the top ring
+ for(let i=0;i<N/2;i++){const a=(i+.5)/(N/2)*PI*2;skull(Math.cos(a)*.9,1.12,Math.sin(a)*.9,Math.atan2(Math.cos(a),Math.sin(a)),.7)} // mid-height skulls between bars
+ bake(BONECAGE,'bonecage')}
+function rootEnemy(e,t,kind){if(!e||e.dead||e.t.crate)return;let r=ROOTS.find(o=>o.e===e||(e.free&&o.e.g===e.g));if(!r){r={e,g:(kind==='bone'?BONECAGE:ROOT).clone(),t:0,age:0,kind};S.add(r.g);ROOTS.push(r)}r.t=Math.max(r.t,t);rootPose(r);
+ if(kind==='bone'&&Number.isInteger(e.id)&&e.id!==0)emit('roots',[[e.id],t,1])} // host -> guests: bone cage over monster (id>0), rival player (-1-slot) or skeleton (-1000-nid)
+// Guest side: resolves an id sent by the host into something rootEnemy can follow ({free}: not part of E, ends when its mesh goes away).
+function rootTarget(id){if(id>0)return GM.get(id);
+ if(id<=-1000){const o=GSK.get(-1000-id);return o&&{g:o.g,cr:.5,t:{s:1},dead:0,free:1,id}}
+ if(id<=-100)return null;
+ const pl=PL.find(q=>q.slot===-1-id);return pl&&pl.g&&{g:pl.g,cr:PCR,t:{s:1},dead:0,free:1,pl,id}}
 // Grows in over .15 s and sinks back during the last .2 s.
 function rootPose(r){const e=r.e,p=e.g.position,w=e.cr+.2,k=Math.max(.05,Math.min(1,r.age/.15,r.t/.2));r.g.position.set(p.x,0,p.z);r.g.scale.set(w,k*Math.max(.6,e.t.s),w)}
-function rootTick(dt){for(let i=ROOTS.length-1;i>=0;i--){const r=ROOTS[i];r.t-=dt;r.age+=dt;if(r.t<=0||r.e.dead||!E.includes(r.e)){S.remove(r.g);ROOTS.splice(i,1)}else rootPose(r)}}
+function rootTick(dt){for(let i=ROOTS.length-1;i>=0;i--){const r=ROOTS[i];r.t-=dt;r.age+=dt;if(r.t<=0||r.e.dead||(r.e.free?!r.e.g.parent||(r.e.pl&&r.e.pl.down):!E.includes(r.e))){S.remove(r.g);ROOTS.splice(i,1)}else rootPose(r)}}
 // Dizzy stars orbiting the head of enemies dazed by the axe stun.
 // Any stun (axe, guardian, potion...) shows: 5 big stars over the head plus a pulsing yellow ring on the ground.
 const DZN=5,DZS=[],DZST=new THREE.Group();for(let i=0;i<DZN;i++){const m=mesh(geo('Octahedron',.2,0),0,0,0,0,M(0xffe040,0xffa000));m.scale.set(1,1,.45);DZST.add(m)}
