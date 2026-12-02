@@ -86,20 +86,20 @@ const ATTR_PER = {
 //  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
 //  Do NOT change the order of the rows.
 const CLASSES = [
-// name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD      arena skl   hp/s    mana/s  hp/s lvl    mana/s lvl
+// name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
   ['Hacha guerrera',           1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  140,  85,    13,       4,      4,       19,       0,   2,     2,    0.25,         0.4 ],
-  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      6,       30,       0,   2.4,     2.5,    0.35,         0.6 ],
+  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      6,       30,       0,   2.4,     2.5,    0.35,         0.5 ],
   ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.5,   0,     0.2,    0.25,         0.4 ],
   ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.3 ],
-  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   2,     1.6,    0.50,         0.6 ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   2,     1.6,    0.50,         0.5 ],
   ['Escudo de guardián',       3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.8,       4,        0,   2,     1.4,    0.40,         0.35 ],
-  ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  115,    12,       11,      6,       31,       0,   1.5,     2.2,    0.25,         0.8 ],
+  ['Báculo de mago de fuego',  0.9509,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  110,    12,       10,      6,       31,       0,   1.5,     2.2,    0.25,         0.5 ],
   ['Pociones de alquimia',     0.927,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.05,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.5 ],
-  ['Martillo a dos manos',     1.18144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   1,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.7,    0.85,         0.6 ],
+  ['Martillo a dos manos',     1.18144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   1,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.7,    0.85,         0.4 ],
   ['Lanza a dos manos',        1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.35,         0.3 ],
-  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.8 ],
-  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.4 ],
-  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.5,         0.35 ],
+  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     2.0,    0.25,         0.5 ],
+  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.5,         0.35 ],
+  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.5,         0.30 ],
   ['Orbe de ilusiones',        1.36,     0,   8,      0.25,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.35,         0.4 ],
   ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   2,     1.6,    0.4,         0 ],
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.3,    0.25,         0.3 ],
@@ -371,16 +371,16 @@ const ILLUSION = {
 //  "damage" = damage; "ap" = share of Ability Power added (0.2 = 20 %). The basic hit uses the "AD" column.
 const WARLOCK = {
   // basic hit: small blood ball that passes through enemies but is stopped by pillars and low walls. Each impact applies 1 curse charge
-  orb: { vel: 23, range: 14, radius: 0.32 },
+  orb: { vel: 22.5, range: 15, radius: 0.32 },
   // passive: each charge deals "damage" over "dur" seconds (one hit every "tick"). A new charge refreshes the duration
-  curse: { damage: 35, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
+  curse: { damage: 30, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
   // Blood ball: passes through enemies (pillars stop it). damage = total, spread over "pulses" during "dur" seconds
-  ball: { damage: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.6, charges: 2 },
+  ball: { damage: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
   // Detonate marks: channel = channel seconds; vel = speed KEPT while channeling; with 1 charge it deals "damage" and each extra charge adds "extra" (0.8 = 80 % of that damage)
-  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.8, channel: 1.5, vel: 0.6 },
+  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.75, channel: 1.5, vel: 0.75 },
   // Fear leap: dist = travel distance; vel = x movement speed; radius = explosion; fear = seconds of fear;
   // fearVel = speed the feared target KEEPS (0.2 = slows 80 %). trailSlow = speed KEPT by whoever steps on the blood
-  jump: { dist: 9, vel: 10, radius: 5, damage: [10, 11, 13, 14, 16], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
+  jump: { dist: 8, vel: 10, radius: 6, damage: [10, 11, 13, 14, 16], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
     trailDur: 4, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
   // The warlock uses no mana: each ability (Ball, Detonate, Leap) costs this % of his max health (it cannot kill him; if he lacks enough it is not cast)
   healthCost: [0.10, 0.035, 0.10],
@@ -388,7 +388,7 @@ const WARLOCK = {
   // Each detonated target leaves a blood clot on the ground: the warlock picks it up (radius) and heals health (% of his max health) over healDur sec.
   // The clot lasts "dur" seconds and is destroyed by the basic attack of an enemy orc that reaches it.
   healMark: 0.29,
-  clot: { health: 0.16, healDur: 2.5, dur: 9, radius: 1.4 },
+  clot: { health: 0.15, healDur: 1.4, dur: 9, radius: 1.6 },
 };
 
 // ===== WINDBLADE MASTER (wind sword) =====
