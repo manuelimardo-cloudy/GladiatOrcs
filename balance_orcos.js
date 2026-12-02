@@ -91,7 +91,7 @@ const CLASES = [
   ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  100,    16,       4,      3,       8,        0 ],
   ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  100,    12,       10,      6,       31,       0 ],
   ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  100,    10,       12,      3,       19,       0 ],
-  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  100,    14,       5,      7,       23,      0 ],
+  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  100,    14,       5,      5,       21,      0 ],
   ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   95,  100,    11,       5,      6,       26,       0 ],
   ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  100,    10,       10,      6,       31,       0 ],
   ['Vara de nigromante',       2.64234,   0,  18,      0,    0,    0,      1,     0,  0,  0,   0.5,   80,  100,    9,       8,      4,       19,       0 ],
@@ -159,9 +159,9 @@ const HABILIDADES = [
   ['Stealth',                   [14, 12.9, 11.8, 10.6, 9.1],     [25, 29, 32, 36, 41]     ],
   ['Stab & slash',              [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
   // Ilusionista (el maná de MOVER el clon se configura en ILUSION.clon.manaMover)
-  ['Alma gemela',               [7, 6.5, 6, 5.6, 5],             [45, 52, 58, 65, 74]     ],
-  ['Estrella fugaz',            [4, 3.8, 3.6, 3.4, 3.2],         [15, 17, 20, 22, 25]     ],
-  ['Nova de magia',             [13, 12, 10.9, 9.9, 8.5],        [30, 34, 39, 44, 50]     ],
+  ['Alma gemela',               [7, 6.5, 6, 5.6, 5],             [40, 43, 45, 47, 49]     ],
+  ['Estrella fugaz',            [3.8, 3.5, 3.2, 3.4, 3.2],         [10, 12, 15, 17, 19]     ],
+  ['Nova de magia',             [12, 11, 10, 9.9, 8.5],        [25, 27, 29, 31, 33]     ],
   // Brujo
   ['Bola de sangre',            [6.5, 6, 5.6, 5.2, 4.7],         [20, 23, 26, 29, 33]     ],
   ['Detonar marcas',            [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
@@ -252,20 +252,20 @@ const ALC = {
 
 // ===== MARTILLO A DOS MANOS =====
 const HAMMER = {
-  stomp: { r: 3, stun: 3, dano: [47.32, 53, 60, 67, 78], ap: 2 },
+  stomp: { r: 4, stun: 2.5, dano: [45, 48, 52, 55, 60], ap: 2.5 },
   // empuje = unidades de knockback; stunPared = segundos de aturdimiento si el empujado choca contra una pared
-  mace: { arc: 180, r: 4, dano: [70.98, 79, 89, 101, 117], ap: 3, slow: 0.2, dur: 3.5, empuje: 4.5, stunPared: 3.5 },
+  mace: { arc: 180, r: 4, dano: [65, 70, 80, 90, 100], ap: 3, slow: 0.4, dur: 2.5, empuje: 5, stunPared: 3 },
   // stun = aturdimiento al impactar; ms / msDur = vel. de mov. extra y su duración al golpear a un orco rival (además recupera 1 barra de stamina)
-  rupture: { len: 12, r: 2, dano: [94.64, 106, 119, 134, 156], ap: 4, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
+  rupture: { len: 12, r: 2, dano: [85, 90, 95, 100, 105], ap: 3, wall: 4, from: 1.2, thick: 0.45, stun: 0.3, ms: 0.2, msDur: 3 },
 };
 
 // ===== LANZA A DOS MANOS =====
 const SPEAR = {
-  passive: { ms: 0.13, dur: 8, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
+  passive: { ms: 0.13, dur: 4, max: 6 },                                // pasiva: vel. de mov. por stack al golpear a un orco rival
   basic: { len: 4, w: 1.2 },
   lunge: { dash: 5, speed: 80, delay: 0.6, len: 10, w: 0.9, dano: [80.8, 89, 108, 120, 134], ap: 4 },
   multi: { arc: 90, r: 7, dur: 4, n: 16, dano: [200.6, 220, 240, 268, 296], ap: 7, stacks: 2 },                // dano y ap = daño total
-  charge: { dur: 15, ms: 0.15, msIn: 0.65, seek: 12, cone: 180, r: 5, stun: 2.9, dano: [40.9, 45, 50, 60, 65], ap: 2, spin: 0.45 },
+  charge: { dur: 10, ms: 0.15, msIn: 0.35, seek: 12, cone: 180, r: 5, stun: 2.9, dano: [40.9, 45, 50, 60, 65], ap: 2, spin: 0.45 },
 };
 
 // ===== MAGO DE HIELO =====
@@ -285,8 +285,8 @@ const NECRO = {
   bolt: { sp: 50, rng: 16, mp: 0.01, pct: 0.06, minExtra: 30, markDur: 4 },   // mp = % del maná máx por disparo; cada 3er golpe al mismo blanco: max(minExtra, pct*vida máx del blanco) extra
   shield: { dur: 10, cut: [0.15, 0.17, 0.19, 0.21, 0.25], lowCut: [0.4, 0.43, 0.46, 0.5, 0.56], apReduccion: 0, low: 0.5, chance: 0.3, root: 3.5 },
   // cantidad = esqueletos por invocación; hp = vida de cada uno; iv = segundos entre golpes
-  skel: { cantidad: [2, 3, 4, 5, 6], hp: 45, dur: 16, dano: 25.086, ap: 1.4, iv: 0.8, seek: 16, spd: 1.5, rad: 0.70, reach: 0.6 },
-  hook: { sp: 18, rng: 12, w: 1, dano: [96.705, 108, 122, 137, 160], ap: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
+  skel: { cantidad: [1, 2, 3, 4, 5], hp: 40, dur: 12, dano: 28.086, ap: 1.6, iv: 0.8, seek: 15, spd: 1.2, rad: 0.70, reach: 0.6 },
+  hook: { sp: 18, rng: 12, w: 1, dano: [96.705, 119, 142, 137, 160], ap: 4.5, pull: 4, pullTime: 0.2, slow: 0.9, boost: 3, boostBy: 0.35, leap: 0.3 },
 };
 
 // ===== DAGAS DOBLES =====
@@ -297,9 +297,9 @@ const DAGAS = {
   // dur = segundos del debuff (y de la velocidad ganada); vel = velocidad que gana el daguero; slow = velocidad que CONSERVA el objetivo
   // vidaMax = fracción de la vida máxima del objetivo que quita, repartida en "pulsos" durante "danoDur" segundos
   // ap = daño extra TOTAL (AP x ap) repartido en los mismos pulsos; se suma al % de vida
-  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.80, vidaMax: [0.29, 0.32, 0.36, 0.38, 0.41], ap: 0.5, danoDur: 5, pulsos: 10 },
+  cuchilla: { alcance: 15, ancho: 0.4, dur: 10, vel: 0.2, slow: 0.80, vidaMax: [0.26, 0.30, 0.34, 0.38, 0.41], ap: 0.5, danoDur: 5, pulsos: 10 },
   // sinDano = segundos sin recibir daño para poder usarlo; vel = velocidad que CONSERVA; ataque / poder = multiplicador al salir
-  sigilo: { dur: 14, sinDano: 3, vel: 0.78, ataque: [4.5, 4.9, 5.2, 5.6, 6.3], poder: 2 },
+  sigilo: { dur: 8, sinDano: 5, vel: 0.64, ataque: [5, 6, 6.5, 7, 7.5], poder: 2 },
   tajo: { arco: 80, alcance: 5, dano: [64, 68, 74, 85, 100], ap: 2 },
 };
 
@@ -316,7 +316,7 @@ const ILUSION = {
   // dano = daño por segundo; ap = parte del Poder de habilidad que suma por segundo.
   // apCura = puntos de vida por segundo por cada punto de AP, con la misma condición que "cura".
   // cura = vida máxima por segundo que recupera mientras algún enemigo esté dentro de las DOS auras a la vez
-  nova: { dano: [20, 22, 25, 28, 33], ap: 0.3, radio: 5, dur: 6, tick: 0.5, cura: 0.15, apCura: 0.3 },
+  nova: { dano: [30, 40, 50, 60, 70], ap: 1.7, radio: 5.2, dur: 6, tick: 0.3, cura: 0.15, apCura: 0.3 },
 };
 
 // ===== BRUJO (libro flotante) =====
@@ -329,7 +329,7 @@ const BRUJO = {
   // Bola de sangre: atraviesa enemigos (los pilares la detienen). dano = total, repartido en "pulsos" durante "dur" segundos
   bola: { dano: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulsos: 10, vel: 13, alcance: 16, radio: 1.6, cargas: 2 },
   // Detonar marcas: canal = segundos de canalización; vel = velocidad que CONSERVA mientras canaliza; con 1 carga hace "dano" y cada carga extra suma "extra" (0.8 = 80 % de ese daño)
-  detonar: { dano: [70, 78, 88, 99, 116], ap: 0.65, extra: 0.8, canal: 1.5, vel: 0.6 },
+  detonar: { dano: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.8, canal: 1.5, vel: 0.6 },
   // Salto de miedo: dist = recorrido; vel = x velocidad de movimiento; radio = explosión; fear = segundos de miedo;
   // fearVel = velocidad que CONSERVA el atemorizado (0.2 = ralentiza 80 %). rastroSlow = velocidad que CONSERVA quien pisa la sangre
   salto: { dist: 9, vel: 10, radio: 5, dano: [10, 11, 13, 14, 16], ap: 1, cargas: 2, fear: 3, fearVel: 0.3,
