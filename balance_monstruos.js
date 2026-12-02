@@ -99,7 +99,7 @@ const OLEADAS = [
 // ===== GENERAL =====
 const GENERAL = {
   puntosBase: 180,                 // puntos de la oleada 1
-  crecimiento: 0.2,               // 0.12 = +12 % de puntos por oleada
+  crecimiento: 0.12,               // 0.12 = +12 % de puntos por oleada
   variacion: 0.1,                 // azar de ±8 % en los puntos
   extraPorJugador: 0.35,            // +60 % de puntos por cada jugador adicional (incluye IA)
   topeADistancia: 30,              // % máximo entre arqueros y lanzadardos juntos
