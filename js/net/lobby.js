@@ -26,7 +26,10 @@ function reveal(e,on,delay=0){const was=e._rv;if(was===on)return;e._rv=on;
   fade=e.animate(on?[{opacity:0,transform:'translateY(-14px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-10px)'}],
    {...o,delay:on?delay+D*.15:0,duration:on?D*.75:D*.55,easing:on?ease:'ease-in'}),an=e._an=[size,fade];
  Promise.all(an.map(a=>a.finished)).then(()=>{if(e._an!==an)return;e._an=null;an.forEach(a=>a.cancel());e.style.overflow='';instant()},()=>{})}
-const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!b.disabled)fn()});return b};
+const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);let touch=false;
+ // Mouse/pen act on press; touch acts on release (click), so starting a scroll drag over a button never selects it.
+ b.addEventListener('pointerdown',e=>{e.stopPropagation();touch=e.pointerType=='touch';if(!touch&&!b.disabled)fn()});
+ b.addEventListener('click',()=>{if(touch&&!b.disabled)fn();touch=false});return b};
 
 // Hover card for the class buttons: a short hero blurb plus its three skills.
 // SOURCE OF TRUTH: numbers come from the balance tables (CLASSES/WPN, balance_orcs.js), never hand-written here. If a skill
@@ -121,7 +124,7 @@ const MODE_KEYS=['coop','ffa','teams'];
 const SHARE_URL='';
 const link=()=>(SHARE_URL||location.href.split(/[?#]/)[0])+'?room='+NET.code+'&mode='+MODE_KEYS[mode|0];
 // The address bar mirrors the room: ?room=CODE while in one; netClose() puts the plain URL back.
-function setUrl(code){try{const u=location.pathname+(code?'?room='+code+'&mode='+MODE_KEYS[mode|0]:'');if(location.pathname+location.search!==u)history.replaceState(null,'',u)}catch(_){}}
+function setUrl(code){try{const u=location.pathname+(code?'?room='+code+'&mode='+MODE_KEYS[mode|0]:'');if(location.pathname+location.search!==u)history.replaceState(null,'',u);shareMeta()}catch(_){}}
 
 function msgScreen(txt,back){show(el('h2',tl('lobby.orc_gladiators')),el('p',txt,'err'),btn(tl('lobby.back'),back||toMain))}
 function toMain(){netClose();players=[];chat=[];mode=0;me.ready=false;hide()}
@@ -268,7 +271,7 @@ function toast(msg){let t=document.getElementById('toast');if(!t){t=document.cre
 
 function roomScreen(){setUrl(NET.code);
  const picker=classPicker();
- const cp=btn(tl('lobby.copy_link'),()=>{const done=()=>{cp.textContent=tl('lobby.copied');setTimeout(()=>cp.textContent=tl('lobby.copy_link'),1500)};try{navigator.clipboard.writeText(link()).then(done,()=>li.select())}catch(e){li.select()}}),li=el('input');li.readOnly=true;li.value=link();
+ const copyLink=()=>{const done=()=>toast(tl('lobby.link_copied'));try{navigator.clipboard.writeText(link()).then(done,()=>{})}catch(e){}};
  const list=el('div',null,'pls'),isH=NET.role=='host';let editing=false,drawn=false;const occ=[];
  const togRd=()=>{me.ready=!me.ready;sendPick();draw()},start=()=>{if(players.length<1||NET.started||arenaErr())return;NET.started=true;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,lv:p.lv|0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)},
   go=btn(tl('lobby.start_match'),()=>{const nr=players.filter(p=>!p.ready);if(nr.length)forceModal(nr,start);else start()},'startbtn');
@@ -299,7 +302,7 @@ function roomScreen(){setUrl(NET.code);
   r.firstChild.style.background=mode==2?TCOL[p.team]:COL[s];
   if(mine){r.classList.add('me');nm.title=tl('lobby.click_to_change_your_name');nm.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!editing)editName()});r.addEventListener('pointerdown',e=>{e.stopPropagation();if(!isH)togRd()})}
   return r};
- const draw=()=>{li.value=link();picker.draw();if(isH)pv.textContent=priv?tl('lobby.private_room_shown_with_a_lock'):tl('lobby.public_room_appears_in_browse_matches');
+ const draw=()=>{picker.draw();if(isH){pv.textContent=priv?'🔒 '+tl('lobby.room_private'):'🌐 '+tl('lobby.room_public');pv.title=priv?tl('lobby.private_room_tip'):tl('lobby.public_room_tip')}
   while(list.children.length<NET_MAXP)list.appendChild(el('div'));
   // Rows are replaced one by one so the name being edited keeps its focus.
   for(let s=0;s<NET_MAXP;s++){{const p=players.find(q=>q.slot==s);if(!(editing&&s==NET.slot)){list.children[s].replaceWith(row(s,p));if(drawn&&p&&!occ[s])list.children[s].classList.add('in')}occ[s]=!!p}list.children[s].style.display=s<NET.cap?'':'none'}
@@ -318,7 +321,8 @@ function roomScreen(){setUrl(NET.code);
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast(tl('lobby.code_copied'));try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span',tl('lobby.room_code'),'code-l'),cv]);
  const pv=btn('',()=>{priv=!priv;regSync();draw()},'privbtn');
- const head=el('div',null,'head',[code,el('div',tl('lobby.share_this_link_or_the_code'),'mut'),el('div',null,'row link',[li,cp]),...(isH?[pv]:[])]);
+ const cl=btn(tl('lobby.copy_link_to_room'),copyLink,'copylink');
+ const head=el('div',null,'head',[el('div',null,'code-row',[...(isH?[pv]:[]),cl]),code]);
  const capMin=()=>Math.max(2,players.reduce((m,p)=>Math.max(m,p.slot+1),0)),setCap=d=>{if(NET.role!='host'||NET.started)return;NET.cap=Math.max(capMin(),Math.min(NET_MAXP,NET.cap+d));pubLobby()},capM=btn('−',()=>setCap(-1),'cap-b'),capP=btn('+',()=>setCap(1),'cap-b'),capV=el('b','4','cap-v'),caprow=el('div',null,'caps',[capM,el('span',tl('lobby.max_players'),'cap-t',[capV]),capP]);
  // Groups are transparent for the host (vertical list); guests get them side by side (css .gl), without the map: it is a button in the players header.
  const gm=(...c)=>el('div',null,'gm-g',c),pickFmt=()=>{if(isH&&!NET.started&&mode)formatModal(m=>{if(m!=mode)setMode(m)})},fmtLbl=btn('',pickFmt,'map-pick lpri no-orn'),mapLbl=btn('',pickMap,'map-pick lpri no-orn');
