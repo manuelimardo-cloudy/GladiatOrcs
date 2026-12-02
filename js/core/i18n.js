@@ -16,5 +16,11 @@ function setLang(l){if(!I18N.langs.includes(l)||l==I18N.lang)return;try{localSto
 // Static HTML text: data-t (text), data-t-ph (placeholder), data-t-al (aria-label), data-t-ti (title).
 function applyStatic(){const q=(a,f)=>document.querySelectorAll('['+a+']').forEach(e=>f(e,tl(e.getAttribute(a))));
  q('data-t',(e,s)=>{e.textContent=s});q('data-t-ph',(e,s)=>e.setAttribute('placeholder',s));
- q('data-t-al',(e,s)=>e.setAttribute('aria-label',s));q('data-t-ti',(e,s)=>e.setAttribute('title',s))}
+ q('data-t-al',(e,s)=>e.setAttribute('aria-label',s));q('data-t-ti',(e,s)=>e.setAttribute('title',s));shareMeta()}
+// Page title + Open Graph/Twitter tags. On a room link (?room=CODE&mode=coop|ffa|teams) they announce the room. Crawlers don't run JS,
+// so the static tags in index.html are the fallback and this only keeps the live tab and in-browser share sheets in sync.
+function shareMeta(){const u=new URLSearchParams(location.search),code=(u.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CODE_LEN),mk=['coop','ffa','teams'].includes(u.get('mode'))?u.get('mode'):null;
+ const room=code.length==NET_CODE_LEN&&mk,title=room?tl('ui.share_room_title',[code]):tl('ui.page_title'),desc=room?tl('ui.share_mode_'+mk):tl('ui.page_desc');
+ const set=(sel,v)=>{const e=document.querySelector(sel);if(e)e.setAttribute('content',v)};
+ document.title=title;set('meta[property="og:title"]',title);set('meta[name="twitter:title"]',title);set('meta[property="og:description"]',desc);set('meta[name="twitter:description"]',desc);set('meta[name="description"]',desc)}
 document.addEventListener('DOMContentLoaded',applyStatic);

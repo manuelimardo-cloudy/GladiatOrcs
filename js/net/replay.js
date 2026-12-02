@@ -48,11 +48,11 @@ async function rpParse(file){
  if(!L.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('vacío');
  return{hd,lines:L,ts}}
 async function replayLoad(file){
- if(!recOk)return alert('Tu navegador no soporta replays');
+ if(!recOk)return alert(tl('replay.unsupported'));
  let hd,lines,ts;
  try{({hd,lines,ts}=await rpParse(file))}
- catch(e){console.warn('replay',e);alert('No se pudo abrir el replay (archivo inválido o dañado).');return}
- if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm('Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?'))return;
+ catch(e){console.warn('replay',e);alert(tl('replay.open_error'));return}
+ if((hd.rv!==REPLAY_VER||hd.nv!==NET_VER)&&!confirm(tl('replay.version_mismatch')))return;
  REPLAY.blob=file;replayStart(hd,lines,ts)}
 // Wave / round marks for the timeline (top-level "w" is the 3rd key of every snapshot; "ar" starts with the round).
 function rpMarks(lines,ts,arena){const out=[];let last=-1;
@@ -140,18 +140,19 @@ async function rsSave(){if(!recOk||typeof indexedDB=='undefined'||REC.t<RS_MIN_M
 // ---------- Main menu ----------
 // History icon opens the list of stored replays (play / export) plus "open file"; files can also be dropped on the menu.
 let rpList=null;
-const rpClass=w=>{const c=typeof TB_WN!='undefined'&&TB_WN[w|0];return c?c[1]:''};
+const RP_CLASS_IDS=['warrior_axe','shaman_mace','hunter_s_bow','druid_staff','claws','guardian_shield','fire_staff','alchemy_potions','two_handed_hammer','two_handed_spear','ice_staff','necromancer_rod','dual_daggers','illusion_orb','warlock_s_book','windblade_master'];
+const rpClass=w=>{const k=RP_CLASS_IDS[w|0];return k?tl('lobby.'+k).replace(/^\S+\s/,''):''};
 function rpDateTxt(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`}
 async function rpListDraw(){if(!rpList||rpList.hidden)return;const ul=rpList.querySelector('ul');let rs=[];
- try{rs=await rsList()}catch(e){ul.innerHTML='<li class="rs-none">No se pudo leer el almacenamiento del navegador</li>';return}
+ try{rs=await rsList()}catch(e){ul.innerHTML='<li class="rs-none">'+tl('replay.storage_error')+'</li>';return}
  rpList._rs=rs;
- ul.innerHTML=rs.length?rs.map((r,i)=>'<li><button class="rs-play" data-i="'+i+'" title="Ver replay"><b><span>'+rpEsc(r.name||'Orco')+'</span>'+(rpClass(r.w)?' · '+rpEsc(rpClass(r.w)):'')+'</b><small>'+rpDateTxt(r.date)+' · '+(r.mode?'Arena':'Oleadas')+' · '+rpFmt(r.dur)+'</small></button>'+
-  '<button class="rs-exp" data-i="'+i+'" title="Exportar .orcrep" aria-label="Exportar">⬇</button></li>').join(''):'<li class="rs-none">Todavía no hay partidas guardadas</li>'}
+ ul.innerHTML=rs.length?rs.map((r,i)=>'<li><button class="rs-play" data-i="'+i+'" title="'+tl('replay.watch')+'"><b><span>'+rpEsc(r.name||tl('replay.default_name'))+'</span>'+(rpClass(r.w)?' · '+rpEsc(rpClass(r.w)):'')+'</b><small>'+rpDateTxt(r.date)+' · '+(r.mode?tl('replay.mode_arena'):tl('replay.mode_waves'))+' · '+rpFmt(r.dur)+'</small></button>'+
+  '<button class="rs-exp" data-i="'+i+'" title="'+tl('replay.export_title')+'" aria-label="'+tl('replay.export')+'">⬇</button></li>').join(''):'<li class="rs-none">'+tl('replay.none')+'</li>'}
 function rpListShow(on){rpList.hidden=!on;$('m-rpl').classList.toggle('on',on);if(on)rpListDraw()}
 {const fi=document.createElement('input');fi.type='file';fi.accept='.orcrep';fi.hidden=true;document.body.appendChild(fi);
  const rb=$('m-rpl');
  rpList=document.createElement('div');rpList.id='rplist';rpList.hidden=true;
- rpList.innerHTML='<h3>Replays guardadas<small>Se guardan las últimas '+RS_MAX+' partidas</small></h3><ul></ul><button class="rs-open">📂 Abrir archivo .orcrep</button>';$('main').appendChild(rpList);
+ rpList.innerHTML='<h3>'+tl('replay.saved')+'<small>'+tl('replay.keep_last',[RS_MAX])+'</small></h3><ul></ul><button class="rs-open">'+tl('replay.open_file')+'</button>';$('main').appendChild(rpList);
  rb.addEventListener('click',e=>{e.stopPropagation();rpListShow(rpList.hidden)});
  rpList.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('rs-open')){fi.click();return}
