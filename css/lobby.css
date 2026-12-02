@@ -55,7 +55,8 @@
 #lobby .classes.flash{animation:clsFlash 1.8s ease-out}@keyframes clsFlash{0%,10%{border-color:transparent;box-shadow:none;background:transparent}25%,55%{border-color:#ffd24a;box-shadow:0 0 28px 6px rgba(255,210,74,.45),inset 0 0 22px rgba(255,210,74,.15);background:rgba(255,210,74,.06)}100%{border-color:transparent;box-shadow:none;background:transparent}}
 #lobby .cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#lobby .cls-grid button{font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;padding-left:14px}#lobby .cls-grid .cls-ico{flex:0 0 26px;text-align:center}#lobby .cls-grid .cls-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #lobby .gmode{display:flex;flex-direction:column;gap:10px;align-self:center;width:min(440px,100%);margin-bottom:24px}
-#lobby .gmode h2{margin-top:14px}#lobby .gmode h2:first-of-type{margin-top:0}
+#lobby .gmode h2{margin-top:14px}#lobby .gmode .gm-g:first-child h2{margin-top:0}#lobby .gm-row,#lobby .gm-g{display:contents}
+#lobby .gmode.gl{width:min(960px,100%)}#lobby .gl .gm-row{display:flex;gap:16px;justify-content:center;align-items:stretch}#lobby .gl .gm-g{display:flex;flex-direction:column;gap:10px;flex:1 1 0;min-width:0}#lobby .gl h2{margin-top:0}#lobby .gl>h2{margin-top:14px}
 #lobby .cols.room{align-items:stretch}#lobby .cols.room .chat-log{flex:1 1 0;height:auto;min-height:160px}
 #lobby .gpick{display:flex;gap:8px;justify-content:center}#lobby .gpick button{min-width:140px;font-size:17px}
 #lobby .pl .rd{font-family:var(--fb);flex:none;margin:0 0 0 auto;padding:3px 10px;font-size:13px;letter-spacing:.5px;font-weight:bold;line-height:1.4;border:2px solid;border-radius:8px;white-space:nowrap}
@@ -85,3 +86,10 @@
 #lobby .ld{opacity:.7}#lobby .ld::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:ldots 1s steps(1) infinite}@keyframes ldots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 #lobby .plhead{display:flex;align-items:center;justify-content:flex-start;gap:24px;flex-wrap:wrap}#lobby .caps{display:flex;align-items:center;gap:8px}#lobby .caps button{flex:0 0 32px;width:32px;height:32px;padding:0;font-size:18px}#lobby .caps .cap-t{text-align:center;font-size:14px;white-space:nowrap}#lobby .caps .cap-v{font-size:20px}
 #lobby .cols.room>.col>.startbtn{margin-top:auto}
+#lobby .room .lock{flex:0 0 auto;opacity:1}#lobby .sig{flex:0 0 auto;display:inline-flex;align-items:flex-end;gap:2px;height:16px}#lobby .sig i{width:4px;background:#5a4a30;border-radius:1px}
+#lobby .sig i:nth-child(1){height:5px}#lobby .sig i:nth-child(2){height:8px}#lobby .sig i:nth-child(3){height:12px}#lobby .sig i:nth-child(4){height:16px}
+#lobby .sig.l1 i:nth-child(-n+1){background:#ff6040}#lobby .sig.l2 i:nth-child(-n+2){background:#ffc040}#lobby .sig.l3 i:nth-child(-n+3){background:#a0e040}#lobby .sig.l4 i{background:#40ff60}
+#lobby .pager{display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px}#lobby .pager .pg{padding:4px 12px}
+#lobby .code-in{text-transform:uppercase;text-align:center;letter-spacing:4px;font-size:20px}
+#lobby .chat-l.warn{color:#ff6050}
+#lobby .gl .gm-g .modes{flex:1}
