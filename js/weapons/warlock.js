@@ -62,7 +62,7 @@ function bruSkill(i){
   for(const e of ch.list)e.det=ch;P.chan=ch;P.dest=null;pop(P.p,'Canalizando…','#ff5060');return}
  const c=nv(BRUJO.salto,2),a=P.g.rotation.y;P.wj={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:P.p.x,z0:P.p.z,d:bruDmg(c.dano,c.ap)};P.dest=null;P.dash=0;V_('brulit',pid(),.6)}
 
-// Detonation channel (called from chanTick). Dashing, falling or being feared cancels it.
+// Detonation channel (called from chanTick). Dashing doesn't cancel it; falling or being feared does.
 function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.dur*.5,ch.t),d:ch.dur};if(ch.t>0)return;
  P.chan=null;P.cast=null;let any=false,dealt=0;
  for(const e of ch.list){if(e.det===ch)e.det=null;const n=curseOf(e,P);

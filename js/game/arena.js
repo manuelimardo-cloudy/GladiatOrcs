@@ -61,7 +61,7 @@ function arenaRound(){
  const left=arenaTeams();
  if(left.length<2)return arenaEnd(left.length?left[0]:0,'Los rivales abandonaron la arena');
  // From the second round on, every orc levels up ARENA_LV_RONDA times: same stat gains as the co-op level up, plus a skill point each.
- if(ARENA.round>0&&ARENA_LV_RONDA>0)for(const pl of PL){if(pl.gone)continue;withP(pl,()=>{for(let i=0;i<ARENA_LV_RONDA;i++){P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;P.dmg+=CLASS_BASE[P.w].dmgLv;P.mmp+=CLASS_BASE[P.w].mpLv;P.pend++}capPend(P);if(P.pend>0&&(P.bot||P!==LP&&!ONLINE()))autoSpend(P)})}
+ if(ARENA.round>0&&ARENA_LV_RONDA>0)for(const pl of PL){if(pl.gone)continue;withP(pl,()=>{for(let i=0;i<ARENA_LV_RONDA;i++){P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;P.dmg+=CLASS_BASE[P.w].dmgLv;P.mmp+=CLASS_BASE[P.w].mpLv;regenLv(P);P.pend++}capPend(P);if(P.pend>0&&(P.bot||P!==LP&&!ONLINE()))autoSpend(P)})}
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
  wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);fireReset();alcReset();hammerReset();iceReset();necroReset();dagReset();illuReset();bruReset();windReset();
  const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=ARENA.map?FORT_SPAWN:12;
@@ -69,7 +69,7 @@ function arenaRound(){
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
-   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
+   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);spearEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;guardEnd(P);P.ffOn=false;P.rg=null;
    P.chg=null;P.cube=0;P.clOn=0;illuEnd(P);bruEnd(P);windEnd(P);P.g.rotation.x=0;P.fearT=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
@@ -126,7 +126,7 @@ function fortSet(on){if(!fort&&!on)return;
  const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0,0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no XP in the arena, levels only come from arenaRound (ARENA_LV_RONDA per finished round).
-  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=CLASS_BASE[pl.w].hpLv;pl.dmg+=CLASS_BASE[pl.w].dmgLv;pl.mmp+=CLASS_BASE[pl.w].mpLv}pl.hp=pl.max;pl.mp=pl.mmp;
+  for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=CLASS_BASE[pl.w].hpLv;pl.dmg+=CLASS_BASE[pl.w].dmgLv;pl.mmp+=CLASS_BASE[pl.w].mpLv;regenLv(pl)}pl.hp=pl.max;pl.mp=pl.mmp;
    pl.up=[1,1,1];pl.pend=ARENA_PTS;capPend(pl);if(pl.bot){if(pl.sk==null)pl.sk=.6;autoSpend(pl)}
    pl.pvpE=pvpProxy(pl);E.push(pl.pvpE)}
   arenaRound()};

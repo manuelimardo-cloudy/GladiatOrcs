@@ -5,8 +5,8 @@ const NOVA_R=TOTEMS.fuego.novaRadio; // fire totem nova radius
 function allyAim(){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const pl of PL){if(pl===P||pl.down||!ally(pl,P))continue;const q=Math.hypot(pl.p.x-CUR.x,pl.p.z-CUR.z);if(q<bd&&Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)<16){bd=q;tg=pl}}}return tg}
 function allyLink(tg,c,ic,col){const p=P.p;if(tg===P)return;FLS.push({m:lInd(p,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c,.8),t:0});emit('fls',[p.x,p.z,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c]);pop(tg.p,ic,col)}
 // The armor explodes around its wearer when it breaks or runs out; the damage belongs to the druid.
-function skinTick(dt){const s=P.skin;if(s){s.t-=dt;if(s.t<=0||s.hp<=0){P.skin=null;const{x,z}=P.p,at=P.p.clone();
- if(state!='over')withPS(s.ow,'s2',()=>{ring(x,z,s.r,0xc8b890);V_('rocks',x,z,s.r);burst(at,0x9a9488,18);burst(at,0x9cff7a,8);SFX.skinboom();eachE(x,z,s.r,e=>hurt(e,s.d,false))})}}
+function skinTick(dt){const s=P.skin;if(s){s.t-=dt;if(s.t>0&&s.t<STONESKIN.aviso*TS){s.wn=(s.wn||0)-dt;if(s.wn<=0){SFX.skinwarn();s.wn=Math.max(.12*TS,s.t*.3)}}if(s.t<=0||s.hp<=0){P.skin=null;const{x,z}=P.p,at=P.p.clone();
+ if(state!='over')withPS(s.ow,'s2',()=>{ring(x,z,s.r,0xc8b890);V_('rocks',x,z,s.r);burst(at,0x9a9488,18);burst(at,0x9cff7a,8);SFX.skinboom();let n=0;eachE(x,z,s.r,e=>{n++;hurt(e,s.d,false)});if(n)druidPow(P)})}}
  P.skinOn=!!P.skin}
 const spark=(x,y,z,c,vy,life)=>{SPARKS.add(particle(x,y,z,c,{vy:vy/TS,grav:0,spin:4/TS,fade:1.2/TS,life,life0:1}));glow(x,y,z,c,{vy,size:.45,life:life/1.2,alpha:.5})};
 function trail(p){for(let j=0;j<2;j++)spark(p.x+rnd(-.15,.15),p.y+rnd(-.15,.15),p.z+rnd(-.15,.15),j?0xffffff:0x7fe8ff,.1,.7)}
@@ -24,8 +24,8 @@ function rjSpiral(tg){const o=RJS.find(r=>r.tg===tg);if(o){o.t=Math.min(o.t,.4);
 function rjArrive(tg){const p=tg.p,n=rjStacks(tg);burst(p,0x9cff7a,28*n);burst(p,RJV,7*n);for(let i=0;i<n;i++)ring(p.x,p.z,2.5+i*.4,0x9cff7a);ring(p.x,p.z,1.8,RJV)}
 const RTP=[];
 function rootsTick(dt){for(let i=RTP.length-1;i>=0;i--){const q=RTP[i];q.t-=dt;if(q.t>0)continue;RTP.splice(i,1);const hit=[];V_('roots',q.tp.x,q.tp.z,q.r,.6);
-  for(const e of E){if(e.dead||q.tp.distanceTo(e.g.position)>=q.r)continue;e.root=Math.max(e.root||0,q.hold);e.dots.push({n:q.n,iv:q.iv,t:q.iv,per:q.per,ow:q.ow,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,q.hold);hit.push(e.id)}
-  if(hit.length)SFX.rootgrab();emit('roots',[hit,q.hold])}}
+  for(const e of E){if(e.dead||e.pl&&ally(q.ow,e.pl)||q.tp.distanceTo(e.g.position)>=q.r)continue;e.root=Math.max(e.root||0,q.hold);e.dots.push({n:q.n,iv:q.iv,t:q.iv,per:q.per,ow:q.ow,src:'s0'});burst(e.g.position,0x7a5a2a,6);rootEnemy(e,q.hold);hit.push(e.id)}
+  if(hit.length){SFX.rootgrab();druidPow(q.ow)}emit('roots',[hit,q.hold])}}
 function rjTick(dt){rootsTick(dt);const s=dt/TS;
  for(let i=RJB.length-1;i>=0;i--){const b=RJB[i],tp=b.tg.p;b.t+=s;const u=Math.min(1,b.t/b.d),x=b.fx+(tp.x-b.fx)*u,z=b.fz+(tp.z-b.fz)*u,y=1.3+Math.sin(u*PI)*1.6;
   b.g.position.set(x,y,z);b.g.rotation.y+=s*9;b.g.rotation.x+=s*6;b.g.children[1].scale.setScalar(1+Math.sin(b.t*30)*.15);
@@ -42,14 +42,32 @@ function rjTick(dt){rootsTick(dt);const s=dt/TS;
   r.ms.forEach((g,k)=>{const st=k/RJN|0,j=k%RJN,q=base*(st%2?-1:1)+j*PI*2/RJN+st*.7,rr=rad+st*.15,y=[1,.45,1.6][st%3]+Math.sin(r.t*2.4+k*2.1)*.28;
    g.position.set(tp.x+Math.cos(q)*rr,y,tp.z+Math.sin(q)*rr);g.scale.setScalar(sc*1.25);g.rotation.y+=s*7;g.rotation.x+=s*5;
    if(em&&sc>.2)spark(g.position.x,y,g.position.z,j==2?RJV:j?0xe0ff90:0x6fe04a,0,.4)})}}
-function druidSkill(i){const p=P.p,sm=skillDmgMult();
+// Pasiva del druida (Canción de la naturaleza), dos buffs independientes sobre el druida (misma duración y tope):
+//  - Poder (violeta/naranja oscuro): cada vez que una habilidad suya DAÑA enemigos suma 1 carga; cada carga da +bonus de daño con habilidades y de curación.
+//  - Flujo (celeste): cada vez que CURA o ESCUDA a un aliado suma 1 carga; cada carga regenera maná por segundo.
+const druidStacks=pl=>pl.dpT>0?pl.dpS||0:0;
+const druidMana=pl=>{const c=DRUIDA.pasiva;return druidStacks(pl)*(c.mana+apAdd(c.ap,pl))};
+const druidPower=pl=>pl.bnT>0?pl.bnS||0:0;
+const druidBonus=pl=>1+druidPower(pl)*DRUIDA.pasiva.bonus;   // multiplicador de daño con habilidades y curación
+function druidFlow(pl){const c=DRUIDA.pasiva;pl.dpS=Math.min(c.max,druidStacks(pl)+1);pl.dpT=c.dur*TS}
+function druidPow(pl){const c=DRUIDA.pasiva;pl.bnS=Math.min(c.max,druidPower(pl)+1);pl.bnT=c.dur*TS}
+function druidEnd(pl){pl.dpS=pl.dpT=pl.dpK=pl.dpF=pl.bnS=pl.bnT=pl.bnK=pl.bnF=0}
+// Auras de partículas (sin anillos): celeste para el maná, violeta y naranja oscuro para el poder; más densas con cada carga.
+// Se dibuja para cada jugador (host e invitados); el invitado lee las cargas del snapshot (pl.dpK / pl.bnK).
+const DPX=3;   // multiplicador de cantidad de partículas (más notorio)
+function druidAura(pl,dt){if(pl.down||pl.gone||stlHidden(pl))return;const gu=NET.role=='guest',n=gu?pl.dpK|0:druidStacks(pl),b=gu?pl.bnK|0:druidPower(pl),p=pl.p,rs=dt/TS;
+ for(let j=0;j<DPX;j++)for(let k=0;k<n;k++)if(Math.random()<rs*14){const a=T*(2+k)+k*PI/2,r=.9+k*.28;spark(p.x+Math.cos(a)*r,.2+k*.32+rnd(0,.5),p.z+Math.sin(a)*r,k%2?0x2a5cff:0x5cdcff,rnd(.6,1.4),.9)}
+ for(let j=0;j<DPX;j++)if(n&&Math.random()<rs*n*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xb8f4ff:0x3a7cff,rnd(.8,1.6),1)}
+ for(let j=0;j<DPX;j++)for(let k=0;k<b;k++)if(Math.random()<rs*14){const a=-T*(2+k)+k*PI/2+PI/4,r=.9+k*.28;spark(p.x+Math.cos(a)*r,.2+k*.32+rnd(0,.5),p.z+Math.sin(a)*r,k%2?0xb85a10:0xa060ff,rnd(.6,1.4),.9)}
+ for(let j=0;j<DPX;j++)if(b&&Math.random()<rs*b*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xc8691a:0x8a3cff,rnd(.8,1.6),1)}}
+function druidSkill(i){const p=P.p,sm=skillDmgMult()*druidBonus(P);
  if(i==0){const c=nv(DRUIDA.raices,0),r=c.radio,n=c.pulsos,iv=c.dur*TS/n,hold=c.inmoviliza*TS,per=habDmg(c.dano,c.ap)*sm/n,{x:tx,z:tz}=aimPoint(c.def,c.max),tp=V(tx,0,tz);V_('rootZone',tx,tz,r,c.cast,pid());burst(tp,0x7a5a2a,10);
   RTP.push({t:c.cast*TS,tp,r,hold,n,iv,per,ow:P})}
  if(i==1){const tg=allyAim();
-  const c=nv(DRUIDA.rejuvenecer,1),n=c.pulsos,iv=c.dur*TS/n,tot=((tg.max-tg.hp)*c.cura+apAdd(c.apCura))*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});
+  const c=nv(DRUIDA.rejuvenecer,1),n=c.pulsos,iv=c.dur*TS/n,tot=((tg.max-tg.hp)*c.cura+apAdd(c.apCura))*sm;(tg.rjs||(tg.rjs=[])).push({n,iv,t:iv,per:tot/n,ow:P});druidFlow(P);
   if(tg!==P){rjBolt(p,tg);emit('rjb',[p.x,p.z,PL.indexOf(tg)])}else{rjArrive(tg);rjSpiral(tg);emit('rjs',[PL.indexOf(tg)])}}
  if(i==2){const c=nv(STONESKIN,2),tg=allyAim(),hp=(c.shield+apAdd(c.apEscudo))*sm*arHeal(),du=c.dur*TS;
-  tg.skin={hp,max:hp,t:du,dur:du,r:c.r,d:habDmg(c.dano,c.ap)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
+  tg.skin={hp,max:hp,t:du,dur:du,r:c.r,d:habDmg(c.dano,c.ap)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');druidFlow(P);burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
 function skillCast(i){if(paused||(state!='play'&&state!='rest'&&state!='shop')||(P.cd[i]>0&&!(P.w==6&&i==2&&P.ffOn))||P.down||P.chan||P.wj||P.wbW||windBusy(P)||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(P.w==14&&i==1&&P.up[i]&&!bruMarked(P).length){if(P===LP)pop(P.p,'Sin marcas','#c9a0ff');return}if(P.w==13&&i==0&&state=='shop'){if(P===LP)pop(P.p,'No en el mercado','#c9a0ff');return}if(!P.up[i]){if(P===LP)pop(P.p,'Sin aprender','#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;if(P.w==12&&i==1&&P.noStl>0){if(P===LP)pop(P.p,'Recibiste daño hace poco','#c9a0ff');return}{const mc=mcost(P.w,i,P.up[i]);if(P.w==14){if(P.hp<=mc){if(P===LP)pop(P.p,'Sin vida suficiente','#ff5060');return}P.hp-=mc;pop(P.p,'-'+mc,'#ff5060')}else{if(P.mp<mc){if(P===LP)pop(P.p,'Sin maná','#7fb0ff');return}P.mp-=mc}}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0],[0,0,0],['raise','raise','shout'],['raise',0,0],[0,'raise',0]][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}if(P.w==12){dagSkill(i);return}if(P.w==13){illuSkill(i);return}if(P.w==14){bruSkill(i);return}if(P.w==15){windSkill(i);return}
@@ -60,7 +78,9 @@ const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
 let shownKit=-1;
 // Passive slot (#s3), indexed by class. null = no passive yet. st(P) -> {v: counter text, f: 0..1 fill} while it is active.
-const PASIVAS=[null,null,null,null,null,null,null,
+const PASIVAS=[null,null,null,
+ {ic:'🎶',n:'CANCIÓN DE LA NATURALEZA',d:()=>{const c=DRUIDA.pasiva;return `<b>Poder:</b> cada vez que una habilidad tuya daña enemigos ganás 1 carga durante ${c.dur} s (hasta ${c.max}; cada carga nueva reinicia la duración). Cada carga da <b>+${dec(100*c.bonus)}%</b> de daño con habilidades y de curación (también al escudo de Piel de piedra). Ahora: <b>+${dec(100*druidPower(P)*c.bonus)}%</b>.<br><b>Flujo:</b> cada vez que curás o escudás a un aliado ganás 1 carga durante ${c.dur} s (hasta ${c.max}). Cada carga regenera <b>${dec(c.mana)}</b> de maná por segundo <span class="tip-ap">(+${dec(100*c.ap)}% AP)</span>. Ahora: <b>${dec(c.mana+apAdd(c.ap))}</b> de maná por segundo por carga.`},st:p=>druidStacks(p)||druidPower(p)?{v:'×'+(druidPower(p)+'|'+druidStacks(p)),f:Math.max(p.dpT>0?p.dpT:0,p.bnT>0?p.bnT:0)/(DRUIDA.pasiva.dur*TS)}:null},
+ null,null,null,
  {ic:'🧪',n:'Pociones',d:()=>`Cada poción de ataque que impacta apila 1 carga en los enemigos (la poción de stun, ${ALC.pasiva.stunStacks}; la de curación y la de guerra, ninguna). Cada carga los ralentiza ${String(+(ALC.pasiva.slow*100).toFixed(2)).replace('.',',')}% (se multiplican, sin tope) durante ${ALC.pasiva.dur} s; cada impacto renueva la duración. Con ${ALC.pasiva.dotStacks} cargas o más reciben <b>${nr(ALC.pasiva.dotDano)}</b> <span class="tip-ap">(+${dec(100*ALC.pasiva.dotAp)}% AP)</span> de daño por segundo mientras conserven las cargas.`},
  null,
  {ic:'💨',n:'Impulso',d:()=>`Cada golpe o poder que daña a un orco rival te da +${nr(SPEAR.passive.ms*100)}% de velocidad de movimiento durante ${SPEAR.passive.dur} s, acumulable hasta ${SPEAR.passive.max} veces (cada stack nuevo reinicia la duración).`,st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},

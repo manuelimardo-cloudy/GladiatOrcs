@@ -75,8 +75,8 @@ function itemTick(dt){const s=dt/TS;
  let hp=P.hpR||0,mp=0;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
  P.hp=Math.min(P.max,P.hp+hp*s);P.mp=Math.min(P.mmp,P.mp+mp*s)}
-// Maná por segundo: base 1,5 aumentada por mpRp, más el plano de los objetos.
-const manaRegen=pl=>PERSONAJE.manaPorSegundo*(1+(pl.mpRp||0))+(pl.mpR||0);
+// Maná por segundo: base de la clase (CLASES, más lo ganado por nivel) aumentada por mpRp, más el plano de los objetos.
+const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
 // Cargas del amuleto al lanzar un hechizo.
 function onCast(){if(!hasItem(P,'amuleto_mana'))return;P.chrg=Math.min(ITEM_BY_ID.amuleto_mana.act?.max||0,(P.chrg||0)+1)}
 

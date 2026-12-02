@@ -298,7 +298,7 @@ function areaFx(dt){const g=NET.role=='guest';
  for(const s of PSM){if(often(20,dt))rise(s.x,s.z,s.r,0xb0ffc0,1);s.vt=(s.vt||0)-dt;if(s.vt<=0){s.vt=.5;decal('wave',s.x,s.z,s.r,0x60ff90,{from:.15,life:.6,alpha:.6})}}}
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
- if(state!='menu'){for(const pl of PL){if(NET.role!='guest')pl.fxb=buffBits(pl);playerFx(pl,dt)}
+ if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt)}
   for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);necroMarkFx();bruFxTick(dtGame);windFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

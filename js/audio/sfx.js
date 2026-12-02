@@ -67,6 +67,8 @@ Object.entries({
  w3_1:(T,N)=>{[392,494,587,784,988].forEach((f,i)=>T(i*.09,f,f*1.01,.45,'triangle',.06,.05,6));N(0,.6,4000,7000,.025,'highpass')},
  w3_2:(T,N)=>{N(0,.2,1200,250,.22,'bandpass',2);T(0,160,80,.2,'square',.08,.008,0,700);T(.1,330,326,.45,'triangle',.08)},
  rootgrab:(T,N)=>{thornSnd(true)},
+ // Stoneskin about to blow: dry stone tick + low knock, repeated faster as the time runs out.
+ skinwarn:(T,N)=>{T(0,1500,1100,.07,'square',.07,.002,0,3000);T(0,300,180,.09,'triangle',.12,.002);N(0,.03,5000,2000,.08,'highpass')},
  skinboom:(T,N)=>{N(0,.45,1800,90,.35);T(0,110,32,.4,'sine',.35);for(let i=0;i<4;i++)N(.06+i*.05,.06,rnd(1500,3000),600,.08,'bandpass',6)},
  // Claws: bloodthirst, rend (and each swipe), piercing strike (charge, full charge, release).
  w4_0:(T,N)=>{T(0,120,60,.5,'sawtooth',.16,.06,22,700);T(.05,62,40,.14,'sine',.3);T(.25,58,38,.16,'sine',.25)},

@@ -45,7 +45,6 @@ const PERSONAJE = {
   velocidad: 8.25,           // velocidad de movimiento
   critico: 0.10,             // probabilidad de golpe crítico
   criticoMult: 2,            // multiplicador de daño de un crítico
-  manaPorSegundo: 1.6,       // regeneración de maná base
   dashRecarga: 4.5,          // segundos para recuperar una barra de dash
   velAlAtacar: 0.3,          // multiplicador de velocidad de movimiento mientras atacás o lanzás habilidades (1 = sin penalización)
   velAlAtacarGarrasDagas: 0.6, // igual, pero solo para Garras y Dagas dobles (pierden menos velocidad)
@@ -83,25 +82,27 @@ const ATTR_PER = {
 //  vida/niv, maná/niv, AD/niv = vida máx, maná máx y AD que se ganan al subir de nivel
 //  AD      = daño de ataque a nivel 1 (lo que pega el golpe básico, antes de objetos)
 //  arena hab = multiplicador extra del daño de las HABILIDADES en la arena (se suma a "arena": se multiplican)
+//  vida/s, maná/s = regeneración base por segundo de vida y maná a nivel 1 (los objetos y atributos se suman encima)
+//  vida/s niv, maná/s niv = cuánto suman a esa regeneración por segundo cada vez que se sube de nivel
 //  NO cambies el orden de las filas.
 const CLASES = [
-// nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab
-  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.74,  150,  100,    15,       5,      5,       20,       0 ],
-  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  100,    11,       10,      6,       30,       0 ],
-  ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       0 ],
-  ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  100,    10,       10,      3.8,       20,       0 ],
-  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  100,    12,       5,      4,       16,       0 ],
-  ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  100,    16,       4,      3,       8,        0 ],
-  ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  100,    12,       10,      6,       31,       0 ],
-  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  100,    10,       12,      2.5,       17,       0 ],
-  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  100,    14,       5,      5,       21,      0 ],
-  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   95,  100,    11,       5,      6,       26,       0 ],
-  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  100,    10,       10,      6,       31,       0 ],
-  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  100,    8,       7,      3,       16,       0 ],
-  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  100,    11,       4,      5,       22,       0 ],
-  ['Orbe de ilusiones',        1.31,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  90,  100,    9,       8,      3,       27,       0 ],
-  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    10,       8,      1,       1,        0 ],
-  ['Windblade Master',         2,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  100,    11,       4,      4,       25,       0 ],
+// nombre                      golpes   arco  alcance  vMov  vAtq  robo  dashes  fue agi int  arena  vida  maná  vida/niv  maná/niv  AD/niv    AD      arena hab   vida/s  maná/s  vida/s niv  maná/s niv
+  ['Hacha guerrera',           1.8018,  140,   2.6,    0.1,  0.2,  0,   1,     0,  0,  0,   0.74,  150,  100,    15,       5,      5,       20,       0,   0,     1.6,    0,         0 ],
+  ['Mazo de chamán',           1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  100,    11,       10,      6,       30,       0,   0,     1.6,    0,         0 ],
+  ['Arco de cazador',          1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       0,   0,     1.6,    0,         0 ],
+  ['Báculo de druida',         1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  100,    10,       10,      3.8,       20,       0,   0,     1.6,    0,         0 ],
+  ['Garras',                   2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  100,    12,       5,      4,       16,       0,   0,     1.6,    0,         0 ],
+  ['Escudo de guardián',       3.1036,  140,   2.6,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  100,    16,       4,      3,       8,        0,   0,     1.6,    0,         0 ],
+  ['Báculo de mago de fuego',  0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  100,    12,       10,      6,       31,       0,   0,     1.6,    0,         0 ],
+  ['Pociones de alquimia',     1.087,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.2,   80,  100,    10,       12,      2.5,       17,       0,   0,     1.6,    0,         0 ],
+  ['Martillo a dos manos',     1.34144, 160,   3,      0,    0,    0,      1,     0,  0,  0,   1,  140,  100,    14,       5,      5,       21,      0,   0,     1.6,    0,         0 ],
+  ['Lanza a dos manos',        2.12162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   95,  100,    11,       5,      6,       26,       0,   0,     1.6,    0,         0 ],
+  ['Báculo de mago de hielo',  1.2012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  100,    10,       10,      6,       31,       0,   0,     1.6,    0,         0 ],
+  ['Vara de nigromante',       2.44234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  100,    8,       7,      3,       16,       0,   0,     1.6,    0,         0 ],
+  ['Dagas dobles',             2.1,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  100,    11,       4,      5,       22,       0,   0,     1.6,    0,         0 ],
+  ['Orbe de ilusiones',        1.31,     0,   8,      0.3,    0,    0.1,      2,     0,  0,  0,   0.75,  90,  100,    9,       8,      3,       27,       0,   0,     1.6,    0,         0 ],
+  ['Libro del brujo',          1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  90,  100,    10,       8,      1,       1,        0,   0,     1.6,    0,         0 ],
+  ['Windblade Master',         2,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  100,    11,       4,      4,       25,       0,   0,     1.6,    0,         0 ],
 ];
 
 // ===== RECARGA Y MANÁ DE LAS HABILIDADES =====
@@ -212,8 +213,11 @@ const DRUIDA = {
   // dano y ap = daño total
   raices: { def: 7, max: 14, radio: [3, 3.12, 3.5, 3.36, 3.6], dano: [52, 60, 68, 66, 77], ap: 3, dur: 6, pulsos: 10, inmoviliza: [3, 3.24, 3.48, 3.72, 4.2], cast: 1.2 },
   rejuvenecer: { cura: [0.17, 0.20, 0.22, 0.24, 0.25], apCura: 0, dur: 10, pulsos: 60 },   // cura = % de vida faltante; apCura = puntos totales
+  // pasiva (Canción de la naturaleza): dos buffs con misma dur y max. Flujo: cada cura o escudo a un aliado suma 1 carga; cada carga regenera mana + AP x ap de maná por segundo.
+  // Poder: cada habilidad que daña enemigos suma 1 carga; cada carga da +bonus (fracción) de daño con habilidades y de curación.
+  pasiva: { dur: 9, max: 4, mana: 1, ap: 0.005, bonus: 0.03 },
 };
-const STONESKIN = { dur: 3.5, shield: [35, 40, 45, 50, 55], apEscudo: 0, r: 6, dano: [34, 36, 38, 40, 42], ap: 2.5 };   // shield y apEscudo = puntos de escudo; r, dano y ap = explosión
+const STONESKIN = { dur: 3.5, aviso: 1.5, shield: [35, 40, 45, 50, 55], apEscudo: 0, r: 6, dano: [34, 36, 38, 40, 42], ap: 2.5 };   // shield y apEscudo = puntos de escudo; r, dano y ap = explosión
 
 // ===== GARRAS =====
 const GARRAS = {

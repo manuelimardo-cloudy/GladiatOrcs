@@ -66,7 +66,7 @@ function iceSkill(i){const p=P.p,D=c=>habDmg(c.dano,c.ap)*skillDmgMult();
 function cubeTick(dt){P.cube-=dt;if(P.cube<=0){P.cube=0;iceNova()}}
 function iceTick(dt){
  // Pending cold wave shots, each aimed at the cursor at that moment; going down or into the cube cancels the rest.
- for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=q.c.cada*TS;waveShot(q.d,q.c)}});if(q.n<=0)IWQ.splice(i,1)}
+ for(let i=IWQ.length-1;i>=0;i--){const q=IWQ[i];withPS(q.ow,'s0',()=>{if(P.down||P.gone||P.cube>0||P.pvpE&&(P.pvpE._st>0||P.pvpE._fear>0)){q.n=0;return}q.t-=dt;if(q.t<=0){q.n--;q.t+=q.c.cada*TS;waveShot(q.d,q.c)}});if(q.n<=0)IWQ.splice(i,1)}
  for(let i=IBL.length-1;i>=0;i--){const f=IBL[i];withPS(f.ow,f.src,()=>{const p=f.m.position,n=Math.max(1,Math.ceil(f.v.length()*dt/.4)),step=Math.min(dt,Math.max(0,f.life))/n;let hit=false;
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=f.wave?waveHit(f):inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<ICE.ball.size+e.cr)}
   f.life-=dt;if(hit||f.life<=0){(f.wave?waveBoom:iceBoom)(f);kill(f.m);IBL.splice(i,1)}})}

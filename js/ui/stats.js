@@ -3,7 +3,7 @@
 let statPv=null;
 function setStatPv(it,k=1){statPv=it?{it,k}:null;renderStats()}
 function pvMods(){if(!statPv)return null;const it=statPv.it;return it.m||(typeof it.pm=='function'?it.pm():it.pm)||null}
-function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),rup:pl.rupT>0}}
+function statSnap(pl){return{str:pl.str||0,agi:pl.agi||0,int:pl.int||0,dmg:pl.dmg,ap:pl.ap||0,def:pl.def||0,msB:pl.msB||0,as:pl.as||0,hpR:pl.hpR||0,mpR:pl.mpR||0,mpBase:pl.mpBase||0,mpRp:pl.mpRp||0,berserk:pl.berserk>0,pois:(pl.poisAtkBoost||0)>0,war:pl.warT>0,tr:pl.trT>0,emb:pl.emb>0,lz:spearMs(pl),rup:pl.rupT>0}}
 function statMods(s,m,k=1){const o={...s};if(!m)return o;m=withAttrs(m);
  for(const a of['str','agi','int','dmg','ap','def','msB','as','hpR','mpR','mpRp'])if(m[a])o[a]+=k*m[a];return o}
 const numFmt=(x,p)=>x.toFixed(p).replace('.',',');
