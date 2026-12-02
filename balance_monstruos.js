@@ -14,15 +14,15 @@
 //  vida, daño, vel, xp = estadísticas en la oleada 1
 const ENEMIGOS = [
 // nombre                  pts  peso  tope  desde  vida   daño   vel    xp
-  ['Goblin',                4,   10,   100,    1,    76,   7,     6.2,   1.4],
-  ['Esqueleto guerrero',    7,    8,   100,    1,   150,   13,    5,   2.4],
-  ['Goblin lanzadardos',    5,    6,    40,    1,    60,   1.95,  5.5,   1.4],
-  ['Arquero',               8,    5,    40,    1,   130,   3.9,   3.8,   2.4],
+  ['Goblin',                3,   10,   100,    1,    75,   7,     6.2,   1.4],
+  ['Esqueleto guerrero',    6,    8,   100,    1,   145,   13,    5,   2.4],
+  ['Goblin lanzadardos',    4,    6,    40,    1,    50,   1.95,  5.5,   1.4],
+  ['Arquero',               7,    5,    40,    1,   130,   3.9,   3.8,   2.4],
   ['Bomba',                8,    5,    20,    1,    90,   38,    4.8,   5],
   ['Slime',                12,    5,    60,    1,   200,   10,    4,     8],
   ['Espectro',             12,    4,    55,    1,   140,   18,    4,     8],
   ['Escorpión',            10,    3,    55,    1,   300,   25,    6.1,  8],
-  ['Bruto',                11,    3,    35,    1,   420,   30,    4,    12],
+  ['Bruto',                9,    3,    35,    1,   420,   30,    4,    12],
   ['Hechicero sombrío',    7,    4,    50,    1,   180,   11,    3.9,  2.6],
   ['Minotauro',            18,    3,    30,    1,   500,   30,    5,    15],
 ];
@@ -62,7 +62,7 @@ const NPC_HAB = {
   teleportEspectro: { distMin: 2.5, distMax: 10, carga: 1.1, radio: 2.4, dm: 3.2, recarga: 4.5, costoVida: 0.35 },
 
   // Escorpión
-  aguijonEscorpion: { distMin: 3, distMax: 15, carga: 1, dm: 3, vel: 70, alcance: 17.6, recarga: 3 },
+  aguijonEscorpion: { distMin: 3, distMax: 15, carga: 0.9, dm: 3, vel: 70, alcance: 17.6, recarga: 2.6 },
 
   // Bruto. vida = se enfurece al bajar de esa fracción; vel = x velocidad; danoRecibido = x daño que recibe
   furiaBruto: { vida: 0.3, vel: 1.5, danoRecibido: 0.7 },
