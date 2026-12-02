@@ -47,7 +47,7 @@ const clean=o=>{const n=String(o&&o.name||'').replace(/[\u0000-\u001f<>]/g,'').t
 const MODES=[[tl('lobby.co_op'),tl('lobby.monster_waves')],[tl('lobby.arena'),tl('lobby.gladiator_combat')]],FMTS=[[tl('lobby.free_for_all'),tl('lobby.every_orc_for_itself')],[tl('lobby.teams'),tl('lobby.two_teams')]],TCOL=['#ff5040','#40a0ff'],WINS=[1,3,5,7],MAPS=[[tl('lobby.classic'),tl('lobby.open_ring')],[tl('lobby.fortress'),tl('lobby.central_fortress_with_4_exits')]];
 const teamN=t=>players.filter(p=>p.team===t).length,lessTeam=()=>teamN(1)<teamN(0)?1:0;
 // Why the arena can't start yet ('' when it can).
-function arenaErr(){if(!mode)return'';if(players.length<2)returnT('lobby.at_least_2_players_are_needed');if(mode==2&&(!teamN(0)||!teamN(1)))returnT('lobby.each_team_needs_at_least_1');return''}
+function arenaErr(){if(!mode)return'';if(players.length<2)return tl('lobby.at_least_2_players_are_needed');if(mode==2&&(!teamN(0)||!teamN(1)))return tl('lobby.each_team_needs_at_least_1');return''}
 // Host: switching mode deals players into alternating teams by slot.
 function setMode(m){if(NET.role!='host'||NET.started)return;mode=m;players.slice().sort((a,b)=>a.slot-b.slot).forEach((p,i)=>p.team=i%2);const h=players.find(p=>p.slot==0);if(h)me.team=h.team;pubLobby()}
 function setTeam(slot,t){if(NET.role=='host'){const p=players.find(q=>q.slot==slot);if(!p)return;p.team=t;if(slot==0)me.team=t;pubLobby()}else if(slot==NET.slot){me.team=t;sendPick();if(roomScreen.draw)roomScreen.draw()}}
@@ -68,11 +68,14 @@ const mCls=document.getElementById('m-class');
 function savePick(){try{localStorage.setItem('gcsClass',me.w);localStorage.setItem('gcsFem',me.fem)}catch(_){}GENDER=me.fem?'f':'m';profileUpdate();if(roomScreen.draw){sendPick();roomScreen.draw()}}
 // The picker itself (gender + class grid) is built once here: the room embeds it inline, the main menu shows it in a modal.
 function classPicker(after){
- const gs=[tl('lobby.orc_male'),tl('lobby.orc_female')].map((t,i)=>btn(t,()=>{me.fem=i;savePick();draw()}));
- const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;savePick();draw();if(after)after()});b.append(el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm'));
+ const gs=[tl('lobby.orc_male'),tl('lobby.orc_female')].map((t,i)=>btn(t,()=>{me.fem=i;savePick();draw()},'no-orn'));
+ const ws=WN.map((t,i)=>{const k=t.indexOf(' '),b=btn(null,()=>{me.w=i;savePick();draw();if(after)after()});b.append(el('span',null,'cls-in',[el('span',t.slice(0,k),'cls-ico'),el('span',t.slice(k+1),'cls-nm')]));
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
- const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k))};
- draw();return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),el('div',null,'cls-grid',ws)]}}
+ // The selected class slides its icon + name to the button's centre (pure CSS, see .cls-in).
+ const grid=el('div',null,'cls-grid',ws);
+ const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k));};
+ draw();
+ return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),grid]}}
 function classModal(){
  const bg=el('div',null,'cls-modal'),close=()=>{hideClassTip();bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
  const box=el('div',null,'cls-box',[...classPicker(close).els,btn(tl('lobby.close'),close,'cls-close')]);
@@ -211,6 +214,13 @@ function forceModal(nr,ok){const bg=el('div',null,'modal-bg'),close=()=>{bg.remo
   el('div',null,'row',[btn(tl('lobby.cancel'),close),btn(tl('lobby.force_start_2'),()=>{close();ok()},'force')])]);
  bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);root.appendChild(bg)}
 
+// Map picker modal (host); calls ok(index) with the chosen map.
+function mapModal(ok){const bg=el('div',null,'modal-bg'),close=()=>{bg.remove();removeEventListener('keydown',key,true)},
+  key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
+ const bs=MAPS.map(([t,d],i)=>{const b=btn(t,()=>{close();ok(i)},map==i?'on':'');b.appendChild(el('small',d));return b});
+ const box=el('div',null,'modal gold',[el('h2',tl('lobby.map_2')),el('div',null,'modes',bs),el('div',null,'row',[btn(tl('lobby.cancel'),close)])]);
+ bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);root.appendChild(bg)}
+
 // Small bottom-right notice; one at a time, replaced if called again.
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}
  t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1600)}
@@ -255,23 +265,23 @@ function roomScreen(){setUrl(NET.code);
   capV.textContent=NET.cap;capM.disabled=!isH||NET.started||NET.cap<=capMin();capP.disabled=!isH||NET.started||NET.cap>=NET_MAXP;
   chatNames();
   chatWarn.style.display=!isH&&live&&!NET.started?'':'none';
-  ms.forEach((b,i)=>{b.classList.toggle('on',(mode?1:0)==i);only(b,(mode?1:0)==i)});fb.forEach((b,i)=>{b.classList.toggle('on',mode==i+1);only(b,mode==i+1)});gm2.style.display=gm4.style.display=!isH&&!mode?'none':'';gm3.style.display=isH?'':'none';mapLbl.textContent=tl('lobby.map')+MAPS[map][0];mapLbl.style.display=!isH&&mode?'':'none';fmrow.style.display=fmh.style.display=wrow.style.display=wh.style.display=mmh.style.display=mmrow.style.display=mode?'':'none';mpb.forEach((b,i)=>{b.classList.toggle('on',map==i);only(b,map==i)});wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);only(b,win==WINS[i])});addB.style.display=isH&&mode&&players.length<NET.cap?'':'none';
-  if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?tl('lobby.force_start_3')+notReady(n):tl('lobby.start')+(mode?'arena':'partida');go.classList.toggle('force',n>0&&!ae)}};
+  ms.forEach((b,i)=>{b.classList.toggle('on',(mode?1:0)==i);only(b,(mode?1:0)==i)});fb.forEach((b,i)=>{b.classList.toggle('on',mode==i+1);only(b,mode==i+1)});gm2.style.display=gm4.style.display=!isH&&!mode?'none':'';mapLbl.textContent=tl('lobby.map')+MAPS[map][0];mapLbl.style.visibility=mode?'':'hidden';mapLbl.disabled=!isH||NET.started;fmrow.style.display=fmh.style.display=wrow.style.display=wh.style.display=mode?'':'none';wb.forEach((b,i)=>{b.classList.toggle('on',win==WINS[i]);only(b,win==WINS[i])});addB.style.display=isH&&mode&&players.length<NET.cap?'':'none';
+  if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?tl('lobby.force_start_3')+notReady(n):tl('lobby.start_game');go.classList.toggle('force',n>0&&!ae)}};
  roomScreen.draw=draw;
  // Guests only see the option the host picked; the host sees them all.
  const only=(b,sel)=>{b.disabled=!isH&&!sel;b.style.display=!isH&&!sel?'none':''};
  const ms=MODES.map(([t,d],i)=>{const b=btn(t,()=>{if(i!=(mode?1:0))setMode(i)});b.appendChild(el('small',d));return b}),fb=FMTS.map(([t,d],i)=>{const b=btn(t,()=>{if(mode&&i+1!=mode)setMode(i+1)});b.appendChild(el('small',d));return b}),fmh=el('h2',tl('lobby.arena_format')),fmrow=el('div',null,'modes',fb),addB=btn(tl('lobby.add_ai'),()=>toast(lobbyBot(true)));
  const wb=WINS.map(n=>btn(n+(n>1?' rondas':' ronda'),()=>{if(isH&&!NET.started){win=n;pubLobby()}})),wrow=el('div',null,'modes wins',wb),wh=el('h2',tl('lobby.rounds_to_win'));
- const mpb=MAPS.map(([t,d],i)=>{const b=btn(t,()=>{if(isH&&!NET.started){map=i;pubLobby()}});b.appendChild(el('small',d));return b}),mmrow=el('div',null,'modes',mpb),mmh=el('h2',tl('lobby.map_2'));
+ const pickMap=()=>{if(isH&&!NET.started&&mode)mapModal(i=>{map=i;pubLobby()})};
  const cv=el('span',NET.code,'code-v');cv.title=tl('lobby.click_to_copy_the_code');
  cv.addEventListener('pointerdown',e=>{e.stopPropagation();const done=()=>toast(tl('lobby.code_copied'));try{navigator.clipboard.writeText(NET.code).then(done,()=>{})}catch(e){}});
  const code=el('div',null,'code',[el('span',tl('lobby.room_code'),'code-l'),cv]);
  const pv=btn('',()=>{priv=!priv;regSync();draw()},'privbtn');
  const head=el('div',null,'head',[code,el('div',tl('lobby.share_this_link_or_the_code'),'mut'),el('div',null,'row link',[li,cp]),...(isH?[pv]:[])]);
  const capMin=()=>Math.max(2,players.reduce((m,p)=>Math.max(m,p.slot+1),0)),setCap=d=>{if(NET.role!='host'||NET.started)return;NET.cap=Math.max(capMin(),Math.min(NET_MAXP,NET.cap+d));pubLobby()},capM=btn('−',()=>setCap(-1),'cap-b'),capP=btn('+',()=>setCap(1),'cap-b'),capV=el('b','4','cap-v'),caprow=el('div',null,'caps',[capM,el('span',tl('lobby.max_players'),'cap-t',[capV]),capP]);
- // Groups are transparent for the host (vertical list); guests get them side by side (css .gl), without the map: it goes in the players header.
- const gm=(...c)=>el('div',null,'gm-g',c),gm2=gm(fmh,fmrow),gm3=gm(mmh,mmrow),gm4=gm(wh,wrow),mapLbl=el('span','','cap-t');
- const top=el('div',null,'gmode'+(isH?'':' gl'),[el('div',null,'gm-row',[gm(el('h2',tl('lobby.game_mode')),el('div',null,'modes',ms)),gm2,gm3,gm4])]);
+ // Groups are transparent for the host (vertical list); guests get them side by side (css .gl), without the map: it is a button in the players header.
+ const gm=(...c)=>el('div',null,'gm-g',c),gm2=gm(fmh,fmrow),gm4=gm(wh,wrow),mapLbl=btn('',pickMap,'map-pick');
+ const top=el('div',null,'gmode'+(isH?'':' gl'),[el('div',null,'gm-row',[gm(el('h2',tl('lobby.game_mode')),el('div',null,'modes',ms)),gm2,gm4])]);
  const left=el('div',null,'col',[el('div',null,'plhead',[el('h2',tl('lobby.players')),caprow,mapLbl]),list,addB,el('div',tl('lobby.click_your_name_to_change_it'),'mut'),...(isH?[go]:[])]);
  const right=el('div',null,'col',[chatPanel()]);
  const classes=el('div',null,'classes',picker.els);
@@ -333,10 +343,10 @@ function addLate(p){if(!NET.started||!p||state=='menu'||!Number.isInteger(p.slot
  const q=clean(p);addPlayer({slot:p.slot,name:q.name||tl('lobby.gladiator_2')+(p.slot+1),fem:q.fem,w:q.w,bot:0,team:0},PL.length)}
 // Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never connect.
 NET.isBot=s=>players.some(p=>p.slot==s&&p.bot);
-window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)returnT('lobby.open_a_room_as_host');
- if(add){let s=1;while(s<NET.cap&&players.some(p=>p.slot==s))s++;if(s>=NET.cap)returnT('lobby.the_room_is_full_2');
-  players.push({slot:s,name:'IA '+(s+1),fem:Math.random()<.5?1:0,w:Math.random()*5|0,ready:true,bot:1,lv:1,team:lessTeam()});pubLobby();returnT('lobby.ai_added')+BOT_LV[1][1]+')'}
- const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)returnT('lobby.there_are_no_ai_in_the');
+window.lobbyBot=(add,slot)=>{if(NET.role!='host'||NET.started||!roomScreen.draw)return tl('lobby.open_a_room_as_host');
+ if(add){let s=1;while(s<NET.cap&&players.some(p=>p.slot==s))s++;if(s>=NET.cap)return tl('lobby.the_room_is_full_2');
+  players.push({slot:s,name:'IA '+(s+1),fem:Math.random()<.5?1:0,w:Math.random()*5|0,ready:true,bot:1,lv:1,team:lessTeam()});pubLobby();return tl('lobby.ai_added')+BOT_LV[1][1]+')'}
+ const b=slot!=null?players.find(p=>p.slot==slot&&p.bot):players.filter(p=>p.bot).pop();if(!b)return tl('lobby.there_are_no_ai_in_the');
  players=players.filter(p=>p!==b);pubLobby();return b.name+' quitada'};
 window.remakeNow=()=>{if(NET.role!='host'||!NET.started)return;players.forEach(p=>p.wait=0);const roster=players.slice().sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,name:p.name,fem:p.fem,w:p.w,bot:p.bot?1:0,lv:p.lv|0,team:mode==1?p.slot:p.team|0}));netBroadcast({t:'start',roster,mode,win,map});beginOnline(roster,mode,win,map)};
 window.backToRoom=()=>{if(NET.role!='host')return;netBroadcast({t:'lobbyback'});toRoom();pubLobby()};

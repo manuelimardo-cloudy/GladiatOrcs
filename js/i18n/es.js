@@ -382,7 +382,7 @@ Object.assign(I18N.dict.es,{
  "lobby.public_room_appears_in_browse_matches": "🌐 Sala pública: aparece en Ver partidas",
  "lobby.map": "Mapa: ",
  "lobby.force_start_3": "⚠ Forzar inicio · ",
- "lobby.start": "Iniciar ",
+ "lobby.start_game": "Iniciar partida",
  "lobby.arena_format": "Formato de arena",
  "lobby.add_ai": "🤖 Agregar IA",
  "lobby.rounds_to_win": "Rondas para ganar",

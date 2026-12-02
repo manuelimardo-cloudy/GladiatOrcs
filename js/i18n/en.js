@@ -382,7 +382,7 @@ Object.assign(I18N.dict.en,{
  "lobby.public_room_appears_in_browse_matches": "🌐 Public room: appears in Browse matches",
  "lobby.map": "Map: ",
  "lobby.force_start_3": "⚠ Force start · ",
- "lobby.start": "Start ",
+ "lobby.start_game": "Start game",
  "lobby.arena_format": "Arena format",
  "lobby.add_ai": "🤖 Add AI",
  "lobby.rounds_to_win": "Rounds to win",

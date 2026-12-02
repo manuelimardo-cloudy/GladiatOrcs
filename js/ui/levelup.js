@@ -1,7 +1,7 @@
 // Level-up panel and skill tooltips.
 // One button of the level-up panel; a maxed skill is shown disabled.
 const lvBtn=(pl,t,i)=>{const u=pl.up[i],max=u>=SK_MAX,cdAt=l=>rt(CD_LV[pl.w][i][lvClamp(l)-1]);
- returnT('levelup.button_data_i')+i+'"'+(max?tl('levelup.disabled_style_opacity_45_cursor_default'):'')+'>'+t+'<small>'+(max?'Nv '+u+' · MÁX':'Nv '+u+' → '+(u+1)+' · '+(u?'recarga '+cdAt(u)+' → '+cdAt(u+1)+' s · '+(pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u)+' → ':pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u+1))+'</small></button>'};
+ return tl('levelup.button_data_i')+i+'"'+(max?tl('levelup.disabled_style_opacity_45_cursor_default'):'')+'>'+t+'<small>'+(max?'Nv '+u+' · MÁX':'Nv '+u+' → '+(u+1)+' · '+(u?'recarga '+cdAt(u)+' → '+cdAt(u+1)+' s · '+(pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u)+' → ':pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u+1))+'</small></button>'};
 function levelUp(){if(ONLINE())return;capPend(P);if(!P.pend)return;
  paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>lvBtn(P,t,i)).join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg(P.up.every(u=>!u)?tl('levelup.choose_your_first_ability'):tl('levelup.level',[P.lvl-P.pend+1,lvlGainTxt()]),0)}
 function applyLvl(i){if(P.pend<=0||!(i>=0&&i<3)||P.up[i]>=SK_MAX)return;P.up[i]++;P.pend--;capPend(P);if(P===LP&&!ONLINE()){$('up').classList.add('h');hideTip();$('msg').style.opacity=0;paused=chooseOn=false;if(P.pend>0)levelUp()}}
@@ -11,7 +11,7 @@ function lvlSync(){if(!ONLINE()||!LP||REPLAY.on){if(REPLAY.on)$('up').classList.
 $('upb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;hideTip();command(LP,'lvl',+b.dataset.i)});
 // Level-up hover tooltip: the skill's tooltip at its next level (a maxed one just shows what it does now); for a skill already learned, every number that
 // changes shows its delta like the stats preview ("30 (+5)"): green if better, red if worse (mana, cooldowns, "cada X s").
-function tipUp(i){const lv=P.up[i],cur=tipS2(i);if(lv>=SK_MAX)returnT('levelup.max_level',[cur]);P.up[i]++;let nx;try{nx=tipS2(i)}finally{P.up[i]--}
+function tipUp(i){const lv=P.up[i],cur=tipS2(i);if(lv>=SK_MAX)return tl('levelup.max_level',[cur]);P.up[i]++;let nx;try{nx=tipS2(i)}finally{P.up[i]--}
  const head='<i style="color:#f5d58a">'+(lv?tl('levelup.upgrade_level')+lv+' → '+(lv+1):tl('levelup.new_ability'))+'</i><br>';if(!lv)return head+nx;
  const R=/\d+(?:,\d+)?/g,ta=cur.split(R),tb=nx.split(R),na=cur.match(R)||[],nb=nx.match(R)||[];
  if(ta.length!=tb.length||ta.some((t,k)=>t!==tb[k]))return head+nx;
