@@ -187,3 +187,11 @@ html.sh .cls-modal .cls-box{width:min(680px,calc(var(--zw)*96));padding-right:22
 #lobby .pl .pl-cls:has(.pl-sel){display:flex;align-items:center;flex:0 1 auto;min-width:0}
 #lobby .pl .pl-st:has(.pl-sel){flex:0 1 auto;min-width:0;display:flex}
 #lobby .pl .pl-sel{min-width:0;flex:0 1 auto;text-overflow:ellipsis}
+
+/* Settings modal: the pause overlay's music button + volume slider are re-parented here, so drop their fixed positioning */
+.cls-modal h3{font-family:var(--fd);color:#f5d58a;margin:6px 0 0;font-size:16px;font-weight:normal}
+.cls-modal .set-audio{display:flex;align-items:center;justify-content:center;gap:10px}
+.cls-modal .set-audio #musbtn,.cls-modal .set-audio #volbox{position:static;width:auto;right:auto;bottom:auto}
+.cls-modal .set-audio #musbtn{width:52px;height:52px;padding:0;display:flex}
+.cls-modal .set-audio #volbox{flex:1;height:52px}
+.cls-modal .set-audio #volsl{flex:1;width:auto}

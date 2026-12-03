@@ -5,7 +5,7 @@
 const preOff=()=>document.body.classList.remove('amb-pre');
 if(/[?&]sim=1\b/.test(location.search)||!recOk||matchMedia('(prefers-reduced-motion: reduce)').matches)return preOff();
 window.ambReady=1;
-const AMB={tok:0,list:null,q:[],next:null,fading:false,mw:false,last:-1},fade=document.createElement('div');fade.id='amb-fade';document.body.appendChild(fade);
+const AMB=window.AMB={tok:0,list:null,q:[],next:null,fading:false,mw:false,last:-1},fade=document.createElement('div');fade.id='amb-fade';document.body.appendChild(fade);
 const main=$('main'),CUT_ARENA=1800,MAX_MS=40e3,FADE_MS=600;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // While a clip plays the replay player has NET.role='guest' and state 'play'; otherwise we need the idle solo menu.

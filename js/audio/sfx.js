@@ -33,6 +33,19 @@ SFX.thud=(v=1)=>{if(!AC||mute)return;sNoise(0,.32,700,60,.45*v);sTone(0,72,28,.3
 SFX.lvlUp=()=>{if(!AC||mute)return;[523,659,784,1047].forEach((f,i)=>sTone(i*.09,f,f,.28,'triangle',.13));sTone(.36,1568,1568,.45,'sine',.07,.01,6)};
 // Shop closing soon: three double bell strikes, in step with the screen flashes (#shopflash).
 SFX.shopWarn=()=>{if(!AC||mute)return;for(let i=0;i<3;i++){const t=i*.5;sTone(t,988,980,.3,'triangle',.2);sTone(t+.14,1319,1308,.34,'triangle',.18);sTone(t,2637,2610,.2,'sine',.05)}};
+// UI button clicks: a bright two-note chime for primary (gold) buttons, a soft short tick for everything else.
+// Not SFX entries: sync.js wraps every SFX to broadcast it, and a host's menu clicks must not play on guests.
+// The menu background replay forces mute=true each tick; AMB.mw holds the player's real mute, so use that while it runs.
+const uiMuted=()=>typeof REPLAY!='undefined'&&REPLAY.amb&&window.AMB?AMB.mw:mute;
+const UISND={primary:()=>{if(!AC||uiMuted())return;sTone(0,520,520,.1,'triangle',.1,.004);sTone(.06,780,780,.2,'triangle',.1,.004);sTone(.06,1560,1560,.12,'sine',.03,.004)},
+ secondary:()=>{if(!AC||uiMuted())return;sTone(0,420,300,.06,'triangle',.07,.003);sNoise(0,.025,3000,1500,.03,'highpass')}};
+// Same selector as the gold button style in css/style.css. Capture phase so the check runs before any handler changes the button.
+const UI_PRIMARY_SEL='#main button.primary,#lobby .startbtn:not(:disabled):not(.force),#lobby button.on:not(.rdy):not(.rd),#lobby button.lpri,.cls-modal button.on';
+// Uses pointerdown (not click): many buttons act on pointerdown and stop its propagation, or re-render before a click fires. The AudioContext is created here too because that propagation stop also starves the bubble-phase unlock listener above.
+const uiClick=e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();warLoad();const play=(b.matches(UI_PRIMARY_SEL)?UISND.primary:UISND.secondary);
+ // The context may still be suspended (autoplay policy): play once resume() settles instead of scheduling into a stopped clock.
+ if(AC.state=='suspended')AC.resume().then(play).catch(()=>{});else play()};
+addEventListener('pointerdown',uiClick,true);
 SFX.chat=()=>{if(!AC||mute)return;sTone(0,880,880,.09,'sine',.09);sTone(.08,1320,1320,.16,'sine',.08)};
 SFX.beat=()=>{if(!AC||mute)return;sTone(0,62,40,.13,'sine',.28);sTone(.2,58,38,.15,'sine',.2)};
 SFX.rage=()=>{if(!AC||mute)return;sTone(0,90,190,.5,'sawtooth',.16,.05,11,900);sTone(.04,135,70,.6,'square',.07,.04,8,600);sNoise(0,.55,500,1400,.12,'bandpass',3);

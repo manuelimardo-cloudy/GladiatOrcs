@@ -488,6 +488,7 @@ Object.assign(I18N.dict.es,{
  "ui.back": "← Volver",
  "ui.music_on": "Música activada",
  "ui.music_off": "Música desactivada",
+ "ui.settings": "Ajustes",
  "ui.language": "Idioma",
  "mob.goblin": "Goblin",
  "mob.skeleton_warrior": "Esqueleto guerrero",
