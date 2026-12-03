@@ -113,6 +113,8 @@ const ORC_WEAPONS={
   for(const s of[-1,1]){bend(g,[[s*.07,y,1.14],[s*.24,y,1.22],[s*.28,y,1.42],[s*.2,y,1.6],[s*.07,y,1.68]],.045,.016,GD,6);bend(g,[[s*.22,y,1.2],[s*.4,y,1.26],[s*.46,y,1.44]],.032,.006,IV,5)}
   g.add(mesh(geo('Torus',.2,.016,5,20),0,0,y,1.38,MB(GL)),mesh(geo('Icosahedron',.13,1),0,0,y,1.38,MB(0xffffff)),glowBit(.045,GL,0,y,1.74));
   spike(g,[0,y,1.66],[0,0,1],.16,.035,GD,4)},
+ // 23 · Mud Cultist (one per hand): a heavy glob of mud swallowing the fist.
+ 23(g,y){g.add(ball(.25,0x7a5230,0,y-.05,.04,[1,.95,1.1]),ball(.14,0x4a301c,.13,y+.05,.1),ball(.12,0xa8784a,-.12,y-.1,.14),ball(.09,0x4a301c,-.05,y+.15,-.06),ball(.07,0x7a5230,.04,y-.3,.08,[1,1.5,1]))},
  // 17 · Dual daggers (one per hand): wicked curved blade with a violet edge and a notched spine.
  17(g,y){shaft_(g,y,-.07,.17,.042,.045,0x2a1a30);wrap_(g,y,-.04,3,.052);g.add(B(.1,.1,.06,0x8c8f96,0,y,.19),ball(.058,0x70ff40,0,y,-.1));
   for(const s of[-1,1])spike(g,[s*.04,y,.19],[s,0,.6],.16,.035,0x8c8f96,4);

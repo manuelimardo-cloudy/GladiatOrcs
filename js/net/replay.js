@@ -140,7 +140,7 @@ async function rsSave(){if(!recOk||typeof indexedDB=='undefined'||REC.t<RS_MIN_M
 // ---------- Main menu ----------
 // History icon opens the list of stored replays (play / export) plus "open file"; files can also be dropped on the menu.
 let rpList=null;
-const RP_CLASS_IDS=['warrior_axe','shaman_mace','hunter_s_bow','druid_staff','claws','guardian_shield','fire_staff','alchemy_potions','two_handed_hammer','two_handed_spear','ice_staff','necromancer_rod','dual_daggers','illusion_orb','warlock_s_book','windblade_master','bard_guitar','priest_staff'];
+const RP_CLASS_IDS=['warrior_axe','shaman_mace','hunter_s_bow','druid_staff','claws','guardian_shield','fire_staff','alchemy_potions','two_handed_hammer','two_handed_spear','ice_staff','necromancer_rod','dual_daggers','illusion_orb','warlock_s_book','windblade_master','bard_guitar','priest_staff','mud_cultist'];
 const rpClass=w=>{const k=RP_CLASS_IDS[w|0];return k?tl('lobby.'+k).replace(/^\S+\s/,''):''};
 function rpDateTxt(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`}
 async function rpListDraw(){if(!rpList||rpList.hidden)return;const ul=rpList.querySelector('ul');let rs=[];

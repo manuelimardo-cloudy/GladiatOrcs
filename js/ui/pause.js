@@ -70,5 +70,8 @@ function tipS2(i){if(P.w==16&&P.brSong)return bardSongTip(i);const w=P.w,lv=skLv
 [tl('skill.musical_leap'),tl('skill.bard_leap_desc',[BARD.leap.range,rt(BARD.leap.air),nr(bardLeapRed(BARD.leap)*100),apPt(BARD.leap.apReduction),rt(BARD.leap.reductionDur),rt(BARD.leap.passDur),BARD.leap.radius,nr(BARD.leap.vulnerable*100),rt(BARD.leap.vulnerableDur),nr(BARD.leap.songCdCut*100)])]],[
 [tl('skill.holy_orb'),priestOrbText()],
 [tl('skill.power_shield'),priestShieldText()],
-[tl('skill.holy_novas'),priestNovaText()]]])(L(AXE),L(TRANCE),L(TOTEMS),L(BOW),L(DRUID),L(STONESKIN),L(CLAWS),L(SHIELD_BASH),L(DEFLECT),L(GCIR),L(DSTANCE),L(FIRE),L(ALC),L(HAMMER),L(SPEAR),L(ICE),L(NECRO),L(DAGGERS),L(ILLUSION),L(WARLOCK),L(WINDBLADE),L(BARD),L(ARENA_SETTINGS))[w][i];
- return `<b class="tip-t">${A[0]}</b><br>${A[1]}<br>${w==14?tl('skill.health'):tl('skill.mana')}: <b style="color:#8fc0ff">${mtxt(w,i,P.up[i])}</b> · ${tl('skill.cooldown')}: ${rt(CDM[i]*cdm(i)/TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`}
+[tl('skill.holy_novas'),priestNovaText()]],[
+[tl('skill.mud_exposure'),mudExposureText()],
+[tl('skill.dirt_charge'),mudChargeText()],
+[tl('skill.mud_tide'),mudTideText()]]])(L(AXE),L(TRANCE),L(TOTEMS),L(BOW),L(DRUID),L(STONESKIN),L(CLAWS),L(SHIELD_BASH),L(DEFLECT),L(GCIR),L(DSTANCE),L(FIRE),L(ALC),L(HAMMER),L(SPEAR),L(ICE),L(NECRO),L(DAGGERS),L(ILLUSION),L(WARLOCK),L(WINDBLADE),L(BARD),L(ARENA_SETTINGS))[w][i];
+ return `<b class="tip-t">${A[0]}</b><br>${A[1]}<br>${w==18&&i>0?'':(w==14||w==18?tl('skill.health'):tl('skill.mana'))+': <b style="color:#8fc0ff">'+mtxt(w,i,P.up[i])+'</b> · '}${tl('skill.cooldown')}: ${rt(CDM[i]*cdm(i)/TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`}

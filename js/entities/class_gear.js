@@ -290,6 +290,11 @@ const CLASS_GEAR=[
   // One light cape strip, gold arm bands, wrist wraps and ankle rings.
   K.cape(WH,.95,.3);
   for(const a of K.arms)a.add(TC(.172*K.th,.172*K.th,.045,GD,0,-.17,0,8),TC(.158*K.th,.182*K.th,.16,WH,0,-.55,0,8),TC(.188*K.th,.188*K.th,.025,GD,0,-.48,0,8));
-  for(const l of K.legs)l.add(TC(.112*K.th,.112*K.th,.035,GD,0,-.55,0,8))}];
+  for(const l of K.legs)l.add(TC(.112*K.th,.112*K.th,.035,GD,0,-.55,0,8))},
+ // 18 · Mud Cultist — bare chested: a dark mud-soaked hood, slave collar, loincloth and caked mud on shoulders and shins.
+ (K,o,up,hd)=>{const HG=0x3a2a1c,MD=0x6a4628,ML=0x9a6e44,Z=K.Z,W=K.W;
+  K.hood(HG,MD,.3,-1.1);K.slave(0x4a4238,false);K.mantle([MD,ML,HG],.15);
+  up.add(TC(.47*W,.46*W,.14,HG,0,.08,0,10,[1,1,.68]),B(.34,.6,.04,MD,0,-.27,.34),B(.46,.56,.04,HG,0,-.26,-.32),SP(.1,ML,.2,.62,.3*Z,[1,1.3,.5]),SP(.08,MD,-.22,.4,.28*Z,[1.2,1,.5]));
+  K.bracers(MD,-.5,.22);for(const l of K.legs)l.add(TC(.17*K.th,.19*K.th,.24,MD,0,-.46,0,8),SP(.09,ML,.08,-.34,.12))}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
-const CLASS_BARE={5:1,9:1,14:1,15:1,17:1};
+const CLASS_BARE={5:1,9:1,14:1,15:1,17:1,18:1};

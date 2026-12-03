@@ -3,7 +3,7 @@ const tbEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const tbHex=c=>'#'+(c||0xffffff).toString(16).padStart(6,'0');
 let tabOn=false;
 // [icon, class name] per class. The name is the lobby's translated class name ("🪓 Warrior Axe") without its icon.
-const TB_WN=[['🪓','warrior_axe'],['🔨','shaman_mace'],['🏹','hunter_s_bow'],['🌿','druid_staff'],['🐾','claws'],['🛡️','guardian_shield'],['🔥','fire_staff'],['⚗️','alchemy_potions'],['⚒️','two_handed_hammer'],['🔱','two_handed_spear'],['❄️','ice_staff'],['💀','necromancer_rod'],['🗡️','dual_daggers'],['🔮','illusion_orb'],['📕','warlock_s_book'],['🌪️','windblade_master'],['🥁','bard_guitar'],['✨','priest_staff']].map(([ic,k])=>{const t=tl('lobby.'+k),i=t.indexOf(' ');return[ic,i<0?t:t.slice(i+1)]});
+const TB_WN=[['🪓','warrior_axe'],['🔨','shaman_mace'],['🏹','hunter_s_bow'],['🌿','druid_staff'],['🐾','claws'],['🛡️','guardian_shield'],['🔥','fire_staff'],['⚗️','alchemy_potions'],['⚒️','two_handed_hammer'],['🔱','two_handed_spear'],['❄️','ice_staff'],['💀','necromancer_rod'],['🗡️','dual_daggers'],['🔮','illusion_orb'],['📕','warlock_s_book'],['🌪️','windblade_master'],['🥁','bard_guitar'],['✨','priest_staff'],['🟤','mud_cultist']].map(([ic,k])=>{const t=tl('lobby.'+k),i=t.indexOf(' ');return[ic,i<0?t:t.slice(i+1)]});
 function tabBar(k,cls,label){return'<div class="tb-bar '+cls+'"><i style="width:'+(Math.max(0,Math.min(1,k))*100).toFixed(1)+'%"></i><span>'+label+'</span></div>'}
 function tabName(pl,i){if(pl.name)return tbEsc(pl.name);if(pl.bot)return tl('score.bot',[i+1]);return pl===LP?tl('score.you'):tl('score.gladiator',[i+1])}
 function renderTab(){if(!tabOn)return;const box=$('tab');if(!box||!LP)return;

@@ -3,7 +3,7 @@
 function V_(name,...a){VX[name](...a);emit('vx',[name,...a.map(r2)])}
 const pid=(pl=P)=>PL.indexOf(pl),onPl=(i,fn)=>{const pl=PL[i];if(pl)fn(pl.p,pl)};
 // Colour of each weapon's melee swing, by weapon index.
-const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020,0x80ffd0,0xffd84a,0xffe27a];
+const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020,0x80ffd0,0xffd84a,0xffe27a,0x9a6a40];
 const faceOf=pl=>pl.g.rotation.y;
 // Signature flourish when a skill is cast, by [weapon][skill].
 const CASTFX=[
@@ -201,7 +201,7 @@ function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'mana_amulet'));
  on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0||e.slowF>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(wlkDetK(e)<<14)|(alcLvl(e)<<20)|(e.slowBd>0?4:0)|(e.vulT>0?BARD_VUL_BIT:0)|(e.prSlow>0?4:0)|((e.pvp?e._sil:e.sil)>0?PR_SIL_BIT:0)|(e.consT>0?PR_CONS_BIT:0)|(priestCharged(e)?PR_CHARGE_BIT:0);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0||e.slowF>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(wlkDetK(e)<<14)|(alcLvl(e)<<20)|(e.slowBd>0?4:0)|(e.vulT>0?BARD_VUL_BIT:0)|(e.prSlow>0?4:0)|(e.mudSlow>0?4:0)|((e.pvp?e._sil:e.sil)>0?PR_SIL_BIT:0)|(e.consT>0?PR_CONS_BIT:0)|(priestCharged(e)?PR_CHARGE_BIT:0);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
@@ -321,6 +321,6 @@ function areaFx(dt){const g=NET.role=='guest';
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
  if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt);warBloodFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);potBubbleTick(dtGame);stoneBubbleTick(dtGame);necroMarkFx();wlkFxTick(dtGame);windFxTick(dtGame);bardFxTick(dtGame);priestFxTick(dtGame)}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);potBubbleTick(dtGame);stoneBubbleTick(dtGame);necroMarkFx();wlkFxTick(dtGame);windFxTick(dtGame);bardFxTick(dtGame);priestFxTick(dtGame);mudFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

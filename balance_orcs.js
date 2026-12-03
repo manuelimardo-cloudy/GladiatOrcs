@@ -107,6 +107,7 @@ const CLASSES = [
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  74,  105,    12,       10,      4.2,       20,       0,   1.1,     0.2,    0.25,         0.23 ],
   ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.65,   76,  110,    9,       9,      3,       14,       0,   1,     1.35,    0.25,         0.25 ],
   ['Priest Staff',             1.112,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.40,   70,  115,    9,       11,      3,       24,       0,   1.2,     1.55,    0.21,         0.25 ],
+  ['Mud Cultist',              0.65,    360,  2.8,    0,    0,    0,      0,     0,  0,  0,   0.8,   60,   0,     6,        0,      3,       16,       0,   1,     0,       0.2,     0 ],
 ];
 
 // ===== PLAY DIFFICULTY OF EACH CLASS =====
@@ -131,6 +132,7 @@ const CLASS_DIFFICULTY = [
   'normal',   // Windblade Master
   'expert',   // Bard Guitar
   'expert',   // Priest Staff
+  'hard',   // Mud Cultist
 ];
 
 // ===== COOLDOWN AND MANA OF THE ABILITIES =====
@@ -210,6 +212,10 @@ const ABILITIES = [
   ['Holy Orb',                  [11, 10, 9, 8, 7],          [18, 20, 23, 26, 29]        ],
   ['Power Shield',              [8.5, 8, 7.5, 7, 6.5],       [18, 20, 23, 26, 29]       ],
   ['Holy Novas',                [8.5, 8, 7.5, 7, 6.5],        [18, 20, 23, 26, 29]       ],
+  // Mud Cultist
+  ['Mud Exposure',              12,                      0                        ],   // costs health, see MUD.exposure.hpCost
+  ['Dirt Charge',               [12, 11, 10, 9, 8],      0                        ],
+  ['Mud Tide',                  [14, 13, 12, 11, 10],    0                        ],
 ];
 
 // ===== WARRIOR AXE =====
@@ -533,6 +539,40 @@ const PRIEST = {
     // health / mana (measured when the shield lands) restored over regenDur seconds.
     empower: { dur: 3, damage: [0.15, 0.175, 0.225, 0.25, 0.275], ap: 0.15, speed: 1.15, size: 1.1,
       shield: { bonus: [20, 25, 30, 35, 40], ap: 0.25, radius: 4.0, fear: [1.3, 1.5, 1.7, 1.9, 2.1], fearVel: 0.3, hpRegen: 0.2, mpRegen: 0.25, regenDur: 2.5 } } },
+};
+
+// ===== MUD CULTIST (tank: grows without limit by stacking max health; no mana, no dash) =====
+//  Punch damage, speed and range are in its row of CLASSES.
+const MUD = {
+  basic: { spread: 0.10, knockback: 0.7 },   // spread = random damage variation
+  stack: { hp: 1 },                          // permanent max health per enemy hit
+  // every = stacks per growth step; pct = size gained per step; max = most extra size (1 = double)
+  growth: { every: 10, pct: 0.055, max: 1.0 },
+  // Living Shield, cast by every ability: points = base + perStack x stacks; duration = dur + durLv x hero level.
+  // While it holds, enemies within radius are slowed (slow = speed removed) and the cultist heals
+  // "heal" (share of max health per second) for each of them.
+  shield: { base: 10, perStack: 1, dur: 1.5, durLv: 0.1, radius: 3.5, slow: 0.20, heal: 0.015 },
+  // Skill 1, Mud Exposure: channels up to "charge" seconds (pressing again releases it early). The Living Shield grows up to x shieldMax and keeps
+  // "steal" (share) of each rival shield inside the radius (once per rival). On release it explodes and leaves a puddle
+  // that slows from slowMin to slowMax (speed removed) by how long it was charged, which also multiplies how long the
+  // shield lasts afterwards. vel = speed kept while charging; hpCost = share of max health paid. Radius (steal,
+  // explosion and puddle) grows with the cultist's size and, while charging, up to x radiusMax.
+  exposure: { charge: 2, vel: 0.58, shieldMax: 3, radiusMax: 2, steal: 0.35, radius: [1.5, 2, 2.5, 3, 3.5], damage: [20, 25, 30, 35, 40], ap: 0.2,
+    slowMin: 0.10, slowMax: 0.70, puddle: 4, hpCost: 0.10 },
+  // Skill 2, Dirt Charge: rolls up to "dist" at "vel" and explodes on the first enemy; with nothing in the way it just stops.
+  // damage = damage + perStack x stacks + AP x ap. Crashing into a wall or pillar uses the "wall" numbers, adds
+  // radiusBonus (share) to the radius and removes cdCut (share) of the remaining cooldown. Radius grows with size.
+  // The explosion leaves a mud puddle of its same radius for "puddle" seconds that removes "slow" of the speed.
+  charge: { dist: 12, vel: 10, radius: 4, damage: [20, 25, 30, 35, 40], perStack: 1, ap: 0.35, slow: [0.30, 0.40, 0.50, 0.60, 0.70], puddle: 4,
+    wall: { radiusBonus: 0.5, damage: [30, 35, 40, 45, 50], perStack: 2, ap: 0.45, cdCut: 0.5 } },
+  // Skill 3, Mud Tide: channels "channel" seconds (vel = speed kept) and then releases "waves" waves, one every "gap"
+  // seconds, covering a cone of "range" (grows with size) and "angle" degrees from the inside out. damage = damage +
+  // perStack x stacks + AP x ap; waves after the first one that hits an enemy deal "repeat" of it. slow = speed removed
+  // for slowDur seconds. The last wave raises a mud wall along the far edge of the cone for "wall" seconds.
+  tide: { channel: 1, vel: 0.4, range: 8, angle: 55, waves: 3, gap: 0.25, damage: [15, 20, 25, 30, 35], perStack: 0.5, ap: 0.25,
+    repeat: 0.5, slow: [0.30, 0.35, 0.40, 0.45, 0.50], slowDur: 1.5, wall: 3 },
+  // Visuals: max = mud clumps stuck on the body (one per stack); drip = drops per second per stack, up to dripMax
+  particles: { max: 60, drip: 0.15, dripMax: 65 },
 };
 
 // ===== ARENA (PvP) =====

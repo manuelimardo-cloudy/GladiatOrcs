@@ -56,7 +56,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
   if(ORC)orcArm(p,Math.sign(x),SK,th,LE,ORC_SLEEVED[o.cls]);else p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?(ORC?.5:.56):.62,lx=o.fem&&ORC?.25:.22,lL=leg(-lx),lR=leg(lx),aL=arm(-ax),wp=arm(ax);
- const weaponMesh=weapon(o.w),lance=o.w==14?spearMount(weaponMesh):null,guitar=o.w==21?guitarMount(weaponMesh):null;weaponMesh.userData.hand=1;if(lance||guitar)up.add(lance||guitar);else wp.add(weaponMesh);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
+ const weaponMesh=weapon(o.w),lance=o.w==14?spearMount(weaponMesh):null,guitar=o.w==21?guitarMount(weaponMesh):null;weaponMesh.userData.hand=1;if(lance||guitar)up.add(lance||guitar);else wp.add(weaponMesh);if(o.w==6||o.w==17||o.w==23){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
  // Shaman: shield strapped to the off hand. Its height scale undoes the longer orc arms (aL.scale.y below).
  if(o.shaman&&o.cls==1){const sh=shamanShield(),k=SHAMAN_SHIELD_SCALE;sh.position.set(-.13,-.62,.2);sh.rotation.y=-.6;sh.scale.set(k,k/(ORC?(o.fem?1.14:1.28):1),k);sh.userData.hand=1;aL.add(sh)}
  if(o.w==4&&o.bowS)weaponMesh.children[0].scale.setScalar(o.bowS);

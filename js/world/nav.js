@@ -1,8 +1,13 @@
 // Navigation grid and flow fields for enemy pathing.
 const GN=128,GO=64,GN2=GN*GN,INF=0x3fffffff,GB=new Uint8Array(GN2),GC=new Float32Array(GN2),FD=new Int32Array(GN2).fill(INF),FDB=new Int32Array(GN2).fill(INF),HK=new Int32Array(GN2*9),HV=new Int32Array(GN2*9),BIGR=1.05,BIGC=2.5,HOLDC=4;let ftT=0;
 const cellOf=(x,z)=>{const i=Math.floor(x+GO),j=Math.floor(z+GO);return i<0||j<0||i>=GN||j>=GN?-1:j*GN+i};
-function buildGrid(){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=i-GO+.5,z=j-GO+.5;
-  GB[j*GN+i]=Math.hypot(x,z)>AR-1.2||touches(OB,x,z,o=>o.r+.35)||touches(WL,x,z,o=>o.r+.3)||touches(WT,x,z,o=>o.r*.6+.6)?1:0}clearance()}
+function gridCell(i,j){const x=i-GO+.5,z=j-GO+.5;
+ GB[j*GN+i]=Math.hypot(x,z)>AR-1.2||touches(OB,x,z,o=>o.r+.35)||touches(WL,x,z,o=>o.r+.3)||touches(WT,x,z,o=>o.r*.6+.6)?1:0}
+function buildGrid(){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)gridCell(i,j);clearance()}
+// Recomputes only the cells around the given obstacles and forces new flow fields.
+function patchGrid(list){for(const o of list){const q=o.r+1,at=v=>Math.max(0,Math.min(GN-1,Math.floor(v+GO)));
+  for(let j=at(o.z-q);j<=at(o.z+q);j++)for(let i=at(o.x-q);i<=at(o.x+q);i++)gridCell(i,j)}
+ clearance();flowKey=null}
 function clearance(){const Q2=1.4142;for(let c=0;c<GN2;c++)GC[c]=GB[c]?0:1e9;
  for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const c=j*GN+i;let v=GC[c];if(!v)continue;if(i>0)v=Math.min(v,GC[c-1]+1);if(j>0){v=Math.min(v,GC[c-GN]+1);if(i>0)v=Math.min(v,GC[c-GN-1]+Q2);if(i<GN-1)v=Math.min(v,GC[c-GN+1]+Q2)}GC[c]=v}
  for(let j=GN-1;j>=0;j--)for(let i=GN-1;i>=0;i--){const c=j*GN+i;let v=GC[c];if(!v)continue;if(i<GN-1)v=Math.min(v,GC[c+1]+1);if(j<GN-1){v=Math.min(v,GC[c+GN]+1);if(i<GN-1)v=Math.min(v,GC[c+GN+1]+Q2);if(i>0)v=Math.min(v,GC[c+GN-1]+Q2)}GC[c]=v}}

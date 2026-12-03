@@ -47,7 +47,7 @@ const tmUid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toStr
 function tmCid(){try{let c=localStorage.getItem('gcsTid');if(!c){c=tmUid();localStorage.setItem('gcsTid',c)}return c}catch(e){return''}}
 // Fingerprint of the balance tables: rows from different numbers never mix even if TM_BUILD isn't bumped.
 function tmBal(){try{const s=JSON.stringify([WPN,MC_LV,CD_LV,CLASS_ATTRS,CLASS_BASE,ARENA_CLS,ARENA_SKL,ARENA_DMG,ARENA_HEAL,ARENA_CC,ARENA_STANCE,ARENA_WARCUT,ARENA_POIS_AS,ARENA_POIS_T,
-  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,CHARACTER,ATTR_PER,AXE,TOTEMS,BOW,DRUID,CLAWS,SHIELD_BASH,DEFLECT,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,BARD,PRIEST,ARENA_SETTINGS,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
+  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,CHARACTER,ATTR_PER,AXE,TOTEMS,BOW,DRUID,CLAWS,SHIELD_BASH,DEFLECT,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,BARD,PRIEST,MUD,ARENA_SETTINGS,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
 
 // Match start (end of reset). Host or solo only, never while watching a replay.
 function tmStart(){TM.on=NET.role!='guest'&&!(typeof REPLAY!='undefined'&&REPLAY.on);TM.id=tmUid();TM.dur=0;TM.dev=false;for(const pl of PL)pl.tm=tmNew()}

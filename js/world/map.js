@@ -54,4 +54,7 @@ function genMap(){for(const[gx,gz]of GATES)AVO.push([gx,gz,7]);const add=m=>{W.a
  for(let k=0;k<45;k++)for(let t=0;t<40;t++){const a=sr(0,PI*2),d=sr(10,AR-4),x=Math.cos(a)*d,z=Math.sin(a)*d,kk=sr(1.1,1.6);if(!freeAt(x,z,kk,8))continue;const h=sr(2.2,3.4),ry=sr(0,3);
   ruinObelisk(add,x,z,kk,h,ry,k);
   OB.push({x,z,r:kk+.1});break}
- OBW=OB.concat(WT,WL);[nOB,nWL,nWT,nOBW]=[OB,WL,WT,OBW].map(spatial);buildGrid();mmBuild()}
+ indexObstacles();buildGrid();mmBuild()}
+function indexObstacles(){OBW=OB.concat(WT,WL);[nOB,nWL,nWT,nOBW]=[OB,WL,WT,OBW].map(spatial)}
+// Temporary walls were added to or removed from WL: only the nav cells around "blocks" are recomputed.
+function wallsChanged(blocks){indexObstacles();patchGrid(blocks);mmBuild()}

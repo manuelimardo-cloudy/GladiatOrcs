@@ -23,7 +23,7 @@ function fireSkill(i){const p=P.p,sk=skillDmgMult();
 function feetOff(msg){P.ffOn=false;P.cd[2]=P.cmx[2]=nv(FIRE.feet,2).cd*TS;if(msg)pop(P.p,msg,'#c0a080')}
 // Breaks every root and removes every slow on a player's arena proxy; true if there was any.
 function clearHolds(e){let had=false;if(e._rt>0){had=true;e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}
- for(const k of['slow','slow2','slowH','slowB','chill','chillIn','slowD','iceT','slowI','slowW','slowC','slowF','wbsT','alcT','slowBd','prSlow']){if(e[k]>0)had=true;e[k]=0}e.alcN=0;return had}
+ for(const k of['slow','slow2','slowH','slowB','chill','chillIn','slowD','iceT','slowI','slowW','slowC','slowF','wbsT','alcT','slowBd','prSlow','mudSlow']){if(e[k]>0)had=true;e[k]=0}e.alcN=0;return had}
 function feetClear(){const e=P.pvpE;if(e)clearHolds(e)}
 // Burning feet: drains mana every frame while on and switches itself off when mana runs out.
 const feetRate=()=>{const c=nv(FIRE.feet,2);return Math.min(c.max,c.drain+c.ramp*Math.floor(P.ffT||0))};

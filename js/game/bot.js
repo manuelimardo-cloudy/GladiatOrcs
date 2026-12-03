@@ -61,7 +61,7 @@ function botPick(me){let b=null,bs=1e9;for(const e of E){const q=posE(e);if(!q)c
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.15,1,botQ(sk)))return;
  if(me.w==16){bardBot(me,tg,td);return}
- if(me.w==17){priestBot(me,tg,td);return}
+ if(me.w==17){priestBot(me,tg,td);return}if(me.w==18){mudBot(me,tg,td);return}
  const pf=botProf(me),ep=tg&&tg.g.position,op=tg&&tg.pvp?tg.pl:null,
   occ=!!(op&&(tg._st>0||tg._rt>0||tg._fear>0)),spent=!!(op&&(op.st<1||op.dc>0));
  // Learned combo: right after a skill, try first the one winning humans chain into it.
