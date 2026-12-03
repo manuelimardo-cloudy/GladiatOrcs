@@ -106,7 +106,7 @@ Object.entries({
  // Two-handed hammer: electric stomp, mace blow, rupture.
  w8_0:(T,N)=>{T(0,90,30,.45,'sine',.4);N(0,.4,6000,900,.2,'bandpass',3);T(0,1200,200,.2,'square',.07,.008,40)},
  w8_1:(T,N)=>{N(0,.2,500,2200,.14,'bandpass',2);T(.08,120,35,.4,'sine',.4);N(.08,.3,1400,120,.28)},
- w8_2:(T,N)=>{if(recSnd('hammer',.7))return;N(0,.8,1800,70,.4);T(0,80,26,.7,'sine',.4);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.12,'bandpass',5)},
+ w8_2:(T,N)=>{if(recSnd('hammer',.3))return;N(0,.8,1800,70,.17);T(0,80,26,.7,'sine',.17);for(let i=0;i<6;i++)N(.08+i*.07,.08,rnd(900,2200),300,.05,'bandpass',5)},
  // Hammer victim crashing into a wall: anvil clang, stone crunch, falling rubble and a wobbling "boing".
  wallslam:(T,N)=>{N(0,.06,7000,2500,.5,'highpass');T(0,130,28,.7,'sine',.55);N(0,.45,1100,60,.5);
   [[523,.2],[1244,.13],[2093,.08],[3322,.04]].forEach(([f,v])=>T(0,f,f*.985,1.1,'triangle',v,.003));
@@ -118,7 +118,7 @@ Object.entries({
  w9_2:(T,N)=>{T(0,150,330,.5,'sawtooth',.14,.05,12,1400);N(0,.45,400,2600,.1,'bandpass',2)},
  // Ice mage staff: cold wave, blizzard, ice cube, plus the basic ice ball and its explosion.
  w10_0:(T,N)=>{N(0,.7,200,900,.14,'bandpass',1.5);T(0,180,320,.6,'sine',.07,.25,6)},
- w10_1:(T,N)=>{N(0,1.4,700,3200,.14,'bandpass',2);N(.1,1.2,5000,7000,.05,'highpass');T(0,520,300,.9,'sine',.07,.2,7)},
+ w10_1:(T,N)=>{N(0,1.4,700,3200,.06,'bandpass',2);N(.1,1.2,5000,7000,.02,'highpass');T(0,520,300,.9,'sine',.035,.2,7)},
  w10_2:(T,N)=>{if(recSnd('cube',.7))return;[880,1175,1568].forEach((f,i)=>T(i*.05,f,f*.99,.5,'triangle',.08));N(0,.25,6000,2000,.14,'highpass')},
  iceshot:(T,N)=>{N(0,.16,3000,6000,.08,'bandpass',4);T(0,900,1400,.1,'sine',.05)},
  iceboom:(T,N)=>{N(0,.3,7000,1500,.18,'highpass');T(0,1800,700,.18,'triangle',.08);T(0,120,50,.22,'sine',.22)},

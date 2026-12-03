@@ -21,6 +21,8 @@ function pick(ev,first){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeigh
  let best=null;
  if(ev.pointerType=='mouse'&&state!='shop'){if(first)command(LP,'attack',{aim:hit})}else command(LP,'dest',{hit})}
 R.domElement.addEventListener('pointerdown',e=>{if(state=='over'){if(T-overT>.8){if(!ONLINE())showMenu();else if(NET.role=='host')backToRoom()}return}if(LP&&LP.down&&state!='menu'){specCycle();return}if(tcCanvas(e))return;if(AIM){if(e.button==0)aimCast();else aimOff();return}down=true;pick(e,true)});
+// Block the browser context menu everywhere except text fields (keep copy/paste there)
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()});
 addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)});
 addEventListener('pointerup',e=>{down=false;if(TOUCH()&&e.pointerType!='mouse')return;if(AIM&&AIM.s.hold&&AIM.src=='b')aimCast();if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(!aimKey(i,'b'))command(LP,'skill',{i,btn:1})}));

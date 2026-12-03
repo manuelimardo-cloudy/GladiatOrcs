@@ -8,8 +8,8 @@ let DGPURE=false;
 
 // --- Stealth state (guests only know what travels in the snapshot flags) ---
 const isStl=pl=>NET.role=='guest'?!!(pl.fxb&FXB.stl):pl.stl>0;
-// Invisible to everyone but the player whose view is on screen.
-const stlHidden=pl=>isStl(pl)&&pl!==viewPl();
+// Invisible to enemies only: the player whose view is on screen and their allies still see it (see-through).
+const stlHidden=pl=>isStl(pl)&&!ally(pl,viewPl());
 // Share of the missing health recovered on entering stealth (shared with the tooltip).
 const stealthHealPct=(pl=P)=>{const c=nv(DAGGERS.stealth,1,pl);return Math.min(1,c.heal+apAdd(c.apHeal,pl))};
 // The total is fixed on entering and keeps going even if stealth ends earlier. stlHr = health per time unit.
@@ -92,7 +92,7 @@ function dagFxTick(){const seen=new Set(),yaw=Math.atan2(off.x,off.z);
  for(const e of E)if(!e.dead&&!e.pvp&&(NET.role=='guest'?e.vst|0:enemyBits(e))&64)put(e,e.g.position,2.5*e.t.s+1,1.5);
  for(const[key,m]of DSKULL)if(!seen.has(key)){kill(m);DSKULL.delete(key)}}
 
-// Stealth look, applied right before each render: see-through for yourself, gone (body, bars, name) for everyone else.
+// Stealth look, applied right before each render: see-through for yourself and allies, gone (body, bars, name) for enemies.
 const GHOSTM=new Map();
 const ghostOf=m=>{let g=GHOSTM.get(m);if(!g){g=m.clone();g.onBeforeCompile=m.onBeforeCompile;g.customProgramCacheKey=m.customProgramCacheKey;g.transparent=true;g.opacity=m.opacity*.35;g.depthWrite=false;GHOSTM.set(m,g)}return g};
 function ghostSet(pl,on){pl.g.traverse(m=>{if(!m.isMesh)return;const u=m.userData;
@@ -105,7 +105,7 @@ function tranceTint(pl,on){let sel=pl.g.userData.sel;
  pl.g.traverse(m=>{if(!m.isMesh||m===sel||m.material.transparent&&!m.userData.redSrc)return;const u=m.userData;
   if(on){if(!u.redSrc){u.redSrc=m.material;m.material=redOf(m.material)}}else if(u.redSrc){m.material=u.redSrc;delete u.redSrc}});pl.tinted=on}
 function stealthView(){if(!LP)return;
- for(const pl of PL){const s=!pl.down&&!pl.gone&&state!='menu'&&isStl(pl),mine=pl===viewPl();
+ for(const pl of PL){const s=!pl.down&&!pl.gone&&state!='menu'&&isStl(pl),mine=ally(pl,viewPl());
   const tr=!s&&!pl.down&&!pl.gone&&state!='menu'&&(pl.fxb&FXB.trance);if(tr||pl.tinted)tranceTint(pl,!!tr);
   if(s&&mine)ghostSet(pl,true);else if(pl.ghosted)ghostSet(pl,false);
   if(s&&!mine){pl.hid=1;pl.g.visible=pl.bar.visible=false;for(const o of[pl.shd,pl.bsk,pl.irune,pl.rvBar])if(o)o.visible=false;if(pl.nt)css(pl.nt,'display','none')}
