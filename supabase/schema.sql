@@ -7,7 +7,7 @@ create table if not exists public.match_results (
   created_at  timestamptz not null default now(),
   match_id    text not null,          -- same for every player of one match
   client_id   text,                   -- anonymous id of the browser that sent it (the host)
-  build       text,                   -- TM_BUILD, bumped by hand
+  build       text,                   -- game version (version.json, `yarn version:bump`)
   bal         text,                   -- fingerprint of the balance tables: changes on its own with any balance number
   test        boolean not null default false,  -- sent from localhost with ?tm=1
   mode        text not null,          -- coop | ffa | teams

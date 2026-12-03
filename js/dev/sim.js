@@ -16,7 +16,7 @@ const seedRand=s=>{let a=s>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul
 const yieldUi=()=>new Promise(r=>setTimeout(r,0));
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 
-SIM.info=()=>({classes:TB_WN.map(c=>c[1]),bal:tmBal(),build:TM_BUILD,arenaCls:ARENA_CLS.slice()});
+SIM.info=()=>({classes:TB_WN.map(c=>c[1]),bal:tmBal(),build:tmBuild(),arenaCls:ARENA_CLS.slice()});
 
 // cfg: cls (class index per player), team (team per player; ignored in free-for-all), mode (1 ffa / 2 teams), map (0 coliseo / 1 fuerte),
 //      win (rounds to win), seed, hz (ticks per second of game), sk (bot skill 0..1, default the arena's), maxRoundS (a round that lasts longer is a draw),

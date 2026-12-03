@@ -107,7 +107,7 @@ const CLASSES = [
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  74,  105,    12,       10,      4.2,       20,       0,   1.1,     0.2,    0.25,         0.23 ],
   ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.65,   76,  110,    9,       9,      3,       14,       0,   1,     1.35,    0.25,         0.25 ],
   ['Priest Staff',             1.112,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.40,   70,  115,    9,       11,      3,       24,       0,   1.2,     1.55,    0.21,         0.25 ],
-  ['Mud Cultist',              0.65,    360,  2.8,    0,    0,    0,      0,     0,  0,  0,   0.8,   60,   0,     6,        0,      3,       16,       0,   1,     0,       0.2,     0 ],
+  ['Mud Cultist',              0.65,    360,  3.5,    0,    0,    0,      0,     0,  0,  0,   0.85,   100,   0,     7,        0,      3,       13,       0,   1,     0,       0.2,     0 ],
 ];
 
 // ===== PLAY DIFFICULTY OF EACH CLASS =====
@@ -117,7 +117,7 @@ const CLASS_DIFFICULTY = [
   'easy',   // Warrior Axe
   'normal',   // Shaman Mace
   'easy',   // Hunter's Bow
-  'normal',   // Druid Staff
+  'easy',   // Druid Staff
   'easy',   // Claws
   'hard',   // Guardian Shield
   'normal',   // Fire Staff
@@ -125,7 +125,7 @@ const CLASS_DIFFICULTY = [
   'hard',   // Two-Handed Hammer
   'normal',   // Two-Handed Spear
   'expert',   // Ice Staff
-  'hard',   // Necromancer Rod
+  'normal',   // Necromancer Rod
   'hard',   // Dual Daggers
   'expert',   // Illusion Orb
   'hard',   // Warlock's Book
@@ -213,8 +213,8 @@ const ABILITIES = [
   ['Power Shield',              [8.5, 8, 7.5, 7, 6.5],       [18, 20, 23, 26, 29]       ],
   ['Holy Novas',                [8.5, 8, 7.5, 7, 6.5],        [18, 20, 23, 26, 29]       ],
   // Mud Cultist
-  ['Mud Exposure',              12,                      0                        ],   // costs health, see MUD.exposure.hpCost
-  ['Dirt Charge',               [12, 11, 10, 9, 8],      0                        ],
+  ['Mud Exposure',              [10, 9, 8, 7, 6 ],      0                        ],   // costs health, see MUD.exposure.hpCost
+  ['Dirt Charge',               [14, 12, 10, 8, 7],      0                        ],
   ['Mud Tide',                  [14, 13, 12, 11, 10],    0                        ],
 ];
 
@@ -551,7 +551,7 @@ const MUD = {
   // Living Shield, cast by every ability: points = base + perStack x stacks; duration = dur + durLv x hero level.
   // While it holds, enemies within radius are slowed (slow = speed removed) and the cultist heals
   // "heal" (share of max health per second) for each of them.
-  shield: { base: 10, perStack: 1, dur: 1.5, durLv: 0.1, radius: 3.5, slow: 0.20, heal: 0.015 },
+  shield: { base: 12, perStack: 1, dur: 1.6, durLv: 0.1, radius: 4.8, slow: 0.20, heal: 0.015 },
   // Skill 1, Mud Exposure: channels up to "charge" seconds (pressing again releases it early). The Living Shield grows up to x shieldMax and keeps
   // "steal" (share) of each rival shield inside the radius (once per rival). On release it explodes and leaves a puddle
   // that slows from slowMin to slowMax (speed removed) by how long it was charged, which also multiplies how long the

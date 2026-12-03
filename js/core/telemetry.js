@@ -6,7 +6,8 @@
 // Fill url and key with the project's URL and anon key (Supabase > Project Settings > API). Both are public by design: the
 // table only accepts inserts (see supabase/schema.sql). Never put the service_role key here.
 const TM_CFG={url:'https://kjnrqejxnxqutqpvyzuq.supabase.co',key:'sb_publishable_ExQXKWzH9v6ia5kQtLpsJQ_bYp1STPn',table:'match_results'};
-const TM_BUILD='2026.12.01'; // bump by hand on each release; `bal` below changes on its own whenever a balance number changes
+// Game version (version.json, bumped with `yarn version:bump`) of every row; `bal` below also changes on its own whenever a balance number changes.
+const tmBuild=()=>(typeof window!='undefined'&&window.GAME_VERSION)||null;
 const TM_MIN=20; // matches shorter than this (in seconds of play) are not sent
 // On localhost nothing is sent unless the URL has ?tm=1; those rows are marked test=true.
 const TM_LOCAL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.hostname),TM_FORCE=/[?&]tm=1\b/.test(location.search);
@@ -45,9 +46,13 @@ function tmTick(dt){if(!TM.on)return;
 const tmUid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2)}};
 // Anonymous id of this browser (no names or personal data are sent).
 function tmCid(){try{let c=localStorage.getItem('gcsTid');if(!c){c=tmUid();localStorage.setItem('gcsTid',c)}return c}catch(e){return''}}
-// Fingerprint of the balance tables: rows from different numbers never mix even if TM_BUILD isn't bumped.
-function tmBal(){try{const s=JSON.stringify([WPN,MC_LV,CD_LV,CLASS_ATTRS,CLASS_BASE,ARENA_CLS,ARENA_SKL,ARENA_DMG,ARENA_HEAL,ARENA_CC,ARENA_STANCE,ARENA_WARCUT,ARENA_POIS_AS,ARENA_POIS_T,
-  STONESKIN,TRANCE,GCIR,DSTANCE,FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,CHARACTER,ATTR_PER,AXE,TOTEMS,BOW,DRUID,CLAWS,SHIELD_BASH,DEFLECT,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,BARD,PRIEST,MUD,ARENA_SETTINGS,TY]);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
+// Fingerprint of the balance numbers: rows from different numbers never mix even if version.json isn't bumped.
+// It hashes the source tables (balance_orcs.js, balance_monsters.js, shop.js, enemy types) with every string blanked,
+// so renaming or translating a text doesn't split the data; only numbers (and the shape of the tables) count.
+const TM_BAL_SRC=()=>[BLOCK_REDUCE,CHARACTER,ATTR_PER,CLASSES,ABILITIES,AXE,TRANCE,TOTEMS,BOW,DRUID,STONESKIN,CLAWS,SHIELD_BASH,DEFLECT,GCIR,DSTANCE,
+  FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,BARD,PRIEST,MUD,ARENA_SETTINGS,ENEMIES,NPC_ABILITIES,WAVES,GENERAL,SHOP_SETTINGS,SHOP,TY];
+function tmBal(){try{const s=JSON.stringify(TM_BAL_SRC(),(k,v)=>typeof v=='string'?0:v);let h=0x811c9dc5;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
 
 // Match start (end of reset). Host or solo only, never while watching a replay.
 function tmStart(){TM.on=NET.role!='guest'&&!(typeof REPLAY!='undefined'&&REPLAY.on);TM.id=tmUid();TM.dur=0;TM.dev=false;for(const pl of PL)pl.tm=tmNew()}
@@ -56,7 +61,7 @@ function tmEnd(res,wt){if(!TM.on)return;TM.on=false;if(TM.dur<TM_MIN||!PL.length
 function tmRow(pl,res,wt){const t=tmOf(pl),ar=ARENA.on,r=v=>Math.round(v),sum=o=>Object.values(o).reduce((a,b)=>a+b,0),
   cut=o=>{const q={};for(const k in o)if(o[k]>=.5)q[k]=r(o[k]);return q},
   out=pl.gone?'left':res=='quit'?'quit':ar?(pl.team===wt?'win':'lose'):res;
- return{match_id:TM.id,client_id:tmCid(),build:TM_BUILD,bal:tmBal(),test:TM_LOCAL,
+ return{match_id:TM.id,client_id:tmCid(),build:tmBuild(),bal:tmBal(),test:TM_LOCAL,
   mode:ar?(ARENA.mode==1?'ffa':'teams'):'coop',map:ar?ARENA.map:null,online:ONLINE(),
   n_humans:PL.filter(p=>!p.bot).length,n_bots:PL.filter(p=>p.bot).length,
   cls:pl.w,cls_name:(CLASSES[pl.w]||[])[0]||'',is_bot:!!pl.bot,is_host:pl===LP,team:pl.team|0,lvl:pl.lvl,

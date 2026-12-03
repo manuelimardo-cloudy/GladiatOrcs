@@ -1,17 +1,48 @@
 -- Balance dashboard: paste into Supabase > SQL Editor and run once (re-runnable). Then, in a new query:
 --   select * from stats.pvp();        -- arena, one row per class
 --   select * from stats.pve();        -- co-op waves, one row per class
---   select * from stats.habilidades('pvp');   -- or 'pve': what each skill and the basic attack contribute
+--   select * from stats.abilities('pvp');     -- or 'pve': what each skill and the basic attack contribute
+--   select * from stats.patches();    -- every balance version seen, newest first (which one is "current")
 -- Optional arguments: include_tests => true (rows sent from localhost with ?tm=1), include_bots => true,
--- version => '509cfaa9' (the `bal` column: only matches played with those exact balance numbers), since => now() - interval '7 days'.
--- Example: select * from stats.pvp(include_tests => true);
+-- version => which balance numbers to look at. Default 'current': only the newest balance (the `bal` fingerprint first
+--   seen most recently), so a nerf never mixes with matches played before it. Also accepts a game version ('0.0.3',
+--   the `build` column: every balance played on that version), a `bal` fingerprint ('b76f2f2') or 'all' (everything mixed).
+-- since => now() - interval '7 days'.
+-- Example: select * from stats.pvp(version => '0.0.3', include_tests => true);
 
 create schema if not exists stats;
+
+-- The newest balance version: the `bal` whose first match is the most recent. Old clients still sending an older
+-- fingerprint don't make it flip back, because that fingerprint was first seen earlier.
+drop function if exists stats.current_bal(boolean);
+create function stats.current_bal(include_tests boolean default false)
+returns text language sql stable as $$
+  select bal from public.match_results where bal is not null and (include_tests or not test)
+  group by bal order by min(created_at) desc limit 1
+$$;
+
+-- Whether a row's balance matches the `version` argument of the functions below ('current', 'all', a build or a bal).
+drop function if exists stats.in_version(text, text, text, text);
+create function stats.in_version(row_bal text, row_build text, version text, cur text)
+returns boolean language sql immutable as $$
+  select version is null or version = 'all' or (version = 'current' and row_bal = cur) or row_bal = version or row_build = version
+$$;
+
+-- Every balance version seen: game version, fingerprint, when it was first and last played, and how much data it has.
+drop function if exists stats.patches(boolean);
+create function stats.patches(include_tests boolean default false)
+returns table (is_current boolean, build text, bal text, first_seen timestamptz, last_seen timestamptz, pvp_rows bigint, coop_rows bigint, players bigint)
+language sql stable as $$
+  select bal = stats.current_bal(include_tests), string_agg(distinct coalesce(build, '?'), ', '), bal, min(created_at), max(created_at),
+    count(*) filter (where mode in ('ffa','teams')), count(*) filter (where mode = 'coop'), count(distinct client_id)
+  from public.match_results where (include_tests or not test) and not is_bot
+  group by bal order by min(created_at) desc
+$$;
 
 -- Arena. "wr_vs_expected" is the win rate minus the fair share (1/players in free-for-all, 50% in teams).
 -- The verdict only speaks when the 95% interval of the win rate is entirely above or below that fair share.
 drop function if exists stats.pvp(boolean, boolean, text, timestamptz);
-create function stats.pvp(include_tests boolean default false, include_bots boolean default false, version text default null, since timestamptz default null)
+create function stats.pvp(include_tests boolean default false, include_bots boolean default false, version text default 'current', since timestamptz default null)
 returns table (class_name text, matches bigint, pick_pct numeric, wins bigint, losses bigint, win_pct numeric, expected_pct numeric,
   wr_vs_expected numeric, range_95 text, verdict text, dps numeric, heal_ps numeric, shield_ps numeric, taken_ps numeric,
   dmg_per_match numeric, heal_per_match numeric, kills_per_match numeric, deaths_per_match numeric, kd numeric, alive_pct numeric, rounds_won_avg numeric)
@@ -19,7 +50,7 @@ language sql stable as $$
 with r as (
   select *, n_humans + n_bots as n from public.match_results
   where mode in ('ffa','teams') and (include_tests or not test) and (include_bots or not is_bot)
-    and (version is null or bal = version) and (since is null or created_at >= since)
+    and stats.in_version(bal, build, version, (select stats.current_bal(include_tests))) and (since is null or created_at >= since)
 ), g as (
   select cls, max(cls_name) as class_name, count(*) as matches,
     count(*) filter (where won) as v, count(*) filter (where won = false) as d,
@@ -50,7 +81,7 @@ $$;
 
 -- Co-op. Each class is compared with the average of all classes: wave reached is the main signal, DPS and deaths explain why.
 drop function if exists stats.pve(boolean, boolean, text, timestamptz);
-create function stats.pve(include_tests boolean default false, include_bots boolean default false, version text default null, since timestamptz default null)
+create function stats.pve(include_tests boolean default false, include_bots boolean default false, version text default 'current', since timestamptz default null)
 returns table (class_name text, matches bigint, pick_pct numeric, wave_avg numeric, wave_max int, completed_pct numeric, vs_avg_wave numeric,
   verdict text, dps numeric, vs_avg_dps numeric, heal_ps numeric, shield_ps numeric, taken_ps numeric, deaths_per_match numeric,
   deaths_per_min numeric, kills_per_match numeric, revives_per_match numeric, solo_pct numeric, duration_min numeric)
@@ -58,7 +89,7 @@ language sql stable as $$
 with r as (
   select * from public.match_results
   where mode = 'coop' and result <> 'left' and (include_tests or not test) and (include_bots or not is_bot)
-    and (version is null or bal = version) and (since is null or created_at >= since)
+    and stats.in_version(bal, build, version, (select stats.current_bal(include_tests))) and (since is null or created_at >= since)
 ), g as (
   select cls, max(cls_name) as class_name, count(*) as matches, avg(wave) as wv, max(wave) as wv_max,
     100.0 * count(*) filter (where result = 'win') / count(*) as comp,
@@ -86,7 +117,7 @@ $$;
 -- "sin_usar_pct": share of matches where the skill was never used; a high value means players skip it.
 drop function if exists stats.habilidades(text, boolean, boolean, text, timestamptz);  -- old Spanish name
 drop function if exists stats.abilities(text, boolean, boolean, text, timestamptz);
-create function stats.abilities(match_mode text default 'pvp', include_tests boolean default false, include_bots boolean default false, version text default null, since timestamptz default null)
+create function stats.abilities(match_mode text default 'pvp', include_tests boolean default false, include_bots boolean default false, version text default 'current', since timestamptz default null)
 returns table (class_name text, ability text, uses_per_match numeric, unused_pct numeric, dmg_per_use numeric, heal_per_use numeric,
   shield_per_use numeric, pct_of_class_dmg numeric, dps_share numeric, heal_ps_share numeric)
 language sql stable as $$
@@ -94,7 +125,7 @@ with r as (
   select * from public.match_results
   where (case when match_mode = 'pve' then mode = 'coop' else mode in ('ffa','teams') end)
     and (include_tests or not test) and (include_bots or not is_bot)
-    and (version is null or bal = version) and (since is null or created_at >= since)
+    and stats.in_version(bal, build, version, (select stats.current_bal(include_tests))) and (since is null or created_at >= since)
 ), s as (
   select r.cls, r.cls_name, k.src, k.ord,
     coalesce((r.data->'dmg'->>k.src)::numeric, 0) as dmg, coalesce((r.data->'heal'->>k.src)::numeric, 0) as heal,

@@ -62,7 +62,7 @@ function flRound(w){if(!flOn()||FL.id!==TM.id||FL.round!==ARENA.round||!FL.rows.
  if(TM.dev||typeof CompressionStream!='function'||!TM_CFG.url||!TM_CFG.key||(TM_LOCAL&&!TM_FORCE)){
   if(TM_LOCAL)console.info('[fight log] not sent'+(TM.dev?' (match used dev tools)':''),{round:ARENA.round,winner:w,samples:rows.length,cols:FL_COLS,rows});
   return}
- const head={match_id:TM.id,round:ARENA.round,client_id:tmCid(),build:TM_BUILD,bal:tmBal(),test:TM_LOCAL,
+ const head={match_id:TM.id,round:ARENA.round,client_id:tmCid(),build:tmBuild(),bal:tmBal(),test:TM_LOCAL,
   mode:ARENA.mode==1?'ffa':'teams',map:ARENA.map|0,online:ONLINE(),n_humans:PL.filter(p=>!p.bot).length,n_bots:PL.filter(p=>p.bot).length,
   winner_team:w,dur_s:Math.round(dur),n_samples:rows.length,
   // Level and skill points as the round ends (humans may spend their points during it). v1 rows took them at the start.
