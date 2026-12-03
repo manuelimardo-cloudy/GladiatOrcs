@@ -32,7 +32,7 @@ function alcSkill(i){const c=nv([ALC.heal,ALC.stun,ALC.war][i],i);throwPotion(i+
 // Runs as the thrower (P) when the potion lands.
 function potionBreak(f){const{tx:x,tz:z,k}=f,c=lvAt([ALC.basic,ALC.heal,ALC.stun,ALC.war][k],f.lv),r=c.r,at=V(x,0,z);
  ring(x,z,r,POTC[k]);V_('flask',x,z,r,k);burst(at,POTC[k],k?20:10);SFX.shatter();
- if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<CHARACTER.crit;hurt(e,f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1),crit);alcApply(e,1)},true);
+ if(k==0)eachE(x,z,r,e=>{const crit=Math.random()<CHARACTER.crit;basicHurt(e,f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1),crit);alcApply(e,1)},true);
  if(k==1){const dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(c.apHeal),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
  if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false);alcApply(e,ALC.passive.stunStacks)},true);
  if(k==3){const sh=potShield(c),ms=potSpeed(c);

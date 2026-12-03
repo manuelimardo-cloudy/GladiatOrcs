@@ -1,6 +1,6 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
 // Times are in seconds (multiplied by TS when used); ability damage is abilityDmg(damage,ap): "damage" at the skill's level + AP x ap.
-// passive: Toque mortal (golpes, pct, minExtra, markDur), see necroHit.
+// passive: deadly touch (strikes, pct, minExtra, markDur), see necroHit.
 // NECRO is defined in balance_orcs.js. shield.lowBonus applies below `low` health; skel.spd is times the necromancer's speed;
 // hook.w is the half-width of the hitbox. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NPL: enemies being dragged (host/solo only).
@@ -22,8 +22,8 @@ function necroHit(e){const c=NECRO.passive,n=e.nm&&e.nm.ow===P?e.nm.n+1:1;
  e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<c.strikes;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
  if(e.dead&&!e.pvp)return;const x=Math.max(c.minExtra,c.pct*(e.max||e.hp||0));
  hurt(e,x,false,true);SFX.necropop();const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,lk('float.death_touch'),'#f0e8d0')}
-// Host/solo: expires marks and clears those of dead targets.
-function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||e.dead||m.ow.down||m.ow.gone)e.nm=null}}
+// Host/solo: expires marks and clears those of dead targets. An arena proxy's "dead" depends on the acting player, so it is read as the mark's owner.
+function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||m.ow.down||m.ow.gone||withP(m.ow,()=>e.dead))e.nm=null}}
 // Every client: three circles around the target, slowly orbiting. Each hit fills one; the 3rd one pops (see necroHit).
 const NMC=0xe8dcc0,NMR=.8,NMS=.26;
 const nmPos=(p,k,y)=>{const a=T/TS*1.6+k*PI*2/NECRO.passive.strikes;return[p.x+Math.cos(a)*NMR,y,p.z+Math.sin(a)*NMR]};
@@ -80,9 +80,10 @@ const skelNear=(e,extra)=>NSK.find(s=>s.hp>0&&!s.leap&&Math.hypot(s.g.position.x
 // Arena: a proxy in E (like the totem ones) lets rivals' weapons, skills and zones hit a skeleton through hurt().
 // It reads as dead to the owner's team. Crate flag: not auto-targeted, no stun, knockback or lifesteal.
 function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
- get dead(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'||!P||ally(P,s.ow)},set dead(v){},
+ get gone(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'},
+ get dead(){return this.gone||!P||ally(P,s.ow)},set dead(v){},
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
-function skelHurt(e,d,crit,q){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);SFX.hit()}
+function skelHurt(e,d,crit,q,hk){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,false);else SFX.hit()}
  warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;

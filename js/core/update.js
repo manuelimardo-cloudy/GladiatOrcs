@@ -36,7 +36,7 @@ function view(dt){nameTags();lvlSync();lowHpFx();const FP=camFocus();
  const inShop=state=='shop',zm=inShop?.8:1;if(cam.zoom!==zm){cam.zoom=zm;cam.updateProjectionMatrix()}
  camF.lerp(inShop?V(FP.x-1.1,FP.y,FP.z-1.1):V(FP.x,0,FP.z),1-Math.pow(.0005,dt));camZ+=((REPLAY.amb?REPLAY.cz:LP.down&&!SPEC?(state=='over'?.58:.78):1)-camZ)*Math.min(1,dt*1.6);cam.position.copy(camF).addScaledVector(off,camZ);cam.lookAt(camF);
  if(shk>0){shk-=dt;const a=shk*.55;cam.position.x+=rnd(-a,a);cam.position.y+=rnd(-a,a)*.5;cam.position.z+=rnd(-a,a)}
- camCull()}
+ hitKick();camCull()}
 function upd(dt){
  reflectTick();tick(dt);tmTick(dt);view(dt);if(NET.role=='host')syncHost();else recSolo();
  if(state=='over'){for(const pl of PL){if(pl.down)withP(pl,()=>downAnim(dt));withP(pl,()=>{revFx(dt);itemFx(dt)})}lungeFx();lanceFx();return}
@@ -77,7 +77,7 @@ function blindMove(e,dt){const ep=e.g.position,o=nearest(PL,ep,pl=>pl.down?null:
  const sf=(e.slow>0?CHARACTER.slowLight:1)*(e.chill>0?ICE.chill.slow:1)*iceStk(e)*alcStk(e)*.7;e.g.rotation.y=Math.atan2(mx,mz);
  const a=avoid(e,ep,e.cr,mx,mz,e.bs,d,o),u=steer(e,a.x,a.z);return tryMove(e,ep,e.cr,u.x*e.t.sp*dt*sf,u.z*e.t.sp*dt*sf)}
 // One enemy's simulation step, run as its target player (P).
-function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.slowF=(e.slowF||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);
+function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.slowF=(e.slowF||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);hitSquash(e);
   if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
   // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_ABILITIES.melee.every*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);hurtP(e.dmg,'melee')}});else if(o)skelDamage(o,e.dmg,'#fff');e.apT=null}}

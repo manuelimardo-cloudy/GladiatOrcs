@@ -20,7 +20,7 @@ function paintMat(m,K=1,key='paint',frag){m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;').replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n{float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);vLightFront+=vec3(1.,.8,.5)*(.7*rr*rr*rr);vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);}');
   s.fragmentShader=PAINT_GLSL+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(frag||'diffuseColor.rgb*=1.+'+K.toFixed(2)+'*(.42*mn(vP*9.)+.18*mn(vP*vec3(26.,11.,26.))-.3);'))};
  m.customProgramCacheKey=()=>key;return m}
-const MPT=paintMat(new THREE.MeshLambertMaterial({vertexColors:true})),MPF=paintMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322})),
+const MPT=paintMat(new THREE.MeshLambertMaterial({vertexColors:true})),MPF=paintMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:HIT_FLASH})),
  MPO=paintMat(new THREE.MeshLambertMaterial({vertexColors:true}),.35,'paintO2',ORC_GLSL),
  MPR=paintMat(new THREE.MeshLambertMaterial({vertexColors:true,color:0xff6a5a,emissive:0x550800}));
 // Warm light from above, cool shadows underneath, soft blotches of pigment.

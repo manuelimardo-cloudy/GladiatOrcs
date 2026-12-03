@@ -11,7 +11,7 @@ const LK_GUEST={'msg.tap_to_continue':'msg.waiting_for_host'},LK_REPLAY={'msg.ta
 (()=>{const v=p=>[r2(p.x),r2(p.y||0),r2(p.z)];
  const _ring=ring;ring=(x,z,r,c)=>{_ring(x,z,r,c);emit('ring',[r2(x),r2(z),r2(r),c])};
  const _burst=burst;burst=(p,c,n)=>{_burst(p,c,n);emit('burst',[...v(p),c,n==null?7:n])};
- const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),lkOk(t)?t:String(t).slice(0,24),c])};
+ const _pop=pop;pop=(p,t,c,k)=>{_pop(p,t,c,k);emit('pop',[...v(p),lkOk(t)?t:String(t).slice(0,24),c,k])};
  const _slash=slash;slash=w=>{_slash(w);emit('slash',[w.arc,w.rng,P.id])};
  const _msg=showMsg;showMsg=(h,ms,big)=>{_msg(h,ms,big);emit('msg',[h,ms,big?1:0])};
  for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl'||k=='lvlUp';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
@@ -21,7 +21,8 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
  switch(k){
   case'ring':if(nums(4))ring(a[0],a[1],a[2],a[3]);break;
   case'burst':if(nums(5))burst(V(a[0],a[1],a[2]),a[3],Math.min(30,a[4]));break;
-  case'pop':if(nums(3)&&(typeof a[3]=='string'||lkOk(a[3]))&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
+  case'pop':if(nums(3)&&(typeof a[3]=='string'||lkOk(a[3]))&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4],a[5]==='crit'||a[5]==='dot'?a[5]:'');break;
+  case'hit':if(nums(8))playHit(a[0]>0&&GM.get(a[0])||null,...a.slice(1,8));break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
   // Plain strings: texts built by older code and older replays (whose Spanish "tap to..." line is stripped); specs are translated here.
@@ -186,9 +187,10 @@ function gUpd(dt){
   if(f&64){pl.gone=true;pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display="none";continue}
   withP(pl,()=>{
    if(f&1){if(!pl.down){pl.down=true;pDeath()}downAnim(dt)}
-   else{if(pl.down){pl.down=false;unDown()}const ck=CASTK[((f>>4)&7)-1];anim(pl.g,mov,pl.sw,{...orcCC(pl),dual:pl.w==12,rev:!!(f&128)&&!mov,bow:pl.w==2,shield:pl.w==5,dash:f&2?1:0,spin:f&4?1:0,wind:pl.lgW,cast:ck&&pl.castT>0?{k:ck,t:pl.castT,d:.38}:null,chgOn:!!(f&8),chg:pl.chgK||0})}
+   else{if(pl.down){pl.down=false;unDown()}const ck=CASTK[((f>>4)&7)-1];anim(pl.g,mov,poseSwing(pl,pl.sw),{...orcCC(pl),dual:pl.w==12,rev:!!(f&128)&&!mov,bow:pl.w==2,shield:pl.w==5,dash:f&2?1:0,spin:f&4?1:0,wind:pl.lgW,cast:ck&&pl.castT>0?{k:ck,t:pl.castT,d:.38}:null,chgOn:!!(f&8),chg:pl.chgK||0})}
    pbar(dt)})}
  for(const e of E){const sm=smpAt(e,rt);if(!sm)continue;const p=e.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.x=sm.x;p.z=sm.z;p.y=e.y||0;e.g.rotation.y=sm.ry;
+  e.fl=(e.fl||0)-dt;setFlash(e,e.fl>0);hitSquash(e);
   const vis=enemyVis(e,p);if(vis){anim(e.g,mov,e.sw,e.dz>0||e.stun>0?{dz:1,ph:e.ph}:null);monAnim(e,mov)}telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
  for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw);skelBar(o.g,o.hp)}

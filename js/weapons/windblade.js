@@ -25,7 +25,7 @@ function windAttack(){const c=WINDBLADE.combo,emp=P.wbN>0;
   // The combo is kept until the cut flies, so a cancelled channel doesn't lose the third hit.
   P.atk=t;P.wbT=t+c.window*TS;P.sw=P.aimT=0;P.dest=null;P.cast={k:'raise',t,d:t};SFX.windwarn();return}
  const w=WPN[P.w];slash(w);SFX.swing();
- arcHit(w.arc,w.rng,atkDmg()*c.dm[P.wbC],.15,.8,windSteal);
+ arcHit(w.arc,w.rng,atkDmg()*c.dm[P.wbC],.15,.8,windSteal,true);
  P.wbC=(P.wbC|0)+1;P.wbT=c.window*TS;
  if(WINDBLADE.deflect.active){P.wbP=WINDBLADE.deflect.window*TS;windDeflect()}}
 
@@ -39,7 +39,7 @@ function windCancel(pl){if(pl.wbW){pl.wbW=0;pl.cast=null}}
 const windW=pl=>pl.wbW?1+Math.floor(99*Math.max(0,Math.min(1,1-pl.wbW.t/(WINDBLADE.combo.warning*TS)))):0;
 
 // Passive: basic attacks on rival orcs steal movement speed.
-function windSteal(e){if(!e.pvp||e.dead||wlkDodged(e))return;const k=windStealK(),t=WINDBLADE.passive.stealDur*TS;
+function windSteal(e){if(!e.pl||e.dead||wlkDodged(e))return;const k=windStealK(),t=WINDBLADE.passive.stealDur*TS;
  const fresh=!(e.wbsT>0);e.wbsK=k;e.wbsT=t;P.wbsK=k;P.wbsT=t;
  if(fresh){const p=e.g.position;V_('windsteal',p.x,p.z);pop(p,lk('float.wind_stolen'),'#60ffd0')}}
 
@@ -67,7 +67,7 @@ function windShot(emp){const c=WINDBLADE.cut,a=P.g.rotation.y,m=windCutMesh(P.p.
  WBS.push({m,k:emp?25:24,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.range/c.vel,d:atkDmg()*WINDBLADE.combo.dm[2],bleed:windBleedTot(emp),h:new Set(),ow:P,src});
  V_('windshot',pid(),a,emp?1:0);SFX.windshot()}
 function windHit(f,e){const crit=Math.random()<CHARACTER.crit;
- hurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
+ basicHurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
  windBleed(e,f.bleed,f.src);windSteal(e)}
 
 // --- Returning projectiles with the plain slashes ---
@@ -120,7 +120,7 @@ function windJumpTick(dt){const j=P.wbj;j.t+=dt;const u=Math.min(1,j.t/j.dur);
  if(u<1)return;P.wbj=null;windLand(j)}
 function windLand(j){const c=nv(WINDBLADE.jump,2),{x,z}=P.p;V_('windland',x,z,c.radius);SFX.windland();P.sw=.3;
  for(const e of E){if(e.dead||wlkDodged(e))continue;const p=e.g.position;if(Math.hypot(p.x-x,p.z-z)>c.radius+e.cr)continue;
-  const orc=e.pvp;hurt(e,j.d,false);
+  const orc=!!e.pl;hurt(e,j.d,false);
   if(orc)windCloneSpawn(e,j)}}
 function windCloneSpawn(e,j){const c=nv(WINDBLADE.jump,2),n=WBG.length,a=n*2.4,x=P.p.x+Math.cos(a)*1.2,z=P.p.z+Math.sin(a)*1.2,m=windCloneFig(x,z,j.a);S.add(m);
  WBG.push({m,tg:e,hits:j.hits,d:j.cd,t:.25*TS,sw:0,life:c.cloneHealth*TS,ow:P,src:'s2'});V_('windpuff',x,z)}

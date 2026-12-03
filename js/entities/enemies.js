@@ -9,7 +9,7 @@ function enemyView(t,x,z){const y=TY[t],cr=CRS[t],g=monsterModel(t,y);
 let EID=0;
 function spawn(t,px,pz){const y=TY[t],sp=px!=null?{x:px,z:pz}:spawnPt(),v=enemyView(t,sp.x,sp.z);
  const u=y.crate?0:extraUsers(),pw=1+BAL.damagePerHumanExtra*u,hp=y.hp*(1+(y.crate?BAL.healthBoxPerWave:BAL.healthPerWave)*(wave-1))*(1+BAL.healthPerHumanExtra*u);E.push({...v,id:++EID,ti:t,hp,max:hp,dmg:y.dmg*(1+BAL.damagePerWave*(wave-1))*pw,pw,cdk:1+BAL.abilitiesPerHumanExtra*u,atk:rnd(0,1),side:Math.random()<.5?1:-1,stun:0,slow:0,pz:[],pa:0,pt:0,ls:0,lc:rnd(1,3),ph:rnd(0,6),fl:0,sw:0,dead:0,dots:[],ws:0,wc:rnd(1.5,3)*TS,ms:MASS[t],ap:0})}
-function setFlash(e,on){const hot=!!e.rage;if(e.flash===on&&!!e.hot===hot)return;e.flash=on;e.hot=hot;for(const o of e.lit){if(o.material===MPT||o.material===MPF||o.material===MPR)o.material=on?MPF:hot?MPR:MPT;else if(o.material===VC||o.material===VCF||o.material===VCR)o.material=on?VCF:hot?VCR:VC;else if(o.material===VL||o.material===VF)o.material=on?VF:VL;else o.material.emissive.setHex(on?0x883322:o.material.userData.em||0)}}
+function setFlash(e,on){const hot=!!e.rage;if(e.flash===on&&!!e.hot===hot)return;e.flash=on;e.hot=hot;for(const o of e.lit){if(o.material===MPT||o.material===MPF||o.material===MPR)o.material=on?MPF:hot?MPR:MPT;else if(o.material===VC||o.material===VCF||o.material===VCR)o.material=on?VCF:hot?VCR:VC;else if(o.material===VL||o.material===VF)o.material=on?VF:VL;else o.material.emissive.setHex(on?HIT_FLASH:o.material.userData.em||0)}}
 function removeEnemy(e,keepBody){if(!keepBody)kill(e.g);S.remove(e.bar);if(e.ind){kill(e.ind);e.ind=null}}
 // Berserk look and sound, derived from health so host and guests each play it locally.
 function rageTick(e,dt){if(!enraged(e))return;const p=e.g.position;

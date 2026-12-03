@@ -17,20 +17,21 @@ const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // A stun, root or fear also cancels the lancer's lunge and the Windblade's third-hit channel. Only a new one: casting it while already rooted still works.
 const ccSet=(o,k,v)=>{if(v>0&&o.pl){if(o.pl.chan&&o.pl.chan.k=='lunge')o.pl.chan=null;windCancel(o.pl)}o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
 function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,slowH:0,slowB:0,chill:0,chillIn:0,slowI:0,starT:0,starN:0,slowW:0,slowC:0,slowF:0,wbb:null,wbsT:0,wbsK:0,cu:null,bdot:null,det:null,_fear:0,fearSrc:null,_st:0,_rt:0,_dz:0,src:null,
- get dead(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||!!pl.wbj||!P||P.team===pl.team},set dead(v){},
+ get gone(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||!!pl.wbj},
+ get dead(){return this.gone||!P||P.team===pl.team},set dead(v){},
  get hp(){return pl.hp},set hp(v){},get max(){return pl.max},set max(v){},
  get stun(){return this._st},set stun(v){ccSet(this,'_st',v)},
  get fear(){return this._fear},set fear(v){ccSet(this,'_fear',v)},
  get root(){return this._rt},set root(v){ccSet(this,'_rt',v)},
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
-function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
+function pvpHurt(e,d,crit,q,hk){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
  const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*warBonus(A)*iceBonus(A,e)*illuAmp(e)*(back?1+DAGGERS.back.extra:1);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
  const pool=()=>Vt.hp+shieldOf(Vt),b=pool();
  const near=dist(A.p,Vt.p)<4;
  Vt.lastBy=A;withP(Vt,()=>{if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
- warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
+ warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z);if(hk||isSkillHit())hitFx(e,hk,crit===true,!!Vt.down)}
  pvpCredit(A,Vt,dealt)}
 // Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by War Blood.
 function pvpCredit(A,Vt,dealt){A.dd=(A.dd||0)+dealt;tmDmg(dealt);
