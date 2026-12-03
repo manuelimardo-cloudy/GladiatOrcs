@@ -42,3 +42,12 @@ Generates `sim/out/balance-<date>/{basic,skills}/` with results.jsonl, replays/,
 
 ## Menu background clips
 `yarn showcase` generates `showcase/*.orcrep` + `index.json`: short fights between advanced bots (1v1, 2v2, free-for-all and co-op against mobs) that `js/ui/showcase.js` plays in a loop behind the title (no HUD, no sound, no control). They regenerate on their own when running `yarn dev` / `yarn start` when the game code changes (hash in `showcase/.hash`, ~15 s); `yarn showcase` forces regeneration.
+
+## PvP fight log (data for the bots)
+`js/core/fight_log.js` records, in every arena round with humans, what each human does in each situation (10 samples per second, relative to their nearest opponent) and sends the round with its winner to the Supabase table `fight_rounds` (`supabase/schema.sql`). To download and decode it you need a secret key (`sb_secret_...`, Supabase > Project Settings > API Keys > Secret keys; better a dedicated one). It is an admin key: put it
+in `.env.local` at the repo root (git-ignored), never in a committed file or a chat:
+```bash
+echo 'SUPABASE_SERVICE_KEY=<sb_secret_... key>' > .env.local
+node sim/fight_logs.mjs [--since 2026-12-01] [--test]   # → sim/out/fight_logs/rounds.jsonl
+```
+To test the logger with bots, set `FL.bots=true` in a page opened with `?sim=1&tm=1` (see the column list in `FL_COLS`).

@@ -70,7 +70,10 @@ function tmSend(rows){
  if(TM.dev||!TM_CFG.url||!TM_CFG.key||(TM_LOCAL&&!TM_FORCE)){
   if(TM_LOCAL)console.info('[telemetry] not sent'+(TM.dev?' (match used dev tools)':''),rows),console.table(rows.map(o=>({classKey:o.cls_name,bot:o.is_bot,res:o.result,dps:+(o.dmg/Math.max(1,o.alive_s)).toFixed(1),damage:o.dmg,heal:o.heal,shield:o.shield,received:o.taken,kills:o.kills,deaths:o.deaths,...o.data.dmg})));
   return}
- try{fetch(TM_CFG.url.replace(/\/+$/,'')+'/rest/v1/'+TM_CFG.table,{method:'POST',keepalive:true,
+ tmPost(TM_CFG.table,rows,true)}
+// Inserts rows into a Supabase table. keepalive lets the request outlive the page, but caps the body at 64 KB.
+function tmPost(table,rows,keepalive){
+ try{fetch(TM_CFG.url.replace(/\/+$/,'')+'/rest/v1/'+table,{method:'POST',keepalive,
   // New sb_publishable_ keys go in apikey only; a legacy anon key (a JWT, "eyJ…") also goes as the bearer token.
   headers:{apikey:TM_CFG.key,...(TM_CFG.key.startsWith('eyJ')?{Authorization:'Bearer '+TM_CFG.key}:{}),'Content-Type':'application/json',Prefer:'return=minimal'},
   body:JSON.stringify(rows)}).catch(()=>{})}catch(e){}}

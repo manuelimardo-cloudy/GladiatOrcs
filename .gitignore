@@ -2,3 +2,4 @@ node_modules
 sim/out/
 sim/.cache/
 .DS_Store
+.env.local

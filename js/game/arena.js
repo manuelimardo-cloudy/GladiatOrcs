@@ -63,6 +63,7 @@ function arenaDown(){if(state!='play'||ARENA.next>0)return true;
  const alive=arenaTeams(p=>!p.down&&!p.gone);
  if(alive.length>1){if(P&&P.down&&!P.gone){const m=lk('msg.downed_arena');if(P===LP)localOnly(()=>showMsg(m,2500));else if(!P.bot)emit('msg',[m,2500],P.slot)}return true}
  const w=alive.length?alive[0]:-1;if(w>=0)ARENA.score[w]++;
+ flRound(w);
  if(w>=0&&ARENA.score[w]>=ARENA.WIN)arenaEnd(w);
  else{showMsg(w<0?lk('arena.draw',[scoreTxt()]):lk('arena.round_to',[teamLabel(w),scoreTxt()]),2600);ARENA.next=3}
  return true}

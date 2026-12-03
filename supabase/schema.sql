@@ -52,6 +52,39 @@ drop policy if exists "anon insert" on public.match_results;
 create policy "anon insert" on public.match_results for insert to anon, authenticated with check (true);
 -- No select/update/delete policy: the API can't read or change anything.
 
+-- PvP fight log (js/core/fight_log.js): one row per decided arena round, with what every human did in each situation.
+-- It feeds the PvP bots' learning. `log` is gzip + base64 of {v, hz, cols, rows}; sim/fight_logs.mjs downloads and decodes it.
+create table if not exists public.fight_rounds (
+  id           bigint generated always as identity primary key,
+  created_at   timestamptz not null default now(),
+  match_id     text not null,          -- same as match_results.match_id
+  round        int not null,
+  client_id    text,
+  build        text,
+  bal          text,
+  test         boolean not null default false,
+  mode         text not null,          -- ffa | teams
+  map          int,
+  online       boolean,
+  n_humans     int,
+  n_bots       int,
+  winner_team  int,                    -- -1 = draw
+  dur_s        int,
+  n_samples    int,
+  roster       jsonb,                  -- per player index: cls, team, bot, lvl, up (skill levels this round)
+  log          text not null,
+  constraint fr_mode check (mode in ('ffa','teams')),
+  constraint fr_nums check (round between 0 and 100 and dur_s between 0 and 3600 and n_samples between 0 and 100000),
+  constraint fr_size check (length(log) < 600000 and pg_column_size(roster) < 4000 and length(match_id) <= 64)
+);
+create index if not exists fight_rounds_created on public.fight_rounds (created_at);
+
+alter table public.fight_rounds enable row level security;
+grant insert on public.fight_rounds to anon, authenticated;
+drop policy if exists "anon insert" on public.fight_rounds;
+create policy "anon insert" on public.fight_rounds for insert to anon, authenticated with check (true);
+-- No select/update/delete policy: the API can't read or change anything.
+
 -- Skill names, for readable reports.
 create table if not exists public.skill_names (cls int, src text, name text, primary key (cls, src));
 alter table public.skill_names enable row level security;
