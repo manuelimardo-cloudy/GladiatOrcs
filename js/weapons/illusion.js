@@ -24,7 +24,7 @@ function illuAttack(){const c=ILLUSION.cut,a=P.g.rotation.y,hits=new Set(),t=ill
 function illuCut(s){const c=ILLUSION.cut,fx=Math.sin(s.a),fz=Math.cos(s.a);V_('illucut',s.x,s.z,s.a,c.len,s.cl);SFX.illuhit();
  for(const e of E){if(e.dead)continue;const dx=e.g.position.x-s.x,dz=e.g.position.z-s.z,u=dx*fx+dz*fz,v=Math.abs(dx*fz-dz*fx);
   if(u<-e.cr||u>c.len+e.cr||v>c.width+e.cr)continue;
-  const crit=Math.random()<CHARACTER.crit;hurt(e,s.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
+  const crit=Math.random()<CHARACTER.crit;basicHurt(e,s.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
   // Hit by both cuts of the same attack: slowed.
   if(!s.hits.has(e))s.hits.add(e);else if(!e.dead&&!e.t.crate){e.slowI=c.slowDur*TS;burst(e.g.position,PINK,5)}}}
 

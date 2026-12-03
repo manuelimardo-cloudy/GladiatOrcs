@@ -11,7 +11,7 @@ const fireCost=()=>P.mmp*FIRE.ball.mp;
 function fireAttack(){P.mp=Math.max(0,P.mp-fireCost());fireShot(0,atkDmg()*FIRE.ball.dm,FIRE.ball.rng/FIRE.ball.sp);SFX.fire()}
 function fireBoom(f){const c=f.c,{x,z}=f.m.position;
  ring(x,z,c.r,0xff6a20);V_('boom',x,z,c.r,f.big?1:0);burst(V(x,0,z),0xff7a20,f.big?22:10);burst(V(x,0,z),0xffd040,f.big?10:4);if(f.big)SFX.fireboom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<CHARACTER.crit,d=f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1);hurt(e,d,crit);knock(e,V(x,0,z),.5);
+ eachE(x,z,c.r,e=>{const crit=Math.random()<CHARACTER.crit,d=f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1);if(f.big)hurt(e,d,crit);else basicHurt(e,d,crit);knock(e,V(x,0,z),.5);
   if(f.big&&!e.dead&&e.dots){const k=c.dot,n=Math.round(k.dur/k.tick);e.dots.push({n,iv:k.tick*TS,t:k.tick*TS,per:d*k.pct/n,ow:f.ow,src:f.src})}},true);
  if(f.burn){const b=c.burn,dur=b.dur*TS,n=Math.round(b.dur/b.tick);
   FZN.push({x,z,r:c.r,t:dur,iv:b.tick*TS,nx:b.tick*TS,n,d:f.burn/n,ow:f.ow,src:f.src});burnFx(x,z,c.r,dur);emit('burn',[x,z,c.r,dur])}}
@@ -36,7 +36,7 @@ function fireTick(dt){
   for(let s=0;s<n&&!hit;s++){p.addScaledVector(f.v,step);hit=inPillar(p)||E.some(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<c.size+e.cr)}
   f.life-=dt;if(hit||f.life<=0){fireBoom(f);kill(f.m);FBL.splice(i,1)}})}
  for(let i=FZN.length-1;i>=0;i--){const z=FZN[i];withPS(z.ow,z.src,()=>{z.t-=dt;z.nx-=dt;
-  while(z.nx<=0&&z.n>0){z.n--;z.nx+=z.iv;for(const e of E)if(!e.dead&&inFire(z,e))hurt(e,z.d,false)}
+  while(z.nx<=0&&z.n>0){z.n--;z.nx+=z.iv;for(const e of E)if(!e.dead&&inFire(z,e))quietHit(()=>hurt(e,z.d,false))}
   if(z.n<=0&&z.t<=0)FZN.splice(i,1)})}}
 // Visuals, replayed by guests from the 'burn' event.
 function burnFx(x,z,r,dur){FFX.push({m:marker(x,z,r,.3,0xff5a10,.8,.3),t:dur,at:()=>{const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());return{x:x+Math.cos(a)*d,z:z+Math.sin(a)*d}},rate:45,h:2,acc:0})}

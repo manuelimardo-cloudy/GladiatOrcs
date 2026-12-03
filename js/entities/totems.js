@@ -98,7 +98,7 @@ function totemHud(){const box=$('shhud'),on=P.w==1&&!P.down;css(box,'display',on
 function totProxy(t){return{tot:t,pvp:1,id:-100-(t.nid||(t.nid=++PID)),ti:-1,g:t.g,cr:.7,t:{s:1,pvp:1,crate:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,stun:0,root:0,dz:0,src:null,
  get dead(){return !TO.includes(t)||t.hp<=0||!ARENA.on||state!='play'||!P||ally(P,t.ow)||/^s\d/.test(TSRC||'')},set dead(v){},
  get hp(){return t.hp},set hp(v){},get max(){return t.hpm},set max(v){}}}
-function totHurt(e,d,crit,q){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P);t.hp-=d;t.fl=.1;
- burst(V(t.x,1,t.z),0xffd070,3);SFX.hit();pop(V(t.x,1.5,t.z),Math.round(d),crit?'#ffd24a':'',crit?'crit':'');
+function totHurt(e,d,crit,q,hk){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P);t.hp-=d;t.fl=.1;
+ burst(V(t.x,1,t.z),0xffd070,3);if(hk)hitFx(e,hk,crit===true,t.hp<=0);else SFX.hit();pop(V(t.x,1.5,t.z),Math.round(d),crit?'#ffd24a':'',crit?'crit':'');
  if(t.hp<=0){t.life=0;burst(V(t.x,1,t.z),TOTC[t.k],18);SFX.die()}}
 

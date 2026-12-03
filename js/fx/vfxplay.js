@@ -75,7 +75,7 @@ const VX={
  backstab(x,z){glow(x,1.5,z,0xd060ff,{size:1.4,life:.18});spray(x,1.4,z,0xff3060,6,5)},
  cast(i,w,s){onPl(i,(p,pl)=>{const f=CASTFX[w]&&CASTFX[w][s];if(f)f(p,pl)})},
  crit(x,z){glow(x,1.4,z,0xffd040,{size:2,life:.22,grow:.6});decal('wave',x,z,1.4,0xffd040,{from:.2,life:.25});for(let i=0;i<8;i++){const a=i*PI/4;streak(x,1.4,z,i%2?0xffffff:0xffc030,Math.cos(a)*10,rnd(-1,4),Math.sin(a)*10,{grav:0,life:.2,w:.08})}},
- hurt(i){onPl(i,p=>{glow(p.x,1.2,p.z,0xff2020,{size:1.8,life:.2});spray(p.x,1.2,p.z,0xc01010,7,5,{grav:20})})},
+ hurt(i){onPl(i,(p,pl)=>{pl.hs=null;glow(p.x,1.2,p.z,0xff2020,{size:1.8,life:.2});spray(p.x,1.2,p.z,0xc01010,7,5,{grav:20})})},
  block(i){onPl(i,(p,pl)=>{const a=faceOf(pl);glow(p.x,1.3,p.z,0xc9e4ff,{size:2.4,life:.22});crescent(p,a,150,1.3,0xc9e4ff,{y:1.3,life:.25});spray(p.x+Math.sin(a),1.3,p.z+Math.cos(a),0xffffff,12,7)})},
  absorb(i,kind){onPl(i,p=>{const c=kind==2?0xff5040:kind?0x6ab0ff:0xd8d0b8;decal('wave',p.x,p.z,1.5,c,{from:.5,life:.25,follow:p});spray(p.x,1.3,p.z,c,6,4)})},
  // Warrior Trance wiping the damage stored by Warrior Blood.
