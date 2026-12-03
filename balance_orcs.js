@@ -514,9 +514,9 @@ const PRIEST = {
 // ===== ARENA (PvP) =====
 //  Each class's damage multiplier is in the "arena" column of CLASSES.
 const ARENA_SETTINGS = {
-  damage: 0.5,                // multiplier of all damage between players
-  healing: 0.7,             // multiplier of heals and shields
-  controls: 0.78,            // duration of stuns and roots
+  damage: 0.58,                // multiplier of all damage between players
+  healing: 0.61,             // multiplier of heals and shields
+  controls: 0.7,            // duration of stuns and roots
   levelsExtra: 2,           // stat levels you start with
   points: 2,                 // ability points to distribute
   levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)
