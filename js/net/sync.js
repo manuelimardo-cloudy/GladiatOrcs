@@ -22,7 +22,7 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'ring':if(nums(4))ring(a[0],a[1],a[2],a[3]);break;
   case'burst':if(nums(5))burst(V(a[0],a[1],a[2]),a[3],Math.min(30,a[4]));break;
   case'pop':if(nums(3)&&(typeof a[3]=='string'||lkOk(a[3]))&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4],a[5]==='crit'||a[5]==='dot'?a[5]:'');break;
-  case'hit':if(nums(8))playHit(a[0]>0&&GM.get(a[0])||null,...a.slice(1,8));break;
+  case'hit':if(nums(8))playHit(hitBody(a[0]),...a.slice(1,8));break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
   // Plain strings: texts built by older code and older replays (whose Spanish "tap to..." line is stripped); specs are translated here.
@@ -39,7 +39,9 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
   case'roots':if(Array.isArray(a[0])&&fin(a[1]))for(const id of a[0].slice(0,80))if(fin(id))rootEnemy(id>0?GM.get(id):rootTarget(id),Math.min(a[1],30),a[2]===1?'bone':undefined);break;
   case'kb':if(nums(5))kbFx(a[0],a[1],a[2],a[3],Math.min(1,a[4]));break;
   case'slam':if(nums(4))slamFx(a[0],a[1],a[2],a[3]);break;
-  case'rd':if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
+  case'rd':if(nums(3)&&a[0]<0){const o=GSK.get(-a[0]);if(o){GSK.delete(-a[0]);skelCorpse(o.g,V(a[1],0,a[2]))}}else if(nums(3)){const e=GM.get(a[0]);if(e&&!e.dead){e.dead=1;GM.delete(a[0]);setFlash(e,false);ragdoll(e,V(a[1],0,a[2]));removeEnemy(e,true)}}break}}
+// Body named by a 'hit' event: a monster id, a skeleton's -nid, or 0 for none.
+const hitBody=id=>id>0?GM.get(id)||null:id<0&&GSK.has(-id)?GSK.get(-id).g.userData.view:null;
 const r2=v=>Math.round(v*100)/100,fin=v=>typeof v=='number'&&isFinite(v);
 
 function beginOnline(roster,mode=0,win=3,map=0){
@@ -63,7 +65,7 @@ function buildSnap(){
   p:PL.map(p=>[p.id,r2(p.p.x),r2(p.p.z),r2(p.g.rotation.y),Math.round(p.hp),p.max,Math.round(Math.max(0,p.sw,p.rgSw||0)*100),(p.down?1:0)|(p.gone?64:0)|(p.dash>0?2:0)|(p.spin>0?4:0)|(p.chg?8:0)|(p.rvT>0&&!p.down?128:0)|itemFlags(p)|((p.cast?1+CASTK.indexOf(p.cast.k):0)<<4),p.down?Math.round(Math.min(1,p.revK||0)*100):p.cast?Math.round(Math.max(0,p.cast.t)*100):0,p.chg?Math.round(Math.min(1,p.chg.t/(nv(CLAWS.stab,2,p).charge*TS))*100):0].concat(gearMask(p),r2(p.gcR||0),p.skinOn?1:0,buffBits(p),Math.round(lungeW(p)*100),p.clOn?1:0,r2(p.clx||0),r2(p.clz||0),r2(p.clr||0),p.nvT>0?1:0,p.pvpE&&p.pvpE.starT>0?p.pvpE.starN:0,p.pvpE?enemyBits(p.pvpE)>>10:0,wlkStateOf(p),windSnap(p),p.pvpE&&p.pvpE.nm?p.pvpE.nm.n:0,druidStacks(p),druidStacks(p)?Math.round(Math.min(1,p.dpT/(DRUID.passive.dur*TS))*100):0,druidPower(p),druidPower(p)?Math.round(Math.min(1,p.bnT/(DRUID.passive.dur*TS))*100):0,warStacks(p),r2(warPool(p)),spearStacks(p),p.soul?Math.ceil(p.soul.hp):0,p.boneSh>0?Math.ceil(p.boneSh):0,p.potSh>0?Math.ceil(p.potSh):0,p.pvpE&&p.pvpE.stun>0?1:0,bardSnap(p),p.brSh>0?Math.ceil(p.brSh):0,priestSnap(p),p.prSh>0?Math.ceil(p.prSh):0)),
   e:E.filter(e=>!e.pvp&&!e.dead).map(e=>[e.id,e.ti,r2(e.g.position.x),r2(e.g.position.z),r2(e.g.rotation.y),Math.round(e.hp),Math.round(e.max),Math.round(Math.max(0,e.sw)*100),r2(e.g.position.y),telOf(e),enemyBits(e),e.dz>0||e.stun>0?1:0,e.nm?e.nm.n:0]),
   r:[...PA.map(a=>prj(a,a.k||(a.pen?2:1))),...NHK.map(a=>prj(a,16)),...FB.map(a=>prj(a,a.nat?5:4)),...AW.map(a=>prj(a,a.r?18:a.k?7:a.dart?19:6)),...FBL.map(a=>prj(a,a.big?9:8)),...PTL.map(a=>prj(a,10+a.k)),...IBL.map(a=>prj(a,a.wave?20:14)),...DKN.map(a=>prj(a,17)),...ISS.map(a=>prj(a,21)),...BRB.map(a=>prj(a,a.k)),...WBS.map(a=>prj(a,a.k)),...WBK.map(a=>prj(a,26)),...WBG.map(a=>prj(a,26)),...BDW.map(a=>prj(a,a.k)),...PRB.map(a=>prj(a,a.k)),...PRH.map(a=>prj(a,a.k))],
-  sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp)]),
+  sk:NSK.map(s=>[s.nid,r2(s.g.position.x),r2(s.g.position.y),r2(s.g.position.z),r2(s.g.rotation.y),Math.round(Math.max(0,s.sw)*100),s.oi,Math.round(s.hp),s.g.userData.view.fl>0?1:0]),
   to:TO.map(t=>[t.nid||(t.nid=++PID),t.k,r2(t.x),r2(t.z),r2(t.r),r2(Math.max(0,t.life)),r2(t.life_total),PL.indexOf(t.ow),r2(Math.max(0,t.hp/t.hpm)),t.em?1:0]),
   z:ZN.map(z=>[z.nid||(z.nid=++PID),r2(z.x),r2(z.z),r2(z.r/BOW.rain.radius),r2(Math.max(0,z.t)),r2(z.dur),z.ow&&z.ow.pois>0?1:0]),
   g:GD.slice(0,200).map(c=>[c.nid,r2(c.position.x),r2(c.position.z)]),sh:Math.round(shopT),rd:RDY};
@@ -153,7 +155,7 @@ function applySnap(m){
  E=E.filter(e=>!e.dead);
  syncList(GPR,m.r,6,(a)=>{const k=a[0],x=a[2],y=a[3],z=a[4],mk=[null,()=>B(.08,.08,.9,0xe8d8a8,x,y,z),()=>mesh(geo('Box',.16,.16,1.5),0,x,y,z,M(0x7fe8ff,0x2a8aaa)),null,()=>mesh(geo('Icosahedron',.275,0),0,x,y,z,M(0xff7a2a,0xff4400)),()=>mesh(geo('Icosahedron',.42,0),0,x,y,z,M(0x40e060,0x20a030)),()=>arrowMesh(x,y,z),()=>stingMesh(x,y,z),()=>fireMesh(0,x,y,z),()=>fireMesh(1,x,y,z),...[0,1,2,3].map(j=>()=>potionMesh(j,x,y,z)),()=>iceMesh(x,y,z),()=>boneBolt(x,y,z),()=>hookMesh(x,y,z),()=>knifeMesh(x,y,z),()=>shadeOrbMesh(x,y,z),()=>dartMesh(x,y,z),()=>waveMesh(x,y,z),()=>starMesh(x,y,z),()=>bloodMesh(x,y,z,0),()=>bloodMesh(x,y,z,1),()=>windCutMesh(x,y,z,0),()=>windCutMesh(x,y,z,1),()=>windCloneFig(x,z,0),...[27,28,29].map(j=>()=>bardWaveMesh(j,x,y,z)),...[30,31,32].map(j=>()=>priestMesh(j,x,y,z))][k];if(!mk)return null;const o=mk();S.add(o);return{m:o,k}},
   (o,a)=>{addSmp(o,a[2],a[4],a[5]);if(a[0]>=10)o.m.position.y=a[3]},o=>S.remove(o.m),1);
- syncList(GSK,m.sk,7,a=>({g:skelFig(a[6])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100;o.hp=a[7]},o=>skelKill(o.g),0);
+ syncList(GSK,m.sk,7,a=>({g:skelFig(a[6],a[0])}),(o,a)=>{addSmp(o,a[1],a[3],a[4]);o.y=a[2];o.sw=a[5]/100;o.hp=a[7];if(a[8]===1)o.g.userData.view.fl=.1},o=>skelKill(o.g),0);
  syncList(GTO,m.to,7,a=>{const k=a[1];if(!(k>=0&&k<3))return null;const em=a[9]?1:0,g=totemFig(k,a[4],a[2],a[3],a[7],em);return{k,em,g,top:g.getObjectByName('top'),x:a[2],r:a[4]}},(o,a)=>{o.life=a[5];o.hpk=a[8]},o=>kill(o.g),0);
  syncList(GZN,m.z,7,a=>({m:rainMark(a[1],a[2],a[3]||1),x:a[1],z:a[2],r:BOW.rain.radius*(a[3]||1),dur:a[5]||1,sp:0,pois:a[6]}),(o,a)=>{o.pois=a[6]},o=>kill(o.m),0);
  syncList(GGD,m.g,3,a=>{const c=drop(V(a[1],0,a[2]));return GD[GD.length-1]},(c,a)=>{c.tx=a[1];c.tz=a[2]},c=>{S.remove(c);const i=GD.indexOf(c);if(i>=0)GD.splice(i,1)},0)}
@@ -193,7 +195,7 @@ function gUpd(dt){
   e.fl=(e.fl||0)-dt;setFlash(e,e.fl>0);hitSquash(e);
   const vis=enemyVis(e,p);if(vis){anim(e.g,mov,e.sw,e.dz>0||e.stun>0?{dz:1,ph:e.ph}:null);monAnim(e,mov)}telUpd(e);rageTick(e,dt);enemyBar(e,p,vis)}
  for(const o of GPR.values()){const sm=smpAt(o,rt);if(sm){o.m.position.x=sm.x;o.m.position.z=sm.z;o.m.rotation.y=sm.ry}}
- for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw);skelBar(o.g,o.hp)}
+ for(const o of GSK.values()){const sm=smpAt(o,rt);if(!sm)continue;const p=o.g.position,mov=Math.hypot(sm.x-p.x,sm.z-p.z)>.004;p.set(sm.x,o.y||0,sm.z);o.g.rotation.y=sm.ry;anim(o.g,mov,o.sw);skelBar(o.g,o.hp);skelFxTick(o.g,dt)}
  for(const o of GTO.values()){totemAnim(o);totemBar(o.g,o.hpk);if(o.k==0&&Math.random()<dt*3)burst(V(o.g.position.x,.25,o.g.position.z),0xff7a2a,1)}
  for(const z of GZN.values()){z.sp+=dt*150/z.dur;while(z.sp>=1){z.sp--;const a=rnd(0,PI*2),r=z.r*Math.sqrt(Math.random());RAIN.add(particle(z.x+Math.cos(a)*r,9,z.z+Math.sin(a)*r,z.pois?0x8be04a:0xfff0c0,{vy:-24}))}}
  for(const c of GD){c.rotation.y+=dt*4;c.position.y=.4+Math.sin(T*3+c.ph)*.1;if(c.tx!=null){const k=Math.min(1,dt*10);c.position.x+=(c.tx-c.position.x)*k;c.position.z+=(c.tz-c.position.z)*k}}
