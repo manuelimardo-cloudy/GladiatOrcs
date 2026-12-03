@@ -10,14 +10,18 @@ let DGPURE=false;
 const isStl=pl=>NET.role=='guest'?!!(pl.fxb&FXB.stl):pl.stl>0;
 // Invisible to everyone but the player whose view is on screen.
 const stlHidden=pl=>isStl(pl)&&pl!==viewPl();
-function stealthOn(){const{x,z}=P.p;P.stl=nv(DAGGERS.stealth,1).dur*TS;P.ambAtk=P.ambSk=0;V_('stealth',x,z);SFX.stealth()}
+// Share of the missing health recovered on entering stealth (shared with the tooltip).
+const stealthHealPct=(pl=P)=>{const c=nv(DAGGERS.stealth,1,pl);return Math.min(1,c.heal+apAdd(c.apHeal,pl))};
+// The total is fixed on entering and keeps going even if stealth ends earlier. stlHr = health per time unit.
+function stealthHealOn(){const d=nv(DAGGERS.stealth,1).healDur*TS;P.stlH=d;P.stlHr=(P.max-P.hp)*stealthHealPct()*arHeal()/d}
+function stealthOn(){const{x,z}=P.p;stealthHealOn();P.stl=nv(DAGGERS.stealth,1).dur*TS;P.ambAtk=P.ambSk=0;V_('stealth',x,z);SFX.stealth()}
 // Leaving stealth (attacking, using a power or running out) arms one empowered attack and one empowered power.
 function stealthOff(){if(!(P.stl>0))return;P.stl=0;P.ambAtk=P.ambSk=1;V_('shadow',P.p.x,P.p.z)}
 // Forced out of stealth by damage, stun or root: no ambush bonus.
 function stealthBreak(pl){if(!(pl.stl>0))return;pl.stl=0;V_('shadow',pl.p.x,pl.p.z)}
-function dagEnd(pl){pl.stl=pl.ambAtk=pl.ambSk=pl.mvB=pl.noStl=0}
+function dagEnd(pl){pl.stl=pl.stlH=pl.stlHr=pl.ambAtk=pl.ambSk=pl.mvB=pl.noStl=0}
 // Per player, from updPlayer.
-function dagTick(dt){if(P.mvB>0)P.mvB-=dt;if(P.noStl>0)P.noStl-=dt;if(P.stl>0){if(P.stl>dt)P.stl-=dt;else stealthOff()}}
+function dagTick(dt){if(P.stlH>0){const t=Math.min(dt,P.stlH);P.stlH-=dt;tmHeal(P,P.stlHr*t,'s1')}if(P.mvB>0)P.mvB-=dt;if(P.noStl>0)P.noStl-=dt;if(P.stl>0){if(P.stl>dt)P.stl-=dt;else stealthOff()}}
 
 // --- Passive: extra damage when the attacker stands behind the target ---
 function backstab(A,e){if(A.w!=12||e.t.crate)return false;const p=e.g.position,dx=A.p.x-p.x,dz=A.p.z-p.z,l=Math.hypot(dx,dz)||1,ry=e.g.rotation.y;
