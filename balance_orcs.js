@@ -109,6 +109,30 @@ const CLASSES = [
   ['Priest Staff',             1.112,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.40,   70,  115,    9,       11,      3,       24,       0,   1.2,     1.55,    0.21,         0.25 ],
 ];
 
+// ===== PLAY DIFFICULTY OF EACH CLASS =====
+//  Shown in the class picker so new players know what to expect. It changes no stats.
+//  One row per class, in the same order as CLASSES. Values: 'easy', 'normal', 'hard' or 'expert'.
+const CLASS_DIFFICULTY = [
+  'easy',   // Warrior Axe
+  'normal',   // Shaman Mace
+  'easy',   // Hunter's Bow
+  'normal',   // Druid Staff
+  'easy',   // Claws
+  'hard',   // Guardian Shield
+  'normal',   // Fire Staff
+  'easy',   // Alchemy Potions
+  'hard',   // Two-Handed Hammer
+  'normal',   // Two-Handed Spear
+  'expert',   // Ice Staff
+  'hard',   // Necromancer Rod
+  'hard',   // Dual Daggers
+  'expert',   // Illusion Orb
+  'hard',   // Warlock's Book
+  'normal',   // Windblade Master
+  'expert',   // Bard Guitar
+  'expert',   // Priest Staff
+];
+
 // ===== COOLDOWN AND MANA OF THE ABILITIES =====
 //  Three rows per class, in the same order as CLASSES. Do NOT change the order.
 //  Each column can be a number (same at all levels) or a list [level 1, 2, 3, 4, 5].

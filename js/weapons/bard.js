@@ -295,7 +295,37 @@ function bardMarks(v,pl,on,dt){const marks=v.marks||(v.marks={}),t=T/TS;
   else if(m){kill(m);delete marks[k];
    // Fading grey ring: the buff is gone.
    if(!pl.down&&!pl.gone&&!stlHidden(pl))decal('wave',pl.p.x,pl.p.z,1.7,0x8a8a8a,{from:.5,life:.45,alpha:.9})}}}
-function bardDropFx(v){if(v.sonata)kill(v.sonata.g);if(v.aura)kill(v.aura.g);if(v.marks)for(const m of Object.values(v.marks))kill(m);v.sonata=v.aura=v.marks=null}
+// Pink effects with sparkles on a player: a bright light around the feet inside the Movement Dance, a bubble around the head under the War Drums.
+// make() builds the group the first time; returns it while on, and removes it when off.
+function bardPinkFx(v,key,on,make){const all=v.halos||(v.halos={});let h=all[key];
+ if(!on){if(h){kill(h);delete all[key]}return null}
+ if(!h){h=all[key]=make();S.add(h)}
+ return h}
+const bardPinkMesh=(geom,map,op,extra)=>{const m=new THREE.Mesh(geom,tintMat(BARDPK,map,extra));m.userData.op=op;m.renderOrder=3;return m};
+function bardFeetMesh(){const g=new THREE.Group(),add={blending:THREE.AdditiveBlending};
+ for(const[tex,r,op,extra]of[[TEX.glow,1.75,1],[TEX.glow,1.2,.85,add],[TEX.wave,1.35,1],[TEX.wave,1.35,.7,add]]){const m=bardPinkMesh(geo('Plane',2,2),tex,op,extra);m.rotation.x=-PI/2;m.scale.set(r,r,1);g.add(m)}
+ return g}
+function bardFeetFx(v,pl,on,dt){const h=bardPinkFx(v,'feet',on,bardFeetMesh);if(!h)return;
+ const t=T/TS,pulse=.85+.15*Math.sin(t*6),p=pl.p,y=p.y+.18,r=1.25;
+ h.position.set(p.x,y,p.z);h.scale.set(.92+.08*pulse,1,.92+.08*pulse);
+ for(const m of h.children)m.material.opacity=m.userData.op*pulse;
+ for(let i=0;i<4;i++){const a=t*3.2+i*PI/2;glow(p.x+Math.cos(a)*r,y+.1,p.z+Math.sin(a)*r,BARDPK,{size:.48,life:.25,alpha:1})}
+ if(often(34,dt)){const a=rnd(0,PI*2),d=r*rnd(.35,1.05);glow(p.x+Math.cos(a)*d,y+rnd(0,.2),p.z+Math.sin(a)*d,Math.random()<.8?BARDPK:0xffd8ee,{vy:rnd(.9,2),size:rnd(.24,.42),life:rnd(.4,.7),alpha:1})}}
+// Bubble of radius 1: a see-through shell, an outline that always faces the camera and a small shine.
+function bardBubbleMesh(){const g=new THREE.Group(),rim=new THREE.Group();
+ g.add(bardPinkMesh(geo('Sphere',1,20,14),null,.2,{side:THREE.FrontSide}));
+ const edge=bardPinkMesh(geo('Plane',2,2),TEX.wave,1);edge.scale.set(1.08,1.08,1);
+ const shine=new THREE.Mesh(geo('Plane',2,2),tintMat(0xffffff,TEX.glow));shine.userData.op=.9;shine.renderOrder=4;shine.position.set(-.42,.45,.9);shine.scale.set(.24,.18,1);
+ rim.add(edge,shine);rim.name='rim';g.add(rim);return g}
+const _bardHead=new THREE.Vector3();
+function bardBubbleFx(v,pl,on,dt){const h=bardPinkFx(v,'head',on,bardBubbleMesh);if(!h)return;
+ const t=T/TS,r=.6*pl.g.scale.y,p=pl.g.userData.hd.getWorldPosition(_bardHead);
+ h.position.copy(p);h.scale.setScalar(r*(1+.05*Math.sin(t*5)));
+ h.getObjectByName('rim').quaternion.copy(cam.quaternion);
+ h.traverse(m=>{if(m.isMesh)m.material.opacity=m.userData.op});
+ for(let i=0;i<2;i++){const a=t*3.4+i*PI;glow(p.x+Math.cos(a)*r,p.y+Math.sin(t*2.3+i*PI)*r*.45,p.z+Math.sin(a)*r,BARDPK,{size:.3,life:.22})}
+ if(often(11,dt)){const a=rnd(0,PI*2);glow(p.x+Math.cos(a)*r,p.y+rnd(-.5,.5)*r,p.z+Math.sin(a)*r,Math.random()<.7?BARDPK:0xffd8ee,{vy:rnd(.5,1.2),size:rnd(.18,.3),life:rnd(.35,.6)})}}
+function bardDropFx(v){if(v.sonata)kill(v.sonata.g);if(v.aura)kill(v.aura.g);for(const m of[...Object.values(v.marks||{}),...Object.values(v.halos||{})])kill(m);v.sonata=v.aura=v.marks=v.halos=null}
 const bardSt=pl=>NET.role=='guest'?pl.brSt|0:bardSnap(pl);
 // Songs each player is receiving, worked out from the auras that travel in the snapshot.
 function bardCovered(){const M=new Map();
@@ -325,6 +355,10 @@ function bardFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set();
  for(const pl of PL)bardPlayerFx(pl,dt);
  const songs=bardCovered();
  for(const pl of PL)bardMarks(BDV.get(pl),pl,songs.get(pl),dt);
+ for(const pl of PL){const v=BDV.get(pl),seenPl=!pl.down&&!pl.gone&&!stlHidden(pl),s=songs.get(pl);
+  bardFeetFx(v,pl,seenPl&&!!s&&s.has(SONG_DANCE),dt);
+  // Drum boost (bit 12) or crowd control resistance (bit 13).
+  bardBubbleFx(v,pl,seenPl&&!!(bardSt(pl)&(4096|8192)),dt)}
  // Blue motes rise from whoever has its mana regeneration raised by a passive aura.
  for(const pl of PL)if(!stlHidden(pl)&&PL.some(bd=>bardSnapStacks(bardSt(bd))&&sonataSeen(bd)&&inSonata(pl,bd))&&often(5,dt))
   glow(pl.p.x+rnd(-.5,.5),rnd(.1,.8),pl.p.z+rnd(-.5,.5),BARDB,{vy:1.1,size:.22,life:.45,alpha:.7});

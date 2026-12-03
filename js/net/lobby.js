@@ -56,10 +56,12 @@ return[
 [tl('lobby.fast_swordsman_with_the_wind_blade'),[[tl('skill.cut_clone'),tl('lobby.cutting_dash_a_wind_clone_follows',[f(WINDBLADE.clone.delay)])],[tl('skill.wind_cuts'),tl('lobby.up_to_consecutive_wind_cuts_with',[WINDBLADE.cuts.attacks])],[tl('skill.wind_leap'),tl('lobby.untouchable_leap_that_strikes_on_landing')]]],
 [tl('lobby.war_musician_support_song_combo'),[[tl('skill.magic_song'),tl('lobby.turns_your_skills_into_three_songs')],[tl('skill.war_drums'),tl('lobby.drums_that_cleanse_and_empower_allies')],[tl('skill.musical_leap'),tl('lobby.leap_to_an_ally_to_protect')]]],
 [tl('lobby.holy_support_with_orbs_shields_and'),[[tl('skill.holy_orb'),tl('lobby.charged_orb_that_bounces_between_enemies')],[tl('skill.power_shield'),tl('lobby.charged_shield_for_an_ally_or')],[tl('skill.holy_novas'),tl('lobby.novas_that_slow_silence_and_heal')]]]]};
+// "Play difficulty" line of class i (CLASS_DIFFICULTY, balance_orcs.js). The level is always written out, not only color-coded.
+const diffLine=i=>{const d=CLASS_DIFFICULTY[i];return el('div',null,'cls-diff',[el('span',tl('class_diff.title')),el('b',tl('class_diff.'+d),'diff-'+d)])};
 let clsTip=null;
 function hideClassTip(){if(clsTip){clsTip.remove();clsTip=null}}
 function classTip(b,i){hideClassTip();const[d,sk]=clsInfo()[i];
- const t=el('div',null,'cls-tip',[el('b',WN[i]),el('p',d),...sk.map(([n,x],k)=>el('div',null,'cls-sk',[el('b',(k+1)+'. '+n),el('span',x)]))]);
+ const t=el('div',null,'cls-tip',[el('b',WN[i]),diffLine(i),el('p',d),...sk.map(([n,x],k)=>el('div',null,'cls-sk',[el('b',(k+1)+'. '+n),el('span',x)]))]);
  document.body.appendChild(t);clsTip=t;
  const r=b.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
  t.style.left=Math.max(8,r.left-w-12)+'px';t.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px'}
@@ -101,9 +103,11 @@ function classPicker(after){
  const grid=el('div',null,'cls-grid',ws);
  // Random class: always a different one from the current pick.
  const rnd=btn(tl('lobby.random_class'),()=>{const i=(me.w+1+(Math.random()*(WN.length-1)|0))%WN.length;me.w=i;savePick();draw();if(after)after()},'cls-rand no-orn');
- const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k));};
+ // Difficulty of the selected class: touch screens have no hover card, so it is also shown under the grid.
+ const diff=el('div');
+ const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k));diff.replaceChildren(diffLine(me.w))};
  draw();
- return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),grid,rnd]}}
+ return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),grid,diff,rnd]}}
 function classModal(){
  const bg=el('div',null,'cls-modal'),close=()=>{hideClassTip();bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
  const box=el('div',null,'cls-box',[...classPicker(close).els,btn(tl('lobby.close'),close,'cls-close')]);

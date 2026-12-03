@@ -28,6 +28,8 @@ const nv=(o,i,pl=P)=>lvAt(o,skLv(i,pl));
 // What each weapon is (not balance), same order as CLASSES.
 const WPN_KIND=[{},{},{bow:1},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1},{},{spear:1},{ice:1},{necro:1},{dagger:1},{illu:1},{lock:1},{wind:1},{bard:1},{priest:1}];
 const WPN=CLASSES.map((c,i)=>{const[,aps,arc,rng,ms,as,vamp,sm]=c;return{arc,rng,cd:TS/aps,ms,as,vamp,sm,...WPN_KIND[i]}});
+const DIFFICULTY_IDS=['easy','normal','hard','expert'];
+if(CLASS_DIFFICULTY.length!==CLASSES.length||CLASS_DIFFICULTY.some(d=>!DIFFICULTY_IDS.includes(d)))throw Error('balance_orcs.js: CLASS_DIFFICULTY must have one of '+DIFFICULTY_IDS.join(', ')+' for each of the '+CLASSES.length+' classes');
 const CLASS_ATTRS=CLASSES.map(c=>({str:c[8],agi:c[9],int:c[10]}));
 const byClass=fn=>CLASSES.map((_,w)=>ABILITIES.slice(w*3,w*3+3).map(fn));
 // Cooldown and mana per level: CD_LV[class][skill][level-1].
