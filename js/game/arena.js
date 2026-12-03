@@ -17,7 +17,8 @@ const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // A stun, root or fear also cancels the lancer's lunge and the Windblade's third-hit channel. Only a new one: casting it while already rooted still works.
 const ccSet=(o,k,v)=>{if(v>0&&o.pl){if(o.pl.chan&&o.pl.chan.k=='lunge')o.pl.chan=null;windCancel(o.pl)}o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC:v};
 function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,slowH:0,slowB:0,chill:0,chillIn:0,slowI:0,starT:0,starN:0,slowW:0,slowC:0,slowF:0,wbb:null,wbsT:0,wbsK:0,cu:null,bdot:null,det:null,_fear:0,fearSrc:null,_st:0,_rt:0,_dz:0,src:null,
- get dead(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||!!pl.wbj||!P||P.team===pl.team},set dead(v){},
+ get gone(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||!!pl.wbj},
+ get dead(){return this.gone||!P||P.team===pl.team},set dead(v){},
  get hp(){return pl.hp},set hp(v){},get max(){return pl.max},set max(v){},
  get stun(){return this._st},set stun(v){ccSet(this,'_st',v)},
  get fear(){return this._fear},set fear(v){ccSet(this,'_fear',v)},
