@@ -49,7 +49,7 @@ async function run(){const tok=++AMB.tok;
 
 // Leaves the world as the menu expects it (same as boot): fresh solo state, frozen.
 function ambStop(){if(!REPLAY.amb)return;AMB.tok++;AMB.next=null;fade.style.opacity=1;
- rpClear();Object.assign(REPLAY,{on:false,amb:false,lines:null,ts:null});document.body.classList.remove('rp','amb','amb-boot','amb-pre');
+ rpClear();$('killfeed').replaceChildren();Object.assign(REPLAY,{on:false,amb:false,lines:null,ts:null});document.body.classList.remove('rp','amb','amb-boot','amb-pre');
  Object.assign(NET,{role:'solo',slot:0,conn:null,started:false});ARENA.on=false;ARENA.mode=0;
  reset();state='menu';REC.pending=false;dirty=true;SPEC=null;R.domElement.style.filter='';DVG.style.opacity=0;$('msg').style.opacity=0;mute=AMB.mw}
 window.ambStop=ambStop;

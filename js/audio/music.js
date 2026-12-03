@@ -80,7 +80,7 @@ const MUSIC=(()=>{
    s.buffer=kit[k].buf;s.playbackRate.value=speed;g.gain.value=v;s.connect(g);g.connect(buses[k]);s.onended=()=>{live.delete(s);g.disconnect()};live.add(s);s.start(Math.max(now,t))}}
  function start(){
   if(!kit){if(!loading){loading=true;load(AC.sampleRate).then(k=>{kit=k;update()}).catch(()=>{})}return}
-  const t=AC.currentTime;gain=AC.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(VOL,t+.4);gain.connect(AC.destination);wire();next=count=0;events=[];recent=[]}
+  const t=AC.currentTime;gain=AC.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(VOL,t+.4);gain.connect(audioOut());wire();next=count=0;events=[];recent=[]}
  function stop(){const t=AC.currentTime;gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+.25);live.forEach(s=>s.stop(t+.3));live.clear();gain=null}
  // Plays during a match (also while paused or in the market), not in the menus or after the game ends.
  function update(){if(!AC)return;const want=on&&!mute&&state!='menu'&&state!='over';if(want&&!gain)start();else if(!want&&gain)stop();if(gain)queue()}

@@ -6,7 +6,7 @@ const round4=v=>Math.round(v*1e4)/1e4;
 // In balance_orcs.js any number of a skill can be a list with one value per level. At load the list is moved to block._lv and the
 // block keeps the level-1 number, so a plain read is always a number. nv()/lvAt() give the block at a skill level.
 const SK_MAX=CHARACTER.levelMaxAbility;
-const lvCheck=(v,name)=>{if(v.length!==SK_MAX||v.some(x=>typeof x!='number'||!isFinite(x)))throw Error('balance_orcs.js: '+name+' tiene que ser una lista de '+SK_MAX+' números (uno por nivel)')};
+const lvCheck=(v,name)=>{if(v.length!==SK_MAX||v.some(x=>typeof x!='number'||!isFinite(x)))throw Error('balance_orcs.js: '+name+' must be a list of '+SK_MAX+' numbers (one per level)')};
 function lvInit(o,name){for(const k of Object.keys(o)){const v=o[k];if(k=='_lv')continue;
  if(Array.isArray(v)){lvCheck(v,name+'.'+k);(o._lv||(o._lv={}))[k]=v;o[k]=v[0]}else if(v&&typeof v=='object')lvInit(v,name+'.'+k)}}
 for(const[name,o]of Object.entries({'AXE':AXE,'TRANCE':TRANCE,'TOTEMS':TOTEMS,'BOW':BOW,'DRUID.roots':DRUID.roots,'DRUID.rejuvenate':DRUID.rejuvenate,
@@ -32,7 +32,7 @@ const CLASS_ATTRS=CLASSES.map(c=>({str:c[8],agi:c[9],int:c[10]}));
 const byClass=fn=>CLASSES.map((_,w)=>ABILITIES.slice(w*3,w*3+3).map(fn));
 // Cooldown and mana per level: CD_LV[class][skill][level-1].
 const lvList=(v,name)=>{if(!Array.isArray(v))return Array(SK_MAX).fill(v);lvCheck(v,name);return v};
-const CD_LV=byClass(h=>lvList(h[1],h[0]+' (recarga)')),MC_LV=byClass(h=>lvList(h[2],h[0]+' (maná)'));
+const CD_LV=byClass(h=>lvList(h[1],h[0]+' (cooldown)')),MC_LV=byClass(h=>lvList(h[2],h[0]+' (mana)'));
 const CDM_BASE=CD_LV.map(c=>c.map(l=>round4(l[0]*TS)));
 const ARENA_CLS=CLASSES.map(c=>c[11]),ARENA_SKL=CLASSES.map(c=>c[18]);
 const CLASS_BASE=CLASSES.map(c=>({hp:c[12],mp:c[13],hpLv:c[14],mpLv:c[15],dmgLv:c[16],dmg:c[17],hpR:c[19],mpR:c[20],hpRLv:c[21],mpRLv:c[22]}));

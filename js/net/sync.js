@@ -6,10 +6,12 @@ let snapSeq=0,snapT=0;const GSK=new Map(),GM=new Map(),GS={q:0,wave:0},GPR=new M
 const EVQ=[];let evLocal=0,PID=0;
 function emit(k,a,to){if(evLocal)return;if(NET.role=='host'&&EVQ.length<80)EVQ.push([k,a,to==null?-1:to]);if(REC.on&&NET.role!='guest'&&REC.ev.length<160&&(to==null||(LP&&to==LP.slot)))REC.ev.push([k,a])}
 function localOnly(fn){evLocal++;try{fn()}finally{evLocal--}}
+// Localized specs (lk, js/core/update.js) travel as-is so each guest translates them. Guests can't restart the match (they wait for the host); replays drop the "tap to..." line.
+const LK_GUEST={'msg.tap_to_continue':'msg.waiting_for_host'},LK_REPLAY={'msg.tap_to_continue':'','msg.tap_to_retry':'','msg.tap_to_play_again':''};
 (()=>{const v=p=>[r2(p.x),r2(p.y||0),r2(p.z)];
  const _ring=ring;ring=(x,z,r,c)=>{_ring(x,z,r,c);emit('ring',[r2(x),r2(z),r2(r),c])};
  const _burst=burst;burst=(p,c,n)=>{_burst(p,c,n);emit('burst',[...v(p),c,n==null?7:n])};
- const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),String(t).slice(0,24),c])};
+ const _pop=pop;pop=(p,t,c)=>{_pop(p,t,c);emit('pop',[...v(p),lkOk(t)?t:String(t).slice(0,24),c])};
  const _slash=slash;slash=w=>{_slash(w);emit('slash',[w.arc,w.rng,P.id])};
  const _msg=showMsg;showMsg=(h,ms,big)=>{_msg(h,ms,big);emit('msg',[h,ms,big?1:0])};
  for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!='function')continue;const pers=k=='hurt'||k=='lvl'||k=='lvlUp';SFX[k]=(...a)=>{f(...a);emit('sfx',[k,...a.filter(x=>typeof x=='number')],pers?P.slot:null)}}})();
@@ -19,10 +21,12 @@ function evPlay(ev){if(!Array.isArray(ev)||typeof ev[0]!='string'||!Array.isArra
  switch(k){
   case'ring':if(nums(4))ring(a[0],a[1],a[2],a[3]);break;
   case'burst':if(nums(5))burst(V(a[0],a[1],a[2]),a[3],Math.min(30,a[4]));break;
-  case'pop':if(nums(3)&&typeof a[3]=='string'&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
+  case'pop':if(nums(3)&&(typeof a[3]=='string'||lkOk(a[3]))&&okCol(a[4]))pop(V(a[0],a[1],a[2]),a[3],a[4]);break;
   case'slash':if(nums(3)){const pl=PL[a[2]];if(pl)withP(pl,()=>slash({arc:a[0],rng:a[1]}))}break;
   case'sfx':if(typeof a[0]=='string'&&typeof SFX[a[0]]=='function')SFX[a[0]](...a.slice(1).filter(fin));break;
-  case'msg':if(typeof a[0]=='string')showMsg((REPLAY.on?safeH(a[0]).replace(/(<br>)?Toca para [^<]*/g,''):safeH(a[0])).replace('Toca para continuar','Esperando al anfitrión'),fin(a[1])?a[1]:0,a[2]===1);break;
+  // Plain strings: texts built by older code and older replays (whose Spanish "tap to..." line is stripped); specs are translated here.
+  case'msg':if(typeof a[0]=='string')showMsg(REPLAY.on?safeH(a[0]).replace(/(<br>)?Toca para [^<]*/g,''):safeH(a[0]),fin(a[1])?a[1]:0,a[2]===1);
+   else if(lkOk(a[0]))showMsg(lkTxt(a[0],1,REPLAY.on?LK_REPLAY:LK_GUEST),fin(a[1])?a[1]:0,a[2]===1);break;
   case'kill':if(nums(2))killShow(a[0],a[1]);break;
   case'rjb':if(nums(3)){const pl=PL[a[2]];if(pl)rjBolt(V(a[0],0,a[1]),pl)}break;
   case'ifx':if(typeof a[0]=='string'&&Object.hasOwn(IFXK,a[0])&&a.slice(1,5).every(fin))IFXK[a[0]](a[1],a[2],a[3],a[4]);break;
@@ -94,7 +98,7 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'attack':command(pl,'attack',{aim});break;
   case'skill':if(Number.isInteger(m.i)&&m.i>=0&&m.i<3)command(pl,'skill',{i:m.i,btn:m.b==1});break;
   case'release':command(pl,'release',{btn:m.b==1});break;
-  case'dash':command(pl,'dash');break;
+  case'dash':command(pl,'dash',{dir:okPt(m.d)&&Math.hypot(m.d[0],m.d[1])>.01?V(m.d[0],0,m.d[1]).normalize():null});break;
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
   case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
@@ -104,7 +108,7 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'use':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'use',{i:m.i,aim});break}}
 
 let inT=0,inLast='',atkT=0;
-function sendInput(){const now=performance.now();if(now-inT<33||!NET.conn)return;const k=kdir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
+function sendInput(){tcTick();const now=performance.now();if(now-inT<33||!NET.conn)return;const k=moveDir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'||TOUCH_IN.atk?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
  if(key==inLast&&now-inT<250)return;inT=now;inLast=key;netSend(NET.conn,{t:'in',mv:[r2(k.x),r2(k.z)],a,atk})}
 function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  if(type=='attack'){const now=performance.now();if(now-atkT<100)return;atkT=now;m.a=d&&d.aim?[r2(d.aim.x),r2(d.aim.z)]:a}
@@ -116,7 +120,8 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='move'){m.i=d.a;m.j=d.b}
  else if(type=='use'){m.i=d.i;m.a=a}
  else if(type=='ready'||type=='undo'){}
- else if(type!='dash')return;
+ else if(type=='dash'){if(d&&d.dir)m.d=[r2(d.dir.x),r2(d.dir.z)]}
+ else return;
  netSend(NET.conn,m)}
 
 // Replays drive the guest renderer off their own clock (frame time while applying, playback time while drawing).
@@ -171,7 +176,7 @@ function applyPl(pl,o){
  pl.icd={};if(o.icd&&typeof o.icd=='object')for(const k in o.icd)if(ITEM_BY_ID[k]&&fin(o.icd[k]))pl.icd[k]=o.icd[k];
  pl.regs=Array.isArray(o.rg2)?o.rg2.filter(r=>Array.isArray(r)&&ITEM_BY_ID[r[0]]&&r.slice(1).every(fin)).map(r=>({id:r[0],t:r[1],hp:r[2],mp:r[3]})):[];
  pl.au=Array.isArray(o.au)&&o.au.every(fin)?o.au:[0,0];pl.shopReady=o.sr==1}
-function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?'El anfitrión salió de la pestaña':'Pausa del anfitrión';$('pmb').innerHTML=MUSIC.btn();pm.classList.remove('h')}else pm.classList.add('h')}
+function onHostPause(on){GS.hostPaused=!!on;const pm=$('pm');if(on){$('pmt').textContent=on==2?tl('net.host_left_tab'):tl('net.host_paused');$('pmb').innerHTML=MUSIC.btn();pm.classList.remove('h')}else pm.classList.add('h')}
 function smpAt(o,rt){const a=o.smp;if(!a||!a.length)return null;if(rt<=a[0].t)return a[0];const l=a[a.length-1];if(rt>=l.t)return l;
  for(let i=a.length-1;i>0;i--){const s0=a[i-1],s1=a[i];if(rt>=s0.t){if(Math.hypot(s1.x-s0.x,s1.z-s0.z)>6)return s0;const k=(rt-s0.t)/(s1.t-s0.t||1);let d=s1.ry-s0.ry;d=Math.atan2(Math.sin(d),Math.cos(d));return{x:s0.x+(s1.x-s0.x)*k,z:s0.z+(s1.z-s0.z)*k,ry:s0.ry+d*k}}}
  return l}

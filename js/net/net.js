@@ -74,35 +74,40 @@ function netStartWatch(){clearInterval(netWatchT);netWatchT=setInterval(()=>{con
  if(NET.role=='host'){for(const [slot,c] of [...NET.conns]){if(now-(c._seen||now)>NET_TIMEOUT){NET.conns.delete(slot);try{c.close()}catch(e){}NET.on.leave(slot)}}
   netBroadcast({t:'succ',g:NET.gen,o:netOrder()})}
  else if(NET.role=='guest'&&NET.conn&&now-(NET.conn._seen||now)>NET_TIMEOUT)NET.on.closed('timeout')},2000)}
-function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
+function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search){history.replaceState(null,'',location.pathname);shareMeta()}}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
  for(const k of NET.conns.values())try{netSend(k,{t:'bye'});setTimeout(()=>{try{k.close()}catch(e){}},50)}catch(e){}
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0;NET.cap=4;NET.succ=[];NET.gen=0}
 
 // Room directory (no server): the first client to claim a peer id (REG_P+slot) keeps the list in memory. Hosts of public rooms report
-// to it over a data connection (it drops the room when that closes) and "Ver partidas" asks it for the list. If the holder leaves,
+// to it over a data connection (it drops the room when that closes) and "Browse games" asks it for the list. If the holder leaves,
 // everyone who still needs it reconnects after a random delay and one of them takes over.
 // A holder can be unreachable (dead tab, bad network) and its id can't be taken back, so there are REG_N slots: if one doesn't answer, try the next.
 // localhost uses its own ids so dev tabs never block the real site.
-const REG_P=/^(localhost|127\.)/.test(location.hostname)?'orcg-dev-reg':'orcg-v1-reg',REG_N=3,REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null,rtt:-1,pt:0};
+// A host that vanishes without a clean close (tab killed, phone asleep, network drop) leaves its data connection half-open for a long
+// time, so its room would stay listed next to the one it opens after reloading. Every client pings the holder every 5 s: the holder
+// drops rooms it hasn't heard from in REG_STALE ms, and a room re-published under the same code replaces the older entry.
+const REG_P=/^(localhost|127\.)/.test(location.hostname)?'orcg-dev-reg':'orcg-v1-reg',REG_N=3,REG_STALE=30000,REG={peer:null,conn:null,isReg:false,rooms:new Map(),mine:null,want:0,cb:null,rtt:-1,pt:0,st:0};
 // Private rooms are listed too (p:1) but never carry their code: it is only shared by the host. ms = the host's RTT to the directory (-1 unknown).
 const regInfo=r=>{if(!r||typeof r!='object')return null;const p=r.p?1:0,code=p?'':netCleanCode(r.code);if(!p&&code.length!=NET_CODE_LEN)return null;const n=x=>Math.max(0,Math.min(99,x|0));
  return{code,p,ms:typeof r.ms=='number'&&r.ms>=0?Math.min(9999,r.ms|0):-1,host:String(r.host||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,16),mode:n(r.mode),map:n(r.map),n:n(r.n),c:Math.max(2,Math.min(NET_MAXP,r.c|0||4)),live:r.live?1:0,v:r.v|0}};
 const regAll=()=>[...REG.rooms.values()];
-function regAccept(c){c.on('data',m=>{if(!m||typeof m!='object')return;
-  if(m.r=='room'){const i=regInfo(m.room);if(i&&(REG.rooms.has(c)||REG.rooms.size<60))REG.rooms.set(c,i);else REG.rooms.delete(c)}
+function regAccept(c){c._seen=Date.now();c.on('data',m=>{if(!m||typeof m!='object')return;c._seen=Date.now();
+  if(m.r=='room'){const i=regInfo(m.room);if(i&&(REG.rooms.has(c)||REG.rooms.size<60)){if(i.code)for(const[k,o]of REG.rooms)if(k!==c&&o.code==i.code)regDrop(k);REG.rooms.set(c,i)}else REG.rooms.delete(c)}
   else if(m.r=='list')try{c.send({r:'rooms',rooms:regAll()})}catch(e){}
   else if(m.r=='ping')try{c.send({r:'pong',n:m.n})}catch(e){}});
  c.on('close',()=>REG.rooms.delete(c));c.on('error',()=>{})}
-function regKill(){const p=REG.peer;clearInterval(REG.pt);REG.peer=REG.conn=null;REG.isReg=false;REG.rtt=-1;REG.rooms.clear();if(p)try{p.destroy()}catch(e){}}
+function regDrop(k){REG.rooms.delete(k);if(k!=='self')try{k.close()}catch(e){}}
+function regSweep(){const t=Date.now()-REG_STALE;for(const k of[...REG.rooms.keys()])if(k!=='self'&&!(k._seen>t))regDrop(k)}
+function regKill(){const p=REG.peer;clearInterval(REG.pt);clearInterval(REG.st);REG.peer=REG.conn=null;REG.isReg=false;REG.rtt=-1;REG.rooms.clear();if(p)try{p.destroy()}catch(e){}}
 function regLost(p){if(REG.peer!==p)return;regKill();if(REG.want||REG.mine)setTimeout(regStart,500+Math.random()*1500)}
-function regPush(){const i=REG.mine&&{...REG.mine,ms:REG.rtt};if(REG.isReg){if(i)REG.rooms.set('self',i);else REG.rooms.delete('self')}else if(REG.conn&&REG.conn.open)try{REG.conn.send({r:'room',room:i})}catch(e){}}
+function regPush(){const i=REG.mine&&{...REG.mine,ms:REG.rtt};if(REG.isReg){if(i){if(i.code)for(const[k,o]of REG.rooms)if(k!=='self'&&o.code==i.code)regDrop(k);REG.rooms.set('self',i)}else REG.rooms.delete('self')}else if(REG.conn&&REG.conn.open)try{REG.conn.send({r:'room',room:i})}catch(e){}}
 // Estimated ping to a listed host: its RTT to the directory plus ours (-1 if either is unknown).
 const regPing=r=>r.ms<0||REG.rtt<0?-1:r.ms+REG.rtt;
 function regAsk(){if(!REG.cb)return;if(REG.isReg)REG.cb(regAll());else if(REG.conn&&REG.conn.open)try{REG.conn.send({r:'list'})}catch(e){}}
 function regStart(i=0){if(REG.peer||typeof Peer=='undefined'||!(REG.want||REG.mine))return;
  const p=REG.peer=new Peer(REG_P+i,netOpts());let ok=0;
- p.on('open',()=>{ok=1;REG.isReg=true;REG.rtt=0;p.on('connection',regAccept);regPush();regAsk()});
+ p.on('open',()=>{ok=1;REG.isReg=true;REG.rtt=0;clearInterval(REG.st);REG.st=setInterval(regSweep,5000);p.on('connection',regAccept);regPush();regAsk()});
  p.on('error',e=>{if(ok)return;if(e.type=='unavailable-id'){regKill();regJoin(i)}else regLost(p)});
  p.on('disconnected',()=>{if(ok&&!p.destroyed)try{p.reconnect()}catch(e){}})}
 function regNext(p,i){if(REG.peer!==p)return;if(i+1<REG_N){regKill();regStart(i+1)}else regLost(p)}

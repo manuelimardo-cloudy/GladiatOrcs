@@ -32,45 +32,47 @@ function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)re
  const dealt=Math.max(0,b-pool());if(!dealt)return;
  warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
  pvpCredit(A,Vt,dealt)}
-// Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by Sangre de guerra.
+// Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by War Blood.
 function pvpCredit(A,Vt,dealt){A.dd=(A.dd||0)+dealt;tmDmg(dealt);
  if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p']])if(k>0)tmHeal(A,dealt*k,s)
  if(Vt.down){A.kills=(A.kills||0)+1;tmKill();killFeed(A,Vt);if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
 
-const plName=pl=>String(pl&&pl.name||'Gladiador').replace(/[<>&"']/g,'');
+const plName=pl=>String(pl&&pl.name||tl('lobby.gladiator')).replace(/[<>&"']/g,'');
 // Kill announcement: banner at the top centre (3 s, then fades) plus a line in the game chat. The host calls killFeed;
 // guests get the 'kill' event and run killShow.
 const KILL_MS=3000,KILL_FADE_MS=600,KILL_MAX=4;
 const teamCss=pl=>'#'+teamCol(pl.team).toString(16).padStart(6,'0');
-function killShow(ks,vs){const a=PL.find(p=>p.slot===ks),v=PL.find(p=>p.slot===vs);if(!a||!v)return;
+function killShow(ks,vs){const a=PL.find(p=>p.slot===ks),v=PL.find(p=>p.slot===vs);if(!a||!v||REPLAY.amb)return;   // background menu replay: no banners
  const box=$('killfeed'),row=document.createElement('div'),nm=pl=>{const b=document.createElement('b');b.textContent=plName(pl);b.style.color=teamCss(pl);return b};
- row.append('⚔ ',nm(a),' asesinó a ',nm(v));box.append(row);while(box.children.length>KILL_MAX)box.firstChild.remove();
+ row.append('⚔ ',nm(a),' '+tl('lobby.killed'),nm(v));box.append(row);while(box.children.length>KILL_MAX)box.firstChild.remove();
  setTimeout(()=>{row.classList.add('out');setTimeout(()=>row.remove(),KILL_FADE_MS)},KILL_MS);
  if(!REPLAY.on&&window.chatKill)chatKill(a,v)}
 function killFeed(A,V){killShow(A.slot,V.slot);emit('kill',[A.slot,V.slot])}
 // Teams still in the match (someone connected), and those with someone standing.
 const arenaTeams=(ok=p=>!p.gone)=>[...new Set(PL.filter(ok).map(p=>p.team))];
-const teamLabel=t=>{const tm=PL.filter(p=>p.team===t);return ARENA.mode==1||tm.length==1?plName(tm[0]):'equipo '+TEAMN[t]};
+// Winner label: the player's name (string) or, for a team, a localized spec (lk, js/net/sync.js) so each client reads its own language.
+const teamLabel=t=>{const tm=PL.filter(p=>p.team===t);return ARENA.mode==1||tm.length==1?plName(tm[0]):lk(t?'arena.team_blue':'arena.team_red')};
 const scoreTxt=()=>ARENA.mode==1?PL.filter(p=>!p.gone).map(p=>plName(p)+' '+ARENA.score[p.team]).join(' · '):TEAMI[0]+' '+ARENA.score[0]+' – '+ARENA.score[1]+' '+TEAMI[1];
-function arenaHud(){return'⚔ '+(ARENA.mode==1?'Todos contra todos':'Equipos')+' · Ronda '+Math.max(1,ARENA.round)+' · '+scoreTxt()}
+function arenaHud(){return tl('arena.hud',[tl(ARENA.mode==1?'arena.ffa':'arena.teams'),Math.max(1,ARENA.round),scoreTxt()])}
 
 // Replaces defeatCheck in the arena (called from hurtP with P = the player who just fell, and on disconnects).
 // Always returns true so hurtP skips the co-op "an ally can revive you" message.
 function arenaDown(){if(state!='play'||ARENA.next>0)return true;
  const alive=arenaTeams(p=>!p.down&&!p.gone);
- if(alive.length>1){if(P&&P.down&&!P.gone){const m='¡Caíste!<br><small>Volvés en la próxima ronda</small>';if(P===LP)localOnly(()=>showMsg(m,2500));else if(!P.bot)emit('msg',[m,2500],P.slot)}return true}
+ if(alive.length>1){if(P&&P.down&&!P.gone){const m=lk('msg.downed_arena');if(P===LP)localOnly(()=>showMsg(m,2500));else if(!P.bot)emit('msg',[m,2500],P.slot)}return true}
  const w=alive.length?alive[0]:-1;if(w>=0)ARENA.score[w]++;
  if(w>=0&&ARENA.score[w]>=ARENA.WIN)arenaEnd(w);
- else{showMsg((w<0?'¡Empate!':'Ronda para '+teamLabel(w))+'<br><small>'+scoreTxt()+'</small>',2600);ARENA.next=3}
+ else{showMsg(w<0?lk('arena.draw',[scoreTxt()]):lk('arena.round_to',[teamLabel(w),scoreTxt()]),2600);ARENA.next=3}
  return true}
+// why: optional i18n key of the reason, shown above the score.
 function arenaEnd(w,why){state='over';overT=T;tmEnd('end',w);SFX.lvlUp();const lb=teamLabel(w);
- showMsg('¡Victoria '+(lb.startsWith('equipo')?'del ':'de ')+lb+'!<br><small>'+(why?why+'<br>':'')+scoreTxt()+'<br>Toca para continuar</small>',0,1)}
+ showMsg(lk('arena.match_over',[lk(typeof lb=='object'?'arena.victory_team':'arena.victory_player',[lb]),why?lk(why):'',scoreTxt(),lk('msg.tap_to_continue')]),0,1)}
 
 // Spawn spots: teams on opposite sides with teammates side by side, or free-for-all players spread around the ring; nudged off pillars and water.
 function arenaSpot(x0,z0){for(let k=0;k<80;k++){const a=k*2.4,r=k*.18,x=x0+Math.cos(a)*r,z=z0+Math.sin(a)*r;if(ptFree(x,z,1.1)&&Math.hypot(x,z)<ARENA.R-2)return{x,z}}return{x:x0,z:z0}}
 function arenaRound(){
  const left=arenaTeams();
- if(left.length<2)return arenaEnd(left.length?left[0]:0,'Los rivales abandonaron la arena');
+ if(left.length<2)return arenaEnd(left.length?left[0]:0,'arena.rivals_left');
  // From the second round on, every orc levels up ARENA_LV_ROUND times: same stat gains as the co-op level up, plus a skill point each.
  if(ARENA.round>0&&ARENA_LV_ROUND>0)for(const pl of PL){if(pl.gone)continue;withP(pl,()=>{for(let i=0;i<ARENA_LV_ROUND;i++){P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;P.dmg+=CLASS_BASE[P.w].dmgLv;P.mmp+=CLASS_BASE[P.w].mpLv;regenLv(P);P.pend++}capPend(P);if(P.pend>0&&(P.bot||P!==LP&&!ONLINE()))autoSpend(P)})}
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
@@ -85,11 +87,11 @@ function arenaRound(){
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
    const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.slowF=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
- SFX.wave();showMsg('Ronda '+ARENA.round+'<br><small>'+scoreTxt()+'</small>',1400)}
+ SFX.wave();showMsg(lk('arena.round_start',[ARENA.round,scoreTxt()]),1400)}
 
 // Host tick in place of waveTick: countdown, time between rounds, and proxy status (CC timers, poison and DoTs).
 function arenaTick(dt){const rs=dt/TS;
- if(ARENA.frz>0){const a=Math.ceil(ARENA.frz);ARENA.frz-=rs;const b=Math.ceil(Math.max(0,ARENA.frz));if(b!=a)showMsg(b>0?''+b:'¡A luchar!',b>0?700:900)}
+ if(ARENA.frz>0){const a=Math.ceil(ARENA.frz);ARENA.frz-=rs;const b=Math.ceil(Math.max(0,ARENA.frz));if(b!=a)showMsg(b>0?''+b:lk('arena.fight'),b>0?700:900)}
  if(ARENA.next>0){ARENA.next-=rs;if(ARENA.next<=0)arenaRound()}
  for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;e.slowH-=dt;e.slowF-=dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);
   if(pl.down||pl.gone){e.starT=e.slowI=e.slowW=e.slowC=e.slowF=e.wbsT=e._fear=e.alcT=e.alcN=0;e.cu=e.bdot=e.det=e.wbb=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.mal=null;e.slowD=0;continue}
@@ -99,7 +101,7 @@ function arenaTick(dt){const rs=dt/TS;
 let arenaRing=null;
 function arenaRingSet(on){if(arenaRing){kill(arenaRing);arenaRing=null}if(on){arenaRing=flat(geo('Ring',ARENA.R-.3,ARENA.R,96),fx(0xc88a30,.5,{depthWrite:false}),0,.06,0);S.add(arenaRing)}}
 
-// Map 0, "Coliseo": purely visual Roman amphitheatre around the ring (sand floor, stepped seating, arched outer wall). The player is clamped to ARENA.R so it needs no collision.
+// Map 0, "Colosseum": purely visual Roman amphitheatre around the ring (sand floor, stepped seating, arched outer wall). The player is clamped to ARENA.R so it needs no collision.
 let coli=null;
 // Spectators standing on the stepped seating: two instanced meshes (body + head) with per-instance colours.
 function crowd(add,R){const spots=[];
@@ -122,7 +124,7 @@ function coliSet(on){if(coli){kill(coli);coli=null}if(!on)return;
  for(let i=0;i<4;i++){const a=i*PI/2,x=Math.cos(a)*(R+.4),z=Math.sin(a)*(R+.4),g=add(B(3.4,3,.8,0x1a1410,x,1.5,z));g.rotation.y=-a+PI/2;
   const t=a+.18;add(B(.2,1.8,.2,0x4a3020,Math.cos(t)*(R-.3),.9,Math.sin(t)*(R-.3)));add(I(.28,0xffa030,Math.cos(t)*(R-.3),1.95,Math.sin(t)*(R-.3))).material=MB(0xffa030)}}
 
-// Map 1, "Fuerte": a walled keep in the middle of the ring (the co-op wall/gate builders), 4 gates and 4 cover blocks inside.
+// Map 1, "Fort": a walled keep in the middle of the ring (the co-op wall/gate builders), 4 gates and 4 cover blocks inside.
 // It is built per match (not baked into the world), so collision, nav grid and minimap are refreshed when it appears or goes.
 const FORT_R=8.5,FORT_SPAWN=16;let fort=null,fortWL=[];
 function fortSet(on){if(!fort&&!on)return;
@@ -144,7 +146,7 @@ function fortSet(on){if(!fort&&!on)return;
  const held=()=>ARENA.on&&(ARENA.frz>0||kbOn(P)||!!(P.pvpE&&P.pvpE._st>0));
  const _attack=attack;attack=function(){if(!held())_attack()};
  const _skill=skill;skill=function(i){if(!held())_skill(i)};
- const _dash=dash;dash=function(){if(!held())_dash()};
+ const _dash=dash;dash=function(dir){if(!held())_dash(dir)};
  // Fear is handled in updPlayer / command(); the blood trail slows like any other slow.
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);

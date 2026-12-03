@@ -12,7 +12,7 @@ function illuStatus(e,dt){if(e.starT>0)e.starT-=dt;if(e.slowI>0)e.slowI-=dt}
 // The clone only exists in the arena grounds: it waits (hidden) while its owner is at the market.
 const cloneOn=pl=>!!pl.clOn&&state!='shop'&&!pl.down&&!pl.gone;
 // Point both the illusionist and the clone aim at: the cursor (mouse), else straight ahead of the illusionist.
-const illuAim=rng=>ptype=='mouse'?{x:CUR.x,z:CUR.z}:aimFar(rng);
+const illuAim=rng=>cursorAim()?{x:CUR.x,z:CUR.z}:aimFar(rng);
 function cloneAct(a){P.clr=a;V_('illuact',pid())}
 
 // --- Basic attack: a thin straight cut that lands after a delay. The owner's and the clone's share `hits`.
@@ -35,14 +35,14 @@ function starBoom(f){const c=f.c,{x,z}=f.m.position;V_('starboom',x,z,c.radius);
  const g=f.grp;
  eachE(x,z,c.radius,e=>{hurt(e,f.d,false);if(!e.dead)starMark(e,c);
   // Enemy hit by both stars of the same cast: the owner recovers mana (once per cast).
-  if(g&&!e.t.crate){if(g.has(e)&&!g.paid&&P.mp<P.mmp){g.paid=1;const m=Math.min(P.mmp-P.mp,P.mmp*c.mana);P.mp+=m;pop(P.p,'+'+Math.round(m)+' maná','#7fb0ff')}g.add(e)}},true)}
+  if(g&&!e.t.crate){if(g.has(e)&&!g.paid&&P.mp<P.mmp){g.paid=1;const m=Math.min(P.mmp-P.mp,P.mmp*c.mana);P.mp+=m;pop(P.p,lk('float.plus_mana',[Math.round(m)]),'#7fb0ff')}g.add(e)}},true)}
 // Put the clone at the aimed point (pushed out of walls and water, kept inside the arena).
 function clonePlace(){const c=nv(ILLUSION.clone,0),t=aimPoint(c.def,c.max),q=V(t.x,0,t.z);solid(q,PCR);clampArena(q,1);
  if(ARENA.on){const r=Math.hypot(q.x,q.z),lim=ARENA.R-PCR;if(r>lim){q.x*=lim/r;q.z*=lim/r}}
  // Moved again before arriving: the new trip starts where the twin is right now.
  const moved=P.clOn,from=P.cmv?cloneAt(P.cmv,P.cmv.s):{x:P.clx,z:P.clz},ox=from.x,oz=from.z;if(moved)V_('illupuff',ox,oz);
  P.clOn=1;P.clx=q.x;P.clz=q.z;P.clr=P.g.rotation.y;V_('illuspawn',q.x,q.z);
- if(moved)cloneStrike(ox,oz,q.x,q.z,c);else pop(q,'Alma gemela',"#ffa0d8")}
+ if(moved)cloneStrike(ox,oz,q.x,q.z,c);else pop(q,lk('skill.soulmate'),"#ffa0d8")}
 // The twin was moved: it travels to the new spot at strikeVel, hitting once every enemy it runs into on the way and, when it
 // arrives, every enemy where it lands. So the hit can be dodged. P.cmv is the trip in progress (host/solo only).
 function cloneStrike(x0,z0,x1,z1,c){P.cmv={x0,z0,x1,z1,len:Math.hypot(x1-x0,z1-z0),s:0,c,d:(c.strike+apAdd(c.strikeAp))*skillDmgMult(),hits:new Set};SFX.illucast()}
@@ -52,13 +52,13 @@ function cloneHit(m,e){if(m.hits.has(e))return;m.hits.add(e);const before=P.dd||
  if(!e.pvp||!((P.dd||0)>before))return;
  // The first rival orc hurt on a trip shields the team; each one hurt gives mana back.
  if(!m.shielded){m.shielded=1;soulShield(m.c)}
- const mp=Math.min(P.mmp-P.mp,P.mmp*m.c.manaOrc);if(mp>0){P.mp+=mp;pop(P.p,'+'+Math.round(mp)+' maná','#7fb0ff')}}
+ const mp=Math.min(P.mmp-P.mp,P.mmp*m.c.manaOrc);if(mp>0){P.mp+=mp;pop(P.p,lk('float.plus_mana',[Math.round(mp)]),'#7fb0ff')}}
 // Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
 const soulAmount=c=>(c.shield+apAdd(c.shieldAp))*arHeal();
-// P and every ally within Nova de magia's radius of P get a timed shield. A new one replaces the old one.
+// P and every ally within Magic Nova's radius of P get a timed shield. A new one replaces the old one.
 function soulShield(c){const hp=soulAmount(c),du=c.shieldDur*TS,R=nv(ILLUSION.nova,2).radius,ids=[];
  for(const pl of PL){if(pl.down||pl.gone||(pl!==P&&(!ally(pl,P)||Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)>R+PCR)))continue;
-  pl.soul={hp,max:hp,t:du,dur:du};tmShield(P,hp,'s0');ids.push(PL.indexOf(pl));pop(pl.p,'+'+Math.round(hp)+' escudo','#d8a0ff')}
+  pl.soul={hp,max:hp,t:du,dur:du};tmShield(P,hp,'s0');ids.push(PL.indexOf(pl));pop(pl.p,lk('float.plus_shield',[Math.round(hp)]),'#d8a0ff')}
  V_('soulcast',pid(),R,ids)}
 function soulTick(dt){const s=P.soul;if(!s)return;s.t-=dt;if(s.t<=0||s.hp<=0){P.soul=null;V_('soulpop',pid())}}
 // Advances P's travelling twin: hits along the stretch covered in this step, and the landing zone on arrival.
@@ -81,7 +81,7 @@ function novaPulse(){const c=nv(ILLUSION.nova,2),r=c.radius,two=cloneOn(P),inR=(
   if(a)hurt(e,P.nvD,false);if(b&&!e.dead)hurt(e,P.nvD*nv(ILLUSION.clone,0).dm,false)}
  if(!both)return;
  tmHeal(P,(P.max*c.heal+apAdd(c.apHeal))*c.tick*arHeal(),'s2');
- if(P.mp<P.mmp){const m=Math.min(P.mmp-P.mp,P.mmp*c.mana*c.tick);P.mp+=m;P.nvM=(P.nvM||0)+m;if(P.nvM>=1){pop(P.p,'+'+Math.floor(P.nvM)+' maná','#7fb0ff');P.nvM%=1}}}
+ if(P.mp<P.mmp){const m=Math.min(P.mmp-P.mp,P.mmp*c.mana*c.tick);P.mp+=m;P.nvM=(P.nvM||0)+m;if(P.nvM>=1){pop(P.p,lk('float.plus_mana',[Math.floor(P.nvM)]),'#7fb0ff');P.nvM%=1}}}
 // The nova ends when its owner falls.
 function illuEnd(pl){pl.nvT=0;pl.nvN=0;pl.nvOn=0}
 

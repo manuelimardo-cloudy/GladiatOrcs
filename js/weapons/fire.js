@@ -17,14 +17,14 @@ function fireBoom(f){const c=f.c,{x,z}=f.m.position;
   FZN.push({x,z,r:c.r,t:dur,iv:b.tick*TS,nx:b.tick*TS,n,d:f.burn/n,ow:f.ow,src:f.src});burnFx(x,z,c.r,dur);emit('burn',[x,z,c.r,dur])}}
 function fireSkill(i){const p=P.p,sk=skillDmgMult();
  if(i==0){const c=nv(FIRE.big,0),t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-p.x,t.z-p.z));fireShot(1,abilityDmg(c.damage,c.ap)*sk,d/c.sp,abilityDmg(c.burn.damage,c.burn.ap)*sk)}
- if(i==1){const c=nv(FIRE.nova,1),iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,r:c.r,d:abilityDmg(c.damage,c.ap)*sk};P.dest=null;pop(p,'Canalizando…','#ffb040')}
- if(i==2){if(P.ffOn)feetOff('Pies apagados');else{P.ffOn=true;P.ffT=0;P.cd[2]=0;feetClear();pop(p,'¡Pies en llamas!','#ff8a30')}}}
+ if(i==1){const c=nv(FIRE.nova,1),iv=c.chan*TS/c.n;P.chan={n:c.n,iv,t:iv,r:c.r,d:abilityDmg(c.damage,c.ap)*sk};P.dest=null;pop(p,lk('float.channeling'),'#ffb040')}
+ if(i==2){if(P.ffOn)feetOff(lk('float.feet_off'));else{P.ffOn=true;P.ffT=0;P.cd[2]=0;feetClear();pop(p,lk('float.feet_on'),'#ff8a30')}}}
 // Burning feet last at most FIRE.feet.dur s; the cooldown starts when they go out (by hand, timeout or no mana). They also break every root and remove every movement slow.
 function feetOff(msg){P.ffOn=false;P.cd[2]=P.cmx[2]=nv(FIRE.feet,2).cd*TS;if(msg)pop(P.p,msg,'#c0a080')}
 function feetClear(){const e=P.pvpE;if(!e)return;if(e._rt>0){e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.slowW=e.slowC=e.slowF=e.wbsT=e.alcT=e.alcN=0}
 // Burning feet: drains mana every frame while on and switches itself off when mana runs out.
 const feetRate=()=>{const c=nv(FIRE.feet,2);return Math.min(c.max,c.drain+c.ramp*Math.floor(P.ffT||0))};
-function feetTick(dt){P.ffT=(P.ffT||0)+dt/TS;feetClear();if(P.ffT>=nv(FIRE.feet,2).dur){feetOff('Pies apagados');return}P.mp-=P.mmp*feetRate()*dt/TS;if(P.mp<=0){P.mp=0;feetOff();if(P===LP)pop(P.p,'Sin maná','#7fb0ff')}}
+function feetTick(dt){P.ffT=(P.ffT||0)+dt/TS;feetClear();if(P.ffT>=nv(FIRE.feet,2).dur){feetOff(lk('float.feet_off'));return}P.mp-=P.mmp*feetRate()*dt/TS;if(P.mp<=0){P.mp=0;feetOff();if(P===LP)pop(P.p,lk('passive.no_mana'),'#7fb0ff')}}
 // Nova channel: the caster can't move, attack or cast; dashing cancels it.
 function chanTick(dt){const c=P.chan;if(c.k=='lunge'){lungeTick(dt);return}if(c.k=='deton'){detonTick(dt);return}if(c.k=='bowpen'){c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.dur};if(c.t<=0){P.chan=null;P.cast=null;const q=c.c;parrow(abilityDmg(q.damage,q.ap),1,0,0,q.vel,q.range/q.vel)}return}c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.iv};
  while(c.t<=0&&c.n>0){c.n--;c.t+=c.iv;const{x,z}=P.p,r=c.r;ring(x,z,r,0xff6a20);V_('nova',x,z,r);burst(P.p,0xff7a20,16);SFX.nova();eachE(x,z,r,e=>{hurt(e,c.d*rnd(.95,1.05),false);knock(e,P.p,.4)},true)}

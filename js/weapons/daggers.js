@@ -93,7 +93,7 @@ const GHOSTM=new Map();
 const ghostOf=m=>{let g=GHOSTM.get(m);if(!g){g=m.clone();g.onBeforeCompile=m.onBeforeCompile;g.customProgramCacheKey=m.customProgramCacheKey;g.transparent=true;g.opacity=m.opacity*.35;g.depthWrite=false;GHOSTM.set(m,g)}return g};
 function ghostSet(pl,on){pl.g.traverse(m=>{if(!m.isMesh)return;const u=m.userData;
   if(on){if(!u.solidMat){u.solidMat=m.material;m.material=ghostOf(m.material)}}else if(u.solidMat){m.material=u.solidMat;delete u.solidMat}});pl.ghosted=on}
-// Trance de guerra: whole body glows red (Kyuubi-style aura), pulsing. Cloned materials are cached per original.
+// War Trance: whole body glows red (Kyuubi-style aura), pulsing. Cloned materials are cached per original.
 const REDM=new Map(),REDC=new THREE.Color(1,.28,.2);
 const redOf=m=>{let r=REDM.get(m);if(!r){r=m.clone();r.onBeforeCompile=m.onBeforeCompile;r.customProgramCacheKey=m.customProgramCacheKey;if(r.color)r.color.multiply(REDC);r.userData={};REDM.set(m,r)}return r};
 function tranceTint(pl,on){let sel=pl.g.userData.sel;

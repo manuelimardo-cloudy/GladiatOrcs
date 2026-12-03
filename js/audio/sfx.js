@@ -1,5 +1,11 @@
 // Synthesized sound effects.
 let AC,mute=false;
+// Master volume (0..1) from the pause-menu slider; every sound and the music route through OUT so one gain scales them all.
+const VOL_KEY='orcVolume';let masterVol=1,OUT=null;try{const v=parseFloat(localStorage.getItem(VOL_KEY));if(v>=0&&v<=1)masterVol=v}catch(e){}
+// Squared so the slider feels even to the ear (loudness is roughly logarithmic).
+const masterGain=()=>masterVol*masterVol;
+const audioOut=()=>{if(!OUT){OUT=AC.createGain();OUT.gain.value=masterGain();OUT.connect(AC.destination)}return OUT};
+const setVolume=v=>{masterVol=Math.max(0,Math.min(1,v));try{localStorage.setItem(VOL_KEY,String(masterVol))}catch(e){}if(OUT)OUT.gain.setTargetAtTime(masterGain(),AC.currentTime,.02)};
 // Recorded war drums for the wave start, decoded once the AudioContext exists; until then SFX.wave falls back to the synth.
 // Recorded one-shots (name -> file); SREC[name] holds the decoded buffer once loaded.
 // SAUD: plain <audio> elements, used when fetch() is blocked (game opened by double-click = file://) so no buffer can be decoded.
@@ -10,16 +16,16 @@ const lastSnd={};
 // Live voices (each sound is a few WebAudio nodes); past AV_MAX new sounds are dropped so big fights don't choke the audio thread.
 let AV=0;const AV_MAX=32,voice=n=>{AV++;n.onended=()=>AV--};
 function snd(a,b,d,ty,v){if(!AC||mute||AV>=AV_MAX)return;const t=AC.currentTime,key=ty+a;if(t-lastSnd[key]<.04)return;lastSnd[key]=t;
- const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);voice(o);o.start(t);o.stop(t+d)}
-const SFX={coin:()=>snd(900,1500,.08,'square',.05),swing:()=>snd(420,120,.14,'sawtooth',.05),hit:()=>snd(180,60,.1,'square',.06),die:()=>snd(140,40,.25,'sawtooth',.07),hurt:()=>snd(110,45,.22,'sawtooth',.09),totem:()=>snd(160,320,.35,'triangle',.12),skill:()=>snd(250,600,.25,'sine',.1),shoot:()=>snd(900,500,.08,'square',.03),rain:()=>{if(!AC||mute)return;sNoise(0,.14,rnd(3200,4200),900,.07,'bandpass',2);sTone(.1,rnd(150,190),60,.07,'triangle',.06)},fire:()=>snd(700,200,.12,'sawtooth',.04),wave:()=>{if(!AC||mute)return;if(WARB){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=WARB;g.gain.value=.375;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}for(const[t,v]of[[0,1.3],[.3,.8],[.48,.8],[.78,1.45]]){sTone(t,72,32,.6*v,'sine',.42*v,.002);sTone(t,130,55,.32*v,'sine',.16*v,.002);sTone(t,95,40,.45*v,'sawtooth',.1*v,.004,0,380);sTone(t+.025,88,38,.3*v,'sine',.15*v,.002);sNoise(t,.16,3000,250,.22*v,'lowpass',.9);sNoise(t,.55*v,700,70,.17*v,'lowpass',.7)}},lvl:()=>{snd(440,440,.12,'triangle',.1);setTimeout(()=>snd(554,554,.12,'triangle',.1),110);setTimeout(()=>snd(660,660,.25,'triangle',.1),220)}};
+ const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audioOut());voice(o);o.start(t);o.stop(t+d)}
+const SFX={coin:()=>snd(900,1500,.08,'square',.05),swing:()=>snd(420,120,.14,'sawtooth',.05),hit:()=>snd(180,60,.1,'square',.06),die:()=>snd(140,40,.25,'sawtooth',.07),hurt:()=>snd(110,45,.22,'sawtooth',.09),totem:()=>snd(160,320,.35,'triangle',.12),skill:()=>snd(250,600,.25,'sine',.1),shoot:()=>snd(900,500,.08,'square',.03),rain:()=>{if(!AC||mute)return;sNoise(0,.14,rnd(3200,4200),900,.07,'bandpass',2);sTone(.1,rnd(150,190),60,.07,'triangle',.06)},fire:()=>snd(700,200,.12,'sawtooth',.04),wave:()=>{if(!AC||mute)return;if(WARB){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=WARB;g.gain.value=.375;b.connect(g);g.connect(audioOut());voice(b);b.start();return}for(const[t,v]of[[0,1.3],[.3,.8],[.48,.8],[.78,1.45]]){sTone(t,72,32,.6*v,'sine',.42*v,.002);sTone(t,130,55,.32*v,'sine',.16*v,.002);sTone(t,95,40,.45*v,'sawtooth',.1*v,.004,0,380);sTone(t+.025,88,38,.3*v,'sine',.15*v,.002);sNoise(t,.16,3000,250,.22*v,'lowpass',.9);sNoise(t,.55*v,700,70,.17*v,'lowpass',.7)}},lvl:()=>{snd(440,440,.12,'triangle',.1);setTimeout(()=>snd(554,554,.12,'triangle',.1),110);setTimeout(()=>snd(660,660,.25,'triangle',.1),220)}};
 let NZB=null;const nzBuf=()=>{if(!NZB){const n=AC.sampleRate;NZB=AC.createBuffer(1,n,n);const d=NZB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return NZB};
 function sNoise(t0,d,f0,f1,v,ty='lowpass',q=1){if(AV>=AV_MAX)return;const t=AC.currentTime+t0,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nzBuf();s.loop=true;fl.type=ty;fl.Q.value=q;
  fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);
- s.connect(fl);fl.connect(g);g.connect(AC.destination);voice(s);s.start(t);s.stop(t+d+.05)}
+ s.connect(fl);fl.connect(g);g.connect(audioOut());voice(s);s.start(t);s.stop(t+d+.05)}
 function sTone(t0,a,b,d,ty,v,att=.008,vib=0,lp=0){if(AV>=AV_MAX)return;const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();let out=o;o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d);
  if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(lp,t);f.frequency.exponentialRampToValueAtTime(lp*.3,t+d);o.connect(f);out=f}
  if(vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=vib;lg.gain.value=a*.07;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05)}
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(g);g.connect(AC.destination);voice(o);o.start(t);o.stop(t+d+.05)}
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(g);g.connect(audioOut());voice(o);o.start(t);o.stop(t+d+.05)}
 SFX.pdie=(v=1)=>{if(!AC||mute)return;sNoise(0,.16,4000,300,.32*v);sTone(0,95,32,.55,'sine',.4*v);
  sTone(.05,230,62,1.15,'sawtooth',.15*v,.04,7,1500);sTone(.05,150,44,1.15,'square',.06*v,.04,5.5,650);sNoise(.06,.95,1000,180,.09*v,'bandpass',4)};
 SFX.thud=(v=1)=>{if(!AC||mute)return;sNoise(0,.32,700,60,.45*v);sTone(0,72,28,.38,'sine',.45*v);sNoise(.04,.55,2200,500,.05*v,'highpass')};
@@ -37,23 +43,23 @@ SFX.over=()=>{if(!AC||mute)return;[[220,0],[174.6,.5],[146.8,1]].forEach(([f,t])
 // T = sTone(start,from,to,dur,wave,vol,attack,vibrato,lowpass), N = sNoise(start,dur,from,to,vol,filter,q).
 const lastFx={};
 // Plays a recorded buffer; returns false while it isn't loaded so the caller can fall back to the synth.
-const recSnd=(k,v)=>{const d=SREC[k];if(!d){const a=SAUD[k];if(!a||a.error)return false;if(AV>=AV_MAX)return true;const c=a.cloneNode();c.volume=Math.min(1,v);c.play().catch(()=>{});return true}if(AV>=AV_MAX)return true;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=v;b.connect(g);g.connect(AC.destination);voice(b);b.start();return true};
+const recSnd=(k,v)=>{const d=SREC[k];if(!d){const a=SAUD[k];if(!a||a.error)return false;if(AV>=AV_MAX)return true;const c=a.cloneNode();c.volume=Math.min(1,v*masterGain());c.play().catch(()=>{});return true}if(AV>=AV_MAX)return true;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=v;b.connect(g);g.connect(audioOut());voice(b);b.start();return true};
 const addFx=(k,fn)=>{SFX[k]=()=>{if(!AC||mute)return;const t=AC.currentTime;if(t-lastFx[k]<.04)return;lastFx[k]=t;fn(sTone,sNoise)}};
 // Druid thorns: the 4 recordings layered at once; reversed (also all at once) when the roots catch someone. Reversed buffers are built on first use.
 const THK=['thorn1','thorn2','thorn3','thorn4'],THREV={};
-const thornSnd=rev=>{if(!THK.every(k=>SREC[k])){if(rev||!THK.every(k=>SAUD[k]&&!SAUD[k].error))return false;if(AV<AV_MAX)for(const k of THK)recSnd(k,.5);return true}if(AV>=AV_MAX)return true;for(const k of THK){let d=SREC[k];if(rev){if(!THREV[k]){const r=AC.createBuffer(d.numberOfChannels,d.length,d.sampleRate);for(let c=0;c<d.numberOfChannels;c++)r.getChannelData(c).set(d.getChannelData(c).slice().reverse());THREV[k]=r}d=THREV[k]}const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=.5;b.connect(g);g.connect(AC.destination);voice(b);b.start()}return true};
+const thornSnd=rev=>{if(!THK.every(k=>SREC[k])){if(rev||!THK.every(k=>SAUD[k]&&!SAUD[k].error))return false;if(AV<AV_MAX)for(const k of THK)recSnd(k,.5);return true}if(AV>=AV_MAX)return true;for(const k of THK){let d=SREC[k];if(rev){if(!THREV[k]){const r=AC.createBuffer(d.numberOfChannels,d.length,d.sampleRate);for(let c=0;c<d.numberOfChannels;c++)r.getChannelData(c).set(d.getChannelData(c).slice().reverse());THREV[k]=r}d=THREV[k]}const b=AC.createBufferSource(),g=AC.createGain();b.buffer=d;g.gain.value=.5;b.connect(g);g.connect(audioOut());voice(b);b.start()}return true};
 Object.entries({
  // War axe: whirlwind, war trance, shout. 'whirl' is each spin.
  w0_0:(T,N)=>{T(0,150,95,.22,'sawtooth',.09,.02,0,900);N(0,.3,500,2600,.12,'bandpass',2)},
- w0_1:(T,N)=>{if(GRRB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=GRRB;g.gain.value=.7;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}
+ w0_1:(T,N)=>{if(GRRB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=GRRB;g.gain.value=.7;b.connect(g);g.connect(audioOut());voice(b);b.start();return}
  for(let i=0;i<3;i++)T(i*.16,85,45,.14,'sine',.35);T(.1,130,260,.6,'sawtooth',.08,.15,9,900)},
- w0_2:(T,N)=>{if(SHOUTB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SHOUTB;g.gain.value=.7;b.connect(g);g.connect(AC.destination);voice(b);b.start();return}
+ w0_2:(T,N)=>{if(SHOUTB&&AV<AV_MAX){const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SHOUTB;g.gain.value=.7;b.connect(g);g.connect(audioOut());voice(b);b.start();return}
  T(0,240,150,.55,'sawtooth',.16,.03,14,1800);T(0,180,110,.55,'square',.07,.03,11,900);N(0,.5,1600,500,.14,'bandpass',2)},
  whirl:(T,N)=>{N(0,.18,700,3000,.14,'bandpass',3);T(0,260,110,.14,'sawtooth',.04)},
  // Axe spin: recorded whoosh, replayed on every spin hit so it covers the whole whirlwind.
- axewhirl:(T,N)=>{if(!WHOOB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=WHOOB;g.gain.value=.6;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
+ axewhirl:(T,N)=>{if(!WHOOB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=WHOOB;g.gain.value=.6;b.connect(g);g.connect(audioOut());voice(b);b.start()},
  // Axe basic attack: recorded sword whoosh, falls back to the synth swing until loaded.
- axeswing:(T,N)=>{if(!SWGB){T(0,420,120,.14,'sawtooth',.05);return}if(AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SWGB;g.gain.value=.6;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
+ axeswing:(T,N)=>{if(!SWGB){T(0,420,120,.14,'sawtooth',.05);return}if(AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=SWGB;g.gain.value=.6;b.connect(g);g.connect(audioOut());voice(b);b.start()},
  // Totems: fire, healing, stone claw.
  w1_0:(T,N)=>{N(0,.6,2400,200,.28);T(0,200,55,.45,'sawtooth',.12,.02,0,1200);T(0,75,35,.3,'sine',.25)},
  w1_1:(T,N)=>{[523,659,784,1047].forEach((f,i)=>T(i*.07,f,f,.4,'sine',.07,.03,5))},
@@ -166,7 +172,7 @@ Object.entries({
  charges:(T,N)=>{[700,900,1150,1500].forEach((f,i)=>T(i*.05,f,f*1.2,.1,'triangle',.07))},
  heal:(T,N)=>{[660,880,1320].forEach((f,i)=>T(i*.08,f,f,.45,'sine',.09,.03))},
  // Dash: recorded whoosh (audio/dash.ogg), silent until it has loaded.
- dash:(T,N)=>{if(!DASHB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=DASHB;g.gain.value=.5;b.connect(g);g.connect(AC.destination);voice(b);b.start()},
+ dash:(T,N)=>{if(!DASHB||AV>=AV_MAX)return;const b=AC.createBufferSource(),g=AC.createGain();b.buffer=DASHB;g.gain.value=.5;b.connect(g);g.connect(audioOut());voice(b);b.start()},
  roll:(T,N)=>{N(0,.3,1400,250,.18);N(.18,.16,900,200,.12)},
  flash:(T,N)=>{T(0,200,2400,.12,'square',.05);T(.1,2400,600,.18,'sine',.1);N(0,.15,7000,2000,.1,'highpass')},
  // Monster abilities: slime leap, bomb fuse and blast, specter, scorpion.
@@ -184,3 +190,11 @@ Object.entries({
  shadoworb:(T,N)=>{T(0,330,180,.22,'sine',.09,.02,9)},
  shadowboom:(T,N)=>{N(0,.32,1200,100,.22);T(0,140,40,.3,'sine',.25)}
 }).forEach(([k,fn])=>addFx(k,fn));
+// Volume slider pinned bottom-right of the pause overlay, next to the music button (outside #pmb so it survives menu redraws).
+{const box=document.getElementById('volbox'),sl=document.getElementById('volsl');if(box&&sl){
+ const sync=()=>{box.classList.toggle('mute',masterVol==0);box.classList.toggle('lo',masterVol>0&&masterVol<.5)};
+ sl.value=Math.round(masterVol*100);sync();
+ sl.addEventListener('input',()=>{setVolume(sl.value/100);sync()});
+ box.addEventListener('pointerdown',e=>e.stopPropagation());
+ // Hand focus back to the game so P / Escape keep working (input.js ignores keys typed into inputs).
+ sl.addEventListener('change',()=>sl.blur())}}

@@ -1,6 +1,6 @@
 // Windblade Master (weapon 15): three-hit combo with a piercing wind cut, wind clones and an airborne leap.
 // WINDBLADE is defined in balance_orcs.js. Times there are in seconds (multiplied by TS when used); "damage" is the damage (a list per level for skills).
-// "Orcos" are rival players (arena proxies, e.pvp); everything else is a monster.
+// "Orcs" are rival players (arena proxies, e.pvp); everything else is a monster.
 // Bleeds live on the target, one entry per stack: e.wbb=[{ow,src,n,iv,t,per}]. Stolen speed is e.wbsT / e.wbsK.
 // WBS: wind cuts in flight, WBK: returning dash clones, WBG: leap clones (host/solo only). WBV, WBM: visuals (everyone).
 const WBS=[],WBK=[],WBG=[],WBV=new Map(),WBM=new Map();
@@ -41,7 +41,7 @@ const windW=pl=>pl.wbW?1+Math.floor(99*Math.max(0,Math.min(1,1-pl.wbW.t/(WINDBLA
 // Passive: basic attacks on rival orcs steal movement speed.
 function windSteal(e){if(!e.pvp||e.dead||wlkDodged(e))return;const k=windStealK(),t=WINDBLADE.passive.stealDur*TS;
  const fresh=!(e.wbsT>0);e.wbsK=k;e.wbsT=t;P.wbsK=k;P.wbsT=t;
- if(fresh){const p=e.g.position;V_('windsteal',p.x,p.z);pop(p,'¡Viento robado!','#60ffd0')}}
+ if(fresh){const p=e.g.position;V_('windsteal',p.x,p.z);pop(p,lk('float.wind_stolen'),'#60ffd0')}}
 
 function windBleed(e,total,src){if(e.dead||e.t.crate||wlkDodged(e))return;const c=WINDBLADE.bleed,n=Math.round(c.dur/c.every),iv=c.every*TS;
  (e.wbb||(e.wbb=[])).push({n,iv,t:iv,per:total/n,ow:P,src})}
@@ -166,13 +166,13 @@ function windHud(){const box=$('wbhud'),on=P.w==15&&!P.down;css(box,'display',on
  css($('wbnowind'),'display',on&&P===LP&&P.wbR>0?'block':'none');if(!on)return;
  const c=WINDBLADE.combo,emp=P.wbN>0,n=P.wbT>0?P.wbC|0:0;
  box.querySelectorAll('b').forEach((el,i)=>{const k=emp?'next':i<n?'done':i==n?'next':'';if(el.className!==k)el.className=k});
- txt(box.querySelector('span'),emp?'Cortes de viento ×'+P.wbN:n==2?'Sigue: corte de viento':'Sigue: tajo '+(n+1)+' de 3');
+ txt(box.querySelector('span'),emp?tl('windblade.wind_cuts',[P.wbN]):n==2?tl('windblade.next_wind_cut'):tl('windblade.next_slash',[n+1,c.dm.length]));
  // Time left to chain the next hit before the combo starts over.
  css(box.querySelector('i'),'width',(!emp&&n?Math.max(0,Math.min(1,P.wbT/(c.window*TS)))*100:0).toFixed(1)+'%');windDeflectHud()}
 // Projectile return: ready, or seconds left with a bar that fills back up.
 function windDeflectHud(){const d=WINDBLADE.deflect,el=$('wbdef'),left=Math.max(0,P.wbDef||0),k=left>0?'cd':'';
  css(el,'display',d.active?'':'none');if(el.className!==k)el.className=k;
- txt(el.querySelector('span'),left>0?'Devolver: '+(left/TS).toFixed(1)+' s':'Devolver: listo');
+ txt(el.querySelector('span'),left>0?tl('windblade.return_cooldown',[(left/TS).toFixed(1).replace('.',I18N.dec)]):tl('windblade.return_ready'));
  css(el.querySelector('i'),'width',(100*Math.max(0,1-left/(d.cooldown*TS))).toFixed(1)+'%')}
 
 // --- Visuals (host and guests) ---

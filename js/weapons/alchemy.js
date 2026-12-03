@@ -36,7 +36,7 @@ function potionBreak(f){const{tx:x,tz:z,k}=f,c=lvAt([ALC.basic,ALC.heal,ALC.stun
  if(k==1){const dur=c.dur*TS;PHZ.push({x,z,r,t:dur,iv:c.tick*TS,nx:c.tick*TS,n:Math.round(c.dur/c.tick),pct:f.d,flat:apAdd(c.apHeal),ow:P});smokeFx(x,z,r,dur);emit('smoke',[x,z,r,dur])}
  if(k==2)eachE(x,z,r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.dur*TS);e.dz=e.stun;e.ap=0;burst(e.g.position,0xfff6a0,4)}hurt(e,f.d*rnd(.95,1.05),false);alcApply(e,ALC.passive.stunStacks)},true);
  if(k==3){const sh=potShield(c),ms=potSpeed(c);
-  for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;pl.potSh=sh;pl.potMs=ms;tmShield(P,sh,'s2');V_('potcast',PL.indexOf(pl));burst(pl.p,0xff5040,12);pop(pl.p,tl('fx.war_potion_shield',[Math.round(sh)]),'#ff7a60')}}}
+  for(const pl of PL){if(pl.down||!ally(pl,P)||Math.hypot(pl.p.x-x,pl.p.z-z)>r+PCR)continue;pl.warT=pl.warD=f.d*TS;pl.warL=f.lv;pl.potSh=sh;pl.potMs=ms;tmShield(P,sh,'s2');V_('potcast',PL.indexOf(pl));burst(pl.p,0xff5040,12);pop(pl.p,lk('fx.war_potion_shield',[Math.round(sh)]),'#ff7a60')}}}
 function alcTick(dt){
  for(let i=PTL.length-1;i>=0;i--){const f=PTL[i];f.t+=dt;const u=Math.min(1,f.t/f.dur);
   f.m.position.set(f.fx+(f.tx-f.fx)*u,1.6-1.4*u+Math.sin(u*PI)*f.h,f.fz+(f.tz-f.fz)*u);f.m.rotation.x+=dt*9;

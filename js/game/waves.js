@@ -11,4 +11,6 @@ function gatePt(){for(let k=0;k<GATES.length;k++){const g=GATES[(gI+k)%GATES.len
 const extraUsers=()=>Math.max(0,PL.filter(p=>!p.bot&&!p.gone).length-1);
 function nextWave(){wave++;const w=buildWave(wave,PL.filter(p=>!p.gone).length);Q=w.list;
 for(let i=0;i<5+Math.floor(wave/2);i++){const c=cratePt();if(c)spawn(7,c.x,c.z)}
-spawnT=1;SFX.wave();showMsg((w.peak?'⚠ ':'')+'Oleada '+wave+'<br><small>'+waveSummary(w.list)+'</small>',2600)}
+spawnT=1;SFX.wave();showMsg(lk(w.peak?'msg.wave_peak':'msg.wave',[wave,waveSummaryLk(w.list)]),2600)}
+// waveSummary as a list of localized specs (lk, js/net/sync.js) so guests read the monster names in their own language.
+function waveSummaryLk(list){const c=new Map();for(const i of list)c.set(i,(c.get(i)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).map(([i,k])=>lk('msg.mob_count',[lk('mob.'+TY[i].n.slice(4)),k]))}

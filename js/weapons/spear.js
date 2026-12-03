@@ -20,11 +20,11 @@ function spearSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult()
   P.chan={k:'lunge',x:l?dx/l:0,z:l?dz/l:0,left:l,t:c.delay*TS,d:D(c)};P.dest=null;P.cast=null}
  // The flurry doesn't pin the caster: it can walk, and every thrust goes toward the cursor.
  if(i==1){const c=nv(SPEAR.multi,1);P.flur={n:c.n,iv:c.dur*TS/c.n,t:.001,d:D(c)/c.n,st:0}}
- if(i==2){const c=nv(SPEAR.charge,2);P.emb=c.dur*TS;P.embD=D(c);ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,'¡Embestida!','#80e8ff')}}
+ if(i==2){const c=nv(SPEAR.charge,2);P.emb=c.dur*TS;P.embD=D(c);ring(p.x,p.z,2,0x60e0ff);burst(p,0x60e0ff,18);pop(p,lk('float.charge'),'#80e8ff')}}
 // Faces the cursor during the lunge. The dash usually ends right on top of the cursor, where the angle is erratic, so
 // a cursor that close keeps the dash direction. Clearing aimT stops the regular aiming from overriding it.
 function lungeFace(c){let x=c.x,z=c.z;
- if(c.left<=0&&ptype=='mouse'){const dx=CUR.x-P.p.x,dz=CUR.z-P.p.z;if(Math.hypot(dx,dz)>1.5){x=dx;z=dz}}
+ if(c.left<=0&&cursorAim()){const dx=CUR.x-P.p.x,dz=CUR.z-P.p.z;if(Math.hypot(dx,dz)>1.5){x=dx;z=dz}}
  if(x||z)P.g.rotation.y=Math.atan2(x,z);P.aimT=0}
 // Called from chanTick: dash first, then wind up and strike toward wherever the cursor is by then.
 // The dash moves in short steps so a slow frame can't carry it through a wall.

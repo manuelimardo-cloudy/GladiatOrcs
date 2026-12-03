@@ -1,0 +1,10 @@
+{
+  "name": "Gladiatorcs",
+  "short_name": "Gladiatorcs",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14110f",
+  "theme_color": "#1a1410",
+  "icons": [{"src": "img/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

@@ -28,11 +28,11 @@ function recSnap(m){if(REPLAY.on)return;if(REC.pending&&state!='menu')recStart()
  REC.lines.push(Math.round(REC.t)+'|'+JSON.stringify(f));REC.frames++;
  if(REC.lines.length>=REC_SEG)recFlush();
  if(state=='over'){if(!REC.overT)REC.overT=now;else if(now-REC.overT>3000)recStop()}
- if(REC.t>REC_MAX_MS||REC.bytes>REC_MAX_B){recStop();localOnly(()=>showMsg('Replay: se alcanzó el límite de grabación',2500))}}
+ if(REC.t>REC_MAX_MS||REC.bytes>REC_MAX_B){recStop();localOnly(()=>showMsg(tl('replay.limit_reached'),2500))}}
 // Solo has no network snapshots: build one only when the recorder wants a frame.
 function recSolo(){if(REPLAY.on||!(REC.on||REC.pending)||(REC.on&&performance.now()-REC.last<REC_MS-8))return;recSnap(buildSnap())}
 // File name: "{orc name}-DD-MM-YYYY-HH-MM.orcrep" (match start time).
-function rpFileName(name,date){const d=new Date(date||Date.now()),p=n=>String(n).padStart(2,'0'),n=String(name||'').trim().replace(/[\\/:*?"<>|\s]+/g,'_')||'orco';
+function rpFileName(name,date){const d=new Date(date||Date.now()),p=n=>String(n).padStart(2,'0'),n=String(name||'').trim().replace(/[\\/:*?"<>|\s]+/g,'_')||tl('replay.default_name').toLowerCase();
  return `${n}-${p(d.getDate())}-${p(d.getMonth()+1)}-${d.getFullYear()}-${p(d.getHours())}-${p(d.getMinutes())}.orcrep`}
 function rpSaveBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 {const _r=reset;reset=function(w,ros){_r(w,ros);if(REPLAY.on)return;recStop();REC.frames=0;REC.segs=[];REC.lines=[];REC.pending=recOk}}
@@ -41,11 +41,11 @@ function rpSaveBlob(b,name){const a=document.createElement('a');a.href=URL.creat
 // ---------- Player ----------
 // Reads an .orcrep (File / Blob) into {hd, lines, ts}; throws on a bad file.
 async function rpParse(file){
- const buf=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...buf.subarray(0,4))!='ORCR')throw Error('formato');
+ const buf=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...buf.subarray(0,4))!='ORCR')throw Error('bad format');
  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let o=4,txt='';
  while(o+4<=buf.length){const n=dv.getUint32(o,true);o+=4;if(o+n>buf.length)break;txt+=await gunzText(buf.subarray(o,o+n));o+=n}
  const L=txt.split('\n').filter(Boolean),hd=JSON.parse(L.shift()),ts=new Float64Array(L.length);for(let i=0;i<L.length;i++)ts[i]=parseInt(L[i],10);
- if(!L.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('vacío');
+ if(!L.length||!Array.isArray(hd.roster)||!hd.roster.length)throw Error('empty');
  return{hd,lines:L,ts}}
 async function replayLoad(file){
  if(!recOk)return alert(tl('replay.unsupported'));
@@ -57,7 +57,7 @@ async function replayLoad(file){
 // Wave / round marks for the timeline (top-level "w" is the 3rd key of every snapshot; "ar" starts with the round).
 function rpMarks(lines,ts,arena){const out=[];let last=-1;
  for(let i=0;i<lines.length;i++){const l=lines[i];let v;if(arena){const k=l.indexOf('"ar":[');if(k<0)continue;v=parseInt(l.slice(k+6),10)}else{const r=/"w":(\d+)/.exec(l.slice(0,60));if(!r)continue;v=+r[1]}
-  if(v!==last&&v>0){out.push({t:ts[i],l:(arena?'Ronda ':'Oleada ')+v});}last=v}
+  if(v!==last&&v>0){out.push({t:ts[i],l:tl(arena?'replay.round_mark':'replay.wave_mark',[v])});}last=v}
  return out}
 function replayStart(hd,lines,ts){if(REPLAY.amb)ambStop();recStop();REC.pending=false;
  Object.assign(REPLAY,{on:true,hd,lines,ts,i:0,clock:ts[0],now:ts[0],dur:ts[ts.length-1],spd:1,pause:false,fol:null,marks:rpMarks(lines,ts,(hd.mode|0)>0)});
@@ -102,7 +102,7 @@ const rpFmt=ms=>{const s=Math.max(0,ms/1000|0);return(s/60|0)+':'+String(s%60).p
 const rpEsc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function rpBuildBar(){if(!rpBar){rpBar=document.createElement('div');rpBar.id='rpbar';document.body.appendChild(rpBar);
   rpBar.innerHTML='<button data-r="play"></button><span class="rp-sp">'+[.5,1,2,4].map(s=>'<button data-s="'+s+'">'+String(s).replace('.',I18N.dec)+'x</button>').join('')+'</span>'+
-   '<div class="rp-tl"><div class="rp-mk"></div><input type="range" min="0" step="100"></div><span class="rp-t"></span><button data-r="fol" class="rp-fol" title="Click en el mapa o C"></button><button data-r="dl">DESCARGAR REPLAY</button><button data-r="exit">Salir</button>';
+   '<div class="rp-tl"><div class="rp-mk"></div><input type="range" min="0" step="100"></div><span class="rp-t"></span><button data-r="fol" class="rp-fol" title="'+tl('replay.follow_tip')+'"></button><button data-r="dl">'+tl('replay.download')+'</button><button data-r="exit">'+tl('replay.exit')+'</button>';
   rpBar.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
    if(b.dataset.s){REPLAY.spd=+b.dataset.s;rpSync(true)}else if(b.dataset.r=='play')rpToggle();else if(b.dataset.r=='fol')rpCycle();else if(b.dataset.r=='dl')rpDownload();else if(b.dataset.r=='exit')replayExit()});
   const rg=rpBar.querySelector('input');rg.addEventListener('pointerdown',()=>rpDrag=true);
@@ -115,7 +115,7 @@ function rpSync(force){if(!rpBar||!REPLAY.on)return;const now=performance.now();
  for(const b of rpBar.querySelectorAll('[data-s]'))b.classList.toggle('on',+b.dataset.s==RP.spd);
  if(!rpDrag)rpBar.querySelector('input').value=RP.clock-t0;
  rpBar.querySelector('.rp-t').textContent=rpFmt(RP.clock-t0)+' / '+rpFmt(RP.dur-t0);
- const f=RP.fol;rpBar.querySelector('.rp-fol').innerHTML='👁 <span style="color:#'+((ARENA.on?teamCol(f?f.team:0):PCOL[f?f.slot:0])||0xffffff).toString(16).padStart(6,'0')+'">'+rpEsc(f&&f.name||'Jugador')+'</span>'}
+ const f=RP.fol;rpBar.querySelector('.rp-fol').innerHTML='👁 <span style="color:#'+((ARENA.on?teamCol(f?f.team:0):PCOL[f?f.slot:0])||0xffffff).toString(16).padStart(6,'0')+'">'+rpEsc(f&&f.name||tl('replay.player'))+'</span>'}
 
 function rpDownload(){const hd=REPLAY.hd||{},me=(hd.roster||[]).find(r=>(r.slot|0)==(hd.rec|0));
  if(REPLAY.blob)rpSaveBlob(REPLAY.blob,rpFileName(me&&me.name,hd.date))}

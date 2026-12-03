@@ -1,0 +1,120 @@
+/* Touch HUD (html.touch, set by js/core/viewport.js for coarse pointers; controls in js/input/touch.js). Wild Rift layout:
+   minimap + gold/items top-left, menu buttons top-right, floating joystick bottom-left, skills in an arc around the basic
+   attack bottom-right, compact bars bottom-center. Desktop never gets these rules.
+   --u is 1% of the logical height (capped), so the HUD keeps its proportions on any phone; sizes below are in u. */
+#tc{display:none}
+html.touch{--u:min(calc(var(--lh,1vh) / 100),5px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html.touch #tc{display:block;position:absolute;inset:0;pointer-events:none}
+body.rp #tc{display:none!important}
+html.touch #hint,html.touch #up,html.touch #st,html.touch .bar .rg,html.touch .inv-h{display:none!important}
+
+/* --- Top-left: minimap --- */
+html.touch #mm{left:calc(var(--sl) + 2*var(--u));top:calc(var(--st) + 2*var(--u));right:auto;bottom:auto;width:calc(25.6*var(--u));height:calc(25.6*var(--u))}
+/* --- Top-right, under the buttons: inventory. Collapsed it shows an arrow + the gold; open, the slots slide out to the left. --- */
+#inv-tog{display:none}
+html.touch #inv{left:auto;right:calc(var(--sr) + 2*var(--u));top:calc(var(--st) + 12.5*var(--u));bottom:auto;display:flex;align-items:center;gap:calc(1.2*var(--u));padding:calc(1*var(--u)) calc(1.5*var(--u));border-radius:calc(2*var(--u));--isl:calc(7*var(--u))}
+html.touch #inv-tog{display:flex;order:0;width:calc(5*var(--u));height:calc(7*var(--u));padding:0;border:0;background:none;box-shadow:none;align-items:center;justify-content:center;color:#f5d58a}
+html.touch #inv-tog svg{width:calc(4.5*var(--u));height:calc(4.5*var(--u));transition:transform .25s}
+html.touch #inv.open #inv-tog svg{transform:rotate(180deg)}
+html.touch #gold-row{order:2;border:0;margin:0;padding:0;font-size:calc(3.4*var(--u));line-height:1;white-space:nowrap;pointer-events:auto}
+html.touch #inv-slots{order:1;grid-template-columns:repeat(6,var(--isl));gap:calc(1*var(--u));max-width:0;overflow:hidden;transition:max-width .25s ease}
+html.touch #inv.open #inv-slots{max-width:calc(6*7*var(--u) + 5*var(--u))}
+html.touch .isl{font-size:calc(4*var(--u))}
+/* Online chat log: left, under the minimap (the joystick owns the bottom-left). */
+html.touch #gchat{left:calc(var(--sl) + 2*var(--u));top:calc(var(--st) + 29.5*var(--u));bottom:auto;width:calc(70*var(--u));min-width:0;font-size:calc(3*var(--u))}
+html.touch #gchat .gc-log{max-height:calc(16*var(--u))}html.touch #gchat.act .gc-log{max-height:calc(30*var(--u))}
+
+/* --- Top: match info line, top-right buttons, buffs and the stats popover under them --- */
+html.touch #top{top:calc(var(--st) + 1.5*var(--u));padding-left:0;gap:calc(3*var(--u));font-size:calc(3.8*var(--u))}
+html.touch #tc-top{position:absolute;top:calc(var(--st) + 1.5*var(--u));right:calc(var(--sr) + 2*var(--u));display:flex;gap:calc(1.5*var(--u))}
+html.touch #tc-top button{width:calc(9*var(--u));height:calc(9*var(--u));padding:0;border-width:1px;border-radius:calc(2*var(--u));display:flex;align-items:center;justify-content:center;background:rgba(30,24,18,.7)}
+html.touch #tc-info.on{border-color:#ffd24a;color:#ffd24a;background:rgba(60,44,14,.9);box-shadow:0 0 calc(2.5*var(--u)) #ffd24a}
+html.touch #tc-top svg{width:calc(5*var(--u));height:calc(5*var(--u))}
+html.touch #buffs{top:calc(var(--st) + 23*var(--u));right:calc(var(--sr) + 2*var(--u))}
+html.touch .bf{min-width:0;font-size:calc(2.8*var(--u));padding:calc(.6*var(--u)) calc(1.4*var(--u)) calc(1*var(--u))}html.touch .bf b{font-size:calc(3.4*var(--u))}
+/* Stats (held from the stats button): left of the top buttons (4 x 9u + 3 gaps of 1.5u), top-aligned with them. */
+html.touch #char{display:none;left:auto;right:calc(var(--sr) + 44*var(--u));top:calc(var(--st) + 1.5*var(--u));bottom:auto;z-index:2}
+html.touch #char.tc-open{display:flex}
+html.touch #stats,html.touch #attrs{font-size:calc(3*var(--u))}
+
+/* --- Bottom-center: compact bars, passive indicator on their left --- */
+html.touch #bars{left:50%;right:auto;width:calc(64*var(--u));max-width:none;margin:0;transform:translateX(-50%);bottom:calc(var(--sb) + 2.5*var(--u))}
+html.touch .bar{height:calc(2.8*var(--u));margin-top:calc(.6*var(--u));border-radius:calc(.6*var(--u))}
+html.touch .bar span{font-size:calc(2.3*var(--u));line-height:calc(2.8*var(--u))}
+html.touch .bar.mp{height:calc(2.2*var(--u))}html.touch .bar.mp span{font-size:calc(1.9*var(--u));line-height:calc(2.2*var(--u))}
+html.touch .bar.xp{height:calc(.9*var(--u))}html.touch .bar.xp span{display:none}
+html.touch #wbhud{left:50%;top:auto;bottom:calc(var(--sb) + 14*var(--u));transform:translateX(-50%)}
+
+/* --- Bottom-right: skill arc. Each button is placed by its center (--x, --y in u, from an anchor 11u from the bottom-right corner, y up) and size --d.
+   Skill 2 sits in the corner; skills 1 and 3 arc around it. --- */
+html.touch #skills{position:absolute;inset:0;display:block;pointer-events:none}
+html.touch #skills button,html.touch #tc-dash,html.touch .tc-up{position:absolute;padding:0;width:calc(var(--d)*var(--u));height:calc(var(--d)*var(--u));
+ right:calc(var(--sr) + (11 - var(--x) - var(--d) / 2)*var(--u));bottom:calc(var(--sb) + (11 + var(--y) - var(--d) / 2)*var(--u));
+ border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;background:rgba(30,24,18,.78);box-shadow:0 2px 8px rgba(0,0,0,.6)}
+html.touch #s4{--x:-4;--y:44.75;--d:18;font-size:calc(8*var(--u));border-width:3px}
+html.touch #s0{--x:-19.75;--y:1.5;--d:17.25}html.touch #s1{--x:0;--y:2;--d:17.25}html.touch #s2{--x:0;--y:21.75;--d:17.25}
+html.touch #s0,html.touch #s1,html.touch #s2{font-size:calc(5.75*var(--u))}
+html.touch #skills button small{font-size:calc(2.65*var(--u));margin-top:calc(.5*var(--u));max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.touch #s4 small{font-size:calc(2.6*var(--u))}
+html.touch #skills button em{top:auto;bottom:calc(1.6*var(--u));right:auto;left:50%;transform:translateX(-50%);font-size:calc(2.3*var(--u));z-index:1}
+html.touch #s0 small,html.touch #s1 small,html.touch #s2 small{margin-bottom:calc(2*var(--u))}
+html.touch #skills button.aim{border-color:#ffe070;box-shadow:0 0 calc(3*var(--u)) #ffe070}
+/* Passive: a small non-interactive badge left of the bars. */
+html.touch #skills #s3{--d:8;right:auto;bottom:calc(var(--sb) + 2.5*var(--u));left:calc(50% - 42*var(--u));pointer-events:none;font-size:calc(3*var(--u));border-width:1px}
+html.touch #skills #s3.nopas{display:none}
+html.touch #s3 small{display:none}html.touch #s3 b{top:auto;bottom:-1px;right:auto;left:50%;transform:translateX(-50%);font-size:calc(2.4*var(--u))}
+/* Dash: left of the first skill, low, clear of the bars; charges as a number, recharge as a ring sweep (--k from touch.js). */
+html.touch #tc-dash{--x:-41.75;--y:1;--d:15;pointer-events:auto;border-width:2px;color:#9fe0ff;--k:0}
+html.touch #tc-dash svg{width:calc(7*var(--u));height:calc(7*var(--u))}
+html.touch #tc-dash::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(79,195,247,.35) calc(var(--k)*360deg),transparent 0);pointer-events:none}
+html.touch #tc-dash.off{opacity:.5}
+html.touch #tc-st{position:absolute;top:calc(1*var(--u));right:calc(2.2*var(--u));font:bold calc(3*var(--u)) var(--fb);color:#f5d58a}
+/* Level-up arrows: outside the arc, one per skill that can take a point. */
+html.touch .tc-up{--d:7;display:none;pointer-events:auto;border:2px solid #ffd24a;background:rgba(60,44,14,.9);color:#ffd24a}
+html.touch .tc-up svg{width:calc(4.5*var(--u));height:calc(4.5*var(--u))}
+html.touch .tc-up[data-i="0"]{--x:-29.75;--y:10.5}html.touch .tc-up[data-i="1"]{--x:-10;--y:12}html.touch .tc-up[data-i="2"]{--x:-9;--y:30.75}
+html.touch .tc-up.on{display:flex}
+html.touch .tc-up.first{animation:tcUp .9s ease-in-out infinite}
+@keyframes tcUp{50%{transform:scale(1.18);box-shadow:0 0 calc(3*var(--u)) #ffd24a}}
+/* No basic attack button on touch (the right half of the screen attacks): #s4 only shows while a skill or the dash is aimed,
+   as the cancel zone above the arc (clear of the skill being dragged): release over it to cancel. */
+html.touch #skills #s4{display:none}
+html.touch #skills #s4.cx{display:flex;border-color:#d08070;font-size:0}
+/* Hide the attack button's own glyph and label behind the cancel overlay. */
+html.touch #s4.cx>*{visibility:hidden}
+html.touch #s4.cx::after{content:attr(data-cx);position:absolute;inset:0;z-index:2;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ background:rgba(60,20,16,.82);color:#f2e8d5;font:bold calc(3*var(--u)) var(--fb);pointer-events:none}
+html.touch #s4.cx.hot{border-color:#ff5a4a;box-shadow:0 0 calc(3*var(--u)) #ff5a4a}html.touch #s4.cx.hot::after{background:rgba(150,30,20,.9)}
+
+/* --- Bottom-left: floating joystick (rests here, jumps under the finger) --- */
+html.touch #tc-joy{position:absolute;left:calc(var(--sl) + 14*var(--u));top:calc(100% - var(--sb) - 14*var(--u));width:calc(30*var(--u));height:calc(30*var(--u));
+ margin:calc(-15*var(--u)) 0 0 calc(-15*var(--u));border-radius:50%;border:2px solid rgba(242,232,213,.22);background:radial-gradient(circle,rgba(0,0,0,.05),rgba(0,0,0,.22));opacity:.5;transform:scale(.5);transition:opacity .15s,transform .12s}
+/* Idle it rests at half size; under the finger it is full size. */
+html.touch #tc-joy.on{opacity:1;transform:none}
+html.touch #tc-joy i{position:absolute;left:50%;top:50%;width:calc(12*var(--u));height:calc(12*var(--u));margin:calc(-6*var(--u)) 0 0 calc(-6*var(--u));border-radius:50%;background:rgba(245,213,138,.5);border:2px solid rgba(245,213,138,.85)}
+html.touch #tc.dead #tc-joy,html.touch #tc.dead #tc-dash{display:none}
+
+/* --- Messages and overlays sized for a phone --- */
+html.touch #tip{max-width:calc(80*var(--u));font-size:calc(3*var(--u))}html.touch #tip .tip-t{font-size:calc(3.6*var(--u))}
+html.touch #msg{font-size:calc(11*var(--u))}
+/* Info-mode hint: small line right under the match info, not a big center banner. */
+html.touch #msg.hint{top:calc(var(--st) + 7.5*var(--u));font-size:calc(3.6*var(--u))}
+html.touch #killfeed div{font-size:calc(4.4*var(--u))}
+html.touch #vendor{left:calc(var(--sl) + 36*var(--u));top:calc(var(--st) + 2*var(--u));max-height:calc(100% - 30*var(--u))}
+
+/* --- Scoreboard (held from the trophy button): compact, between the minimap and the right column.
+   Columns: 1 avatar, 2 name, 3 powers, 4 level, 5 bars, 6 kills, 7 damage, 8 downs, 9 gold, 10 items. Powers and the mana/XP
+   bars are dropped on a phone; the rest shrinks to fit. --- */
+html.touch #tab{min-width:0;width:max-content;max-width:calc(100% - 2*(var(--sl) + 30*var(--u)));max-height:calc(100% - 18*var(--u));top:calc(var(--st) + 12.5*var(--u));transform:translateX(-50%);
+ padding:calc(1.5*var(--u)) calc(2*var(--u));border-radius:calc(2*var(--u));font-size:calc(3*var(--u))}
+html.touch #tab .tb-h{gap:calc(3*var(--u));margin-bottom:calc(1*var(--u));font-size:calc(3.2*var(--u))}html.touch #tab .tb-h b{font-size:calc(3.8*var(--u))}
+html.touch #tab th{font-size:calc(2.3*var(--u));letter-spacing:0;padding:0 calc(1.2*var(--u)) calc(1*var(--u))}
+html.touch #tab td{padding:calc(1*var(--u)) calc(1.2*var(--u))}
+html.touch #tab th:nth-child(3),html.touch #tab td:nth-child(3),html.touch #tab .tb-n small,html.touch .tb-bar.mp,html.touch .tb-bar.xp{display:none}
+html.touch #tab th:nth-child(5){position:relative;color:transparent;overflow:hidden;white-space:nowrap;max-width:calc(22*var(--u))}html.touch #tab th:nth-child(5)::after{content:'♥';position:absolute;left:0;right:0;top:0;color:#d04a3a;font-size:calc(2.6*var(--u))}
+html.touch #tab .tb-av{width:calc(8*var(--u));height:calc(8*var(--u));font-size:calc(4.2*var(--u))}
+html.touch #tab .tb-n{min-width:0;max-width:calc(28*var(--u))}html.touch #tab .tb-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.touch #tab .tb-n em{font-size:calc(2.4*var(--u))}
+html.touch #tab .tb-lv{font-size:calc(4*var(--u))}html.touch #tab .tb-k{font-size:calc(3.4*var(--u))}
+html.touch .tb-bar{width:calc(22*var(--u));height:calc(3*var(--u))}html.touch .tb-bar span{font-size:calc(2.2*var(--u))}
+html.touch #tab .tb-it{max-width:calc(20*var(--u));font-size:calc(3.4*var(--u));letter-spacing:0}

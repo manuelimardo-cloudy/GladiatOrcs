@@ -28,8 +28,10 @@ Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en 
 5. Los ids lógicos nunca son texto traducible: los enemigos se identifican con ids estables (`mob_archer`, `mob_goblin`…
    en `TY[].n` y en `ENEMIES`) y el nombre visible sale de `mobName(t)` → `tl('mob.archer')`. Igual para cualquier otra
    entidad: id en inglés para la lógica, `tl()` para mostrarla.
-6. Nunca escribas texto de jugador solo en un idioma. Pendiente de migrar: `shop.js`, `items.js`, `stats.js`,
-   `scoreboard.js`, `hud.js`, `market.js`, `vote.js`, `replay.js`, nombres de clases.
+6. Nunca escribas texto de jugador solo en un idioma. Los textos de `shop.js` están en inglés (fuente) y se traducen por
+   id: `item.<id>.name|text|active` y `shop_cat.<catId>` (si cambiás un texto en `shop.js`, actualizá esas claves).
+7. Lo que el host manda a los invitados (`showMsg`, `pop`) va como `lk('clave',[args])`, no como `tl(...)`: cada cliente lo
+   traduce a su idioma al mostrarlo.
 
 ## REGLAS OBLIGATORIAS DE ASSETS (aplican a toda persona e IA que use Claude CLI)
 

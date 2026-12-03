@@ -6,7 +6,7 @@ const bashDmg=()=>{const c=nv(SHIELD_BASH,0);return(P.max*c.healthMax+abilityDmg
 function guardSkill(i){const p=P.p;
  if(i==0){const c=nv(SHIELD_BASH,0);P.bash={t:c.dash/c.dashVel,a:P.g.rotation.y,d:bashDmg()};P.dest=null;burst(p,0x6ab0ff,8)}
  if(i==1){const c=nv(GCIR,1);P.gcT=c.dur*TS;P.gcR=c.r;ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}
- if(i==2){const c=nv(DSTANCE,2);P.dstT=c.dur*TS;P.dstH=c.regen+apAdd(c.apHeal);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,'¡Posición defensiva!','#ffd860')}}
+ if(i==2){const c=nv(DSTANCE,2);P.dstT=c.dur*TS;P.dstH=c.regen+apAdd(c.apHeal);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,lk('float.defensive_stance'),'#ffd860')}}
 // --- Shield bash: a short dash (stops on the first body) and then the blow, which stuns ---
 function bashTick(dt){const b=P.bash,c=nv(SHIELD_BASH,0);if(ARENA.on&&P.pvpE&&P.pvpE._st>0){P.bash=null;return}
  const s=Math.min(dt,b.t)*c.dashVel,x=P.p.x+Math.sin(b.a)*s,z=P.p.z+Math.cos(b.a)*s,stop=blockedAt(x,z,P.p.x,P.p.z,PCR,P);b.t-=dt;P.g.rotation.y=b.a;
@@ -17,7 +17,7 @@ function bashHit(b){const w=WPN[P.w];P.g.rotation.y=b.a;slash(w);P.sw=.16;arcHit
 // the longer wall stun lands when it crashes.
 function bashShove(e){const c=nv(SHIELD_BASH,0),free=!(e.dead||e.t.crate||e.pvp&&(e.pl.dash>0||e.pl.inv>0||ARENA.frz>0));
  const stun=s=>{const d=s*TS;e.stun=Math.max(e.stun||0,d);e.dz=Math.max(e.dz||0,d);e.ap=0};
- const wall=kbShove(e,P.p,c.knockback,()=>{if(!free)return;stun(c.wall);pop(e.g.position,'¡Contra la pared!','#ffe860');burst(e.g.position,0xfff6a0,14)});
+ const wall=kbShove(e,P.p,c.knockback,()=>{if(!free)return;stun(c.wall);pop(e.g.position,lk('float.into_the_wall'),'#ffe860');burst(e.g.position,0xfff6a0,14)});
  if(free&&!wall)stun(c.stun)}
 // --- Parry: a click while the defensive circle is up sends back the projectiles that enter it at that moment ---
 function guardParry(){if(P.w!=5||!(P.gcR>0)||P.down||P.cube>0||ARENA.on&&(ARENA.frz>0||P.pvpE&&P.pvpE._st>0))return;
@@ -29,7 +29,7 @@ function parried(a,g,tol){const p=a.m.position;if(Math.hypot(p.x-g.p.x,p.z-g.p.z
 function backDir(p,to,vx,vz){const dx=to?to.x-p.x:-vx,dz=to?to.z-p.z:-vz,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:to?l:10}}
 // Projectiles with a velocity vector: monster shots (AW) and rival arrows, orbs, fireballs, ice and stars.
 function turnBack(a,to){const p=a.m.position,s=a.v.length(),u=backDir(p,to,a.v.x,a.v.z);a.v.set(u.x*s,0,u.z*s);a.life=u.d/s+.3;a.m.rotation.y=Math.atan2(u.x,u.z)}
-function parryDone(a,g){a.gcIn=null;g.gcT+=nv(DEFLECT,1,g).extra*TS;const p=a.m.position;ring(p.x,p.z,1.2,0xbfe0ff);burst(p,0xbfe0ff,10);pop(g.p,'¡Devuelto!','#bfe0ff');SFX.hit()}
+function parryDone(a,g){a.gcIn=null;g.gcT+=nv(DEFLECT,1,g).extra*TS;const p=a.m.position;ring(p.x,p.z,1.2,0xbfe0ff);burst(p,0xbfe0ff,10);pop(g.p,lk('float.reflected'),'#bfe0ff');SFX.hit()}
 // Host/solo, before any projectile moves.
 function reflectTick(){for(const g of PL){if(g.w!=5||!(g.gcR>0)||g.down||g.gone)continue;
  const dv=nv(DEFLECT,1,g),tol=(dv.window+(g===LP||g.bot?0:dv.onlineMargin))*TS,rival=a=>ARENA.on&&a.ow&&!ally(a.ow,g),from=a=>a.ow.down||a.ow.gone?null:a.ow.p;

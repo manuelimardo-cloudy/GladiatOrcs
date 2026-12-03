@@ -21,7 +21,7 @@ function tmSplit(sp,fn){const o=TSPLIT;TSPLIT=sp;try{return fn()}finally{TSPLIT=
 const withPS=(pl,src,fn)=>withP(pl,()=>tmRun(src,null,fn));
 
 // Damage d actually dealt by the current hitter (TOWN, else P). TSPLIT entries are [src, share, owner?].
-// An axe in Trance owes the skill the extra share of each of its own hits.
+// An axe in War Trance owes the skill the extra share of each of its own hits.
 function tmDmg(d){if(!(d>0)||!P)return;const ow=TOWN||P;let rest=d;
  if(TSPLIT)for(const[s,f,o]of TSPLIT){const a=d*f;tmOf(o||ow).dmg[s]+=a;rest-=a}
  if(!TOWN&&P.trT>0&&P.trD>0){const a=rest*P.trD/(1+P.trD);tmOf(P).dmg.s1+=a;rest-=a}
@@ -59,7 +59,7 @@ function tmRow(pl,res,wt){const t=tmOf(pl),ar=ARENA.on,r=v=>Math.round(v),sum=o=
  return{match_id:TM.id,client_id:tmCid(),build:TM_BUILD,bal:tmBal(),test:TM_LOCAL,
   mode:ar?(ARENA.mode==1?'ffa':'teams'):'coop',map:ar?ARENA.map:null,online:ONLINE(),
   n_humans:PL.filter(p=>!p.bot).length,n_bots:PL.filter(p=>p.bot).length,
-  cls:pl.w,cls_name:(typeof TB_WN!='undefined'&&TB_WN[pl.w]||[])[1]||'',is_bot:!!pl.bot,is_host:pl===LP,team:pl.team|0,lvl:pl.lvl,
+  cls:pl.w,cls_name:(CLASSES[pl.w]||[])[0]||'',is_bot:!!pl.bot,is_host:pl===LP,team:pl.team|0,lvl:pl.lvl,
   result:out,won:out=='win'?true:out=='lose'?false:null,
   wave:ar?null:wave,rounds:ar?ARENA.round:null,rounds_won:ar?ARENA.score[pl.team]|0:null,
   dur_s:r(TM.dur),alive_s:r(t.alive),dmg:r(sum(t.dmg)),heal:r(sum(t.heal)),shield:r(sum(t.shd)),taken:r(t.taken),
@@ -68,7 +68,7 @@ function tmRow(pl,res,wt){const t=tmOf(pl),ar=ARENA.on,r=v=>Math.round(v),sum=o=
    abs:r(t.abs),heal_in:r(t.healIn),revives:t.revives}}}
 function tmSend(rows){
  if(TM.dev||!TM_CFG.url||!TM_CFG.key||(TM_LOCAL&&!TM_FORCE)){
-  if(TM_LOCAL)console.info('[telemetría] no enviada'+(TM.dev?' (partida con herramientas dev)':''),rows),console.table(rows.map(o=>({classKey:o.cls_name,bot:o.is_bot,res:o.result,dps:+(o.dmg/Math.max(1,o.alive_s)).toFixed(1),damage:o.dmg,heal:o.heal,shield:o.shield,received:o.taken,kills:o.kills,deaths:o.deaths,...o.data.dmg})));
+  if(TM_LOCAL)console.info('[telemetry] not sent'+(TM.dev?' (match used dev tools)':''),rows),console.table(rows.map(o=>({classKey:o.cls_name,bot:o.is_bot,res:o.result,dps:+(o.dmg/Math.max(1,o.alive_s)).toFixed(1),damage:o.dmg,heal:o.heal,shield:o.shield,received:o.taken,kills:o.kills,deaths:o.deaths,...o.data.dmg})));
   return}
  try{fetch(TM_CFG.url.replace(/\/+$/,'')+'/rest/v1/'+TM_CFG.table,{method:'POST',keepalive:true,
   // New sb_publishable_ keys go in apikey only; a legacy anon key (a JWT, "eyJ…") also goes as the bearer token.

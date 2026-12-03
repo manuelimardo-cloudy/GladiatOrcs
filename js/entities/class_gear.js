@@ -50,7 +50,7 @@ const CLASS_GEAR=[
  (K)=>{const BN=0xe8dcc0,RD=0xd8402a,TQ=0x2a9ab0;
   for(const a of K.arms){for(const y of[-.38,-.56])a.add(TC(.165*K.th,.18*K.th,.05,BN,0,y,0,8));a.add(SP(.04,TQ,0,-.47,.17*K.th),B(.2*K.th,.03,.02,0xf0e8d0,0,-.15,.16*K.th))}
   for(const l of K.legs)l.add(TC(.165*K.th,.17*K.th,.06,RD,0,-.36,0,8),CN(.035,.2,4,BN,.1,-.42,.12).rotateZ(PI),CN(.035,.2,4,BN,-.1,-.42,.12).rotateZ(PI))},
- // 2 · Arco de cazador — ranger: pointed hood, capelet, leather jerkin, quiver on the back, archer's bracer.
+ // 2 · Hunter's bow — ranger: pointed hood, capelet, leather jerkin, quiver on the back, archer's bracer.
  (K,o,up,hd,aL)=>{const HG=0x5a4228,HD=0x3a2a1a,LT=0x7a5230,LD=0x4a3220,FE=0xe8e0c8,RD=0xc03028,MT=0x9a9ca4,Z=K.Z;
   K.hood(HG,HD,.5,-1.15);K.collar(HG,.52,1.08,.24);K.chest(LT,.98);K.waist(LT);
   for(const y of[.18,.3,.42])up.add(B(.13,.022,.025,LD,0,y,.31*Z));

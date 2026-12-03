@@ -11,6 +11,6 @@ function goldHud(){const who=LP?viewPl():null,g=who?who.gold||0:0;txt($('gold'),
 function goldPlus(n){const el=document.createElement('span');el.className='gold-plus';el.textContent='+'+n;el.style.right=(4+Math.random()*18)+'px';$('gold-row').appendChild(el);setTimeout(()=>el.remove(),800)}
 function addGold(n,pl=P){pl.gold+=n;if(LP&&pl===viewPl())goldHud()}
 // Arena PvP (game/arena.js). mode 1 = free-for-all (team = slot), 2 = teams (team 0 red / 1 blue); set by beginOnline before reset().
-const ARENA={on:false,mode:0,map:0,score:[0,0,0,0,0,0,0,0],round:0,frz:0,next:0,R:22,WIN:3},TEAMC=[0xff5040,0x40a0ff],TEAMN=['Rojo','Azul'],TEAMI=['🔴','🔵'];
+const ARENA={on:false,mode:0,map:0,score:[0,0,0,0,0,0,0,0],round:0,frz:0,next:0,R:22,WIN:3},TEAMC=[0xff5040,0x40a0ff],TEAMN=[tl('team.red'),tl('team.blue')],TEAMI=['🔴','🔵'];
 const teamCol=t=>ARENA.mode==1?PCOL[t]:TEAMC[t];
 const ally=(a,b)=>!ARENA.on||!a||!b||a.team===b.team;
