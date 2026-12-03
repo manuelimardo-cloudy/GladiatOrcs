@@ -53,7 +53,7 @@ const ORC_ARMORED={2:1,6:1,8:1,10:1,11:1,12:1,13:1},ORC_SLEEVED={6:1,10:1,11:1,1
 // Classes whose own outfit (robe skirt / waist shell) already covers the hips: no belt or loincloth is drawn over it.
 const ORC_DRESSED={3:1,6:1,10:1,11:1,12:1,13:1,16:1,17:1};
 // Female chest band colour for classes whose outfit sets its own.
-const ORC_BAND={17:0xf6f2e8};
+const ORC_BAND={17:PRIEST_DRESS.WH};
 function orcTorso(o,up,SK,CL,LE,BR){const DR=ORC_DRESSED[o.cls],DS=shade_(SK,.72),LD=shade_(LE,.6),f=!!o.fem,AR=ORC_ARMORED[o.cls];
  // Under armor the torso is slimmed a little so it stays inside the shell.
  const k_=AR?.93:1;

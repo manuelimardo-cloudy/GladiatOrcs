@@ -500,7 +500,10 @@ const PRIEST = {
     silence: [1.9, 2.5, 3.4, 4, 4.5],
     heal: [40, 50, 60, 70, 80], apHeal: 0.3,
     damage: [20, 30, 40, 50, 60], apDamage: 0.45,
-    small: { count: 3, radius: 4.5, heal: [25, 35, 45, 55, 65], apHeal: 0.15 } },
+    small: { count: 3, radius: 4.5, heal: [25, 35, 45, 55, 65], apHeal: 0.15 },
+    // Empowerment of the next Holy Orb, granted for "dur" seconds when the silence nova catches rival orcs. Per orc caught, every hit
+    // of that orb gets +damage (fraction, per nova level) plus flat damage of ap x AP. speed / size = its flight speed and size multipliers.
+    empower: { dur: 3, damage: [0.15, 0.175, 0.225, 0.25, 0.275], ap: 0.15, speed: 1.15, size: 1.1 } },
 };
 
 // ===== ARENA (PvP) =====

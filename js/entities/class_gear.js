@@ -35,6 +35,20 @@ function gearKit(o,up,hd,aL,wp,lL,lR){const f=!!o.fem,fo=f&&o.tusk&&!o.skel,th=f
   pauldron:(sx,c,trim,s=1,lame=c)=>{s*=fo?.82:1;const x=sx*(ax+.04),r=[0,0,-sx*.32];
    up.add(HS(.33*s,c,x,.97,0,[1.15,1,1.15],r),TC(.345*s,.355*s,.06,trim,x,.965,0,10,[1.15,1,1.15],r),HS(.29*s,lame,sx*(ax+.11),.83,0,[1.05,.8,1.1],[0,0,-sx*.58]),HS(.25*s,c,sx*(ax+.16),.71,0,[1,.7,1.05],[0,0,-sx*.78]))}};
  K.fo=fo;return K}
+// Priest outfit colours, also read by priestDyeMarks to find the clothes.
+const PRIEST_DRESS={WH:0xf6f2e8,SH:0xd8d2c4,GD:0xe8c45a,GL:0xfff2b0};
+// Violet dye of the empowered priest. Figures are baked with vertex colours into shared geometry, so the clothes (1) and
+// the glowing bits, eyes and gems (2), are tagged before baking and each priest gets its own materials with a dye strength.
+function priestDyeMarks(g,o,leather){const{WH,SH,GD,GL}=PRIEST_DRESS,cloth=new Set([WH,SH,GD,leather,new THREE.Color(leather).multiplyScalar(.6).getHex()]),glows=new Set([o.eye,GL]);
+ (function walk(n){if(n.userData.hand)return;if(n.isMesh){const c=n.material.color.getHex();if(n.material.isMeshBasicMaterial){if(glows.has(c))n.userData.dye=2}else if(cloth.has(c))n.userData.dye=1}
+  for(const ch of n.children)walk(ch)})(g)}
+function priestDyeMat(src,u){const m=own(src.clone()),base=src.onBeforeCompile;
+ m.onBeforeCompile=(s,r)=>{base.call(src,s,r);s.uniforms.prDye=u;
+  s.vertexShader='attribute float dye;\nuniform float prDye;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nif(dye>.5){float l=dot(vColor.rgb,vec3(.3,.59,.11));vColor.rgb=mix(vColor.rgb,dye>1.5?vec3(.72,.25,1.):vec3(.2,.035,.34)*(.4+.9*l),prDye);}')};
+ m.customProgramCacheKey=()=>'priest_dye_'+src.type;return m}
+// Gives a priest figure its own dye materials; the strength lives in g.userData.dye.
+function priestDyeSetup(g){const u={value:0},mats=new Map();g.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.dye)return;let d=mats.get(m.material);if(!d)mats.set(m.material,d=priestDyeMat(m.material,u));m.material=d});g.userData.dye=u}
+const priestDyeSet=(pl,k)=>{const u=pl.g&&pl.g.userData.dye;if(u)u.value=k};
 const CLASS_GEAR=[
  // 0 · Warrior axe — berserker: horned iron helm, war paint, wolf-fur mantle, crossed harness, spiked bracers.
  (K,o,up,hd)=>{const IR=0x5c5f66,BZ=0xb07a3a,FU=0x8f8678,FD=0x5a544c,LT=0x5a3820,BN=0xeee4cc,RD=0xb81e1e,Z=K.Z;
@@ -262,7 +276,7 @@ const CLASS_GEAR=[
   up.add(mesh(geo('Torus',.17,.04,5,16),WD,-.1,.52,-.71));for(let i=0;i<6;i++){const a=i/6*PI*2;up.add(SP(.032,BR2,-.1+Math.cos(a)*.17,.52+Math.sin(a)*.17,-.75,[1,1,.5]))}},
  // 17 · Priest — barely covered in white: a low priest cap, a short collar mantle, gold-trimmed stole and loincloth
  //     panels, arm and ankle bands; barefoot (see ORC_BAREFOOT).
- (K,o,up,hd)=>{const WH=0xf6f2e8,SH=0xd8d2c4,GD=0xe8c45a,GL=0xfff2b0,Z=K.Z,W=K.W;
+ (K,o,up,hd)=>{const{WH,SH,GD,GL}=PRIEST_DRESS,Z=K.Z,W=K.W;
   // Cap: a low two-pointed mitre with a gold band and a small shining cross.
   hd.add(TC(.3,.315,.1,WH,0,.2,-.02,14,[1.02,1,1.05]),TC(.322,.326,.035,GD,0,.165,-.02,14,[1.02,1,1.05]),TC(.13,.29,.2,WH,0,.34,-.02,4,[1,1,.62]),TC(.04,.14,.12,SH,0,.49,-.02,4,[1,1,.6]));
   hd.add(B(.035,.17,.02,GD,0,.31,.205).rotateX(-.45),B(.1,.032,.02,GD,0,.33,.2).rotateX(-.45),gGlow(I(.026,0,0,.33,.225),GL));

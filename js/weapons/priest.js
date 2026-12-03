@@ -2,14 +2,17 @@
 // and Holy Novas. Silence, the crowd control of the first nova, lives here too.
 // PRIEST is defined in balance_orcs.js. Times there are in seconds (multiplied by TS when used); lists are values per skill level.
 // Player state: pr* fields. prChg (charge in progress), prSh / prShT (shield, on whoever receives it), prCN / prCK / prCT
-// (Consecrate speed: stacks, speed per stack, time left), prMp (extra mana regeneration while that buff lasts), prSilD (silence left).
+// (Consecrate speed: stacks, speed per stack, time left), prMp (extra mana regeneration while that buff lasts), prSilD (silence left),
+// prEmpN / prEmpT (Holy Orb empowerment: rival orcs silenced, time left).
 // Target state (monsters and arena proxies): prSlow / prSlowK (slow, speed kept), sil (silence) and consT (consecrated mark).
 // PRB: basic orbs and Holy Orbs flying in a straight line, PRH: Holy Orbs bouncing, PRN: nova casts (host/solo only).
 // PRV: per player visuals, PRM: marks over enemies (everyone).
 const PRB=[],PRH=[],PRN=[],PRV=new Map(),PRM=new Map();
 const PRW=0xffffff,PRY=0xffe27a,PRG=0xffc83a,PRO=0xffb060,PRP=0xc09aff,PRGR=0x8affa8;
 // Snapshot kinds of the projectiles and status bits of enemyBits (fx/vfxplay.js).
-const PR_BASIC=30,PR_ORB=31,PR_SIL_BIT=1<<25,PR_CONS_BIT=1<<26,PR_CHARGE_BIT=1<<27;
+const PR_BASIC=30,PR_ORB=31,PR_EMP_ORB=32,PR_SIL_BIT=1<<25,PR_CONS_BIT=1<<26,PR_CHARGE_BIT=1<<27;
+// Violets of the empowered priest and Holy Orb.
+const PRVI=0x8a30e0,PRVL=0xd9a8ff,PRVD=0x5a14a0;
 // Nova kinds.
 const NOVA_SLOW=0,NOVA_SILENCE=1,NOVA_HEAL=2,NOVA_SMALL=3;
 // Colour of each nova kind.
@@ -26,6 +29,12 @@ const priestNovaDmg=()=>{const c=nv(PRIEST.nova,2);return priestDmg(c.damage,c.a
 const priestSlowLost=()=>{const c=nv(PRIEST.nova,2);return Math.min(c.slowMax,c.slow+apAdd(c.apSlow))};
 const priestHeal=()=>{const c=nv(PRIEST.nova,2);return priestDmg(c.heal,c.apHeal)*arHeal()};
 const priestSmallHeal=()=>{const c=nv(PRIEST.nova,2).small;return priestDmg(c.heal,c.apHeal)*arHeal()};
+// Holy Orb empowerment, per rival orc caught by the silence nova: damage fraction and flat damage (both grow with Holy Novas).
+const priestEmpPct=()=>nv(PRIEST.nova,2).empower.damage;
+const priestEmpFlat=()=>priestDmg(0,nv(PRIEST.nova,2).empower.ap);
+// Damage of one Holy Orb hit empowered by n orcs (n = 0 leaves it unchanged).
+const priestEmpDmg=(d,n)=>n?d*(1+n*priestEmpPct())+n*priestEmpFlat():d;
+const priestEmpowered=pl=>pl.prEmpT>0||!!(pl.prChg&&pl.prChg.emp);
 // Damage multiplier of whatever enemy e deals: reduced while it carries the Consecrate mark.
 const consDmg=e=>e&&e.consT>0?1-PRIEST.passive.weaken:1;
 // Consecrate: speed per stack and extra mana regeneration, both growing with the hero level.
@@ -65,7 +74,7 @@ function priestBasicHit(f,e){const c=PRIEST.basic,p=e.g.position,crit=Math.rando
  else{P.prHitE=e;P.prHitT=c.window*TS}}
 
 // --- Skills 1 and 2: charged while the key is held ---
-function priestSkill(i){if(i<2){P.prChg={i,t:0,btn:0,tg:null,paid:mcost(P.w,i,P.up[i])};P.dest=null}else priestNova()}
+function priestSkill(i){if(i<2){P.prChg={i,t:0,btn:0,tg:null,paid:mcost(P.w,i,P.up[i]),emp:!i&&P.prEmpT>0?P.prEmpN:0};P.dest=null}else priestNova()}
 function priestChargeTick(dt){const ch=P.prChg,e=P.pvpE;if(!ch)return;
  // A stun, a fear or a silence cuts the charge: mana and cooldown are already spent.
  if(e&&(e._st>0||e._fear>0||e._sil>0)){P.prChg=null;P.cast=null;return}
@@ -73,9 +82,12 @@ function priestChargeTick(dt){const ch=P.prChg,e=P.pvpE;if(!ch)return;
  if(ch.t>=PRIEST.charge.max*TS)priestRelease()}
 function priestRelease(){const ch=P.prChg;if(!ch)return;P.prChg=null;const k=Math.min(1,ch.t/(PRIEST.charge.max*TS));
  faceCur();aimCur(.3);P.cast={k:ch.i?'shout':'raise',t:.3,d:.38};
- tmRun('s'+ch.i,null,()=>ch.i?priestShield(k,ch.tg):priestOrb(k,ch.paid))}
-function priestOrb(k,paid){const c=nv(PRIEST.orb,0);
- priestShot(PR_ORB,P.g.rotation.y,c.sp,c.range,{d:priestOrbDmg(k),db:priestBounceDmg(k),left:c.bounces,paid,half:c.radius,src:'s0',holy:true});SFX.prorb()}
+ // The orb takes the empowerment running now, or the one it started charging with.
+ let emp=0;if(!ch.i){emp=P.prEmpT>0?P.prEmpN:ch.emp;P.prEmpT=P.prEmpN=0}
+ tmRun('s'+ch.i,null,()=>ch.i?priestShield(k,ch.tg):priestOrb(k,ch.paid,emp))}
+// emp = rival orcs that empowered it (0 = normal orb).
+function priestOrb(k,paid,emp){const c=nv(PRIEST.orb,0),b=nv(PRIEST.nova,2).empower,sp=c.sp*(emp?b.speed:1);
+ priestShot(emp?PR_EMP_ORB:PR_ORB,P.g.rotation.y,sp,c.range,{d:priestEmpDmg(priestOrbDmg(k),emp),db:priestEmpDmg(priestBounceDmg(k),emp),sp,left:c.bounces,paid,half:c.radius*(emp?b.size:1),src:'s0',holy:true});SFX.prorb()}
 // tgt: ally chosen by a bot; players use the ally under the cursor (themselves if there is none).
 function priestShield(k,tgt){const c=nv(PRIEST.shield,1),tg=tgt&&!tgt.down&&!tgt.gone?tgt:allyAim(),sh=priestShieldVal(k);
  tg.prSh=sh;tg.prShT=c.dur*TS;tg.prShBy=P;tmShield(P,sh,'s1');V_('prshield',pid(),pid(tg));SFX.prshield();priestShare(tg)}
@@ -90,7 +102,7 @@ function priestNext(last){const r=nv(PRIEST.orb,0).bounceRadius,q=last.g.positio
 // The priest as a bounce target, shaped like an enemy for the flight code. pr marks it.
 const priestSelf=pl=>({pr:true,g:{position:pl.p},cr:.6,get dead(){return!!(pl.down||pl.gone)}});
 const PR_HOP=.12; // shortest time of one bounce, so close enemies still show the orb travelling
-function priestOrbHit(f,e,d){const p=e.g.position;V_('prhit',p.x,p.z,1);hurt(e,d,false);consecrate(e,true)}
+function priestOrbHit(f,e,d){const p=e.g.position;V_('prhit',p.x,p.z,f.k==PR_EMP_ORB?2:1);hurt(e,d,false);consecrate(e,true)}
 // Sends the orb on to its next victim, or ends it.
 function priestBounce(f,from){const tg=f.left>0?priestNext(from):null;if(!tg){S.remove(f.m);return false}
  f.left--;f.tg=tg;f.last=from;f.t=0;return true}
@@ -119,7 +131,7 @@ function priestTick(dt){
  for(let i=PRH.length-1;i>=0;i--){const f=PRH[i];withPS(f.ow,f.src,()=>{const p=f.m.position;f.t+=dt;
   // The target vanished: look for another one around where the orb is now.
   if(f.tg.dead){const tg=priestNext({g:f.m,pr:f.last.pr});if(!tg||f.t>4*TS){S.remove(f.m);PRH.splice(i,1);return}f.tg=tg}
-  const q=f.tg.g.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz),step=Math.min(l,nv(PRIEST.orb,0).sp*dt);
+  const q=f.tg.g.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz),step=Math.min(l,f.sp*dt);
   if(l>.01){p.x+=dx/l*step;p.z+=dz/l*step;f.m.rotation.y=Math.atan2(dx,dz)}
   if(l-step>f.tg.cr*.5||f.t<PR_HOP*TS)return;
   const e=f.tg;
@@ -131,8 +143,10 @@ function priestTick(dt){
   n.t-=dt;if(n.warn)priestWarn(n);if(n.t>0)return;
   const k=n.seq.shift(),c=nv(PRIEST.nova,2),r=priestNovaRadius(k);n.t=c.every*TS;n.warned=false;
   V_('prnova',n.x,n.z,r,k);
-  if(k==NOVA_SILENCE){let hits=0;SFX.prsilence();
-   for(const e of priestFoes(n.x,n.z,r)){hits++;silence(e,c.silence);consecrate(e)}
+  if(k==NOVA_SILENCE){let hits=0,orcs=0;SFX.prsilence();
+   for(const e of priestFoes(n.x,n.z,r)){hits++;if(e.pvp&&!e.tot&&!e.skel)orcs++;silence(e,c.silence);consecrate(e)}
+   // Every rival orc caught empowers the next Holy Orb; a new empowerment replaces the previous one.
+   if(orcs&&!P.down){P.prEmpN=orcs;P.prEmpT=c.empower.dur*TS}
    // Nobody caught: the slow and the big heal become small healing novas.
    n.seq=hits?[NOVA_SLOW,NOVA_HEAL]:Array(c.small.count).fill(NOVA_SMALL)}
   else if(k==NOVA_SLOW){const lost=priestSlowLost();SFX.prslow();for(const e of priestFoes(n.x,n.z,r)){priestSlow(e,lost,c.slowDur);consecrate(e)}}
@@ -160,6 +174,8 @@ function priestNova(){const c=nv(PRIEST.nova,2),pl=priestNovaAlly(),q=pl?pl.p:ai
 // Plays as a support: shields whoever is most hurt, keeps the novas for fights or wounded allies, throws the orb in range.
 function priestBot(me,tg,td){const ready=i=>me.up[i]&&!(me.cd[i]>0)&&!me.prChg&&me.mp>=mcost(me.w,i,me.up[i]),at=(q,i)=>{const c=CUR.clone();CUR.copy(q);skill(i);CUR.copy(c)};
  const low=PL.filter(pl=>!pl.down&&!pl.gone&&ally(pl,me)&&dist(pl.p,me.p)<14).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+ // An empowered Holy Orb is short-lived: throw it first.
+ if(me.prEmpT>0&&ready(0)&&tg&&td<nv(PRIEST.orb,0,me).range-1){const q=posE(tg);if(q){at(q,0);return}}
  if(ready(1)&&low&&(low.hp<low.max*.75||tg&&td<9)){at(low.p,1);if(me.prChg)me.prChg.tg=low;return}
  if(ready(2)){if(low&&low.hp<low.max*.5){at(low.p,2);return}if(tg&&td<nv(PRIEST.nova,2,me).range){at(posE(tg)||me.p,2);return}}
  if(ready(0)&&tg&&td<nv(PRIEST.orb,0,me).range-1){const q=posE(tg);if(q)at(q,0)}}
@@ -171,7 +187,7 @@ function priestStatus(e,dt){if(e.prSlow>0)e.prSlow-=dt;if(e.consT>0)e.consT-=dt;
 // depends on who is acting, so it is checked on the player instead of going through silence().
 function pendingSilenceTick(e){if(!(e.shSil>0)||e.stun>0)return;const d=e.shSil;e.shSil=0;
  if(!e.pvp)silence(e,d);else if(!e.pl.down&&!e.pl.gone){e.sil=Math.max(e.sil,d*TS);pop(e.g.position,lk('float.silenced'),'#c09aff')}}
-function priestEnd(pl){pl.prChg=pl.prShBy=null;pl.prSh=pl.prShT=pl.prCN=pl.prCK=pl.prCT=pl.prMp=pl.prSilD=pl.prHitT=0;pl.prHitE=null}
+function priestEnd(pl){pl.prChg=pl.prShBy=null;pl.prSh=pl.prShT=pl.prCN=pl.prCK=pl.prCT=pl.prMp=pl.prSilD=pl.prHitT=pl.prEmpT=pl.prEmpN=0;pl.prHitE=null}
 // Per frame for the acting player (updPlayer).
 function priestPlayerTick(dt){
  // Mirrored on the player for its own buff list (guests have no arena proxy).
@@ -179,9 +195,10 @@ function priestPlayerTick(dt){
  if(P.prShT>0){P.prShT-=dt;if(P.prShT<=0)P.prSh=P.prShT=0}
  if(P.prCT>0){P.prCT-=dt;if(P.prCT<=0)P.prCT=P.prCN=P.prCK=P.prMp=0}
  if(P.prHitT>0)P.prHitT-=dt;
+ if(P.prEmpT>0){P.prEmpT-=dt;if(P.prEmpT<=0)P.prEmpT=P.prEmpN=0}
  if(P.prChg)priestChargeTick(dt)}
 function priestReset(){for(const f of PRB)S.remove(f.m);for(const f of PRH)S.remove(f.m);PRB.length=PRH.length=PRN.length=0;
- for(const v of PRV.values())priestDropFx(v);PRV.clear();for(const m of PRM.values())S.remove(m);PRM.clear()}
+ for(const[pl,v]of PRV)priestDropFx(v,pl);PRV.clear();for(const m of PRM.values())S.remove(m);PRM.clear()}
 
 // --- Texts: every number comes from the same helpers and tables the code uses ---
 const prDec=x=>String(+x.toFixed(2)).replace('.',I18N.dec);
@@ -192,10 +209,11 @@ function priestOrbText(){const c=nv(PRIEST.orb,0),n=nv(PRIEST.nova,2),sk=skillDm
   prDec(n.radius),nr(priestHeal()),apTxt(n.apHeal*sk*arHeal()),nr(priestNovaDmg()),apTxt(n.apDamage*sk)])}
 function priestShieldText(){const c=nv(PRIEST.shield,1),n=nv(PRIEST.nova,2),s=n.small,sk=skillDmgMult()*arHeal();
  return tl('skill.priest_shield_desc',[rt(PRIEST.charge.max),prPct(PRIEST.charge.vel),rt(c.dur),nr(priestShieldVal(0)),apTxt(c.ap*sk),nr(priestShieldVal(1)),apTxt(c.apMax*sk),prDec(s.radius),nr(priestSmallHeal()),apTxt(s.apHeal*sk),nr(priestNovaDmg()),apTxt(n.apDamage*skillDmgMult()),prPct(c.brokeCdCut)])}
-function priestNovaText(){const c=nv(PRIEST.nova,2),s=c.small,sk=skillDmgMult()*arHeal();
+function priestNovaText(){const c=nv(PRIEST.nova,2),s=c.small,b=c.empower,sk=skillDmgMult()*arHeal();
  return tl('skill.priest_nova_desc',[c.range,prDec(c.radius),prDec(c.every),prPct(priestSlowLost()),apPt(c.apSlow),prPct(c.slowMax),rt(c.slowDur),
   rt(c.silence),ARENA.on?tl('skill.against_rival_orcs_s',[rt(c.silence*ARENA_SETTINGS.controls)]):'',nr(priestHeal()),apTxt(c.apHeal*sk),
-  s.count,prDec(s.radius),nr(priestSmallHeal()),apTxt(s.apHeal*sk),nr(priestNovaDmg()),apTxt(c.apDamage*skillDmgMult()),rt(c.warning)])}
+  s.count,prDec(s.radius),nr(priestSmallHeal()),apTxt(s.apHeal*sk),nr(priestNovaDmg()),apTxt(c.apDamage*skillDmgMult()),rt(c.warning),
+  rt(b.dur),prPct(priestEmpPct()),nr(priestEmpFlat()),apTxt(b.ap*skillDmgMult()),prPct(b.speed-1),prPct(b.size-1)])}
 function priestPassiveText(){const c=PRIEST.passive,n=P.prCT>0?P.prCN:0;
  return tl('passive.priest_consecrate_desc',[rt(c.mark),prPct(c.speed),prPct(c.speedLv),prPct(priestStackK()),c.max,rt(c.dur),prPct(c.manaRegen),prPct(c.manaRegenLv),prPct(priestManaK()),prPct(n*(P.prCK||0)),prPct(c.weaken)])}
 function priestBasicText(){const c=PRIEST.basic;return tl('levelup.priest_basic',[nr(atkDmg()*c.dm),c.range,prDec(c.mp*100),rt(c.window),prPct(c.slow),rt(c.slowDur)])}
@@ -203,47 +221,59 @@ function priestBasicText(){const c=PRIEST.basic;return tl('levelup.priest_basic'
 // --- Visuals (host and guests) ---
 const prMat=(c,op)=>memo('priest'+c+'_'+op,()=>new THREE.MeshBasicMaterial({color:c,opacity:op,transparent:true,depthWrite:false}));
 // Basic orb: white core in a golden shell. The Holy Orb is thicker and carries two spinning halos.
-function priestMesh(k,x,y,z){const g=new THREE.Group(),big=k==PR_ORB,r=big?PRIEST.orb.radius*.62:PRIEST.basic.radius*.75;
- g.add(mesh(geo('Sphere',r*.62,10,8),0,0,0,0,prMat(PRW,1)),mesh(geo('Sphere',r,12,9),0,0,0,0,prMat(PRY,big?.55:.45)));
- if(big)for(const[rx,rz,c]of[[PI/2,0,PRG],[.6,.9,PRW]]){const m=mesh(geo('Torus',r*1.35,.055,5,22),0,0,0,0,prMat(c,.8));m.rotation.set(rx,0,rz);g.add(m)}
+function priestMesh(k,x,y,z){const g=new THREE.Group(),emp=k==PR_EMP_ORB,big=emp||k==PR_ORB,r=big?PRIEST.orb.radius*.62:PRIEST.basic.radius*.75;
+ g.add(mesh(geo('Sphere',r*.62,10,8),0,0,0,0,prMat(emp?PRVL:PRW,1)),mesh(geo('Sphere',r,12,9),0,0,0,0,prMat(emp?PRVI:PRY,emp?.7:big?.55:.45)));
+ if(emp)g.scale.setScalar(PRIEST.nova.empower.size);
+ if(big)for(const[rx,rz,c]of[[PI/2,0,emp?PRVD:PRG],[.6,.9,emp?PRVL:PRW]]){const m=mesh(geo('Torus',r*1.35,.055,5,22),0,0,0,0,prMat(c,.8));m.rotation.set(rx,0,rz);g.add(m)}
  g.position.set(x,y,z);return g}
-// What travels in the snapshot per player: charge progress (bits 0-6), which skill charges (7), shield (8), Consecrate stacks (9-11), silenced (12).
-const PR_SNAP_SIL=4096;
-const priestSnap=pl=>(pl.prChg?1+Math.floor(99*Math.min(1,pl.prChg.t/(PRIEST.charge.max*TS)))+(pl.prChg.i?128:0):0)+(pl.prSh>0?256:0)+512*Math.min(7,pl.prCT>0?pl.prCN:0)+(silenced(pl)?PR_SNAP_SIL:0);
+// What travels in the snapshot per player: charge progress (bits 0-6), which skill charges (7), shield (8), Consecrate stacks (9-11), silenced (12),
+// Holy Orb empowerment (13).
+const PR_SNAP_SIL=4096,PR_SNAP_EMP=8192;
+const priestSnap=pl=>(pl.prChg?1+Math.floor(99*Math.min(1,pl.prChg.t/(PRIEST.charge.max*TS)))+(pl.prChg.i?128:0):0)+(pl.prSh>0?256:0)+512*Math.min(7,pl.prCT>0?pl.prCN:0)+(silenced(pl)?PR_SNAP_SIL:0)+(priestEmpowered(pl)?PR_SNAP_EMP:0);
 const priestSt=pl=>NET.role=='guest'?pl.prSt|0:priestSnap(pl);
 // Aim preview of the charge in progress, local only (see aimUpdate).
 let PRAIM=null;
 function priestAimUpdate(){const on=LP&&LP.w==17&&!SPEC&&!LP.down,st=on?priestSt(LP):0,prog=st&127;
- const kind=prog?(st&128?1:0):-1;
- if(PRAIM&&PRAIM.kind!=kind){kill(PRAIM.m);PRAIM=null}
+ const kind=prog?(st&128?1:0):-1,emp=kind==0&&!!(st&PR_SNAP_EMP);
+ if(PRAIM&&(PRAIM.kind!=kind||PRAIM.emp!=emp)){kill(PRAIM.m);PRAIM=null}
  if(kind<0)return;
  const p=LP.p,k=(prog-1)/99;
- if(!PRAIM)PRAIM={kind,m:kind?marker(0,0,1,.12,PRY,.9,.25):lInd(p,0,1,1,PRY,.2)};
+ if(!PRAIM)PRAIM={kind,emp,m:kind?marker(0,0,1,.12,PRY,.9,.25):lInd(p,0,1,1,emp?PRVI:PRY,.2)};
  const m=PRAIM.m;
  if(kind){const tg=withP(LP,allyAim);m.position.set(tg.p.x,.11,tg.p.z);m.scale.setScalar(1+.6*k)}
  else{const c=nv(PRIEST.orb,0,LP),a=cursorAim()?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
-  m.position.set(p.x,.1,p.z);m.rotation.y=a;m.scale.set(c.radius*2,1,c.range);m.children[0].material.opacity=.15+.35*k}}
+  m.position.set(p.x,.1,p.z);m.rotation.y=a;m.scale.set(c.radius*2*(emp?PRIEST.nova.empower.size:1),1,c.range);m.children[0].material.opacity=.15+.35*k}}
 // Power Shield: a white and gold bubble.
 function priestBubble(){const g=new THREE.Group();
  g.add(mesh(geo('Sphere',1.25,18,14),0,0,1.1,0,prMat(PRY,.16)),mesh(geo('Sphere',1.18,18,14),0,0,1.1,0,prMat(PRW,.09)));
  const rings=new THREE.Group();rings.position.y=1.1;
  for(const[rx,rz,c]of[[PI/2,0,PRY],[.35,.5,PRW],[-.4,-.6,PRG]]){const m=mesh(geo('Torus',1.26,.028,5,40),0,0,0,0,prMat(c,.65));m.rotation.set(rx,0,rz);rings.add(m)}
  g.add(rings,flat(geo('Ring',1.05,1.3,36),fx(PRY,.8,{depthWrite:false}),0,.12,0));g.userData.rings=rings;S.add(g);return g}
-function priestDropFx(v){if(v.bubble)kill(v.bubble);if(v.charge)kill(v.charge);v.bubble=v.charge=null}
+function priestDropFx(v,pl){priestDyeSet(pl,v.dye=0);if(v.bubble)kill(v.bubble);if(v.charge)kill(v.charge);v.bubble=v.charge=null}
 function priestPlayerFx(pl,dt){let v=PRV.get(pl);if(!v){v={};PRV.set(pl,v)}
  const st=priestSt(pl),p=pl.p,t=T/TS,hidden=pl.down||pl.gone||stlHidden(pl),prog=hidden?0:st&127;
  if(!hidden&&st&256){const b=v.bubble||(v.bubble=priestBubble());b.position.set(p.x,0,p.z);b.userData.rings.rotation.y=t*1.8;b.scale.setScalar(1+.03*Math.sin(t*5));
   if(often(16,dt)){const a=rnd(0,PI*2),d=rnd(.3,1.2);glow(p.x+Math.cos(a)*d,rnd(.1,1.4),p.z+Math.sin(a)*d,Math.random()<.5?PRW:PRY,{vy:rnd(1.4,2.8),size:rnd(.16,.3),life:rnd(.6,1)})}}
  else if(v.bubble){kill(v.bubble);v.bubble=null;if(!hidden){burst(p,PRY,10);decal('wave',p.x,p.z,1.7,PRY,{from:.5,life:.35,alpha:.7})}}
+ // Empowerment: clothes and eyes fade to violet quickly and back to normal slowly, with a violet aura of the same strength.
+ const empOn=!!(st&PR_SNAP_EMP);v.dye=pl.down||pl.gone?0:empOn?Math.min(1,(v.dye||0)+dt/PR_DYE_IN):Math.max(0,(v.dye||0)-dt/PR_DYE_OUT);
+ priestDyeSet(pl,v.dye);
+ if(v.dye>0&&!hidden)priestAura(p,v.dye,dt,t);
  // Light gathering over the staff while charging.
- if(prog){const k=(prog-1)/99,c=v.charge||(v.charge=(()=>{const m=priestMesh(PR_ORB,0,0,0);S.add(m);return m})());
-  c.position.set(p.x,3.1,p.z);c.scale.setScalar(.25+.75*k);c.rotation.y=t*6;
-  if(often(20+30*k,dt)){const a=rnd(0,PI*2),d=rnd(1,1.8),life=.3;glow(p.x+Math.cos(a)*d,rnd(1.5,3.5),p.z+Math.sin(a)*d,Math.random()<.5?PRW:PRY,{vx:-Math.cos(a)*d/life,vz:-Math.sin(a)*d/life,size:.2,life})}}
+ if(v.charge&&v.chargeEmp!=(empOn&&!(st&128))){kill(v.charge);v.charge=null}
+ if(prog){const k=(prog-1)/99,emp=empOn&&!(st&128),c=v.charge||(v.chargeEmp=emp,v.charge=(()=>{const m=priestMesh(emp?PR_EMP_ORB:PR_ORB,0,0,0);S.add(m);return m})());
+  c.position.set(p.x,3.1,p.z);c.scale.setScalar((.25+.75*k)*(emp?PRIEST.nova.empower.size:1));c.rotation.y=t*6;
+  if(often(20+30*k,dt)){const a=rnd(0,PI*2),d=rnd(1,1.8),life=.3;glow(p.x+Math.cos(a)*d,rnd(1.5,3.5),p.z+Math.sin(a)*d,Math.random()<.5?(emp?PRVL:PRW):(emp?PRVI:PRY),{vx:-Math.cos(a)*d/life,vz:-Math.sin(a)*d/life,size:.2,life})}}
  else if(v.charge){kill(v.charge);v.charge=null}
  if(hidden)return;
  const n=st>>9&7;
  if(n&&often(5*n,dt))glow(p.x+rnd(-.5,.5),rnd(.05,.5),p.z+rnd(-.5,.5),Math.random()<.6?PRY:PRW,{vy:.9,size:.22,life:.45});
- if(pl.w==17&&often(5,dt)){const a=pl.g.rotation.y;glow(p.x+Math.sin(a)*1.1-Math.cos(a)*.7+rnd(-.2,.2),1.9+rnd(-.3,.4),p.z+Math.cos(a)*1.1+Math.sin(a)*.7+rnd(-.2,.2),Math.random()<.6?PRW:PRY,{vy:.7,size:.18,life:.5,alpha:.8})}}
+ if(pl.w==17&&often(5,dt)){const a=pl.g.rotation.y;glow(p.x+Math.sin(a)*1.1-Math.cos(a)*.7+rnd(-.2,.2),1.9+rnd(-.3,.4),p.z+Math.cos(a)*1.1+Math.sin(a)*.7+rnd(-.2,.2),Math.random()<(v.dye||0)?PRVI:Math.random()<.6?PRW:PRY,{vy:.7,size:.18,life:.5,alpha:.8})}}
+// Seconds the violet takes to cover the priest and to fade away.
+const PR_DYE_IN=.2,PR_DYE_OUT=.8;
+function priestAura(p,k,dt,t){glow(p.x,.2,p.z,PRVD,{size:3.2+.25*Math.sin(t*7),life:.1,alpha:.5*k,grow:0});
+ glow(p.x,1.3,p.z,PRVI,{size:2.6,life:.1,alpha:.16*k,grow:0});
+ if(often(30*k,dt)){const a=rnd(0,PI*2),d=rnd(.45,1.05);glow(p.x+Math.cos(a)*d,rnd(.1,1.6),p.z+Math.sin(a)*d,Math.random()<.7?PRVI:PRVL,{vy:rnd(1,2.4),size:rnd(.22,.45),life:rnd(.45,.8),alpha:.9*k})}}
 // Marks over enemies: a golden halo on the ground and a haloed cross overhead (consecrated), two orbiting circles of
 // which one is lit (one basic hit landed, see priestCharged) and a crossed violet ring overhead (silenced).
 const prMark=(build)=>{const g=new THREE.Group();build(g);return g};
@@ -269,7 +299,7 @@ const PR_MUTE=prMark(g=>{const mt=new THREE.MeshBasicMaterial({color:PRP,transpa
  const r=new THREE.Mesh(new THREE.TorusGeometry(.38,.07,5,22),mt),s=new THREE.Mesh(new THREE.BoxGeometry(.72,.1,.1),mt);r.position.y=s.position.y=3.4;s.rotation.z=PI/4;g.add(r,s)});
 function priestFxTick(dtGame){const dt=dtGame/TS,seen=new Set(),guest=NET.role=='guest';
  for(const pl of PL)priestPlayerFx(pl,dt);
- for(const[pl,v]of PRV)if(!PL.includes(pl)){priestDropFx(v);PRV.delete(pl)}
+ for(const[pl,v]of PRV)if(!PL.includes(pl)){priestDropFx(v,pl);PRV.delete(pl)}
  const mark=(e,base,key,p)=>{let m=PRM.get(key);if(!m){m=base.clone();S.add(m);PRM.set(key,m)}seen.add(key);m.position.set(p.x,0,p.z);if(cam)m.rotation.y=base===PR_MUTE?cam.rotation.y:0};
  const marks=(e,code,p)=>{let k=e.prKeys;if(!k)k=e.prKeys={c:{},s:{},g:{}};
   if(code&PR_CONS_BIT){mark(e,PR_HALO,k.c,p);prSigilFx(e,k.g,p,dt);seen.add(k.g)}
@@ -279,14 +309,14 @@ function priestFxTick(dtGame){const dt=dtGame/TS,seen=new Set(),guest=NET.role==
  for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible)marks(e,guest?e.vst|0:enemyBits(e),e.g.position);
  for(const[key,m]of PRM)if(!seen.has(key)){S.remove(m);PRM.delete(key)}
  // The Holy Orb throws balls of light all along its path.
- for(const[k,m]of liveShots()){if(k!=PR_ORB)continue;const p=m.position;m.children[2].rotation.z+=dt*9;m.children[3].rotation.x+=dt*7;
-  for(let i=Math.floor(40*dt+Math.random());i>0;i--)glow(p.x+rnd(-.4,.4),p.y+rnd(-.4,.4),p.z+rnd(-.4,.4),Math.random()<.5?PRW:PRY,{vx:rnd(-2.6,2.6),vy:rnd(-.5,2.4),vz:rnd(-2.6,2.6),grav:3,size:rnd(.18,.34),life:rnd(.45,.8)})}}
+ for(const[k,m]of liveShots()){if(k!=PR_ORB&&k!=PR_EMP_ORB)continue;const emp=k==PR_EMP_ORB,p=m.position;m.children[2].rotation.z+=dt*9;m.children[3].rotation.x+=dt*7;
+  for(let i=Math.floor(40*dt+Math.random());i>0;i--)glow(p.x+rnd(-.4,.4),p.y+rnd(-.4,.4),p.z+rnd(-.4,.4),Math.random()<.5?(emp?PRVL:PRW):(emp?PRVI:PRY),{vx:rnd(-2.6,2.6),vy:rnd(-.5,2.4),vz:rnd(-2.6,2.6),grav:3,size:rnd(.18,.34),life:rnd(.45,.8)})}}
 
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
-const prSparks=(x,z,r,c,n)=>{for(let i=0;i<n;i++){const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,rnd(.2,1),z+Math.sin(a)*d,i%3?c:PRW,{vy:rnd(1.4,3.2),size:rnd(.2,.4),life:rnd(.5,.9)})}};
+const prSparks=(x,z,r,c,n,core=PRW)=>{for(let i=0;i<n;i++){const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,rnd(.2,1),z+Math.sin(a)*d,i%3?c:core,{vy:rnd(1.4,3.2),size:rnd(.2,.4),life:rnd(.5,.9)})}};
 Object.assign(VX,{
- // k: 0 basic orb, 1 Holy Orb.
- prhit(x,z,k){glow(x,1.3,z,PRY,{size:k?2.4:1,life:.2});glow(x,1.3,z,PRW,{size:k?1.1:.5,life:.12});prSparks(x,z,k?1:.4,PRY,k?16:5);if(k){decal('wave',x,z,1.8,PRY,{from:.2,life:.35});quake(x,z,.12)}},
+ // k: 0 basic orb, 1 Holy Orb, 2 empowered Holy Orb.
+ prhit(x,z,k){const c=k==2?PRVI:PRY,w=k==2?PRVL:PRW,s=k==2?PRIEST.nova.empower.size:1;glow(x,1.3,z,c,{size:(k?2.4:1)*s,life:.2});glow(x,1.3,z,w,{size:(k?1.1:.5)*s,life:.12});prSparks(x,z,k?s:.4,c,k?16:5,w);if(k){decal('wave',x,z,1.8*s,c,{from:.2,life:.35});quake(x,z,.12)}},
  prshield(i,j){onPl(j,p=>{pillar(p.x,p.z,PRY,{r:.9,h:4,life:.45,follow:p,alpha:.55});decal('wave',p.x,p.z,2,PRW,{from:.2,life:.45,follow:p});prSparks(p.x,p.z,1,PRY,18)});
   if(i!=j)onPl(i,a=>onPl(j,b=>{for(let n=1;n<14;n++){const u=n/14;glow(a.x+(b.x-a.x)*u,1.4+Math.sin(PI*u),a.z+(b.z-a.z)*u,n%2?PRY:PRW,{size:.32,life:.2+u*.2})}}))},
  prbless(i){onPl(i,p=>{decal('rune',p.x,p.z,1.7,PRY,{life:.7,spin:6,follow:p,from:.3});prSparks(p.x,p.z,.8,PRY,10)})},

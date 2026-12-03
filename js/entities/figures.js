@@ -84,6 +84,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.w==12)alchemyBag(up);
  if(o.cls!=null&&CLASS_GEAR[o.cls])CLASS_GEAR[o.cls](gearKit(o,up,hd,aL,wp,lL,lR),o,up,hd,aL);
  if(o.skel&&o.w==4)boneQuiver(up);
+ if(ORC&&o.cls==17)priestDyeMarks(g,o,LE);
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
  g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lance,guitar,armS:wp.scale.y,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.06:.14):0};return g}
 // Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
