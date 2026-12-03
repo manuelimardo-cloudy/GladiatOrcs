@@ -84,8 +84,8 @@ const baseManaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
 const manaRegen=pl=>baseManaRegen(pl)*(1+(pl.brMpK||0)+(pl.prMp||0));
 // Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
 const stanceRegen=pl=>pl.dstT>0?pl.dstH*arHeal():0,potionRegen=(pl,k)=>(pl.regs||[]).reduce((a,r)=>a+(r[k]||0),0);
-const hpRegenParts=pl=>[[tl('item.regen_base'),pl.hpR||0],[tl('passive.potions'),potionRegen(pl,'hp')],[tl('skill.defensive_stance'),stanceRegen(pl)]];
-const mpRegenParts=pl=>[[tl('item.regen_base'),baseManaRegen(pl)],[tl('passive.musical_sonata'),baseManaRegen(pl)*(pl.brMpK||0)],[tl('passive.priest_consecrate'),baseManaRegen(pl)*(pl.prMp||0)],[tl('passive.potions'),potionRegen(pl,'mp')],[tl('item.regen_song_flow'),druidMana(pl)]];
+const hpRegenParts=pl=>[[tl('item.regen_base'),pl.hpR||0],[tl('passive.potions'),potionRegen(pl,'hp')],[tl('skill.defensive_stance'),stanceRegen(pl)],[tl('skill.power_shield'),pl.prRegT>0?pl.prRegHp:0]];
+const mpRegenParts=pl=>[[tl('item.regen_base'),baseManaRegen(pl)],[tl('passive.musical_sonata'),baseManaRegen(pl)*(pl.brMpK||0)],[tl('passive.priest_consecrate'),baseManaRegen(pl)*(pl.prMp||0)],[tl('passive.potions'),potionRegen(pl,'mp')],[tl('item.regen_song_flow'),druidMana(pl)],[tl('skill.power_shield'),pl.prRegT>0?pl.prRegMp:0]];
 const regenSum=L=>L.reduce((a,r)=>a+r[1],0);
 // Amulet charges when casting a spell.
 function onCast(){if(!hasItem(P,'mana_amulet'))return;P.chrg=Math.min(ITEM_BY_ID.mana_amulet.act?.max||0,(P.chrg||0)+1)}

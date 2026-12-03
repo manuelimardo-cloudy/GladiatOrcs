@@ -89,24 +89,24 @@ const ATTR_PER = {
 //  Do NOT change the order of the rows.
 const CLASSES = [
 // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,  0,   1,     0,  0,  0,   0.74,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.4 ],
-  ['Shaman Mace',              1.0909,   90,   3.32,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
-  ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.3,   1.4,     0.24,    0.25,         0.4 ],
-  ['Druid Staff',              1.33333, 100,   2.9,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.25 ],
-  ['Claws',                    1.8,      120,   3.2,    0.2,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       18,       0,   1.8,     1.65,    0.3,         0.30 ],
-  ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.9,       4,        0,   2,     1.4,    0.3,         0.20 ],
-  ['Fire Staff',               0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  110,    12,       10,      5,       31,       0,   1,     2,    0.25,         0.30 ],
-  ['Alchemy Potions',          1.327,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.05,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.30 ],
-  ['Two-Handed Hammer',        0.98144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   1,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.7,    0.45,         0.25 ],
-  ['Two-Handed Spear',         1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.30,         0.3 ],
-  ['Ice Staff',                0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
-  ['Necromancer Rod',          1.84234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.35,         0.25 ],
-  ['Dual Daggers',             3.5,  70,   2.3,      0.1,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.1,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
-  ['Illusion Orb',             1.36,     0,   8,      0.05,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.5,     1.6,    0.15,         0.2 ],
-  ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
-  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  74,  105,    12,       10,      4.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
-  ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.8,   80,  110,    9,       9,      3,       14,       0,   1.4,     1.7,    0.25,         0.25 ],
-  ['Priest Staff',             1.012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
+  ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,  0,   1,     0,  0,  0,   0.76,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.4 ],
+  ['Shaman Mace',              1.0909,   90,   3.32,   0,    0,    0,      1,     0,  0,  0,   0.85,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
+  ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   0.90,  90,  100,    10,       7,      3.8,       11,       1.3,   1.4,     0.24,    0.25,         0.4 ],
+  ['Druid Staff',              1.33333, 100,   2.9,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.35,     1.2,    0.25,         0.27 ],
+  ['Claws',                    1.8,      120,   3.2,    0.2,  0.1,  0,      2,     0,  0,  0,   0.70,  120,  110,    12,       5,      4,       18,       0,   1.8,     1.65,    0.3,         0.30 ],
+  ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.1,   165,  90,    15,       12,      2.9,       4,        0,   2,     1.4,    0.3,         0.20 ],
+  ['Fire Staff',               0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.58,  90,  110,    12,       10,      5,       31,       0,   1,     2,    0.25,         0.30 ],
+  ['Alchemy Potions',          1.327,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.30 ],
+  ['Two-Handed Hammer',        0.98144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   0.8,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.6,    0.32,         0.25 ],
+  ['Two-Handed Spear',         1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.8,   90,  85,    10,       5,      5,       24,       0,   1.6,     1,    0.30,         0.3 ],
+  ['Ice Staff',                0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.6,   90,  115,    10,       11,      6,       31,       0,   1.4,     1.4,    0.20,         0.25 ],
+  ['Necromancer Rod',          1.84234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.58,   70,  105,    8,       6,      2,       12,       0,   1.3,     1.8,    0.15,         0.25 ],
+  ['Dual Daggers',             3.5,  70,   2.3,      0.15,    0,    0,      3,     0,  0,  0,   0.32,   90,  80,    11,       10,      5.1,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
+  ['Illusion Orb',             1.36,     0,   8,      0.05,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.5,     1.33,    0.15,         0.12 ],
+  ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.55,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
+  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  74,  105,    12,       10,      4.2,       20,       0,   1.1,     0.2,    0.25,         0.23 ],
+  ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.75,   76,  110,    9,       9,      3,       14,       0,   1,     1.35,    0.25,         0.25 ],
+  ['Priest Staff',             1.112,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.52,   78,  115,    9,       11,      6,       31,       0,   1.2,     1.5,    0.20,         0.25 ],
 ];
 
 // ===== COOLDOWN AND MANA OF THE ABILITIES =====
@@ -336,20 +336,20 @@ const NECRO = {
   // Deadly touch passive: every "strikes"-th consecutive basic hit on the same target deals max(minExtra, pct*target max health) extra damage;
   // markDur = seconds without hitting the target before the count is lost
   passive: { strikes: 3, pct: 0.06, minExtra: 25, markDur: 5 },
-  bolt: { sp: 55, rng: 16.5, mp: 0.015 },   // mp = % of max mana per shot
+  bolt: { sp: 50, rng: 16.5, mp: 0.01 },   // mp = % of max mana per shot
   // shield and apShield = shield points; cast below "low" health it comes out with +lowBonus.
   // If it breaks (not if time runs out): nova of radius r dealing damage + AP x ap and rooting for root seconds
   shield: { dur: 14, shield: [40, 50, 60, 70, 80], apShield: 0.6, low: 0.5, lowBonus: 0.5, r: 5, damage: [40, 48, 56, 64, 75], ap: 2, root: 1.5 },
   // amount = skeletons per summon; hp = health of each; iv = seconds between hits
   // size = scale of the model; rad = hitbox radius (it also sets how close they have to get to strike)
   skel: { amount: [2, 3, 4, 5, 6], hp: 35, dur: 9, damage: 26.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, size: 0.9375, rad: 0.875, reach: 0.5 },
-  hook: { sp: 15, rng: 30, w: 0.6, damage: [70, 80, 90, 100, 105], ap: 1.5, root: 2.5, boost: 1, boostBy: 0.30, leap: 0.3 },
+  hook: { sp: 13.5, rng: 30, w: 0.7, damage: [70, 80, 90, 100, 105], ap: 1.5, root: 4.5, boost: 1, boostBy: 0.30, leap: 0.3 },
 };
 
 // ===== DOUBLE DAGGERS =====
 const DAGGERS = {
   // passive: extra damage when hitting from behind. arc = degrees behind the target that count as behind
-  back: { extra: 0.40, arc: 180 },
+  back: { extra: 0.45, arc: 180 },
   // flies at the same speed as the necromancer's bolt (NECRO.bolt.sp). width = half width of the impact
   // dur = seconds of the debuff (and of the speed gained); vel = speed gained by the dagger user; slow = speed the target KEEPS
   // healthMax = fraction of the target's max health removed, spread over "pulses" during "damageDur" seconds
@@ -366,7 +366,7 @@ const DAGGERS = {
 const ILLUSION = {
   // basic hit: thin slash in a straight line toward the cursor that lands "delay" seconds later. width = half width.
   // If your own slash and the clone's hit the same enemy, they slow it (slow = speed KEPT)
-  cut: { len: 7, width: 0.40, delay: 0.6, dm: 1, slow: 0.5, slowDur: 0.6 },
+  cut: { len: 7, width: 0.45, delay: 0.65, dm: 1, slow: 0.5, slowDur: 0.75 },
   // Soulmate. dm = fraction of damage the clone mimics (basic attack, Star and Nova). def / max = distance at which it is placed.
   // manaMover = mana to move it
   // When moved (not when summoned) it travels to the new point and hits each enemy it collides with on the way once and, on arrival,
@@ -391,13 +391,13 @@ const ILLUSION = {
 //  "damage" = damage; "ap" = share of Ability Power added (0.2 = 20 %). The basic hit uses the "AD" column.
 const WARLOCK = {
   // basic hit: small blood ball that passes through enemies but is stopped by pillars and low walls. Each impact applies 1 curse charge
-  orb: { vel: 22.5, range: 15, radius: 0.32 },
+  orb: { vel: 22.5, range: 15, radius: 0.42 },
   // passive: each charge deals "damage" over "dur" seconds (one hit every "tick"). A new charge refreshes the duration
-  curse: { damage: 30, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
+  curse: { damage: 35, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
   // Blood ball: passes through enemies (pillars stop it). damage = total, spread over "pulses" during "dur" seconds
   ball: { damage: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
   // Detonate marks: channel = channel seconds; vel = speed KEPT while channeling; with 1 charge it deals "damage" and each extra charge adds "extra" (0.8 = 80 % of that damage)
-  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.75, channel: 1.6, vel: 0.65 },
+  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.79, channel: 1.4, vel: 0.68 },
   // Fear leap: dist = travel distance; vel = x movement speed; radius = explosion; fear = seconds of fear;
   // fearVel = speed the feared target KEEPS (0.2 = slows 80 %). trailSlow = speed KEPT by whoever steps on the blood
   jump: { dist: 8, vel: 10, radius: 6, damage: [10, 11, 13, 14, 16], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
@@ -442,16 +442,16 @@ const WINDBLADE = {
 const BARD = {
   // Basic attack: a three-hit combo. dm = AD multiplier of each hit (thin sound wave, drum cone, big slowing wave).
   // window = seconds without attacking after which the combo restarts; cooldown = pause after the third hit
-  combo: { dm: [0.9, 1.2, 1.6], window: 2.8, cooldown: 0.5 },
+  combo: { dm: [0.95, 2.0, 1.7], window: 1.5, cooldown: 0.6 },
   // sp = units per game time unit. The thin wave stops at the first enemy; the big one pierces and slows.
-  wave: { sp: 23, range: 14, width: 0.55 },
-  drum: { arc: 100, radius: 4 },
-  finale: { sp: 20, range: 16, width: 0.85, slow: 0.5, slowDur: 2.5 },   // slow = speed LOST
+  wave: { sp: 22, range: 14, width: 0.4 },
+  drum: { arc: 200, radius: 5.5 },
+  finale: { sp: 16, range: 14, width: 1.25, slow: 0.4, slowDur: 2.6 },   // slow = speed LOST
   // Passive, Musical Sonata: each skill that takes effect gives one stack for the bard itself, plus one per other
   // unit (ally or enemy) it reaches. Each stack regenerates health
   // for the bard and the allies within "radius" (regen = health per second, apRegen = share of AP per second) and
   // raises their mana regeneration (manaRegen = share per stack).
-  passive: { max: 10, dur: 13, regen: 0.45, apRegen: 0.0025, manaRegen: 0.045, radius: 4 },
+  passive: { max: 10, dur: 13, regen: 0.48, apRegen: 0.0025, manaRegen: 0.05, radius: 4.2 },
   // Skill 1, Magic Song: songs use the level of skill 1. The healing song and the dance are auras that follow the bard:
   // their buffs only work inside "radius", and a bard keeps one such aura at a time.
   // flare = seconds the war song colours stay around the bard (visual only, it gives no buff).
@@ -503,15 +503,20 @@ const PRIEST = {
     small: { count: 3, radius: 4.5, heal: [25, 35, 45, 55, 65], apHeal: 0.15 },
     // Empowerment of the next Holy Orb, granted for "dur" seconds when the silence nova catches rival orcs. Per orc caught, every hit
     // of that orb gets +damage (fraction, per nova level) plus flat damage of ap x AP. speed / size = its flight speed and size multipliers.
-    empower: { dur: 3, damage: [0.15, 0.175, 0.225, 0.25, 0.275], ap: 0.15, speed: 1.15, size: 1.1 } },
+    // Instead of the orb, the next Power Shield can take the empowerment (whichever is cast first). "shield" is that empowered
+    // shield, with flat values (any number of orcs), per nova level: bonus + ap x AP = extra points; radius / fear = area around the
+    // shielded player and seconds its enemies flee; fearVel = speed the feared enemy KEEPS; hpRegen / mpRegen = share of the missing
+    // health / mana (measured when the shield lands) restored over regenDur seconds.
+    empower: { dur: 3, damage: [0.15, 0.175, 0.225, 0.25, 0.275], ap: 0.15, speed: 1.15, size: 1.1,
+      shield: { bonus: [20, 25, 30, 35, 40], ap: 0.25, radius: 4.0, fear: [1.3, 1.5, 1.7, 1.9, 2.1], fearVel: 0.3, hpRegen: 0.2, mpRegen: 0.25, regenDur: 2.5 } } },
 };
 
 // ===== ARENA (PvP) =====
 //  Each class's damage multiplier is in the "arena" column of CLASSES.
 const ARENA_SETTINGS = {
-  damage: 0.45,                // multiplier of all damage between players
-  healing: 0.6,             // multiplier of heals and shields
-  controls: 0.75,            // duration of stuns and roots
+  damage: 0.5,                // multiplier of all damage between players
+  healing: 0.7,             // multiplier of heals and shields
+  controls: 0.78,            // duration of stuns and roots
   levelsExtra: 2,           // stat levels you start with
   points: 2,                 // ability points to distribute
   levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)

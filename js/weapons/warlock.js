@@ -1,7 +1,7 @@
 // Warlock grimoire (weapon 14): piercing blood bolt, curse stacks, blood orb, mark detonation and dread leap (fear).
 // WARLOCK is defined in balance_orcs.js. Times there are in seconds (multiplied by TS when used); "damage" is the damage (a list per level for skills).
 // Curses live on the target, one entry per warlock: e.cu=[{ow,n,t,nx}]. The blood orb's damage over time is e.bdot.
-// Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer.
+// Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer. The Priest's empowered shield uses it too.
 // BRB: blood shots in flight, BRT: blood trails (host/solo only). BRV: per player visuals, BRS: skulls over targets (everyone).
 const BRB=[],BRT=[],BRV=new Map(),BRS=new Map();
 // Blood clots dropped by detonated targets. BLB: simulation (host/solo), BLV: meshes (everyone, created and removed by effects).
@@ -104,12 +104,12 @@ function wlkBlast(d){const c=nv(WARLOCK.jump,2),{x,z}=P.p;V_('wlkblast',x,z,c.ra
 
 // --- Fear ---
 const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
-function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(WARLOCK.jump,2,src).fearVel;const p=e.g.position;V_('wlkfear',p.x,p.z);SFX.wlkfear();pop(p,lk('float.fear'),'#c070ff');
+function fearApply(e,src,secs,vel){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=vel??nv(WARLOCK.jump,2,src).fearVel;const p=e.g.position;V_('wlkfear',p.x,p.z);SFX.wlkfear();pop(p,lk('float.fear'),'#c070ff');
  // Whatever the target was doing is interrupted.
  if(e.pvp){withP(e.pl,()=>{P.chan=null;P.cast=null;P.chg=null;P.rg=null;P.flur=null;P.bash=null;P.wh=null;P.wj=null;P.spin=0;P.dash=0;P.dest=null;P.aimT=0});return}
  e.ap=0;e.apT=null;if(e.ls==1)endLeap(e,NPC_ABILITIES.slimeJump.cooldownInterrupted*TS);
  if(e.ws){if(e.t.mino)minoEnd(e);else{cancelW(e);e.wc=TS}}}
-// A feared monster runs from the warlock, slowed. Returns whether it moved.
+// A feared monster runs from the source of the fear, slowed. Returns whether it moved.
 function wlkFlee(e,dt){const p=e.g.position,s=e.fearSrc.p,dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||.01,u=steer(e,dx/d,dz/d),sp=e.t.sp*e.fearK*(e.root>0?0:1)*dt;
  e.g.rotation.y=Math.atan2(u.x,u.z);return sp>0&&tryMove(e,p,e.cr,u.x*sp,u.z*sp)}
 
