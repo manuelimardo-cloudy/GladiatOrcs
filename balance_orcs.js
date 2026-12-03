@@ -381,18 +381,18 @@ const WARLOCK = {
   // Blood ball: passes through enemies (pillars stop it). damage = total, spread over "pulses" during "dur" seconds
   ball: { damage: [60, 67, 76, 85, 99], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
   // Detonate marks: channel = channel seconds; vel = speed KEPT while channeling; with 1 charge it deals "damage" and each extra charge adds "extra" (0.8 = 80 % of that damage)
-  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.75, channel: 1.5, vel: 0.75 },
+  detonate: { damage: [65, 70, 75, 80, 85], ap: 0.65, extra: 0.75, channel: 1.6, vel: 0.65 },
   // Fear leap: dist = travel distance; vel = x movement speed; radius = explosion; fear = seconds of fear;
   // fearVel = speed the feared target KEEPS (0.2 = slows 80 %). trailSlow = speed KEPT by whoever steps on the blood
   jump: { dist: 8, vel: 10, radius: 6, damage: [10, 11, 13, 14, 16], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
-    trailDur: 4, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
+    trailDur: 4.5, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
   // The warlock uses no mana: each ability (Ball, Detonate, Leap) costs this % of his max health (it cannot kill him; if he lacks enough it is not cast)
   healthCost: [0.10, 0.035, 0.10],
   // Detonate marks: healMark = share of the damage dealt by the explosion that heals the warlock.
   // Each detonated target leaves a blood clot on the ground: the warlock picks it up (radius) and heals health (% of his max health) over healDur sec.
   // The clot lasts "dur" seconds and is destroyed when an enemy orc steps on it (stompRadius, smaller than the pick-up radius).
   healMark: 0.29,
-  clot: { health: 0.15, healDur: 1.4, dur: 9, radius: 1.6, stompRadius: 0.6 },
+  clot: { health: 0.15, healDur: 1, dur: 9, radius: 1.8, stompRadius: 2.0 },
 };
 
 // ===== WINDBLADE MASTER (wind sword) =====
@@ -425,7 +425,7 @@ const WINDBLADE = {
 const ARENA_SETTINGS = {
   damage: 0.45,                // multiplier of all damage between players
   healing: 0.6,             // multiplier of heals and shields
-  controls: 0.8,            // duration of stuns and roots
+  controls: 0.75,            // duration of stuns and roots
   levelsExtra: 2,           // stat levels you start with
   points: 2,                 // ability points to distribute
   levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)
