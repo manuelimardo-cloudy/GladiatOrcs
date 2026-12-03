@@ -465,6 +465,7 @@ Object.assign(I18N.dict.en,{
  "ui.pick_power": "Pick a power to upgrade",
  "ui.pause": "Pause",
  "ui.music": "Music",
+ "ui.volume": "Volume",
  "ui.market": "🏪 Market",
  "ui.wave_in": "Wave in",
  "ui.go_fight": "⚔ Go to battle",

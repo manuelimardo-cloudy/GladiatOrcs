@@ -149,6 +149,7 @@ html.sh .cls-modal .cls-close{margin-top:2px}
 @media(pointer:coarse){
 .cls-modal button,#lobby button,.ov button{min-height:calc(48px/var(--s))}
 #musbtn{width:max(52px,calc(48px/var(--s)));height:max(52px,calc(48px/var(--s)))}/* square: grow the width with the touch min-height */
+#volbox{height:max(52px,calc(48px/var(--s)));right:calc(44px + max(52px,calc(48px/var(--s))))}/* stay left of the grown music button */
 .cls-modal .cls-grid button,.cls-modal .gpick button{height:calc(48px/var(--s));padding-top:0;padding-bottom:0}
 .cls-modal .cls-grid,#lobby .classes .cls-grid{gap:calc(14px/var(--s))}
 .cls-modal .cls-box{gap:calc(14px/var(--s))}.cls-modal .gpick{gap:calc(14px/var(--s))}
