@@ -73,19 +73,18 @@ function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.
  if(dealt>0)wlkHeal(P,dealt*WARLOCK.healMark,'s1');
  if(any)SFX.wlkboom()}
 
-// --- Blood clots: each detonated target leaves one on the floor. The warlock picks it up to heal over time; an enemy orc's basic attack destroys it ---
+// --- Blood clots: each detonated target leaves one on the floor. The warlock picks it up to heal over time; an enemy orc destroys it by stepping on it ---
 function wlkClot(x,z){const c=WARLOCK.clot,id=++BLID,a=rnd(0,PI*2),d=rnd(1.4,2.8),sx=x,sz=z;x+=Math.cos(a)*d;z+=Math.sin(a)*d;
  BLB.push({id,x,z,t:c.dur*TS,ow:P});V_('wlkblob',id,x,z,sx,sz)}
 function wlkClotEnd(i,how){const b=BLB[i];BLB.splice(i,1);V_('wlkblobend',b.id,b.x,b.z,how)}
-// Basic attack of an enemy orc (arena): destroys the clots within its reach, in front of it.
-function wlkSmash(){if(!ARENA.on||!BLB.length)return;const w=WPN[P.w],r=Math.min(w.rng||2,3.5)+.8,a=P.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
- for(let i=BLB.length-1;i>=0;i--){const b=BLB[i];if(b.ow===P||b.ow.team===P.team)continue;const dx=b.x-P.p.x,dz=b.z-P.p.z,d=Math.hypot(dx,dz);
-  if(d<=r&&(d<1||(dx*fx+dz*fz)/d>.2))wlkClotEnd(i,2)}}
+// Arena: whether a rival orc is standing on a clot. One still flying out of the corpse can't be stepped on.
+const wlkStomped=b=>{const c=WARLOCK.clot;return ARENA.on&&c.dur*TS-b.t>=BLJ*TS&&PL.some(pl=>!pl.down&&!pl.gone&&pl!==b.ow&&pl.team!==b.ow.team&&Math.hypot(pl.p.x-b.x,pl.p.z-b.z)<c.stompRadius+PCR)};
 // Host/solo: lifetime, pick-up by the warlock that dropped it, and the heal over time that follows.
 function wlkClotTick(dt){const c=WARLOCK.clot;
  for(let i=BLB.length-1;i>=0;i--){const b=BLB[i],o=b.ow;b.t-=dt;
   if(b.t<=0){wlkClotEnd(i,0);continue}
-  if(!o.down&&!o.gone&&PL.includes(o)&&Math.hypot(o.p.x-b.x,o.p.z-b.z)<c.radius+PCR){(o.bhl||(o.bhl=[])).push({t:c.healDur*TS,rate:o.max*c.health/(c.healDur*TS)});wlkClotEnd(i,1)}}
+  if(!o.down&&!o.gone&&PL.includes(o)&&Math.hypot(o.p.x-b.x,o.p.z-b.z)<c.radius+PCR){(o.bhl||(o.bhl=[])).push({t:c.healDur*TS,rate:o.max*c.health/(c.healDur*TS)});wlkClotEnd(i,1);continue}
+  if(wlkStomped(b))wlkClotEnd(i,2)}
  for(const pl of PL){if(!pl.bhl||!pl.bhl.length)continue;
   for(const r of pl.bhl){const k=Math.min(dt,r.t);r.t-=dt;wlkHeal(pl,r.rate*k,'p')}
   pl.bhl=pl.bhl.filter(r=>r.t>0)}}
@@ -284,7 +283,7 @@ function wlkGore(x,z,r,n){spray(x,1.2,z,BLOOD,n*3,4+r*2,{grav:20,life:.6,w:.1});
 Object.assign(VX,{
  wlkblob(id,x,z,sx,sz){if(BLV.has(id))return;if(sx==null){sx=x;sz=z}const m=BLOBM.clone();m.position.set(sx,.05,sz);m.visible=false;S.add(m);BLV.set(id,{m,x,z,sx,sz,jt:-rnd(0,.2),t:WARLOCK.clot.dur*TS,ph:0});
   glow(sx,.4,sz,BLOODL,{size:1.2,life:.25});decal('splat',sx,sz,.7,BLOODD,{life:1.2,alpha:.7,from:.3})},
- // how: 0 expired, 1 picked up by the warlock, 2 smashed by an enemy.
+ // how: 0 expired, 1 picked up by the warlock, 2 stomped by an enemy.
  wlkblobend(id,x,z,how){const v=BLV.get(id);if(v){kill(v.m);BLV.delete(id)}
   if(how==1){glow(x,.6,z,0xff7080,{size:2.4,life:.3});decal('wave',x,z,1.3,0xff4050,{from:.2,life:.35});for(let i=0;i<6;i++)glow(x+rnd(-.3,.3),.3,z+rnd(-.3,.3),i%2?BLOODL:BLOOD,{vy:rnd(1.5,3),size:rnd(.25,.45),life:.5})}
   else if(how==2){wlkGore(x,z,.8,3);glow(x,.5,z,BLOODL,{size:1.6,life:.2})}

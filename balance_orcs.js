@@ -102,7 +102,7 @@ const CLASSES = [
   ['Ice Staff',                0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
   ['Necromancer Rod',          2.04234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.35,         0.25 ],
   ['Dual Daggers',             2.6,  70,   2.9,      0.1,    0,    0,      2,     0,  0,  0,   0.38,   90,  80,    11,       10,      5.5,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
-  ['Illusion Orb',             1.36,     0,   8,      0.15,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.25,         0.4 ],
+  ['Illusion Orb',             1.36,     0,   8,      0.05,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.5,     1.6,    0.15,         0.2 ],
   ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
 ];
@@ -390,9 +390,9 @@ const WARLOCK = {
   healthCost: [0.10, 0.035, 0.10],
   // Detonate marks: healMark = share of the damage dealt by the explosion that heals the warlock.
   // Each detonated target leaves a blood clot on the ground: the warlock picks it up (radius) and heals health (% of his max health) over healDur sec.
-  // The clot lasts "dur" seconds and is destroyed by the basic attack of an enemy orc that reaches it.
+  // The clot lasts "dur" seconds and is destroyed when an enemy orc steps on it (stompRadius, smaller than the pick-up radius).
   healMark: 0.29,
-  clot: { health: 0.15, healDur: 1.4, dur: 9, radius: 1.6 },
+  clot: { health: 0.15, healDur: 1.4, dur: 9, radius: 1.6, stompRadius: 0.6 },
 };
 
 // ===== WINDBLADE MASTER (wind sword) =====
