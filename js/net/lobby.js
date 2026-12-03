@@ -212,7 +212,8 @@ function listScreen(){
  const stop=()=>{alive=false;clearInterval(t);regStop()};
  const join=code=>{stop();joinCode(code)},lockJoin=()=>{stop();codeScreen()};
  let page=0,last=[];const seen=new Set();
- const draw=rs=>{load(false);cache=rs;last=rs.filter(r=>r.v==NET_VER);const pages=Math.max(1,Math.ceil(last.length/ROOMS_PER_PAGE));page=Math.min(page,pages-1);
+ // Same code twice = one room listed by an older directory holder that doesn't dedupe yet: keep the latest entry.
+ const draw=rs=>{load(false);cache=rs;last=[...new Map(rs.filter(r=>r.v==NET_VER).map((r,i)=>[r.code||i,r])).values()];const pages=Math.max(1,Math.ceil(last.length/ROOMS_PER_PAGE));page=Math.min(page,pages-1);
   let fresh=0;
   const rows=last.slice(page*ROOMS_PER_PAGE,(page+1)*ROOMS_PER_PAGE).map(r=>{const cp=r.c||4,full=r.n>=cp,b=btn(full?tl('lobby.full'):tl('lobby.join'),()=>{if(!full)r.p?lockJoin():join(r.code)},'room-j');b.disabled=full;
    const k=r.code||'p'+r.host,rw=el('div',null,'room',[signal(regPing(r)),el('b',r.host||tl('lobby.gladiator')),...(r.p?[el('span','🔒','lock')]:[]),el('span',MODES[r.mode?1:0][0]+' · '+r.n+'/'+cp+(r.live?tl('lobby.in_match'):'')),b]);

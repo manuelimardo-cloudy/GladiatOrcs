@@ -10,7 +10,7 @@
 //   skills that keep firing after the cast (aimSpec().follow: Cold wave, Rend) keep the aimed direction instead of
 //   following the walk, and pressing the button again while they fire re-aims the remaining shots (drag + release);
 // - dash button (follows the joystick): tap = dash where you walk; hold or drag = aim it like a skillshot (line preview), release dashes;
-//   double tap on the free left half (any finger but the joystick's) = dash toward that point;
+//   double tap anywhere on the free screen (either half, any finger but the joystick's) = dash toward that point;
 //   level-up arrows over the skills, top-right buttons (stats, scoreboard, chat, menu).
 // On touch, ptype is 'stick' and CUR is always set here (never by raycasting the finger), so every skill/item helper that
 // reads CUR (cursorAim() in cursor.js) gets a real target. Guests send that same CUR to the host.
@@ -86,13 +86,14 @@ function tcAtkTick(){const k=TOUCH_IN.ak;if(!k)return;if(!tcLive()){tcAtkOff();r
 function tcAtkPreviewOff(){const k=TOUCH_IN.ak;if(!k||!k.g)return;k.g.forEach(kill);k.g=null;tcCancelFree()}
 function tcAtkOff(){tcAtkPreviewOff();TOUCH_IN.atk=false;TOUCH_IN.ak=null}
 
-// Canvas touches (input.js): the left half starts the joystick (and takes double taps to dash), the right half attacks.
+// Canvas touches (input.js): a double tap anywhere dashes; otherwise the left half starts the joystick, the right half attacks.
+// On the right half the first tap of a double tap still attacks (it can't wait to know if a second tap follows).
 // The joystick stays asleep (hidden, no movement) while the touch may still be a tap: it wakes once the finger moves
 // past the tap slop or is held longer than a tap, so double tapping on the left half never jolts the stick.
 function tcCanvas(e){if(!TOUCH()||e.pointerType=='mouse')return false;
  if(!tcLive())return true;const q=lpt(e);
- if(q.x>=innerWidth*.5){if(!TOUCH_IN.ak||TOUCH_IN.ak.until)tcAtkDown(e,q);return true}
  if(tcTapDown(e,q))return true;
+ if(q.x>=innerWidth*.5){if(!TOUCH_IN.ak||TOUCH_IN.ak.until)tcAtkDown(e,q);return true}
  if(!TOUCH_IN.joy)TOUCH_IN.joy={id:e.pointerId,x:q.x,y:q.y,t:performance.now(),z:true};
  return true}
 function tcJoyWake(){const j=TOUCH_IN.joy;if(j&&j.z&&performance.now()-j.t>=TC_TAP_HOLD){j.z=false;tcJoyAt(j.x,j.y,0,0)}}

@@ -540,7 +540,7 @@ Object.assign(I18N.dict.en,{
  "ui.level_skill": "Upgrade skill",
  "ui.info": "Info",
  "ui.info_tap_anything": "Tap a skill, item or effect to see what it does",
- "ui.dash_tip": "<b>Dash</b><br>Tap: dash where you walk. Hold or drag: aim it, release to dash (release over Cancel to cancel). Double tap the left half of the screen: dash toward that point.<br>Charges: <b>{0}</b> · recovers 1 every {1} s",
+ "ui.dash_tip": "<b>Dash</b><br>Tap: dash where you walk. Hold or drag: aim it, release to dash (release over Cancel to cancel). Double tap anywhere on the screen: dash toward that point.<br>Charges: <b>{0}</b> · recovers 1 every {1} s",
  "ui.cancel_cast": "Cancel",
  "ui.inventory_toggle": "Show or hide the inventory",
  "dev.only_in_match": "Only during a match",

@@ -540,7 +540,7 @@ Object.assign(I18N.dict.es,{
  "ui.level_skill": "Mejorar habilidad",
  "ui.info": "Info",
  "ui.info_tap_anything": "Tocá una habilidad, ítem o efecto para ver qué hace",
- "ui.dash_tip": "<b>Dash</b><br>Tocá: dash hacia donde caminás. Mantené o arrastrá: apuntalo y soltá para hacer el dash (soltá sobre Cancelar para cancelar). Doble toque en la mitad izquierda de la pantalla: dash hacia ese punto.<br>Cargas: <b>{0}</b> · recupera 1 cada {1} s",
+ "ui.dash_tip": "<b>Dash</b><br>Tocá: dash hacia donde caminás. Mantené o arrastrá: apuntalo y soltá para hacer el dash (soltá sobre Cancelar para cancelar). Doble toque en cualquier parte de la pantalla: dash hacia ese punto.<br>Cargas: <b>{0}</b> · recupera 1 cada {1} s",
  "ui.cancel_cast": "Cancelar",
  "ui.inventory_toggle": "Mostrar u ocultar el inventario",
  "dev.only_in_match": "Solo en partida",
