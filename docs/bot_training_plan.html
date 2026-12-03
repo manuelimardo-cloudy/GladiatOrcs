@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gladiatorcs - Neural bot training plan</title>
+<style>
+:root{--bg:#faf7f2;--fg:#231f1a;--mut:#6b6258;--card:#fff;--line:#e2d9cb;--acc:#a4481c;--code:#f1ebe0}
+@media(prefers-color-scheme:dark){:root{--bg:#171411;--fg:#ece5da;--mut:#a89e90;--card:#201c18;--line:#3a332b;--acc:#f0925c;--code:#2a251f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+h2{font-size:21px;margin:40px 0 10px;border-bottom:2px solid var(--line);padding-bottom:6px;color:var(--acc)}
+h3{font-size:17px;margin:22px 0 6px}
+.sub{color:var(--mut);margin:0 0 20px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:12px 16px;margin:14px 0}
+code,pre{font-family:Consolas,ui-monospace,monospace;background:var(--code);border-radius:4px}
+code{padding:1px 5px;font-size:.9em;overflow-wrap:anywhere}
+pre{padding:14px;overflow-x:auto;font-size:13px;line-height:1.45}
+pre code{padding:0;background:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+ul{padding-left:22px}
+.todo{list-style:none;padding-left:4px}
+.todo input{margin-right:8px}
+nav a{color:var(--acc);margin-right:14px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Neural bots to balance the PvP arena</h1>
+<p class="sub">Implementation plan for a future Claude agent. Approved by the user on 2026-12-03. Nothing here is implemented yet.</p>
+<nav><a href="#start">Start prompt</a><a href="#context">Context</a><a href="#arch">Architecture</a><a href="#bot">Bot design</a><a href="#future">Future-proofing</a><a href="#phases">Phases</a><a href="#checklist">Checklist</a><a href="#risks">Risks</a></nav>
+
+<h2 id="start">Start prompt</h2>
+<pre><code>Read docs/bot_training_plan.html and CLAUDE.md. Implement the plan one phase at a time,
+starting at the first unchecked item of the checklist. The code may have changed since the
+plan was written: verify every file, function and number before relying on it. Do not move
+to the next phase until the current one meets its exit criterion; report the measured
+numbers. Talk to me in Spanish.</code></pre>
+
+<h2 id="context">Context and goal</h2>
+<p>Balance is currently measured with <code>sim/</code>, which makes hand-written bots (<code>js/game/bot.js</code>) fight. Their rules are fixed, so a class can look weak only because the bot plays it badly. Goal: bots that <b>learn to play</b> each class through self-play, with human limitations, so the balance data gets more realistic over time.</p>
+<div class="box"><b>Decisions confirmed by the user</b>
+<ul>
+<li>The game is <b>not</b> ported. It stays in JavaScript and fights run in the existing simulator with the real game code.</li>
+<li>Python + PyTorch are used only to update the network. Players never need Python.</li>
+<li>Training runs on the user's PC: Ryzen 5 2400G (4 cores / 8 threads), 16 GB RAM, no usable GPU. Python was not installed on 2026-12-03.</li>
+<li>Classes will keep being added and balance will change heavily. The system must be built for that from the start.</li>
+</ul></div>
+
+<h3>What exists today (verified on 2026-12-03)</h3>
+<ul>
+<li><code>js/dev/sim.js</code>: headless harness, active only with <code>?sim=1</code>. <code>SIM.match(cfg)</code> runs a seeded arena match with a virtual clock and calls <code>upd(dt)</code> in a loop.</li>
+<li><code>sim/run.mjs</code> (parallel Chromium workers, writes <code>results.jsonl</code> and replays), <code>sim/lib.mjs</code> (<code>startServer</code>, <code>launch</code>, <code>openPage</code>), <code>sim/analyze.mjs</code>, <code>sim/compare.mjs</code>, <code>sim/balance.mjs</code>. See <code>sim/README.md</code>.</li>
+<li><code>js/game/player_update.js</code>: <code>updPlayer</code> calls <code>botThink(dt)</code> when <code>P.bot</code>; <code>P.inp.atk</code> also triggers <code>attack()</code>.</li>
+<li><code>js/game/arena.js</code> wraps <code>attack</code>, <code>skill</code>, <code>dash</code> and <code>updPlayer</code> (countdown, stun, root, slows).</li>
+<li><code>js/weapons/skills.js</code>: <code>skillCast</code> holds the usage conditions (cooldown, mana or health cost via <code>mcost</code>, per-class blocks).</li>
+<li><code>js/core/telemetry.js</code>: <code>tmRow</code> (per-player stats), <code>tmBal()</code> (balance fingerprint). Human matches go to Supabase (<code>supabase/schema.sql</code>).</li>
+<li>The game has 16 classes (<code>SLUG</code> in <code>sim/lib.mjs</code>), but <code>NAME</code> in <code>sim/analyze.mjs</code> lists 12, and <code>sim/README.md</code> still says 12.</li>
+<li>The README states about 15-20 matches per second. This was not measured on the training PC.</li>
+</ul>
+
+<h2 id="arch">Architecture</h2>
+<pre><code>Node  sim/train/train.mjs  ->  N Chromium pages (?sim=1, real game code)
+                               the network is evaluated in JS inside the page;
+                               every match returns trajectories
+        |
+        v
+      sim/train/data/*.bin  ->  Python  sim/train/learner.py  (PPO)
+        ^                                   |
+        +-------- new weights (JSON/bin) ---+        repeat</code></pre>
+<ul>
+<li>PPO with self-play. Small MLP (2-3 layers of 128-256), shared trunk, own and opponent class identifiers (64 slots), one output head per class because the buttons mean different things for each one.</li>
+<li>Initial scope: 1v1 duels, map 0 (Colosseum), no items. Teams, free-for-all, the fort map and co-op are out of scope.</li>
+</ul>
+
+<h2 id="bot">Bot design</h2>
+<h3>Hook</h3>
+<p>New file <code>js/dev/brain.js</code>. In <code>updPlayer</code>, a player with <code>P.brain</code> runs <code>brainThink(dt)</code>; everyone else runs <code>botThink(dt)</code> as today. Without <code>?sim=1</code> the game must behave exactly as before.</p>
+<h3>Actions (10 decisions per second)</h3>
+<ul>
+<li>Movement: 8 directions or stand still.</li>
+<li>Basic attack: yes / no.</li>
+<li>One of: nothing, skill 1, skill 2, skill 3, dash.</li>
+<li>Aim mode: opponent, short lead, long lead, self.</li>
+<li>Execute through <code>attack()</code>, <code>skill(i)</code>, <code>dash()</code>, <code>me.inp.mv</code> and <code>CUR</code> / <code>me.cur</code>, as <code>bot.js</code> does.</li>
+<li>Mask impossible actions: cooldown, cost, dash charges, skill not learned, crowd control.</li>
+</ul>
+<h3>Observations</h3>
+<ul>
+<li>Self: health, mana, shield, dash charges, cooldowns, skill levels, status effects, channels, velocity.</li>
+<li>Opponent: relative position and velocity, health, status effects, facing, swing or cast in progress, class.</li>
+<li>Threats: the K nearest projectiles and zones (position, velocity, radius, time left). There is no common structure for them today (<code>TO</code>, <code>PA</code>, <code>FB</code>, <code>ZN</code>, <code>AW</code> and per-weapon lists in <code>js/weapons/*.js</code>), so a threat collector with a per-class registry is needed.</li>
+<li>Distance to the arena wall.</li>
+<li>Balance numbers of own and opponent skills (see Future-proofing).</li>
+</ul>
+<h3>Human limitations (required for realistic data)</h3>
+<ul>
+<li>Opponent and threat observations delayed about 250 ms through a buffer.</li>
+<li>Aim error and a maximum turn speed.</li>
+<li>No hidden information: no exact opponent cooldowns or mana, only "time since each skill was seen".</li>
+<li>Three profiles (novice, medium, expert) with different delay and error. Balance is reported per profile.</li>
+</ul>
+<h3>Reward and opponents</h3>
+<ul>
+<li>+1 / -1 per round; a health-difference helper that is annealed to zero; a small time penalty against stalled rounds. Nothing class-specific.</li>
+<li>League: about 50% current network, 30% past checkpoints, 20% scripted bot. Class pairs are sampled evenly, with more weight on the ones that learned least.</li>
+<li>Skill points are spent randomly (<code>autoSpend</code>) and are visible in the observation.</li>
+</ul>
+
+<h2 id="future">Future-proofing: new classes and constant balance changes</h2>
+<p>This is a design requirement from phase 1, not a later add-on.</p>
+<h3>Nothing tied to the number of classes</h3>
+<ul>
+<li>The class list comes from the game (<code>CLASSES</code>, <code>SIM.info()</code>). <code>sim/lib.mjs</code>, <code>sim/analyze.mjs</code> and the trainer read it from there instead of repeating hand-written lists.</li>
+<li>The network reserves 64 class slots (same limit as <code>supabase/schema.sql</code>). A new class takes a free slot with its own head, without invalidating what was learned. Its head may start as a copy of the most similar class.</li>
+</ul>
+<h3>The network sees the balance</h3>
+<ul>
+<li>Observations include each skill's numbers (damage, cooldown, cost, radius, range, duration) read from the balance tables, in one format shared by all classes.</li>
+<li>During training those numbers are randomised (about ±20-30%) so the network tolerates changes. The randomised value must be the one the game actually uses in that match, and it must be restored afterwards.</li>
+</ul>
+<h3>Per-class contract (add it to CLAUDE.md when it exists)</h3>
+<ul>
+<li>Register the class's projectiles and zones in the threat collector.</li>
+<li>Declare how each skill is used (instant, charged, toggle, recast, aimed) and when it is available.</li>
+<li><code>node sim/train/check.mjs</code> fails if a class lacks any of this, if a skill can never be used, or if a class creates damaging entities the collector does not see.</li>
+</ul>
+<h3>One command after changing things: <code>yarn train:update</code></h3>
+<ol>
+<li>Detect what changed (<code>tmBal()</code>, new classes, commit stored in the checkpoint). Note that <code>tmBal()</code> only covers numbers: code changes to mechanics need the commit diff, and a new class's table must be added to <code>tmBal()</code>.</li>
+<li>Fine-tune from the previous weights, spending more matches on what is new or changed.</li>
+<li>Run the per-class quality gates (against the scripted bot and the previous checkpoint).</li>
+<li>Build the report and flag classes that are not trustworthy yet.</li>
+</ol>
+<p>From time to time (very large change or several new classes), also train from scratch and compare rankings, to detect old habits. Train an "exploiter" against a reworked class to find broken strategies.</p>
+<h3>What still costs work</h3>
+<ul>
+<li>A new kind of mechanic (different control scheme, controllable pets, objects in the arena) needs code.</li>
+<li>Compute, estimated and not measured: fine-tune after number changes, hours or one night; new class, one or several nights. Batch changes together.</li>
+<li>Matchups grow quadratically (16 classes = 136 pairs including mirrors; 30 = 465), so training and reports take longer. The same code can run on a machine with more cores.</li>
+</ul>
+
+<h2 id="phases">Phases and exit criteria</h2>
+<div class="scroll"><table>
+<tr><th>Phase</th><th>Work</th><th>Done when</th></tr>
+<tr><td>0. Preparation</td><td>Install Python 3 and CPU PyTorch (<code>sim/train/requirements.txt</code>). Measure matches/s and decisions/s with 2, 4 and 6 workers. Complete the class names in <code>sim/analyze.mjs</code>, update <code>sim/README.md</code> and <code>supabase/schema.sql</code> (class 14 is missing from <code>skill_names</code>).</td><td>Throughput numbers written down; the report shows every class.</td></tr>
+<tr><td>1. Interface</td><td><code>brain.js</code>: observations, actions, mask, delay. A random network inside <code>SIM.match</code> returning trajectories. Audit special skills: Claws skill 3 (charge), Fire skill 3 (toggle), Ice skill 3 (recast cancels), Warlock skill 2 (needs marks), Windblade, plus the blocks in <code>skillCast</code>.</td><td>Every class can use its 3 skills. Without <code>--brain</code> the simulator gives statistically the same results as before (seeds are not bit-identical).</td></tr>
+<tr><td>2. Pilot</td><td>PPO in <code>learner.py</code> and orchestrator <code>train.mjs</code>, reusing <code>sim/lib.mjs</code>. Two classes (Axe and Bow). Checkpoints and resume.</td><td>The network beats the scripted bot at <code>sk</code> .85 more than 80% of the time in both mirrors and the cross matchup (alternating which class the network plays).</td></tr>
+<tr><td>3. All classes</td><td>Full league, learning curves, Elo across checkpoints, resumable overnight training, <code>check.mjs</code>, <code>yarn train:update</code>. Test: leave one class out and add it later as if it were new.</td><td>Every class beats the scripted bot more than 70% in the mirror; Elo has levelled off.</td></tr>
+<tr><td>4. Balance</td><td><code>node sim/run.mjs --brain &lt;checkpoint&gt; --profile expert</code> (new flags). Keep the <code>results.jsonl</code> format so <code>analyze.mjs</code> and <code>compare.mjs</code> keep working. Add skill usage and damage share by source to the report.</td><td>Full report per profile; two training seeds agree on the ranking within the margin of error.</td></tr>
+<tr><td>5. Validate against humans</td><td>Compare with the Supabase views <code>stats.duels</code> and <code>stats.skills</code> (the user exports CSV; the agent has no read access): win rate per matchup, casts per match, damage share. Tune delay and error.</td><td>Table of bot vs human differences. If there is not enough human data, say so.</td></tr>
+<tr><td>6. Optional: in game</td><td>Use the network as the "Advanced" bot (weights in a small snake_case <code>.js</code> file). New player text through <code>tl()</code> in en and es.</td><td>Tested in a real room; fun to play against, not inhuman.</td></tr>
+</table></div>
+
+<h2 id="checklist">Checklist</h2>
+<ul class="todo">
+<li><input type="checkbox">Phase 0: tools installed, throughput measured, class lists fixed</li>
+<li><input type="checkbox">Phase 1: brain interface, threat collector, skill audit, class list read from the game</li>
+<li><input type="checkbox">Phase 2: pilot with Axe and Bow passes its gate</li>
+<li><input type="checkbox">Phase 3: all classes, check.mjs, train:update, new-class test, contract added to CLAUDE.md</li>
+<li><input type="checkbox">Phase 4: balance report per profile</li>
+<li><input type="checkbox">Phase 5: comparison with human data</li>
+<li><input type="checkbox">Phase 6 (optional): network as in-game bot</li>
+</ul>
+
+<h2 id="risks">Risks</h2>
+<ul>
+<li>Stronger is not the same as human. The report is evidence, not a verdict: watch replays and compare with humans.</li>
+<li>The network may learn simulator tricks or bugs. Review replays; a bug found this way is fixed in the game.</li>
+<li>An undertrained class looks weak. Do not rebalance a class that has not passed the phase 3 gate.</li>
+<li><code>Math.random</code> is seeded per match (<code>seedRand</code>): network sampling needs its own generator.</li>
+<li>Leave CPU for the learner; measure before fixing the number of workers.</li>
+<li>If throughput on this PC makes training impractical, report it with numbers before changing the approach.</li>
+</ul>
+
+<h2>Repository rules (see CLAUDE.md, which wins over this document)</h2>
+<ul>
+<li>File names in English, lowercase, snake_case. Identifiers, comments and documentation in English.</li>
+<li>Player-facing text in English and Spanish through <code>tl()</code>. Tooltips derive from the balance tables.</li>
+<li>Add <code>sim/train/data</code> and checkpoints to <code>.gitignore</code>.</li>
+<li>The user commits in parallel: check <code>git log</code> before reporting. Commit only when asked.</li>
+</ul>
+</main>
+</body>
+</html>
