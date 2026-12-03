@@ -14,6 +14,10 @@ const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',
  ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t'],['t','b','t'],['','',''],['','','']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
 const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu||x.lock||x.bard||x.priest)};
+// Learned PvP profile of the bot's class (js/game/bot_profiles.js, built by yarn bots:learn from how humans fight). Arena only;
+// every field missing from it keeps the hand-written rule. BX.noprof turns it off (to compare in the simulator).
+const BOT_COMBO_S=1;  // seconds a learned combo stays open after its first skill (same window as sim/bot_learn.mjs)
+const botProf=me=>ARENA.on&&!BX().noprof&&typeof BOT_PROF!='undefined'&&BOT_PROF[me.w]||null;
 
 // Opponent model: per human (by name) it counts how often they dash right after the bot attacks and at what range they fight.
 const BOT_SAVE=!/[?&]sim=1\b/.test(location.search);let BM=null,bmT=0;
@@ -58,17 +62,36 @@ function botPick(me){let b=null,bs=1e9;for(const e of E){const q=posE(e);if(!q)c
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.15,1,botQ(sk)))return;
  if(me.w==16){bardBot(me,tg,td);return}
  if(me.w==17){priestBot(me,tg,td);return}
- for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
+ const pf=botProf(me),ep=tg&&tg.g.position,op=tg&&tg.pvp?tg.pl:null,
+  occ=!!(op&&(tg._st>0||tg._rt>0||tg._fear>0)),spent=!!(op&&(op.st<1||op.dc>0));
+ // Learned combo: right after a skill, try first the one winning humans chain into it.
+ const cb=me.cmb&&T<me.cmb.t?me.cmb.j:-1;
+ for(const i of cb>=0?[cb,...[0,1,2].filter(j=>j!=cb)]:[0,1,2]){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
+  const ls=pf&&pf.sk&&pf.sk[i],chain=i===cb;
   // The warlock only detonates a well cursed target.
   if(me.w==14&&i==1&&!(tg&&curseOf(tg,me)>=3))continue;
-  if(k=='b'&&tg&&td<(botRanged(me.w)?12:6)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
-  if(k=='h'&&me.hp<me.max*botL(.3,.55,sk)){const c=CUR.clone();CUR.copy(me.p);skill(i);CUR.copy(c);return}
-  if(k=='a'&&nearN(me.p.x,me.p.z,4)>=(ARENA.on?1:Math.round(botL(4,2,sk)))){skill(i);return}
-  if(k=='t'&&tg&&td<(WPN[me.w].bow?14:8)&&nearN(tg.g.position.x,tg.g.position.z,4)>=(ARENA.on?1:Math.round(botL(3,1,sk)))){skill(i);return}}}
+  // Learned: hold it until the opponent is stunned/rooted/feared, or has no dash left, as often as winning humans do.
+  if(ls&&!chain&&(ls.cc!=null&&!occ&&Math.random()>ls.cc||ls.spent!=null&&!spent&&Math.random()>ls.spent))continue;
+  const self=k=='b'||k=='h',go=chain?(self||tg&&td<(ls?ls.dmax:12)):
+   k=='b'?tg&&td<(ls?ls.dmax:botRanged(me.w)?12:6):
+   k=='h'?me.hp<me.max*(ls?ls.hp:botL(.3,.55,sk)):
+   k=='a'?(ls?tg&&td<ls.dmax:nearN(me.p.x,me.p.z,4)>=(ARENA.on?1:Math.round(botL(4,2,sk)))):
+   tg&&td<(ls?ls.dmax:WPN[me.w].bow?14:8)&&nearN(ep.x,ep.z,4)>=(ARENA.on?1:Math.round(botL(3,1,sk)));
+  if(!go)continue;
+  // Aim: self-cast skills at the bot itself; learned lead for skills thrown at the target (opponent velocity × lead seconds).
+  const c=CUR.clone(),n0=tmOf(me).casts[i];
+  if(self)CUR.copy(me.p);else if(k=='t'&&ls&&ls.lead!=null&&me.ov&&op){const a=me.aim||V();CUR.set(ep.x+a.x+me.ov.x*ls.lead*TS,0,ep.z+a.z+me.ov.z*ls.lead*TS)}
+  skill(i);CUR.copy(c);
+  if(tmOf(me).casts[i]>n0)me.cmb=ls&&ls.next&&Math.random()<ls.next.p?{j:ls.next.j,t:T+BOT_COMBO_S*TS}:null;
+  return}}
+// Learned skill-point build for a bot in the arena: share of points per skill at the closest level the profile has, or null.
+function botBuild(pl){if(!pl.bot)return null;const b=botProf(pl)&&botProf(pl).build;if(!b)return null;
+ const L=Object.keys(b).map(Number);if(!L.length)return null;const l=L.reduce((x,y)=>Math.abs(y-pl.lvl)<Math.abs(x-pl.lvl)?y:x),t=b[l],s=t[0]+t[1]+t[2];
+ return s>0?t.map(v=>v/s):null}
 
 // Target hidden (stealth, ice cube): don't stand still. Close to a mid range of where it was, then circle it (ranged bots keep their distance).
 function botReposition(me,dt){const o=nearest(PL,me.p,pl=>pl===me||pl.team===me.team||pl.down||pl.gone?null:pl.p);if(!o)return;
- const op=o.p,dx=op.x-me.p.x,dz=op.z-me.p.z,d=Math.hypot(dx,dz)||.01,want=botRanged(me.w)?9:3.5;
+ const op=o.p,dx=op.x-me.p.x,dz=op.z-me.p.z,d=Math.hypot(dx,dz)||.01,pf=botProf(me),want=pf&&pf.keep||(botRanged(me.w)?9:3.5);
  me.sfT=(me.sfT||0)-dt;if(me.sfT<=0){me.sfT=rnd(1,2.5);me.side=-me.side||1}
  if(d>want+2)botGo(me,op,o,dt);
  else if(d<want-2&&botRanged(me.w)){let bx=-dx/d,bz=-dz/d;const r=Math.hypot(me.p.x,me.p.z);
@@ -89,27 +112,29 @@ function botThink(dt){const me=P;me.inp.mv.set(0,0,0);if(me.sk==null)me.sk=BOT_S
  if(!tg&&ARENA.on&&state=='play'){botReposition(me,dt);return}
  if(state=='shop'||!tg||!ARENA.on&&(td>botL(9,18,sk)||ld>16)){if(ld>2.8)botGo(me,lp,lead,dt);return}
  const ep=tg.g.position,aim=me.aim||V(),op=tg.pvp?tg.pl:null;
- let lx=0,lz=0;if(op){botWatch(me,op,td,dt);if(sk>.5&&!BX().nolead&&me.ov){const k=Math.min(.5,td/20)*Math.max(0,botQ(sk)-.4)/.6;lx=me.ov.x*k;lz=me.ov.z*k}}
+ let lx=0,lz=0;if(op){botWatch(me,op,td,dt);if(sk>.5&&!BX().nolead&&me.ov){const pf=botProf(me),k=(pf&&pf.lead!=null&&botRanged(me.w)?pf.lead*TS:Math.min(.5,td/20))*Math.max(0,botQ(sk)-.4)/.6;lx=me.ov.x*k;lz=me.ov.z*k}}
  CUR.set(ep.x+aim.x+lx,0,ep.z+aim.z+lz);me.cur.copy(CUR);
- const reach=WPN[me.w].rng+tg.cr-.3,M=op&&botM(op),dx=ep.x-me.p.x,dz=ep.z-me.p.z,dd=Math.hypot(dx,dz)||.01;
+ const reach=WPN[me.w].rng+tg.cr-.3,M=op&&botM(op),pf=botProf(me),dx=ep.x-me.p.x,dz=ep.z-me.p.z,dd=Math.hypot(dx,dz)||.01;
  // Intermedio+: dash sideways when the opponent starts a swing at close range.
  if(op&&sk>.4&&!BX().nodg){let rising=op.atk>(me.opA||0)+.05;me.opA=op.atk;
   // A skill going on cooldown is a skill just cast: dodge those too.
   const oc=me.opC||(me.opC=[0,0,0]);for(let i=0;i<3;i++){if(op.cd[i]>oc[i]+.05&&td<12)rising=true;oc[i]=op.cd[i]}
-  if(rising&&td<Math.max(WPN[op.w].rng+2.5,botRanged(op.w)?12:0)&&me.st>=1&&Math.random()<Math.pow(botQ(sk),1.1)){me.side=-me.side||1;me.inp.mv.set(-dz/dd*me.side,0,dx/dd*me.side);dash();return}}
+  if(rising&&td<Math.max(WPN[op.w].rng+2.5,botRanged(op.w)?12:0)&&me.st>=1&&Math.random()<Math.pow(botQ(sk),1.1)){me.side=-me.side||1;
+  // Learned: dodge sideways or straight away as often as winning humans of this class do.
+  if(pf&&pf.dodge&&Math.random()>pf.dodge.side)me.inp.mv.set(-dx/dd,0,-dz/dd);else me.inp.mv.set(-dz/dd*me.side,0,dx/dd*me.side);dash();return}}
  // Avanzado: a human who just spent their dash is exposed; one who dodges a lot is not attacked while they can still dash.
  const spent=op&&(op.dc>0||op.st<1);
  if(dec&&op&&sk>.7&&!BX().nopun&&!spent&&M.sn>8&&M.dg/M.sn>.4&&Math.random()<.6)me.hes=true;
  if(dec)botSkills(me,tg,td);if(!dec&&spent&&op&&sk>.7&&td<10&&Math.random()<.04)botSkills(me,tg,td);
  // Skilled bots fall back to the group when low, dashing out of melee; archers keep their distance.
  if(!ARENA.on&&me.hp<me.max*.25&&sk>.55&&ld>2.5){botGo(me,lp,lead,dt);if(sk>.7&&td<3)dash();return}
- if(botRanged(me.w)&&sk>.4&&td<4&&!BX().nokite){const dx=me.p.x-ep.x,dz=me.p.z-ep.z,d=Math.hypot(dx,dz)||.01;me.inp.mv.set(dx/d,0,dz/d)}
+ if(botRanged(me.w)&&sk>.4&&td<(pf&&pf.kite||4)&&!BX().nokite){const dx=me.p.x-ep.x,dz=me.p.z-ep.z,d=Math.hypot(dx,dz)||.01;me.inp.mv.set(dx/d,0,dz/d)}
  else if(td>reach){
   // Avanzado: dash in to close a gap (keeping one charge to dodge with).
-  if(op&&sk>.7&&!BX().nogap&&td>reach+3.5&&td<12&&me.st>=2&&!botRanged(me.w)&&T>(me.gcT||0)){me.gcT=T+3;me.inp.mv.set(dx/dd,0,dz/dd);dash();return}
+  if(op&&sk>.7&&!BX().nogap&&td>(pf&&pf.gap?pf.gap.min:reach+3.5)&&td<(pf&&pf.gap?pf.gap.max:12)&&me.st>=2&&!botRanged(me.w)&&T>(me.gcT||0)){me.gcT=T+3;me.inp.mv.set(dx/dd,0,dz/dd);dash();return}
   botGo(me,ep,tg,dt)}
  else if(op&&sk>.4&&!BX().nost){
   // In melee range: circle the opponent instead of standing still; switch direction now and then.
   me.sfT=(me.sfT||0)-dt;if(me.sfT<=0){me.sfT=rnd(1,2.5);me.side=-me.side||1}
-  const k=botL(.25,.7,(sk-.4)/.6);me.inp.mv.set(-dz/dd*me.side*k,0,dx/dd*me.side*k)}
+  const k=botL(.25,pf&&pf.strafe||.7,(sk-.4)/.6);me.inp.mv.set(-dz/dd*me.side*k,0,dx/dd*me.side*k)}
  if(td<=reach&&!me.hes){me.g.rotation.y=Math.atan2(CUR.x-me.p.x,CUR.z-me.p.z);attack()}}

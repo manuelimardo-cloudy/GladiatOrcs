@@ -6,7 +6,7 @@
 // go gzipped + base64 in `log`. Rounds cut short (quit, disconnect, match restarted) are dropped: they have no winner.
 // Same rules as telemetry.js: nothing is sent from localhost without ?tm=1, after dev tools were used, or while watching a replay.
 // sim/fight_logs.mjs downloads and decodes the rows.
-const FL_VER=1,FL_HZ=10,FL_MAX_S=180,FL_TABLE='fight_rounds';
+const FL_VER=2,FL_HZ=10,FL_MAX_S=180,FL_TABLE='fight_rounds';
 // One sample = one array in this order. c0-c2: cooldown left in seconds (-1 = skill not learned). cc (bits): 1 stunned, 2 rooted,
 // 4 feared, 8 stealthed, 16 casting/channelling. oa (opponent's action, bits): 1 swinging, 2 casting, 4 dashing, 8 channel/spin.
 // Actions since the previous sample: mf/ms mean movement input, at attacks started, sk skills cast (bits 1,2,4),
@@ -64,7 +64,9 @@ function flRound(w){if(!flOn()||FL.id!==TM.id||FL.round!==ARENA.round||!FL.rows.
   return}
  const head={match_id:TM.id,round:ARENA.round,client_id:tmCid(),build:TM_BUILD,bal:tmBal(),test:TM_LOCAL,
   mode:ARENA.mode==1?'ffa':'teams',map:ARENA.map|0,online:ONLINE(),n_humans:PL.filter(p=>!p.bot).length,n_bots:PL.filter(p=>p.bot).length,
-  winner_team:w,dur_s:Math.round(dur),n_samples:rows.length,roster:FL.roster};
+  winner_team:w,dur_s:Math.round(dur),n_samples:rows.length,
+  // Level and skill points as the round ends (humans may spend their points during it). v1 rows took them at the start.
+  roster:FL.roster.map((r,i)=>PL[i]?{...r,lvl:PL[i].lvl|0,up:(PL[i].up||[]).slice()}:r)};
  const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
  new Response(new Blob([JSON.stringify({v:FL_VER,hz:FL_HZ,cols:FL_COLS,rows})]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
   .then(b=>tmPost(FL_TABLE,[{...head,log:b64(new Uint8Array(b))}],false)).catch(()=>{})}

@@ -43,11 +43,18 @@ Generates `sim/out/balance-<date>/{basic,skills}/` with results.jsonl, replays/,
 ## Menu background clips
 `yarn showcase` generates `showcase/*.orcrep` + `index.json`: short fights between advanced bots (1v1, 2v2, free-for-all and co-op against mobs) that `js/ui/showcase.js` plays in a loop behind the title (no HUD, no sound, no control). They regenerate on their own when running `yarn dev` / `yarn start` when the game code changes (hash in `showcase/.hash`, ~15 s); `yarn showcase` forces regeneration.
 
-## PvP fight log (data for the bots)
-`js/core/fight_log.js` records, in every arena round with humans, what each human does in each situation (10 samples per second, relative to their nearest opponent) and sends the round with its winner to the Supabase table `fight_rounds` (`supabase/schema.sql`). To download and decode it you need a secret key (`sb_secret_...`, Supabase > Project Settings > API Keys > Secret keys; better a dedicated one). It is an admin key: put it
-in `.env.local` at the repo root (git-ignored), never in a committed file or a chat:
+## PvP fight log: bots that learn from players
+`js/core/fight_log.js` records, in every arena round with humans, what each human does in each situation (10 samples per second, relative to their nearest opponent) and sends the round with its winner to the Supabase table `fight_rounds` (`supabase/schema.sql`).
+
+```bash
+yarn bots:learn    # = yarn bots:pull + node sim/bot_learn.mjs
+```
+1. `yarn bots:pull` (`sim/fight_logs.mjs`) downloads only the new rounds into `sim/out/fight_logs/rounds.jsonl` (`--full` starts over).
+2. `sim/bot_learn.mjs` builds one profile per class from the humans' samples, weighted toward the side that won each round, and writes `js/game/bot_profiles.js` (generated: commit it, don't edit it). Options: `--since 2026-12-01` (e.g. only data after a balance change), `--test` (include rows sent from localhost), `--bots` (learn from bots too, only for testing).
+3. `js/game/bot.js` uses each learned value in the arena instead of its hand-written rule: distance kept, kiting distance, when to cast each skill (range, health, waiting until the opponent is stunned/rooted/feared or out of dashes), combos (which skill follows which), aim lead for skills and ranged basic attacks, dodge direction, strafing, gap-closing dashes and the skill-point build (`autoSpend`); a class or value without enough samples keeps the rule. Compare with and without in the simulator: `node sim/run.mjs ... --bx noprof=1`.
+
+Pulling needs a secret key (`sb_secret_...`, Supabase > Project Settings > API Keys > Secret keys; better a dedicated one). It is an admin key: put it in `.env.local` at the repo root (git-ignored), never in a committed file or a chat:
 ```bash
 echo 'SUPABASE_SERVICE_KEY=<sb_secret_... key>' > .env.local
-node sim/fight_logs.mjs [--since 2026-12-01] [--test]   # → sim/out/fight_logs/rounds.jsonl
 ```
 To test the logger with bots, set `FL.bots=true` in a page opened with `?sim=1&tm=1` (see the column list in `FL_COLS`).

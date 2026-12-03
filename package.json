@@ -8,6 +8,8 @@
     "sim": "node sim/run.mjs",
     "sim:report": "node sim/analyze.mjs",
     "balance:test": "node sim/balance.mjs",
+    "bots:pull": "node sim/fight_logs.mjs",
+    "bots:learn": "node sim/fight_logs.mjs && node sim/bot_learn.mjs",
     "version:bump": "node scripts/version-bump.mjs"
   },
   "devDependencies": {
