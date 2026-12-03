@@ -26,9 +26,9 @@ function quietHit(fn){const o=HIT_QUIET;HIT_QUIET=true;try{fn()}finally{HIT_QUIE
 const isSkillHit=()=>!HIT_QUIET&&!SKHIT&&/^s\d/.test(TSRC||'');
 // Host side: plays the impact here and sends it to guests. kind: 0 ability, 1 ranged basic, 2 melee basic. target is a monster, or an arena proxy (player, totem, skeleton).
 function hitFx(target,kind,crit,kill){
- const proxy=target.pvp||target.tot||target.skel,p=target.pvp?target.pl.p:target.tot?target.tot:target.g.position;
+ const proxy=target.pvp||target.tot||target.skel,p=target.pl?target.pl.p:target.tot?target.tot:target.g.position;
  const dx=p.x-P.p.x,dz=p.z-P.p.z,l=Math.hypot(dx,dz)||1,flags=(crit?HIT_CRIT:0)|(kill?HIT_KILL:0)|(kind==2?HIT_MELEE:0)|(kind==0?HIT_SKILL:0);
- const a=[proxy?0:target.id,r2(p.x),r2(p.z),r2(dx/l),r2(dz/l),flags,PL.indexOf(P),target.pvp?PL.indexOf(target.pl):-1];
+ const a=[proxy?0:target.id,r2(p.x),r2(p.z),r2(dx/l),r2(dz/l),flags,PL.indexOf(P),target.pl?PL.indexOf(target.pl):-1];
  playHit(proxy?null:target,...a.slice(1));emit('hit',a)}
 // Shared by host and guests. monster is null for arena targets and for enemies a guest doesn't know yet.
 function playHit(monster,x,z,dx,dz,flags,attacker,victim){
