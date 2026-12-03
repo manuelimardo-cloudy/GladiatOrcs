@@ -52,7 +52,7 @@ const ACTIVES={
   burst(P.p,a.hp?0x6fe07a:0x7fb0ff,10);V_('drink',pid(),a.hp?1:0);ifx(a.hp&&a.mp?'regen':a.hp?'hp':'mp',P.p.x,P.p.z);SFX.potion();return true},
  regen(a,it){P.regs=(P.regs||[]).filter(r=>r.id!=it.id);P.regs.push({id:it.id,t:a.t*TS,hp:a.hp,mp:a.mp});ring(P.p.x,P.p.z,2,a.hp?0x6fe07a:0x7fb0ff);V_('regen',pid(),a.hp?1:0);ifx(a.hp?'regen':'regenmp',P.p.x,P.p.z);SFX.regen();return true},
  charges(a){const n=P.chrg||0;if(!n||P.mp>=P.mmp)return false;P.mp=Math.min(P.mmp,P.mp+n*a.per);P.chrg=0;pop(P.p,'+'+n*a.per+' maná','#7fb0ff');ring(P.p.x,P.p.z,2,0x7fb0ff);V_('charge',pid());ifx('charges',P.p.x,P.p.z,n);SFX.charges();return true},
- heal(a){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone||!ally(o,P))continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
+ heal(a){let tg=P;if(cursorAim()){let bd=2.5;for(const o of PL){if(o===P||o.down||o.gone||!ally(o,P))continue;const q=Math.hypot(o.p.x-CUR.x,o.p.z-CUR.z);if(q<bd){bd=q;tg=o}}}
   if(tg.hp>=tg.max)return false;const h=Math.round(tg.max*a.pct);tg.hp=Math.min(tg.max,tg.hp+h);pop(tg.p,'+'+h,'#6fe07a');ring(tg.p.x,tg.p.z,2.5,0x9cff7a);V_('mend',pid(tg));ifx('heal',tg.p.x,tg.p.z);if(tg!==P)ifx('link',P.p.x,P.p.z,tg.p.x,tg.p.z);SFX.heal();return true},
  roll(a){if(noMove())return false;aimCur(.2);const d=aimPoint(6,6),v=V(d.x-P.p.x,0,d.z-P.p.z);
   P.dashV=v.lengthSq()>.01?v.normalize():V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));
@@ -144,22 +144,24 @@ function invOut(){hideTip();if(statPv&&statPv.k<0)setStatPv(null)}
 function hideTip(){const T2=$('tip');T2.style.display='none';T2.style.transform=''}
 {const box=$('inv-slots');
  box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const s2=e.target.closest('.isl.on');invHover=s2?+s2.dataset.i:-1;if(drag&&drag.gh)return;if(!s2||!LP)return;const it=ITEM_BY_ID[inv(viewPl())[+s2.dataset.i]];if(it){showTipAt(s2,itemTip(it,false));if(state=='shop')setStatPv(it,-1)}});
- box.addEventListener('pointerleave',()=>{invHover=-1;invOut()});
- box.addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on'))invOut()});
+ box.addEventListener('pointerleave',e=>{if(e.pointerType!='mouse')return;invHover=-1;invOut()});
+ box.addEventListener('pointerout',e=>{if(e.pointerType=='mouse'&&(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.isl.on')))invOut()});
  // Clicking an active item uses it; dragging it to another slot moves it (swaps if occupied).
  let drag=null;
- const dragEnd=()=>{if(!drag)return;if(drag.gh)drag.gh.remove();drag.el.classList.remove('drag');box.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));drag=null};
+ const dragEnd=()=>{if(!drag)return;clearTimeout(drag.lp);if(drag.gh)drag.gh.remove();drag.el.classList.remove('drag');box.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));drag=null};
  const slotAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest&&t.closest('#inv-slots .isl')};
  box.addEventListener('pointerdown',e=>{e.stopPropagation();const s2=e.target.closest('.isl.on');if(!s2||e.button!=0||paused||!LP||SPEC)return;dragEnd();
-  drag={el:s2,i:+s2.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,gh:null};try{box.setPointerCapture(e.pointerId)}catch(_){}});
+  drag={el:s2,i:+s2.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,gh:null};try{box.setPointerCapture(e.pointerId)}catch(_){}
+  // Touch has no right click: a long press sells the item while in the market.
+  if(TOUCH()&&e.pointerType!='mouse'&&state=='shop'){const d=drag;d.lp=setTimeout(()=>{if(drag!==d||d.gh)return;command(LP,'sell',d.i);dragEnd()},450)}});
  box.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
-  if(!drag.gh){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+  if(!drag.gh){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;clearTimeout(drag.lp);
    const g=drag.gh=document.createElement('div');g.className='isl on inv-ghost';g.textContent=drag.el.firstChild.textContent;document.body.appendChild(g);drag.el.classList.add('drag');hideTip();setStatPv(null)}
   css(drag.gh,'left',e.clientX+'px');css(drag.gh,'top',e.clientY+'px');
   const t=slotAt(e);box.querySelectorAll('.drop').forEach(x=>{if(x!==t)x.classList.remove('drop')});if(t&&t!==drag.el)t.classList.add('drop')});
  box.addEventListener('pointerup',e=>{if(!drag||e.pointerId!=drag.id)return;const d=drag;
   if(d.gh){const t=slotAt(e),b=t?[...box.children].indexOf(t):-1;if(b>=0&&b!=d.i&&!paused)command(LP,'move',{a:d.i,b})}
-  else if(d.el.classList.contains('act')&&!paused)command(LP,'use',{i:d.i});
+  else if(d.el.classList.contains('act')&&!paused){if(TOUCH()&&e.pointerType!='mouse')tcAutoAim(10);command(LP,'use',{i:d.i})}
   dragEnd()});
  box.addEventListener('pointercancel',dragEnd);
  $('inv').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s2=e.target.closest('.isl.on');if(s2&&!paused&&LP)command(LP,'sell',+s2.dataset.i)})}

@@ -499,5 +499,20 @@ Object.assign(I18N.dict.es,{
  "replay.open_file": "📂 Abrir archivo .orcrep",
  "replay.unsupported": "Tu navegador no soporta replays",
  "replay.open_error": "No se pudo abrir el replay (archivo inválido o dañado).",
- "replay.version_mismatch": "Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?"
+ "replay.version_mismatch": "Este replay es de otra versión del juego y puede verse mal. ¿Abrirlo igual?",
+ "hud.wave": "Oleada {0}/16",
+ "hud.kills": "{0} bajas",
+ "hud.takedowns": "{0} derribos",
+ "hud.level": "Nv {0}",
+ "ui.menu": "Menú",
+ "ui.scoreboard": "Puntuaciones",
+ "ui.chat": "Chat",
+ "ui.stats": "Estadísticas",
+ "ui.dash": "Dash",
+ "ui.level_skill": "Mejorar habilidad",
+ "ui.info": "Info",
+ "ui.info_tap_anything": "Tocá una habilidad, ítem o efecto para ver qué hace",
+ "ui.dash_tip": "<b>Dash</b><br>Tocá: dash hacia donde caminás. Mantené o arrastrá: apuntalo y soltá para hacer el dash (soltá sobre el botón de golpe para cancelar). Doble toque en el suelo: dash hacia ese punto.<br>Cargas: <b>{0}</b> · recupera 1 cada {1} s",
+ "ui.cancel_cast": "Cancelar",
+ "ui.inventory_toggle": "Mostrar u ocultar el inventario"
 });

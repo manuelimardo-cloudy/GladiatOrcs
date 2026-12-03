@@ -145,7 +145,7 @@ function fortSet(on){if(!fort&&!on)return;
  const held=()=>ARENA.on&&(ARENA.frz>0||kbOn(P)||!!(P.pvpE&&P.pvpE._st>0));
  const _attack=attack;attack=function(){if(!held())_attack()};
  const _skill=skill;skill=function(i){if(!held())_skill(i)};
- const _dash=dash;dash=function(){if(!held())_dash()};
+ const _dash=dash;dash=function(dir){if(!held())_dash(dir)};
  // Fear is handled in updPlayer / command(); the blood trail slows like any other slow.
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);

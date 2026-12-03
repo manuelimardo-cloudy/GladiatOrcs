@@ -499,5 +499,20 @@ Object.assign(I18N.dict.en,{
  "replay.open_file": "📂 Open .orcrep file",
  "replay.unsupported": "Your browser does not support replays",
  "replay.open_error": "Could not open the replay (invalid or corrupted file).",
- "replay.version_mismatch": "This replay is from another game version and may look wrong. Open it anyway?"
+ "replay.version_mismatch": "This replay is from another game version and may look wrong. Open it anyway?",
+ "hud.wave": "Wave {0}/16",
+ "hud.kills": "{0} kills",
+ "hud.takedowns": "{0} takedowns",
+ "hud.level": "Lv {0}",
+ "ui.menu": "Menu",
+ "ui.scoreboard": "Scoreboard",
+ "ui.chat": "Chat",
+ "ui.stats": "Stats",
+ "ui.dash": "Dash",
+ "ui.level_skill": "Upgrade skill",
+ "ui.info": "Info",
+ "ui.info_tap_anything": "Tap a skill, item or effect to see what it does",
+ "ui.dash_tip": "<b>Dash</b><br>Tap: dash where you walk. Hold or drag: aim it, release to dash (release over the basic attack button to cancel). Double tap the ground: dash toward that point.<br>Charges: <b>{0}</b> · recovers 1 every {1} s",
+ "ui.cancel_cast": "Cancel",
+ "ui.inventory_toggle": "Show or hide the inventory"
 });

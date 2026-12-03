@@ -24,6 +24,13 @@
   addEventListener('resize',apply);addEventListener('orientationchange',function(){setTimeout(apply,60);setTimeout(apply,350)});
   if(window.visualViewport)visualViewport.addEventListener('resize',apply);
   window.VIEWPORT=L;
+  /* Touch devices (coarse pointer) get the touch HUD (html.touch, css/touch.css + js/input/touch.js); desktop keeps the classic HUD. */
+  var mq=window.matchMedia?matchMedia('(pointer:coarse)'):null;
+  function touch(){d.classList.toggle('touch',!!(mq&&mq.matches))}
+  touch();if(mq){if(mq.addEventListener)mq.addEventListener('change',touch);else if(mq.addListener)mq.addListener(touch)}
+  window.TOUCH=function(){return d.classList.contains('touch')};
+  /* Pointer position in LOGICAL (landscape) px: undoes the html.rot rotation. */
+  window.lpt=function(e){return L.rot?{x:e.clientY,y:L.pw-e.clientX}:{x:e.clientX,y:e.clientY}};
   /* Real orientation lock where the browser allows it (installed PWA / fullscreen on Android); the CSS rotation is the fallback. */
   function lock(){try{var o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(function(){})}catch(e){}}
   lock();addEventListener('pointerdown',lock,{once:true});

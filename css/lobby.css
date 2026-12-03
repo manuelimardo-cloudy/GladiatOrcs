@@ -9,9 +9,9 @@
 #lobby .pl i{width:12px;height:12px;border-radius:50%;flex:none}#lobby .pl b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lobby .pl .pl-cls{flex:none}
 #lobby .pl.free{opacity:.4}#lobby .err{color:#ff9a8a;min-height:1.3em}#lobby .mut{opacity:.7;font-size:13px}
 #lobby .pl .pl-x{flex:none;width:auto;margin:0;padding:2px 9px;font-size:13px;line-height:1.2}
-#lobby .pl.me{cursor:pointer}#lobby .pl.me:hover{border-color:#f5d58a}
+#lobby .pl.me{cursor:pointer}@media(hover:hover){#lobby .pl.me:hover{border-color:#f5d58a}}
 #lobby .lb.wide{width:min(920px,calc(var(--zw)*96))}#lobby .cols{display:flex;gap:32px;align-items:flex-start}#lobby .cols>.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:stretch}
-#lobby .pls{display:flex;flex-direction:column;gap:6px}#lobby .pl.me{border-color:#9a7e4c}#lobby .pl.me b{cursor:text}#lobby .pl.me b:hover{text-decoration:underline dotted}
+#lobby .pls{display:flex;flex-direction:column;gap:6px}#lobby .pl.me{border-color:#9a7e4c}#lobby .pl.me b{cursor:text}@media(hover:hover){#lobby .pl.me b:hover{text-decoration:underline dotted}}
 #lobby .pl .rdy{flex:none;margin:0;padding:3px 10px;font-size:13px;letter-spacing:.5px;font-weight:bold}#lobby .pl .rdy.on{border-color:#7fd060;background:#3d6b2e}
 #lobby .pl input.pl-name{flex:1;padding:3px 6px;font-size:16px;font-weight:bold;border-width:1px}
 html.nrw #lobby .cols{flex-direction:column;align-items:stretch}
@@ -35,7 +35,7 @@ html.nrw #lobby .plw{display:flex;gap:6px}html.nrw #lobby .gsel{position:static}
 #gchat .chat-l{padding:1px 0;line-height:1.3}#gchat .chat-l b{margin-right:2px}#lobby .chat-l.kill,#gchat .chat-l.kill{color:#f5d58a}#lobby .chat-l.kill b,#gchat .chat-l.kill b{margin:0 4px 0 0}
 #gchat input{display:none;font:14px var(--fb);padding:6px 8px;border:2px solid #9a7e4c;border-radius:6px;background:rgba(29,23,18,.92);color:#f2e8d5;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 #gchat.act{pointer-events:auto}#gchat.act input{display:block}#gchat.act .gc-log{max-height:220px;overflow-y:auto;background:rgba(20,16,12,.7);user-select:text;-webkit-user-select:text}
-#lobby .code-v{font-family:var(--fb);cursor:pointer;padding:0 6px;border-radius:6px;transition:background .15s}#lobby .code-v:hover{background:rgba(245,213,138,.12)}
+#lobby .code-v{font-family:var(--fb);cursor:pointer;padding:0 6px;border-radius:6px;transition:background .15s}@media(hover:hover){#lobby .code-v:hover{background:rgba(245,213,138,.12)}}
 #toast{position:fixed;right:32px;bottom:20px;z-index:1000;padding:10px 16px;border-radius:8px;background:rgba(20,16,12,.92);border:2px solid #a8864a;color:#f5d58a;font-family:var(--fb);font-size:16px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}#toast.on{opacity:1;transform:none}
 #lobby .modes{display:flex;gap:6px}#lobby .modes button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;font-size:15px;white-space:nowrap}#lobby .modes button small{margin:0;font-size:12px;opacity:.75}
 #lobby .modes button:disabled{opacity:.35}#lobby .modes button.on:disabled{opacity:1}
@@ -63,7 +63,7 @@ html.nrw #lobby .plw{display:flex;gap:6px}html.nrw #lobby .gsel{position:static}
 #lobby .gpick{display:flex;gap:8px;justify-content:center}#lobby .gpick button{min-width:140px;font-size:17px}
 #lobby .pl .rd{font-family:var(--fb);flex:none;margin:0 0 0 auto;padding:3px 10px;font-size:13px;letter-spacing:.5px;font-weight:bold;line-height:1.4;border:2px solid;border-radius:8px;white-space:nowrap}
 #lobby .pl .rd.on{color:#e8f8de;border-color:#7fd060;background:#3d6b2e}#lobby .pl .rd.off{color:#ffb0a0;border-color:#d04030;background:rgba(110,28,20,.6)}
-#lobby .pl .pl-cls .cl-h{display:none}#lobby .pl .pl-cls.mine:hover .cl-h{display:inline-block}
+#lobby .pl .pl-cls .cl-h{display:none}@media(hover:hover){#lobby .pl .pl-cls.mine:hover .cl-h{display:inline-block}}
 #lobby .pl .pl-cls.mine{cursor:pointer;display:flex;align-items:center;gap:8px}#lobby .pl .pl-cls .cl-h{padding:1px 8px;border-radius:5px;font-size:12px;line-height:1.5;background:rgba(245,213,138,.16);color:#f5d58a;white-space:nowrap}
 #lobby .pl .pl-sel{pointer-events:auto;max-width:170px;font:14px var(--fb);padding:2px 4px;border:1px solid #9a7e4c;border-radius:6px;background:#1d1712;color:#f2e8d5;cursor:pointer}
 #lobby .pl .pl-host{flex:none;margin-left:auto;font-size:22px;line-height:1}
@@ -147,6 +147,7 @@ html.sh .cls-modal .cls-close{margin-top:2px}
 /* Touch targets: every menu button is at least ~48 physical px tall (--s is the zoom, so divide by it). */
 @media(pointer:coarse){
 .cls-modal button,#lobby button,.ov button{min-height:calc(48px/var(--s))}
+#musbtn{width:max(52px,calc(48px/var(--s)));height:max(52px,calc(48px/var(--s)))}/* square: grow the width with the touch min-height */
 .cls-modal .cls-grid button,.cls-modal .gpick button{height:calc(48px/var(--s));padding-top:0;padding-bottom:0}
 .cls-modal .cls-grid,#lobby .classes .cls-grid{gap:calc(14px/var(--s))}
 .cls-modal .cls-box{gap:calc(14px/var(--s))}.cls-modal .gpick{gap:calc(14px/var(--s))}
@@ -169,7 +170,7 @@ html.sh .cls-modal .cls-box{width:min(680px,calc(var(--zw)*96));padding-right:22
 @media(pointer:coarse){.cls-modal .cls-box>.cls-close{height:calc(34px/var(--s));margin-top:calc(16px/var(--s))}}
 @media(pointer:coarse){.cls-modal .cls-box.lang-box>.cls-close{margin-top:calc(26px/var(--s))}}
 
-#lobby .code-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}#lobby .copylink{background:none;border:0;box-shadow:none;padding:2px 6px;font-size:16px;text-decoration:underline;opacity:.85}#lobby .copylink:hover{opacity:1}
+#lobby .code-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}#lobby .copylink{background:none;border:0;box-shadow:none;padding:2px 6px;font-size:16px;text-decoration:underline;opacity:.85}@media(hover:hover){#lobby .copylink:hover{opacity:1}}
 #lobby .map-pick,#lobby .privbtn{font-family:var(--fb);font-weight:bold}#lobby .copylink{color:#f5d58a;font-family:var(--fb)}
 #lobby .code-col{display:flex;flex-direction:column;align-items:center;gap:2px}
 #lobby .head .code{font-size:clamp(34px,7vw,48px);letter-spacing:4px}#lobby .head .code .code-l{font-size:clamp(26px,5.5vw,38px)}
