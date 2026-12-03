@@ -221,7 +221,7 @@ const TOTEMS = {
 const BOW = {
   arrow: { vel: 29, range: 20.3, slowDur: 5 },                  // basic hit (does not level up)
   rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [102.06, 114, 129, 145, 168], ap: 6, manaExtra: 2 },   // damage and ap = total damage
-  piercing: { damage: [54.432, 61, 69, 77, 90], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30] },
+  piercing: { damage: [54.432, 61, 69, 77, 90], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5 },   // pillarMult = damage multiplier after crossing a pillar
   // damageHit = extra damage on hit; damageDot = total poison over dotDur s. frenzyInterval = time between arrows (0.45 = 55 % less)
   poison: { dur: [30, 32.4, 34.8, 37.2, 42], damageHit: [4.725, 5.3, 6, 6.7, 7.8], apHit: 0.3375, damageDot: [6.615, 7.4, 8.3, 9.4, 10.9], apDot: 0.4725,
     dotDur: 3, frenzyInterval: 0.45, frenzyDur: 11.66667 },

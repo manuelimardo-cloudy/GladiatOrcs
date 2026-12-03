@@ -16,7 +16,9 @@ function clawSkill(i){const p=P.p,sm=skillDmgMult();
 function rendTick(dt){const r=P.rg;r.t-=dt;while(r.t<=0&&r.n>0){r.n--;r.t+=r.iv;aimCur(r.n>0?r.iv+.05:.3);P.rgSw=.3;const c=nv(CLAWS.rip,1);V_('swipes',pid());SFX.rend();arcHit(c.arc,c.range,r.d,.1,.5)}if(r.n<=0)P.rg=null}
 function clawCharge(){aimCur();P.chg={t:0}}
 function chgTick(dt){const c=P.chg;c.t+=dt;const k=Math.min(1,c.t/(nv(CLAWS.stab,2).charge*TS));aimCur();if(k>=1){ring(P.p.x,P.p.z,1.5,0xff3030);SFX.charged();clawRelease()}}
-function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;const G=nv(CLAWS.stab,2),k=Math.min(1,c.t/(G.charge*TS)),dmg=abilityDmg(G.damageMin+(G.damageMax-G.damageMin)*k,G.apMin+(G.apMax-G.apMin)*k)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=G.lenMin+(G.lenMax-G.lenMin)*k;let first=null;
+// Length of a straight strike from p along (sx,sz) before the first pillar (the piercing strike does not go through them).
+function pillarCut(p,sx,sz,L){for(let d=.2;d<L;d+=.2)if(inPillar({x:p.x+sx*d,z:p.z+sz*d}))return Math.max(0,d-.2);return L}
+function clawRelease(){const c=P.chg;if(!c)return;P.chg=null;const G=nv(CLAWS.stab,2),k=Math.min(1,c.t/(G.charge*TS)),dmg=abilityDmg(G.damageMin+(G.damageMax-G.damageMin)*k,G.apMin+(G.apMax-G.apMin)*k)*skillDmgMult(),a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a),L=pillarCut(P.p,sx,sz,G.lenMin+(G.lenMax-G.lenMin)*k);let first=null;
  P.cd[2]=P.cmx[2]=CDM[2]*cdm(2);P.sw=.3;SFX.pierce();
  for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz,pp=Math.abs(rx*sz-rz*sx);if(al>-.3&&al<L+e.cr&&pp<G.width+e.cr){hurt(e,dmg*rnd(.95,1.05),k>.95);knock(e,P.p,.6+k);if(e.pvp)e.slow=Math.max(e.slow||0,G.slowDur);if(!first||al<first.al)first={e,al}}}
  if(first){const e=first.e,gap=e.cr+PCR+.2,go=first.al-gap;if(go>0){const nx=P.p.x+sx*go,nz=P.p.z+sz*go;if(!inPillar({x:nx,z:nz}))P.p.set(nx,P.p.y,nz)}}
