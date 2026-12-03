@@ -3,7 +3,7 @@ const MMC=$('mm'),MMX=MMC.getContext('2d'),MMS=document.createElement('canvas');
 function mmP(x,z){const s=81/AR;return[85+(x-z)*.7071*s,85+(x+z)*.7071*s]}
 function mmBuild(){const g=MMS.getContext('2d'),s=81/AR;g.clearRect(0,0,170,170);g.fillStyle='#6b5434';g.beginPath();g.arc(85,85,81,0,PI*2);g.fill();
  const dot=(x,z,r,c)=>{const[a,b]=mmP(x,z);g.fillStyle=c;g.beginPath();g.arc(a,b,Math.max(1,r*s),0,PI*2);g.fill()};
- for(const o of WT)dot(o.x,o.z,o.r,'#2f6f9f');for(const o of WL)dot(o.x,o.z,o.r,'#d8b878');for(const o of OB)dot(o.x,o.z,o.r,'#a8a296');g.fillStyle='#ff5a2a';for(const[gx,gz]of GATES){const[a,b]=mmP(gx,gz);g.fillRect(a-4,b-4,8,8)}}
+ for(const o of WT)dot(o.x,o.z,o.r,'#3d6272');for(const o of WL)dot(o.x,o.z,o.r,'#d8b878');for(const o of OB)dot(o.x,o.z,o.r,'#a8a296');g.fillStyle='#ff5a2a';for(const[gx,gz]of GATES){const[a,b]=mmP(gx,gz);g.fillRect(a-4,b-4,8,8)}}
 function mmDraw(){if(state!='play'){MMC.style.display='none';return}MMC.style.display='block';const g=MMX,s=81/AR;g.clearRect(0,0,170,170);g.drawImage(MMS,0,0);
  for(const e of E){if(e.dead||e.pvp)continue;const[a,b]=mmP(e.g.position.x,e.g.position.z);g.fillStyle=e.t.crate?'#e0b060':'#ff3a2a';g.beginPath();g.arc(a,b,Math.max(1.8,e.cr*s),0,PI*2);g.fill()}
  const[a,b]=mmP(P.p.x,P.p.z),ry=P.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),u=(fx-fz)*.7071,v=(fx+fz)*.7071;

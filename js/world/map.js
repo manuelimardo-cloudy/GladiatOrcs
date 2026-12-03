@@ -1,8 +1,6 @@
 // Fixed arena layout and spatial index for obstacles.
 const OB=[],AW=[],SL=[];
 const WT=[],WL=[],AVO=[];let OBW=[];
-const WMAT=new THREE.MeshLambertMaterial({color:0x5aa8d8,map:wtex,emissive:0x0a2a40,transparent:true,opacity:.9});
-function waterDisc(x,z,r){W.add(flat(geo('Circle',r+.35,20),M(0x5a4a30),x,.03,z),flat(geo('Circle',r,20),WMAT,x,.045,z))}
 const touches=(list,x,z,radiusOf)=>list.some(o=>{const q=radiusOf(o);return Math.abs(x-o.x)<q&&Math.abs(z-o.z)<q&&Math.hypot(x-o.x,z-o.z)<q});
 function freeAt(x,z,r,minC){const d=Math.hypot(x,z),q=o=>o.r+r+2.2;return d<AR-r-2&&d>r+minC&&![OB,WT,WL].some(l=>touches(l,x,z,q))&&!AVO.some(a=>Math.hypot(x-a[0],z-a[1])<a[2]+r)}
 const NONE=[];let nOB,nWL,nWT,nOBW;
@@ -40,7 +38,8 @@ function ruinObelisk(add,x,z,kk,h,ry,k){let n=0;const dr=(a,b)=>a+hsh(k*977+(x*1
  for(let j=0;j<4;j++){const a=dr(0,PI*2);add(B(.28,.05,.05,0xd8cfb4,x+Math.cos(a)*kk*1.6,.06,z+Math.sin(a)*kk*1.6)).rotation.y=dr(0,3)}}
 function genMap(){for(const[gx,gz]of GATES)AVO.push([gx,gz,7]);const add=m=>{W.add(m);return m};
  const{build,line,ring,floor,deco}=wallKit(add,WL);
- const bridge=(bx,bz,bd)=>{const g=add(new THREE.Group());g.position.set(bx,0,bz);g.rotation.y=-bd;g.add(B(5.2,.22,6.2,0x7a5230,0,.14,0));for(let j=-2.2;j<=2.21;j+=.55)g.add(B(.05,.24,6.2,0x5a3a20,j,.15,0));for(const sx of[-2.6,2.6]){g.add(B(.15,.12,6.2,0x5a3a20,sx,.75,0));for(const sz of[-2.9,0,2.9])g.add(B(.18,.8,.18,0x4a2e18,sx,.45,sz))}AVO.push([bx,bz,5])};
+ const bridges=[];
+ const bridge=(bx,bz,bd)=>{bridges.push([bx,bz]);const g=add(new THREE.Group());g.position.set(bx,0,bz);g.rotation.y=-bd;g.add(B(5.2,.22,6.2,0x7a5230,0,.14,0));for(let j=-2.2;j<=2.21;j+=.55)g.add(B(.05,.24,6.2,0x5a3a20,j,.15,0));for(const sx of[-2.6,2.6]){g.add(B(.15,.12,6.2,0x5a3a20,sx,.75,0));for(const sz of[-2.9,0,2.9])g.add(B(.18,.8,.18,0x4a2e18,sx,.45,sz))}AVO.push([bx,bz,5])};
  const river=(pts,bfs)=>{const L=[];for(let i=0;i<pts.length-1;i++){const[a,b]=pts[i],[c,d]=pts[i+1],n=Math.ceil(Math.hypot(c-a,d-b)/2.2);for(let k=0;k<n;k++)L.push([a+(c-a)*k/n,b+(d-b)*k/n])}const brs=bfs.map(f=>Math.round(L.length*f));
   L.forEach(([x,z],i)=>{const br=brs.find(b=>Math.abs(i-b)<=1);if(br!=null){if(i==br){const n2=L[Math.min(i+1,L.length-1)],p2=L[Math.max(i-1,0)];bridge(x,z,Math.atan2(n2[1]-p2[1],n2[0]-p2[0]));waterDisc(x,z,1.6)}else waterDisc(x,z,.9);return}WT.push({x,z,r:1.6})})};
  floor(0,-32,6.2);ring(0,-32,6.5,[PI/2]);deco(0,-34);AVO.push([0,-32,8]);
@@ -51,6 +50,7 @@ function genMap(){for(const[gx,gz]of GATES)AVO.push([gx,gz,7]);const add=m=>{W.a
  river([[63,24],[48,20],[36,26],[24,38],[18,50],[16,64]],[.3,.72]);
  for(const[x,z,r,dbl]of[[18,-14,2.6,1],[-18,16,3,1],[44,-38,3,0],[-46,40,3.2,1],[-50,-50,2.8,0],[52,-10,2.4,1],[-20,50,2.6,0],[10,-50,2.4,1],[30,50,2.4,0]]){WT.push({x,z,r});if(dbl){const a2=sr(0,PI*2);WT.push({x:x+Math.cos(a2)*r*.9,z:z+Math.sin(a2)*r*.9,r:r*.75})}}
  for(const w of WT)waterDisc(w.x,w.z,w.r);
+ buildWater(bridges);
  for(let k=0;k<45;k++)for(let t=0;t<40;t++){const a=sr(0,PI*2),d=sr(10,AR-4),x=Math.cos(a)*d,z=Math.sin(a)*d,kk=sr(1.1,1.6);if(!freeAt(x,z,kk,8))continue;const h=sr(2.2,3.4),ry=sr(0,3);
   ruinObelisk(add,x,z,kk,h,ry,k);
   OB.push({x,z,r:kk+.1});break}
