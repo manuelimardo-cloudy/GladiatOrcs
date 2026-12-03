@@ -1,6 +1,6 @@
 // Camera, messages, damage pops, rings and particles.
 let CDM=[6,14,11];const camF=V(),off=V(22,22,22);
-function showMsg(h,ms,big){const m=$('msg');m.innerHTML=h;m.classList.toggle('big',!!big);m.style.opacity=1;clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.opacity=0,ms)}
+function showMsg(h,ms,big){const m=$('msg');m.innerHTML=h;m.classList.toggle('big',!!big);m.classList.remove('hint');m.style.opacity=1;clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.opacity=0,ms)}
 let pops=0;const popV=V();
 function pop(p,t,c,k){if(pops>=(LOWFX?16:40))return;pops++;const v=popV.copy(p);v.y+=2;v.project(cam);const d=document.createElement('div');d.className=k?'pop '+k:'pop';d.textContent=t;d.style.color=c;d.style.left=(v.x+1)/2*innerWidth+'px';d.style.top=(1-v.y)/2*innerHeight+'px';document.body.appendChild(d);setTimeout(()=>{d.remove();pops--},800)}
 // Healing numbers: every heal in the game shows in HEAL_COL, a bit above the damage numbers so neither hides the other.

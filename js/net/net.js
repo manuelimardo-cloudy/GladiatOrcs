@@ -74,7 +74,7 @@ function netStartWatch(){clearInterval(netWatchT);netWatchT=setInterval(()=>{con
  if(NET.role=='host'){for(const [slot,c] of [...NET.conns]){if(now-(c._seen||now)>NET_TIMEOUT){NET.conns.delete(slot);try{c.close()}catch(e){}NET.on.leave(slot)}}
   netBroadcast({t:'succ',g:NET.gen,o:netOrder()})}
  else if(NET.role=='guest'&&NET.conn&&now-(NET.conn._seen||now)>NET_TIMEOUT)NET.on.closed('timeout')},2000)}
-function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
+function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;if(a)try{a.destroy()}catch(e){}}try{if(location.search){history.replaceState(null,'',location.pathname);shareMeta()}}catch(e){}clearInterval(netPingT);clearInterval(netWatchT);const c=NET.conn;if(c)try{netSend(c,{t:'bye'});setTimeout(()=>{try{c.close()}catch(e){}},50)}catch(e){}
  for(const k of NET.conns.values())try{netSend(k,{t:'bye'});setTimeout(()=>{try{k.close()}catch(e){}},50)}catch(e){}
  const p=NET.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},100);
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0;NET.cap=4;NET.succ=[];NET.gen=0}

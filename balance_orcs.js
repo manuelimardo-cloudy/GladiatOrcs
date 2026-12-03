@@ -46,6 +46,8 @@ const CHARACTER = {
   crit: 0.10,             // critical hit chance
   critMult: 2,            // critical hit damage multiplier
   dashCooldown: 4.5,          // seconds to recover one dash bar
+  dashTime: 0.18,             // seconds a dash lasts
+  dashSpeed: 22,              // dash speed (units per second); distance = dashTime * dashSpeed
   velOnAttack: 0.3,          // movement speed multiplier while attacking or casting abilities (1 = no penalty)
   velOnAttackClawsDaggers: 0.6, // same, but only for Claws and Double Daggers (they lose less speed)
   slowLight: 0.75,          // bow arrows and piercing strike (against players)

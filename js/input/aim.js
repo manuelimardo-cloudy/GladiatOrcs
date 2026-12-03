@@ -34,7 +34,7 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
 // Cone preview: a sector of unit radius facing +z, scaled to the skill's reach.
 const CONEG={};
 function coneMesh(arc,c){const g=CONEG[arc]||(CONEG[arc]=new THREE.CircleGeometry(1,24,-PI/2-arc*PI/360,arc*PI/180)),o=new THREE.Group(),m=flat(g,fx(c,.3));o.add(m);o.position.y=.1;S.add(o);return o}
-const aimOk=()=>LP&&!SPEC&&!LP.down&&!LP.chan&&!(LP.cube>0)&&!paused&&ptype=='mouse'&&(state=='play'||state=='rest'||state=='shop');
+const aimOk=()=>LP&&!SPEC&&!LP.down&&!LP.chan&&!(LP.cube>0)&&!paused&&cursorAim()&&(state=='play'||state=='rest'||state=='shop');
 // true when the press was taken by targeting; false lets the skill cast right away (also shows "Sin maná", cooldown...).
 function aimKey(i,src){if(!aimOk())return false;const s=aimSpec(i);if(!s)return false;
  if(AIM&&AIM.i==i)return true
@@ -46,7 +46,7 @@ function aimOff(){if(!AIM)return;for(const m of[AIM.m,AIM.rg])if(m)kill(m);$('s'
 let CAIM=null;
 function clawAimUpdate(){const p=LP&&LP.p,on=LP&&LP.w==4&&!SPEC&&(LP.chg||LP.chgOn);
  if(!on){if(CAIM){kill(CAIM);CAIM=null}return}
- const G=nv(CLAWS.stab,2,LP),k=LP.chg?Math.min(1,LP.chg.t/(G.charge*TS)):(LP.chgK||0),a=ptype=='mouse'?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
+ const G=nv(CLAWS.stab,2,LP),k=LP.chg?Math.min(1,LP.chg.t/(G.charge*TS)):(LP.chgK||0),a=cursorAim()?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
  if(!CAIM)CAIM=lInd(p,0,1,1,0xff3030,.15);
  CAIM.position.set(p.x,.1,p.z);CAIM.rotation.y=a;CAIM.scale.z=G.lenMin+(G.lenMax-G.lenMin)*k;CAIM.children[0].material.opacity=.15+.5*k}
 function aimUpdate(){clawAimUpdate();if(!AIM)return;const i=AIM.i;if(!aimOk()||LP.cd[i]>0){aimOff();return}

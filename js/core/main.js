@@ -2,7 +2,7 @@
 let last=performance.now();
 function step(now,draw){const ms=now-last,dt=Math.min(.05,ms/1000)*(NET.role=='guest'?1:DEV.spd);last=now;if(draw)devPerf(ms);
  if(lvlWait>0){lvlWait-=dt;vfx(dt*TS);if(lvlWait<=0){$('msg').style.opacity=0;$('up').classList.remove('h')}}
- else if(!paused&&state!='menu'){if(!ONLINE()&&LP&&LP.pend>0&&(state=='play'||state=='rest'||state=='shop')){P=LP;levelUp();return}if(draw&&ptype=='mouse'){rc.setFromCamera(mv,cam);rc.ray.intersectPlane(pl,CUR)}
+ else if(!paused&&state!='menu'){if(!ONLINE()&&!TOUCH()&&LP&&LP.pend>0&&(state=='play'||state=='rest'||state=='shop')){P=LP;levelUp();return}if(draw&&ptype=='mouse'){rc.setFromCamera(mv,cam);rc.ray.intersectPlane(pl,CUR)}
   const sm=slowT>0?.3+.7*(1-slowT/.9)**2:1;slowT-=dt;T+=dt*TS*sm;if(REPLAY.on)replayTick(dt*TS*sm,dt);else if(NET.role=='guest')gUpd(dt*TS*sm);else{upd(dt*TS*sm);devTick()}if(draw)autoRes(ms)}
  else if(!dirty)return;
  if(!draw)return;aimUpdate();stealthView();fearTint();dirty=false;sunUpdate(camF);POST.render(S,cam);fearUntint()}

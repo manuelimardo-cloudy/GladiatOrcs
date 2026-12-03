@@ -12,7 +12,7 @@ function illuStatus(e,dt){if(e.starT>0)e.starT-=dt;if(e.slowI>0)e.slowI-=dt}
 // The clone only exists in the arena grounds: it waits (hidden) while its owner is at the market.
 const cloneOn=pl=>!!pl.clOn&&state!='shop'&&!pl.down&&!pl.gone;
 // Point both the illusionist and the clone aim at: the cursor (mouse), else straight ahead of the illusionist.
-const illuAim=rng=>ptype=='mouse'?{x:CUR.x,z:CUR.z}:aimFar(rng);
+const illuAim=rng=>cursorAim()?{x:CUR.x,z:CUR.z}:aimFar(rng);
 function cloneAct(a){P.clr=a;V_('illuact',pid())}
 
 // --- Basic attack: a thin straight cut that lands after a delay. The owner's and the clone's share `hits`.

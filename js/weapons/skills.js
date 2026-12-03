@@ -2,7 +2,7 @@
 // Skill numbers (STONESKIN, TRANCE, DRUID, AXE...) live in balance_orcs.js.
 const NOVA_R=TOTEMS.fire.empowered.novaRadius; // empowered fire totem nova radius
 // Ally under the druid's cursor (within 16), otherwise the druid.
-function allyAim(){let tg=P;if(ptype=='mouse'){let bd=2.5;for(const pl of PL){if(pl===P||pl.down||!ally(pl,P))continue;const q=Math.hypot(pl.p.x-CUR.x,pl.p.z-CUR.z);if(q<bd&&Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)<16){bd=q;tg=pl}}}return tg}
+function allyAim(){let tg=P;if(cursorAim()){let bd=2.5;for(const pl of PL){if(pl===P||pl.down||!ally(pl,P))continue;const q=Math.hypot(pl.p.x-CUR.x,pl.p.z-CUR.z);if(q<bd&&Math.hypot(pl.p.x-P.p.x,pl.p.z-P.p.z)<16){bd=q;tg=pl}}}return tg}
 function allyLink(tg,c,ic,col){const p=P.p;if(tg===P)return;FLS.push({m:lInd(p,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c,.8),t:0});emit('fls',[p.x,p.z,tg.p.x-p.x,tg.p.z-p.z,dist(tg.p,p),c]);pop(tg.p,ic,col)}
 // The armor explodes around its wearer when it breaks or runs out; the damage belongs to the druid.
 function skinTick(dt){const s=P.skin;if(s){s.t-=dt;if(s.t>0&&s.t<STONESKIN.warning*TS){s.wn=(s.wn||0)-dt;if(s.wn<=0){SFX.skinwarn();s.wn=Math.max(.12*TS,s.t*.3)}}if(s.t<=0||s.hp<=0){P.skin=null;const{x,z}=P.p,at=P.p.clone();

@@ -24,7 +24,7 @@ function spearSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult()
 // Faces the cursor during the lunge. The dash usually ends right on top of the cursor, where the angle is erratic, so
 // a cursor that close keeps the dash direction. Clearing aimT stops the regular aiming from overriding it.
 function lungeFace(c){let x=c.x,z=c.z;
- if(c.left<=0&&ptype=='mouse'){const dx=CUR.x-P.p.x,dz=CUR.z-P.p.z;if(Math.hypot(dx,dz)>1.5){x=dx;z=dz}}
+ if(c.left<=0&&cursorAim()){const dx=CUR.x-P.p.x,dz=CUR.z-P.p.z;if(Math.hypot(dx,dz)>1.5){x=dx;z=dz}}
  if(x||z)P.g.rotation.y=Math.atan2(x,z);P.aimT=0}
 // Called from chanTick: dash first, then wind up and strike toward wherever the cursor is by then.
 // The dash moves in short steps so a slow frame can't carry it through a wall.

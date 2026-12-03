@@ -94,7 +94,7 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'attack':command(pl,'attack',{aim});break;
   case'skill':if(Number.isInteger(m.i)&&m.i>=0&&m.i<3)command(pl,'skill',{i:m.i,btn:m.b==1});break;
   case'release':command(pl,'release',{btn:m.b==1});break;
-  case'dash':command(pl,'dash');break;
+  case'dash':command(pl,'dash',{dir:okPt(m.d)&&Math.hypot(m.d[0],m.d[1])>.01?V(m.d[0],0,m.d[1]).normalize():null});break;
   case'buy':{const it=typeof m.id=='string'?ITEM_BY_ID[m.id]:null;if(it&&state=='shop'&&MKT_POS.some(q=>Math.hypot(pl.p.x-MX-q.x,pl.p.z-q.z)<4))command(pl,'buy',it);break}
   case'lvl':if(Number.isInteger(m.i))command(pl,'lvl',m.i);break
   case'sell':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'sell',m.i);break
@@ -104,7 +104,7 @@ function hostRecv(slot,m){const pl=PL.find(o=>o.slot==slot);if(!pl||pl.bot||pl.g
   case'use':if(Number.isInteger(m.i)&&m.i>=0&&m.i<INV_MAX)command(pl,'use',{i:m.i,aim});break}}
 
 let inT=0,inLast='',atkT=0;
-function sendInput(){const now=performance.now();if(now-inT<33||!NET.conn)return;const k=kdir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
+function sendInput(){tcTick();const now=performance.now();if(now-inT<33||!NET.conn)return;const k=moveDir(),a=[r2(CUR.x),r2(CUR.z)],atk=down&&ptype=='mouse'||TOUCH_IN.atk?1:0,key=r2(k.x)+','+r2(k.z)+','+atk+','+a;
  if(key==inLast&&now-inT<250)return;inT=now;inLast=key;netSend(NET.conn,{t:'in',mv:[r2(k.x),r2(k.z)],a,atk})}
 function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  if(type=='attack'){const now=performance.now();if(now-atkT<100)return;atkT=now;m.a=d&&d.aim?[r2(d.aim.x),r2(d.aim.z)]:a}
@@ -116,7 +116,8 @@ function guestCmd(type,d){const m={t:'cmd',c:type},a=[r2(CUR.x),r2(CUR.z)];
  else if(type=='move'){m.i=d.a;m.j=d.b}
  else if(type=='use'){m.i=d.i;m.a=a}
  else if(type=='ready'||type=='undo'){}
- else if(type!='dash')return;
+ else if(type=='dash'){if(d&&d.dir)m.d=[r2(d.dir.x),r2(d.dir.z)]}
+ else return;
  netSend(NET.conn,m)}
 
 // Replays drive the guest renderer off their own clock (frame time while applying, playback time while drawing).
