@@ -52,7 +52,7 @@ function wlkTrail(x0,z0,x1,z1,hit,caps){const c=nv(WARLOCK.jump,2);BRT.push({x0,
 function wlkAttack(){wlkShot(0,atkDmg());V_('wlklit',pid(),.35);SFX.wlkshot()}
 function wlkHit(f,e){const p=e.g.position;V_('wlkhit',p.x,p.z,f.big);
  if(f.big){wlkClot(p.x,p.z);const c=f.c,iv=c.dur*TS/c.pulses;(e.bdot||(e.bdot=[])).push({n:c.pulses,iv,t:iv,per:f.d/c.pulses,ow:f.ow});curseAdd(e,c.charges)}
- else{const crit=Math.random()<CHARACTER.crit;curseAdd(e,1);hurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit)}}
+ else{const crit=Math.random()<CHARACTER.crit;curseAdd(e,1);basicHurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit)}}
 
 // --- Skills ---
 const wlkMarked=pl=>E.filter(e=>!e.dead&&curseOf(e,pl)>0);

@@ -4,13 +4,13 @@
 // SPEAR is defined in balance_orcs.js. charge.msIn replaces charge.ms while heading (within cone°) to an enemy up to seek away.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
 // spearHurt returns whether the hit landed on a rival orc (not dodged or immune).
-function spearHurt(e,d,crit){const b=P.dd||0;hurt(e,d,crit);return !!e.pvp&&(P.dd||0)>b}
+function spearHurt(e,d,crit,basic){const b=P.dd||0;if(basic)basicHurt(e,d,crit,true);else hurt(e,d,crit);return !!e.pvp&&(P.dd||0)>b}
 function spearStack(){const c=SPEAR.passive;P.lzS=Math.min(c.max,(P.lzT>0?P.lzS||0:0)+1);P.lzT=c.dur*TS}
 const spearMs=pl=>pl.lzT>0?pl.lzS*SPEAR.passive.ms:0;
 // Damages every enemy within half-width w of the segment of length len that starts at the player, facing forward.
 function lineHit(len,w,dmg,kb,canCrit){const v=canCrit?.15:.05;const a=P.g.rotation.y,sx=Math.sin(a),sz=Math.cos(a);let hit=false;
  for(const e of E){if(e.dead)continue;const rx=e.g.position.x-P.p.x,rz=e.g.position.z-P.p.z,al=rx*sx+rz*sz;
-  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<CHARACTER.crit;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?CHARACTER.critMult:1),c))hit=true;knock(e,P.p,kb)}}
+  if(al>-.3&&al<len+e.cr&&Math.abs(rx*sz-rz*sx)<w+e.cr){const c=canCrit&&Math.random()<CHARACTER.crit;if(spearHurt(e,dmg*rnd(1-v,1+v)*(c?CHARACTER.critMult:1),c,canCrit))hit=true;knock(e,P.p,kb)}}
  if(hit)spearStack()}
 function spearAttack(){const c=SPEAR.basic;SFX.swing();V_('thrust',P.p.x,P.p.z,P.g.rotation.y,c.len);lineHit(c.len,c.w,atkDmg(),.8,true)}
 function spearSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult();

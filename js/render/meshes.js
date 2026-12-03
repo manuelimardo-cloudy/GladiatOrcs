@@ -29,8 +29,10 @@ const casts=m=>(m.castShadow=true,m);
 const blob=r=>{const m=flat(geo('Circle',r*1.5,16),SHADOW_MAT,r*.22,.03,-r*.3);m.scale.y=1.3;return m};
 function marker(x,z,r,w,c,ringOp,fillOp,seg=36){const m=flat(geo('Ring',r-w,r,seg),fx(c,ringOp),x,.1,z);m.add(mesh(geo('Circle',r-w,seg),0,0,0,0,fx(c,fillOp)));S.add(m);return m}
 function lInd(p,ax,az,L,c=0xffe040,op=.2){const g=new THREE.Group(),m=flat(geo('Plane',1,1),fx(c,op),0,0,L/2);m.scale.y=L;g.add(m);g.position.set(p.x,.1,p.z);g.rotation.y=Math.atan2(ax,az);S.add(g);return g}
-const VL=new THREE.MeshLambertMaterial({vertexColors:true}),VB=new THREE.MeshBasicMaterial({vertexColors:true}),VF=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322});
-const VC=rimMat(new THREE.MeshLambertMaterial({vertexColors:true})),VCF=rimMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x883322}));
+// Emissive tint of a model that has just been hit.
+const HIT_FLASH=0xad5c46;
+const VL=new THREE.MeshLambertMaterial({vertexColors:true}),VB=new THREE.MeshBasicMaterial({vertexColors:true}),VF=new THREE.MeshLambertMaterial({vertexColors:true,emissive:HIT_FLASH});
+const VC=rimMat(new THREE.MeshLambertMaterial({vertexColors:true})),VCF=rimMat(new THREE.MeshLambertMaterial({vertexColors:true,emissive:HIT_FLASH}));
 const VCR=rimMat(new THREE.MeshLambertMaterial({vertexColors:true,color:0xff6a5a,emissive:0x550800}));
 const figTint=(v,n,c)=>{sat(c,.85);c.multiplyScalar((.9+hsh(v.x*97|0,(v.y*131+v.z*71)|0)*.2)*(n.y<-.5?.72:1))};
 function merge(parts,tint,uvFn){const pos=[],nor=[],col=[],idx=[],uv=[],t2={x:0,y:0},v=V(),n=V(),nm=new THREE.Matrix3(),c=new THREE.Color();

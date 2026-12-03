@@ -29,7 +29,7 @@ function backstab(A,e){if(A.w!=12||e.t.crate)return false;const p=e.g.position,d
 
 // --- Basic attack ---
 function dagAttack(){const w=WPN[12];stealthOff();const m=P.ambAtk?nv(DAGGERS.stealth,1).attack:1;P.ambAtk=0;
- slash(w);SFX.swing();arcHit(w.arc,w.rng,atkDmg()*m,.15,.3)}
+ slash(w);SFX.swing();arcHit(w.arc,w.rng,atkDmg()*m,.15,.3,null,true)}
 
 // --- Skills ---
 // 0: malign blade · 1: stealth · 2: stab & slash. Attacking powers leave stealth and spend the power bonus.

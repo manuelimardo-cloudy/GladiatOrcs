@@ -24,13 +24,13 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
  get root(){return this._rt},set root(v){ccSet(this,'_rt',v)},
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
-function pvpHurt(e,d,crit,q){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
+function pvpHurt(e,d,crit,q,hk){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
  const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*warBonus(A)*iceBonus(A,e)*illuAmp(e)*(back?1+DAGGERS.back.extra:1);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
  const pool=()=>Vt.hp+shieldOf(Vt),b=pool();
  const near=dist(A.p,Vt.p)<4;
  Vt.lastBy=A;withP(Vt,()=>{if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
- warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z)}
+ warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z);if(hk||isSkillHit())hitFx(e,hk,crit===true,!!Vt.down)}
  pvpCredit(A,Vt,dealt)}
 // Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by War Blood.
 function pvpCredit(A,Vt,dealt){A.dd=(A.dd||0)+dealt;tmDmg(dealt);

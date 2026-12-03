@@ -25,7 +25,7 @@ function windAttack(){const c=WINDBLADE.combo,emp=P.wbN>0;
   // The combo is kept until the cut flies, so a cancelled channel doesn't lose the third hit.
   P.atk=t;P.wbT=t+c.window*TS;P.sw=P.aimT=0;P.dest=null;P.cast={k:'raise',t,d:t};SFX.windwarn();return}
  const w=WPN[P.w];slash(w);SFX.swing();
- arcHit(w.arc,w.rng,atkDmg()*c.dm[P.wbC],.15,.8,windSteal);
+ arcHit(w.arc,w.rng,atkDmg()*c.dm[P.wbC],.15,.8,windSteal,true);
  P.wbC=(P.wbC|0)+1;P.wbT=c.window*TS;
  if(WINDBLADE.deflect.active){P.wbP=WINDBLADE.deflect.window*TS;windDeflect()}}
 
@@ -67,7 +67,7 @@ function windShot(emp){const c=WINDBLADE.cut,a=P.g.rotation.y,m=windCutMesh(P.p.
  WBS.push({m,k:emp?25:24,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.range/c.vel,d:atkDmg()*WINDBLADE.combo.dm[2],bleed:windBleedTot(emp),h:new Set(),ow:P,src});
  V_('windshot',pid(),a,emp?1:0);SFX.windshot()}
 function windHit(f,e){const crit=Math.random()<CHARACTER.crit;
- hurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
+ basicHurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit);
  windBleed(e,f.bleed,f.src);windSteal(e)}
 
 // --- Returning projectiles with the plain slashes ---

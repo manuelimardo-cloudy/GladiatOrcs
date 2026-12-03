@@ -46,7 +46,7 @@ const iceCost=()=>P.mmp*ICE.ball.mp;
 function iceAttack(){P.mp=Math.max(0,P.mp-iceCost());const c=ICE.ball,t=aimFar(c.rng),d=Math.max(1,Math.hypot(t.x-P.p.x,t.z-P.p.z)),a=P.g.rotation.y,m=iceMesh(P.p.x,1.4,P.p.z);S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:d/c.sp,d:atkDmg()*c.dm,ow:P});SFX.iceshot()}
 function iceBoom(f){const c=ICE.ball,{x,z}=f.m.position;ring(x,z,c.r,0x80d8ff);V_('iceboom',x,z,c.r);burst(V(x,0,z),0xb8f0ff,10);SFX.iceboom();
- eachE(x,z,c.r,e=>{const crit=Math.random()<CHARACTER.crit;hurt(e,f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1),crit);iceStack(e);knock(e,V(x,0,z),.5)},true)}
+ eachE(x,z,c.r,e=>{const crit=Math.random()<CHARACTER.crit;basicHurt(e,f.d*rnd(.85,1.15)*(crit?CHARACTER.critMult:1),crit);iceStack(e);knock(e,V(x,0,z),.5)},true)}
 // Cold wave shot: flies its full range toward the cursor; on impact damages and roots an area, and the chill starts when the root ends.
 function waveShot(d,c){aimCur(.3);P.sw=.3;const a=P.g.rotation.y,m=waveMesh(P.p.x,1.4,P.p.z);m.rotation.y=a;S.add(m);
  IBL.push({m,v:V(Math.sin(a)*c.sp,0,Math.cos(a)*c.sp),life:c.rng/c.sp,d,c,ow:P,wave:1,src:'s0'});SFX.coldwave()}
@@ -75,7 +75,7 @@ function iceTick(dt){
   f.life-=dt;if(hit||f.life<=0){(f.wave?waveBoom:iceBoom)(f);kill(f.m);IBL.splice(i,1)}})}
  for(let i=IZN.length-1;i>=0;i--){const z=IZN[i];withPS(z.ow,'s1',()=>{z.t-=dt;z.nx-=dt;
   for(const e of E)if(!e.dead&&!e.t.crate&&inFire(z,e)){e.slowB=z.slowDur*TS;e.slowBk=z.slow;chillE(e)}
-  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;for(const e of E)if(!e.dead&&inFire(z,e))hurt(e,z.d,false)}
+  while(z.nx<=1e-6&&z.n>0){z.n--;z.nx+=z.iv;for(const e of E)if(!e.dead&&inFire(z,e))quietHit(()=>hurt(e,z.d,false))}
   if(z.n<=0&&z.t<=0)IZN.splice(i,1)})}}
 
 // --- Visuals (host and guests) ---
