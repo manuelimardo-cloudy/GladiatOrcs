@@ -105,6 +105,8 @@ const CLASSES = [
   ['Illusion Orb',             1.36,     0,   8,      0.05,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.5,     1.6,    0.15,         0.2 ],
   ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
+  ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.8,   90,  110,    10,       10,      3.5,       16,       0,   1.5,     1.8,    0.25,         0.3 ],
+  ['Priest Staff',             0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
 ];
 
 // ===== COOLDOWN AND MANA OF THE ABILITIES =====
@@ -176,12 +178,21 @@ const ABILITIES = [
   ['Cut Clone',                 [14, 10.2, 9.5, 8.8, 7.9],       [20, 25, 28, 29, 33]     ],
   ['Wind Cuts',                 [9, 6.5, 6, 5.6, 5],             [20, 23, 25, 26, 30]     ],
   ['Wind Leap',                 [16, 14.7, 13.4, 12.2, 10.4],    [30, 34, 40, 44, 50]     ],
+  // Bard Guitar
+  ['Magic Song',                [4, 4, 4, 4, 4],             [22, 22, 22, 22, 22]     ],
+  ['War Drums',                 [16, 16, 16, 16, 16],        [25, 25, 25, 25, 25]     ],
+  ['Musical Leap',              [14, 14, 14, 14, 14],        [25, 25, 25, 25, 25]     ],
+  // Priest staff
+  ['Holy Orb',                  [11, 10, 9, 8, 7],          [18, 20, 23, 26, 29]        ],
+  ['Power Shield',              [8.5, 8, 7.5, 7, 6.5],       [18, 20, 23, 26, 29]       ],
+  ['Holy Novas',                [8.5, 8, 7.5, 7, 6.5],        [18, 20, 23, 26, 29]       ],
 ];
 
 // ===== WARRIOR AXE =====
 const AXE = {
   whirlwind: { strikes: 5, dur: [0.91667, 0.99, 1.06, 1.14, 1.28], radius: 3.5, damage: [11.9, 13.2, 15.8, 17.8, 19.2], ap: 1 },   // damage and ap = per spin
-  shout: { radius: [5, 5.5, 6, 6.5, 7], stun: [2.05, 2.1, 2.15, 2.2, 2.25], knockback: 1.1 },
+  // silence = seconds of silence applied when the stun ends
+  shout: { radius: [5, 5.5, 6, 6.5, 7], stun: [2.05, 2.1, 2.15, 2.2, 2.25], silence: [1, 1.5, 2, 2.5, 3], knockback: 1.1 },
   // passive (War blood): each hit that removes health (not damage over time) adds 1 stack of "dur" s, up to "max";
   // dealing or taking damage resets the duration. Each gives +damage (fraction) of damage; apDamage adds to "damage" per point of AP (0.0003 = +0.03 percentage points).
   // At "max" stacks, the "deferred" fraction of damage that would remove health is charged in parts every "deferredEvery" s over "deferredDur" s. War trance clears it.
@@ -195,6 +206,10 @@ const TRANCE = { dur: 7, heal: [0.45, 0.50, 0.55, 0.60, 0.65], apSteal: 0, taken
 const TOTEMS = {
   place: { def: 4.5, max: 5 },                                    // distance at which they are placed
   deathDelay: 1,                                                  // seconds a totem still lasts after its owner dies
+  // SIZE (all three totems). height / width = scale of the model (width also sizes the depth); hitbox = collision radius (arena).
+  // empowered: scale = size of the empowered totem relative to the normal one (1.3 = 30 % bigger); hitbox = its collision
+  // radius, used both to be hit and to block the way.
+  size: { height: 0.625, width: 0.4375, hitbox: 0.306, empowered: { scale: 1.3, hitbox: 0.398 } },
   // PASSIVE (Totemic fury): every "every"-th totem summoned (any of the three counts) comes out EMPOWERED.
   // The shaman also gains +speed (fraction) movement speed per own totem, up to "maxStacks"; when a
   // totem disappears, its stack lasts "speedDur" s more.
@@ -326,7 +341,8 @@ const NECRO = {
   // If it breaks (not if time runs out): nova of radius r dealing damage + AP x ap and rooting for root seconds
   shield: { dur: 14, shield: [40, 50, 60, 70, 80], apShield: 0.6, low: 0.5, lowBonus: 0.5, r: 5, damage: [40, 48, 56, 64, 75], ap: 2, root: 1.5 },
   // amount = skeletons per summon; hp = health of each; iv = seconds between hits
-  skel: { amount: [2, 3, 4, 5, 6], hp: 35, dur: 9, damage: 26.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, rad: 0.70, reach: 0.5 },
+  // size = scale of the model; rad = hitbox radius (it also sets how close they have to get to strike)
+  skel: { amount: [2, 3, 4, 5, 6], hp: 35, dur: 9, damage: 26.086, ap: 1.6, iv: 1.4, seek: 15, spd: 1.4, size: 0.9375, rad: 0.875, reach: 0.5 },
   hook: { sp: 15, rng: 30, w: 0.6, damage: [70, 80, 90, 100, 105], ap: 1.5, root: 2.5, boost: 1, boostBy: 0.30, leap: 0.3 },
 };
 
@@ -418,6 +434,73 @@ const WINDBLADE = {
   // Wind leap. strikes = attacks of each clone (+ apStrikes per point of AP, rounded down);
   // velClone = times YOUR speed; cloneHealth = max seconds a clone lasts
   jump: { def: 7, max: 10, air: 1, radius: 3.5, damage: [45, 55, 60, 85, 99], ap: 1, cloneDamage: [10, 11, 13, 14, 16], cloneAp: 0.15, strikes: 3, apStrikes: 0.02, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 20 },
+};
+
+// ===== BARD GUITAR (war musician: rustic guitar and a small side drum) =====
+//  Skill values with a list are per skill level. Percentages are fractions (0.4 = 40 %).
+//  "ap" = share of Ability Power added. "apSomething" = fraction added per point of AP (0.002 = +0.2 %).
+const BARD = {
+  // Basic attack: a three-hit combo. dm = AD multiplier of each hit (thin sound wave, drum cone, big slowing wave).
+  // window = seconds without attacking after which the combo restarts; cooldown = pause after the third hit
+  combo: { dm: [0.9, 1.2, 1.6], window: 2.8, cooldown: 0.5 },
+  // sp = units per game time unit. The thin wave stops at the first enemy; the big one pierces and slows.
+  wave: { sp: 23, range: 14, width: 0.55 },
+  drum: { arc: 100, radius: 4 },
+  finale: { sp: 20, range: 16, width: 0.85, slow: 0.5, slowDur: 2.5 },   // slow = speed LOST
+  // Passive, Musical Sonata: each skill that takes effect gives one stack for the bard itself, plus one per other
+  // unit (ally or enemy) it reaches. Each stack regenerates health
+  // for the bard and the allies within "radius" (regen = health per second, apRegen = share of AP per second) and
+  // raises their mana regeneration (manaRegen = share per stack).
+  passive: { max: 10, dur: 13, regen: 0.45, apRegen: 0.0025, manaRegen: 0.045, radius: 4 },
+  // Skill 1, Magic Song: songs use the level of skill 1. The healing song and the dance are auras that follow the bard:
+  // their buffs only work inside "radius", and a bard keeps one such aura at a time.
+  // flare = seconds the war song colours stay around the bard (visual only, it gives no buff).
+  war: { length: 14, width: 2.4, vel: 30, damage: [50, 60, 70, 80, 90], ap: 1.2, slow: 0.5, slowDur: 2, flare: 1.2 },
+  // heal = TOTAL healing spread over healDur; the shield only reaches those below shieldBelow of their maximum health
+  heal: { radius: 4.5, heal: [30, 40, 50, 60, 70], ap: 1, healDur: 6, shield: [30, 40, 50, 60, 70], apShield: 0.3, shieldBelow: 0.6, shieldDur: 2.5 },
+  // Movement Dance: attacks = next basic attacks of the bard that become the third combo hit (they expire after attackDur)
+  dance: { radius: 5, speed: [0.2, 0.25, 0.3, 0.35, 0.4], apSpeed: 0.002, dur: 6, attacks: 5, attackDur: 8 },
+  // Skill 2, War Drums: vel = share of your speed while channelling. boost = extra damage and attack speed.
+  // resist = share removed from the duration of stuns, roots and fear, and from the strength of slows.
+  // calm = movement speed given only when no crowd control was removed from anyone.
+  drums: { channel: 1, vel: 1.4, radius: 6, boost: [0.1, 0.15, 0.2, 0.25, 0.3], boostDur: 4, resist: 0.5, resistDur: 5, calm: [0.15, 0.17, 0.19, 0.21, 0.23], calmDur: 5 },
+  // Skill 3, Musical Leap: needs an ally under the cursor ("pick" = how close). reduction = damage the ally stops taking;
+  // vulnerable = extra damage taken by enemies within "radius" of the ally on landing; passDur = time both walk through units.
+  // songCdCut = share of the remaining cooldown of this skill removed when leaping while the healing song or the dance plays
+  // (that song also starts over), and again each time one of those songs is cast while this skill is recharging
+  leap: { range: [10, 11, 12, 13, 15], pick: 2.5, air: 0.15, radius: 5, reduction: [0.03, 0.05, 0.07, 0.09, 0.11], apReduction: 0.0015, reductionDur: 5, passDur: 5, vulnerable: [0.1, 0.12, 0.14, 0.16, 0.18], vulnerableDur: 4, songCdCut: 0.5 },
+};
+
+// ===== PRIEST STAFF (support: heals, shields and a charged holy orb) =====
+//  Skill values with a list are per skill level. Percentages are fractions (0.4 = 40 %).
+const PRIEST = {
+  // Basic attack: single-target holy orb. sp = units per game time unit; dm = AD multiplier; mp = % of max mana per shot.
+  // A second hit in a row on the same enemy (within "window" seconds) slows it (slow = speed LOST) and consecrates it.
+  basic: { sp: 28, range: 14, radius: 0.45, dm: 1, mp: 0.006, window: 5, slow: 0.3, slowDur: 2.5 },
+  // Passive, Consecrate: mark = seconds an enemy stays consecrated. Each consecrating hit on a rival orc (and any Holy Orb hit) gives one speed
+  // stack (speed + speedLv per hero level, up to "max") and extra mana regeneration (manaRegen + manaRegenLv per hero level)
+  // for "dur" seconds. A shield or heal on the priest or on an ally renews it; on another ally it also shares both.
+  // weaken = share of the damage a consecrated enemy deals that is removed while its mark lasts.
+  passive: { mark: 10, weaken: 0.15, speed: 0.05, speedLv: 0.01, max: 3, dur: 10, manaRegen: 0.3, manaRegenLv: 0.01 },
+  // Skills 1 and 2 charge while the key is held: max = seconds to full charge (then they fire); vel = speed KEPT meanwhile
+  charge: { max: 0.9, vel: 0.85 },
+  // Holy Orb (landing every bounce refunds its mana and casts a healing nova): damage / ap = first hit with no charge, damageMax / apMax = at full charge. bounce / bounceMax = the same
+  // for every bounce, which adds apBounce at any charge. bounceRadius = how far it looks for the next enemy.
+  orb: { sp: 13, range: 14, radius: 0.9, bounces: [2, 3, 4, 5, 6], bounceRadius: 8,
+    damage: [10, 15, 25, 30, 35], ap: 0.35, damageMax: [40, 50, 60, 70, 80], apMax: 0.75,
+    bounce: [5, 10, 15, 20, 25], bounceMax: [20, 25, 30, 35, 40], apBounce: 0.45 },
+  // Power Shield (destroyed before running out = a small healing nova): shield / ap = points with no charge, shieldMax / apMax = at full charge
+  // brokeCdCut = share of the remaining cooldown the caster gets back when the shield is destroyed.
+  shield: { dur: 9, shield: [20, 25, 30, 35, 40], ap: 0.35, shieldMax: [63, 73, 83, 93, 103], apMax: 0.65, brokeCdCut: 0.5 },
+  // Holy Novas: silence (seconds), then slow (speed LOST, apSlow per point of AP, up to slowMax), then heal.
+  // Every nova deals damage (+ apDamage x AP) to the enemies inside. "small" replaces the last two when the first nova catches no enemy. pick = how close to the cursor an ally is followed.
+  // warning = seconds each nova of the skill marks its area before hitting (the first one hits that long after the cast).
+  nova: { range: [10, 11, 12, 13, 15], def: 6, radius: 6, every: 0.7, warning: 0.4, pick: 1.8,
+    slow: [0.22, 0.27, 0.32, 0.37, 0.42], apSlow: 0.003, slowMax: 0.8, slowDur: 3.5,
+    silence: [1.9, 2.5, 3.4, 4, 4.5],
+    heal: [40, 50, 60, 70, 80], apHeal: 0.3,
+    damage: [20, 30, 40, 50, 60], apDamage: 0.45,
+    small: { count: 3, radius: 4.5, heal: [25, 35, 45, 55, 65], apHeal: 0.15 } },
 };
 
 // ===== ARENA (PvP) =====

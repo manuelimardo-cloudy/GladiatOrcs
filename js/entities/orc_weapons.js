@@ -7,6 +7,24 @@ const ring_=(g,y,z,r,w,c,s=8)=>g.add(TC(r,r,w,c,0,y,z,s,null,[PI/2,0,0]));
 const wrap_=(g,y,z,n,r)=>{for(let i=0;i<n;i++)ring_(g,y,z+i*.075,r,.045,i%2?HIDE:0x6a4426)};
 const shaft_=(g,y,z0,z1,r0,r1,c)=>rod(g,[0,y,z0],[0,y,z1],r0,r1,c,8);
 
+// Shaman's off-hand shield: hide on a wooden disc with a stone rim, bone fangs, the stone totem's crystal, war paint,
+// a skull, horns and hanging rags. It shares the totem palette (stone greys, bone, dried blood, pale blue crystal).
+function shamanShield(){const g=new THREE.Group(),BONE=0xcfc5a8,PAINT=0x8a2e14,tilt=(m,z)=>shp(m,null,[0,0,z]),
+  disc=(r,h,c,z)=>shp(mesh(geo('Cylinder',r,r,h,9),c,0,0,z),null,[PI/2,0,0]);
+ g.add(disc(.55,.09,0x4a3a2c,0),disc(.45,.05,0x7a6a58,.055),
+  mesh(geo('Torus',.55,.075,5,9),0x6a6e76),mesh(geo('Torus',.27,.028,4,9),PAINT,0,0,.085),
+  shp(mesh(geo('Icosahedron',.13,0),0,0,-.03,.13,M(0xcfe8ff,0x507090)),[.8,1.4,.7]));
+ for(let j=0;j<8;j++){const a=j*PI/4+PI/8,c=Math.cos(a),s=Math.sin(a);
+  g.add(tilt(CN(.065,.27,4,BONE,c*.68,s*.68,0),a-PI/2),I(.075,j%2?0x8a8e98:0x72767e,c*.55,s*.55,.04),
+   tilt(B(.15,.045,.03,j%2?PAINT:0x2a2018,c*.37,s*.37,.09),a))}
+ for(const s of[-1,1])g.add(tilt(CN(.09,.42,5,0xe8e0c8,s*.42,.62,0),-s*.75),
+  SP(.035,0x0a0604,s*.055,.31,.14),tilt(B(.11,.34,.025,s<0?0x4a1414:0x6e6254,s*.2,-.72,0),s*.16),
+  tilt(B(.07,.24,.025,0x2a2018,s*.34,-.64,-.02),s*.3));
+ g.add(SP(.12,BONE,0,.3,.07,[1,.95,.7]),B(.11,.06,.07,0xb8ad90,0,.2,.1));
+ return g}
+// Size of the shield on the arm, relative to the model above.
+const SHAMAN_SHIELD_SCALE=.5;
+
 const ORC_WEAPONS={
  // 0 · Double-bladed war axe.
  0(g,y){shaft_(g,y,-.2,1.12,.05,.055,WOOD);wrap_(g,y,-.1,4,.063);ring_(g,y,.72,.07,.07,BRONZE);g.add(ball(.075,BRONZE,0,y,-.23));spike(g,[0,y,-.27],[0,0,-1],.14,.045,WBONE);
@@ -79,6 +97,22 @@ const ORC_WEAPONS={
   for(const x of[-.055,0,.055])g.add(B(.025,.04,.02,0xf0e8d0,x,y-.105,1.395));
   for(const s of[-1,1]){g.add(ball(.06,0x100810,s*.075,y+.03,1.405,[1,1,.5]),glowBit(.036,EY,s*.075,y+.03,1.435));bend(g,[[s*.14,y+.07,1.22],[s*.32,y+.14,1.2],[s*.4,y+.3,1.27],[s*.34,y+.42,1.36]],.058,.008,DK,6)}
   spike(g,[0,y,-.16],[0,0,-1],.18,.045,WBONE,5)},
+ // 21 · Bard's rustic guitar: patched wooden body lying flat, long neck, pegs and strings.
+ 21(g,y){const BODY=0xb87a38,RIM=0x5a3416,NECK=0x4a2a14,PATCH=0x8a5a2a,STR=0xf0e8c8;
+  for(const[r,z]of[[.34,.16],[.25,.6]])g.add(TC(r,r,.12,RIM,0,y,z,16),TC(r-.035,r-.035,.135,BODY,0,y,z,16));
+  g.add(B(.28,.13,.24,BODY,0,y,.4),TC(.085,.085,.012,0x1c1008,0,y+.071,.42,12),mesh(geo('Torus',.104,.014,4,14),WGOLD,0,y+.072,.42).rotateX(PI/2),B(.22,.035,.06,NECK,0,y+.078,.07));
+  g.add(B(.095,.065,.74,NECK,0,y+.025,1.02),B(.17,.06,.24,RIM,0,y+.025,1.48),B(.11,.012,.12,PATCH,.13,y+.069,.1),B(.07,.012,.09,0x3f6a30,-.14,y+.069,.24));
+  for(let i=0;i<5;i++)g.add(B(.1,.012,.012,WGOLD,0,y+.062,.76+i*.13));
+  for(const x of[-.03,0,.03])g.add(B(.007,.007,1.34,STR,x,y+.085,.79));
+  for(const s of[-1,1])for(const z of[1.4,1.52])g.add(ball(.032,WBONE,s*.11,y+.025,z));
+  rod(g,[.07,y+.03,1.55],[.13,y-.2,1.58],.014,.008,0xd86a1a,4)},
+ // 22 · Priest staff: ivory shaft with gold bands, a halo around a glowing white orb and two short wings.
+ 22(g,y){const IV=0xf4efe0,GD=0xe8c45a,GL=0xfff2b0;shaft_(g,y,-.16,1.1,.042,.052,IV);wrap_(g,y,-.04,3,.062);
+  for(const z of[.26,.62,.98])ring_(g,y,z,.075,.05,GD);g.add(ball(.07,GD,0,y,-.18));spike(g,[0,y,-.2],[0,0,-1],.12,.04,GD,5);
+  ring_(g,y,1.12,.1,.1,GD);
+  for(const s of[-1,1]){bend(g,[[s*.07,y,1.14],[s*.24,y,1.22],[s*.28,y,1.42],[s*.2,y,1.6],[s*.07,y,1.68]],.045,.016,GD,6);bend(g,[[s*.22,y,1.2],[s*.4,y,1.26],[s*.46,y,1.44]],.032,.006,IV,5)}
+  g.add(mesh(geo('Torus',.2,.016,5,20),0,0,y,1.38,MB(GL)),mesh(geo('Icosahedron',.13,1),0,0,y,1.38,MB(0xffffff)),glowBit(.045,GL,0,y,1.74));
+  spike(g,[0,y,1.66],[0,0,1],.16,.035,GD,4)},
  // 17 · Dual daggers (one per hand): wicked curved blade with a violet edge and a notched spine.
  17(g,y){shaft_(g,y,-.07,.17,.042,.045,0x2a1a30);wrap_(g,y,-.04,3,.052);g.add(B(.1,.1,.06,0x8c8f96,0,y,.19),ball(.058,0x70ff40,0,y,-.1));
   for(const s of[-1,1])spike(g,[s*.04,y,.19],[s,0,.6],.16,.035,0x8c8f96,4);

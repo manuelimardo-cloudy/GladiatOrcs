@@ -5,7 +5,7 @@ function leapStep(e,dt){const ep=e.g.position,c=NPC_ABILITIES.slimeJump;
  if(e.ls==1){e.lt-=dt;const k=1-Math.max(0,e.lt)/(c.charge*TS);e.g.rotation.y=Math.atan2(e.lx-ep.x,e.lz-ep.z);e.g.userData.body.scale.set(1.15+.3*k,.8-.35*k,1.15+.3*k);if(e.ind)e.ind.children[0].scale.setScalar(Math.max(.05,k));
   if(e.lt<=0){e.ls=2;e.lt=c.flight*TS;e.sx=ep.x;e.sz=ep.z;e.g.userData.body.scale.set(.95,1.1,.95)}}
  else{e.lt-=dt;const k=1-Math.max(0,e.lt)/(c.flight*TS);ep.x=e.sx+(e.lx-e.sx)*k;ep.z=e.sz+(e.lz-e.sz)*k;ep.y=Math.sin(k*PI)*3;
-  if(e.lt<=0){ring(e.lx,e.lz,c.radius,0x5ad66a);V_('splat',e.lx,e.lz);burst(V(e.lx,0,e.lz),0x5ad66a,20);SFX.splat();hitPlayers(e.lx,e.lz,c.radius,c.damage*e.pw);endLeap(e,c.cooldown*TS/e.cdk)}}}
+  if(e.lt<=0){ring(e.lx,e.lz,c.radius,0x5ad66a);V_('splat',e.lx,e.lz);burst(V(e.lx,0,e.lz),0x5ad66a,20);SFX.splat();hitPlayers(e.lx,e.lz,c.radius,c.damage*e.pw*consDmg(e));endLeap(e,c.cooldown*TS/e.cdk)}}}
 function gInd(x,z,r,c){const m=marker(x,z,r,.35,c,.85,.25);m.children[0].scale.setScalar(.05);return m}
 function cancelW(e){e.ws=0;if(e.ind){kill(e.ind);e.ind=null}const b=e.g.userData.body;b.scale.setScalar(1);if(b.material.transparent)b.material.opacity=e.t.spec?.7:.9;if(e.g.userData.fuse)e.g.userData.fuse.material.color.setHex(0xffa040)}
 // Teleporting costs the wraith part of its max health. If that kills it, it still drops coins and XP, but no player gets the kill credit.
@@ -19,13 +19,13 @@ function hitLine(x,z,ax,az,len,w,d){for(const s of NSK)if(s.hp>0&&inLine(s.g.pos
 // The orb flies to where the target stood and bursts there (or earlier, on contact).
 function shadeOrb(e,to){const c=NPC_ABILITIES.sorcerer,ep=e.g.position,dx=to.x-ep.x,dz=to.z-ep.z,d=Math.hypot(dx,dz)||.01,m=shadeOrbMesh(ep.x,1.4,ep.z);S.add(m);SFX.shadoworb();
  AW.push({m,v:V(dx/d*c.vel,0,dz/d*c.vel),d:e.dmg,r:c.radius,life:d/c.vel,src:e})}
-function shadeBoom(a){const{x,z}=a.m.position;ring(x,z,a.r,0xa040ff);V_('shadowboom',x,z,a.r);SFX.shadowboom();
- for(const s of NSK)if(s.hp>0&&Math.hypot(s.g.position.x-x,s.g.position.z-z)<a.r)skelDamage(s,a.d,'#fff');
- for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<a.r)withP(pl,()=>{necroFocus(a.src);hurtP(a.d,'proj')})}
+function shadeBoom(a){const{x,z}=a.m.position;ring(x,z,a.r,0xa040ff);V_('shadowboom',x,z,a.r);SFX.shadowboom();const d=a.d*consDmg(a.src);
+ for(const s of NSK)if(s.hp>0&&Math.hypot(s.g.position.x-x,s.g.position.z-z)<a.r)skelDamage(s,d,'#fff');
+ for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<a.r)withP(pl,()=>{necroFocus(a.src);hurtP(d,'proj')})}
 // Minotaur "Estampida": ws=1 casting (strip on the floor), ws=2 charging along it.
 function minoInd(p,ax,az){const g=lInd(p,ax,az,NPC_ABILITIES.stampede.len,0xff3b2f);g.children[0].scale.x=NPC_ABILITIES.stampede.width;return g}
 function minoEnd(e){if(e.ws){e.wc=NPC_ABILITIES.stampede.cooldown*TS/e.cdk;e.atk=Math.max(e.atk,.6*TS)}e.ws=0;if(e.ind){kill(e.ind);e.ind=null}}
-function minoHit(e,x0,z0){const c=NPC_ABILITIES.stampede,p=e.g.position,vx=p.x-x0,vz=p.z-z0,l2=vx*vx+vz*vz||1,d=c.damage*e.pw;
+function minoHit(e,x0,z0){const c=NPC_ABILITIES.stampede,p=e.g.position,vx=p.x-x0,vz=p.z-z0,l2=vx*vx+vz*vz||1,d=c.damage*e.pw*consDmg(e);
  const touch=q=>{const t=Math.max(0,Math.min(1,((q.x-x0)*vx+(q.z-z0)*vz)/l2));return Math.hypot(q.x-x0-vx*t,q.z-z0-vz*t)<c.width/2};
  const first=o=>!e.hits.has(o)&&!!e.hits.add(o);
  for(const s of NSK)if(s.hp>0&&touch(s.g.position)&&first(s))skelDamage(s,d,'#fff');
@@ -58,13 +58,13 @@ function specialAI(e,dt){if(e.t.mino)return minoAI(e,dt);const ep=e.g.position,d
   return false}
  e.wt-=dt;const k=1-Math.max(0,e.wt)/e.wm;
  if(e.t.bomb){b.scale.setScalar(1+k*.35+Math.sin(T*40)*.06);e.g.userData.fuse.material.color.setHex(Math.sin(T*30)>0?0xffffff:0xff2200);e.ind.children[0].scale.setScalar(Math.max(.05,k));
-  if(e.wt<=0){const x=ep.x,z=ep.z;ring(x,z,bo.radius,0xff6a10);V_('bomb',x,z);burst(V(x,0,z),0xff6a10,22);SFX.boom();hitPlayers(x,z,bo.radius,e.dmg*bo.dm);e.dead=1;removeEnemy(e);eachE(x,z,bo.radius,o=>hurt(o,e.dmg*bo.dmgToEnemies,false))}
+  if(e.wt<=0){const x=ep.x,z=ep.z;ring(x,z,bo.radius,0xff6a10);V_('bomb',x,z);burst(V(x,0,z),0xff6a10,22);SFX.boom();hitPlayers(x,z,bo.radius,e.dmg*bo.dm*consDmg(e));e.dead=1;removeEnemy(e);eachE(x,z,bo.radius,o=>hurt(o,e.dmg*bo.dmgToEnemies,false))}
   return true}
  if(e.t.spec){e.g.rotation.y=Math.atan2(e.tx-ep.x,e.tz-ep.z);b.material.opacity=.7-.6*k;e.ind.children[0].scale.setScalar(Math.max(.05,k));
-  if(e.wt<=0){burst(V(ep.x,1,ep.z),0x8060e0,8);V_('warp',ep.x,ep.z,e.tx,e.tz);if(!(e.root>0)){ep.x=e.tx;ep.z=e.tz}ring(e.tx,e.tz,es.radius,0xa080ff);burst(V(e.tx,1,e.tz),0xa080ff,14);SFX.blink();hitPlayers(e.tx,e.tz,es.radius,e.dmg*es.dm);cancelW(e);e.wc=es.cooldown*TS/e.cdk;specCost(e)}
+  if(e.wt<=0){burst(V(ep.x,1,ep.z),0x8060e0,8);V_('warp',ep.x,ep.z,e.tx,e.tz);if(!(e.root>0)){ep.x=e.tx;ep.z=e.tz}ring(e.tx,e.tz,es.radius,0xa080ff);burst(V(e.tx,1,e.tz),0xa080ff,14);SFX.blink();hitPlayers(e.tx,e.tz,es.radius,e.dmg*es.dm*consDmg(e));cancelW(e);e.wc=es.cooldown*TS/e.cdk;specCost(e)}
   return true}
  if(e.t.shade){e.g.rotation.y=Math.atan2(e.ax,e.az);e.ind.children[0].material.opacity=.15+.45*k;
-  if(e.wt<=0){SFX.shadowray();V_('shadowray',ep.x,ep.z,e.ax,e.az);hitLine(ep.x,ep.z,e.ax,e.az,ry.len,ry.width/2,e.dmg*ry.dm);e.sw=.3;cancelW(e);e.wc=ry.cooldown*TS/e.cdk;e.atk=Math.max(e.atk,.8*TS)}
+  if(e.wt<=0){SFX.shadowray();V_('shadowray',ep.x,ep.z,e.ax,e.az);hitLine(ep.x,ep.z,e.ax,e.az,ry.len,ry.width/2,e.dmg*ry.dm*consDmg(e));e.sw=.3;cancelW(e);e.wc=ry.cooldown*TS/e.cdk;e.atk=Math.max(e.atk,.8*TS)}
   return true}
  if(e.t.scorp){e.g.rotation.y=Math.atan2(e.ax,e.az);e.ind.children[0].material.opacity=.15+.45*k;
   if(e.wt<=0){SFX.sting();V_('sting',ep.x,ep.z,e.ax,e.az);const m=stingMesh(ep.x,1.2,ep.z);m.rotation.y=Math.atan2(e.ax,e.az);S.add(m);AW.push({m,v:V(e.ax,0,e.az).multiplyScalar(sc.vel),d:e.dmg*sc.dm,life:sc.range/sc.vel,k:1,src:e});cancelW(e);e.wc=sc.cooldown*TS/e.cdk}

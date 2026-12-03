@@ -11,9 +11,9 @@ const botQ=sk=>Math.min(1,Math.max(0,(sk-.1)/.8));
 // Skill use per weapon: a = enemies around self, t = at the target, h = on self when hurt, b = on self as soon as there is a fight (buffs, summons), '' = never (charged / toggles).
 // A new bot in the room gets one of the first 5 weapons at random; the host can switch it to any of them.
 const BOT_USE=[['a','a','a'],['t','h','t'],['t','t','a'],['t','h','a'],['a','t',''],
- ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t'],['t','b','t']];
+ ['a','b','b'],['t','a',''],['h','t','b'],['a','t','t'],['t','t','t'],['t','t','h'],['b','b','t'],['t','b','t'],['t','t','a'],['t','t','t'],['t','b','t'],['','',''],['','','']];
 // Weapons that fight from range: skilled bots back away when the enemy gets close.
-const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu||x.lock)};
+const botRanged=w=>{const x=WPN[w];return!!(x.bow||x.fire||x.alc||x.ice||x.necro||x.illu||x.lock||x.bard||x.priest)};
 
 // Opponent model: per human (by name) it counts how often they dash right after the bot attacks and at what range they fight.
 const BOT_SAVE=!/[?&]sim=1\b/.test(location.search);let BM=null,bmT=0;
@@ -56,6 +56,8 @@ function botShop(me){const all=SHOP_CATS.flatMap(c=>c.items).filter(it=>!it.rep)
 function botPick(me){let b=null,bs=1e9;for(const e of E){const q=posE(e);if(!q)continue;const sc=dist(q,me.p)-(e.pvp?(1-e.hp/e.max)*6:0);if(sc<bs){bs=sc;b=e}}return b}
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.15,1,botQ(sk)))return;
+ if(me.w==16){bardBot(me,tg,td);return}
+ if(me.w==17){priestBot(me,tg,td);return}
  for(let i=0;i<3;i++){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
   // The warlock only detonates a well cursed target.
   if(me.w==14&&i==1&&!(tg&&curseOf(tg,me)>=3))continue;

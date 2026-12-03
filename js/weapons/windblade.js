@@ -13,7 +13,7 @@ const windBuffExtra=()=>{const c=nv(WINDBLADE.cuts,1);return c.extra+apAdd(c.apE
 const windStealK=(pl=P)=>Math.min(.9,WINDBLADE.passive.steal+(pl.ap||0)*WINDBLADE.passive.apSteal);
 // Movement speed bonus: the passive (AP) plus whatever speed is currently stolen.
 const windMs=pl=>(pl.w==15?(pl.ap||0)*WINDBLADE.passive.apVel:0)+(pl.wbsT>0?pl.wbsK||0:0);
-const windBusy=pl=>!!(pl.wbd||pl.wbj);
+const windBusy=pl=>!!(pl.wbd||airborne(pl));
 
 // --- Basic attack: two plain slashes, then a wind cut that leaves the blade recharging ---
 // The combo's third hit is channelled first (P.wbW={t,a}): the Windblade can keep moving, but stays aimed at a locked angle that
@@ -76,9 +76,9 @@ function windDeflect(){if(P.wbDef>0)return;const c=WINDBLADE.deflect,w=WPN[15],R
  const done=q=>{P.wbDef=c.cooldown*TS;P.wbP=0;const p=q.m.position;ring(p.x,p.z,1.2,WIND);burst(p,WIND,10);SFX.hit()};
  for(const q of AW)if(!q.back&&inArc(q)){turnBack(q,q.src&&!q.src.dead?q.src.g.position:null);q.back=P;q.d*=c.dm;done(q);return}
  if(!ARENA.on)return;
- for(const L of[PA,FB,FBL,IBL,ISS,BRB])for(const q of L){if(!q.ow||ally(q.ow,P)||!inArc(q))continue;
-  turnBack(q,q.ow.down||q.ow.gone?null:q.ow.p);q.ow=P;q.d*=c.dm;q.src='b';
-  if(q.h)q.h=L===BRB?new Set():[];if(L===FB){q.tg=null;q.tot=0}done(q);return}}
+ for(const L of[PA,FB,FBL,IBL,ISS,BRB,BDW,PRB])for(const q of L){if(!q.ow||ally(q.ow,P)||!inArc(q))continue;
+  turnBack(q,q.ow.down||q.ow.gone?null:q.ow.p);q.ow=P;q.d*=c.dm;if(q.db)q.db*=c.dm;q.src='b';
+  if(q.h)q.h=q.h instanceof Set?new Set():[];if(L===FB){q.tg=null;q.tot=0}done(q);return}}
 
 // --- Wind clones (see-through figures; not entities, so they can't be hit) ---
 const windCloneMat=new THREE.MeshLambertMaterial({color:0x9cffe0,emissive:0x1c7a60,transparent:true,opacity:.55,depthWrite:false});

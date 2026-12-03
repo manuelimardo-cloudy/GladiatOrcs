@@ -34,7 +34,7 @@ function parryDone(a,g){a.gcIn=null;g.gcT+=nv(DEFLECT,1,g).extra*TS;const p=a.m.
 function reflectTick(){for(const g of PL){if(g.w!=5||!(g.gcR>0)||g.down||g.gone)continue;
  const dv=nv(DEFLECT,1,g),tol=(dv.window+(g===LP||g.bot?0:dv.onlineMargin))*TS,rival=a=>ARENA.on&&a.ow&&!ally(a.ow,g),from=a=>a.ow.down||a.ow.gone?null:a.ow.p;
  for(const a of AW)if(!a.back&&parried(a,g,tol)){turnBack(a,a.src&&!a.src.dead?a.src.g.position:null);a.back=g;a.d*=dv.dm;parryDone(a,g)}
- for(const L of[PA,FB,FBL,IBL,ISS])for(const a of L)if(rival(a)&&parried(a,g,tol)){turnBack(a,from(a));a.ow=g;a.d*=dv.dm;a.src='s1';if(a.h)a.h=[];if(L===FB){a.tg=null;a.tot=0}parryDone(a,g)}
+ for(const L of[PA,FB,FBL,IBL,ISS,BDW,PRB])for(const a of L)if(rival(a)&&parried(a,g,tol)){turnBack(a,from(a));a.ow=g;a.d*=dv.dm;if(a.db)a.db*=dv.dm;a.src='s1';if(a.h)a.h=a.h instanceof Set?new Set():[];if(L===FB){a.tg=null;a.tot=0}parryDone(a,g)}
  // Potions (only the harmful ones) are lobbed back to their thrower.
  for(const a of PTL)if((a.k==0||a.k==2)&&rival(a)&&parried(a,g,tol)){const p=a.m.position,to=a.ow.p,l=Math.hypot(to.x-p.x,to.z-p.z);
   a.fx=p.x;a.fz=p.z;a.tx=to.x;a.tz=to.z;a.t=0;a.dur=Math.max(.3,l/ALC.sp);a.h=1+l*.18;a.ow=g;parryDone(a,g)}

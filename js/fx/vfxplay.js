@@ -3,7 +3,7 @@
 function V_(name,...a){VX[name](...a);emit('vx',[name,...a.map(r2)])}
 const pid=(pl=P)=>PL.indexOf(pl),onPl=(i,fn)=>{const pl=PL[i];if(pl)fn(pl.p,pl)};
 // Colour of each weapon's melee swing, by weapon index.
-const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020,0x80ffd0];
+const SWINGC=[0xff9a50,0xffb050,0xfff0c0,0x80ff70,0xff3a3a,0x70b8ff,0xff7a20,0xc080ff,0xffd080,0xa0e8ff,0x90d8ff,0x80ffb0,0xb070ff,0xff8ac8,0xc01020,0x80ffd0,0xffd84a,0xffe27a];
 const faceOf=pl=>pl.g.rotation.y;
 // Signature flourish when a skill is cast, by [weapon][skill].
 const CASTFX=[
@@ -12,7 +12,7 @@ const CASTFX=[
   (p)=>{pillar(p.x,p.z,0xff3a20,{r:1.1,h:6,follow:p});decal('rune',p.x,p.z,2.4,0xff4020,{life:1,spin:3,follow:p,from:.3});implode(p,0xff7040,26,3);rise(p.x,p.z,1,0xffb040,20)},
   (p)=>{for(let i=0;i<3;i++)decal('wave',p.x,p.z,7.5,i==1?0xffffff:0xffc860,{from:.05+i*.12,life:.4+i*.14,alpha:.9-i*.2});for(let i=0;i<48;i++){const a=i/48*PI*2;streak(p.x+Math.cos(a),1.2,p.z+Math.sin(a),0xffe0a0,Math.cos(a)*18,0,Math.sin(a)*18,{grav:0,life:.32,len:.07,w:.08})}quake(p.x,p.z,.3)}],
  [ // shaman totems (the totem itself has its own effect)
-  (p)=>{rise(p.x,p.z,1,0xff7a20,14)},(p)=>{rise(p.x,p.z,1,0x60ff80,14)},(p)=>{rise(p.x,p.z,1,0xc8ccd4,14)}],
+  (p)=>{rise(p.x,p.z,1,0xff7a20,7,{s:.5})},(p)=>{rise(p.x,p.z,1,0x60ff80,7,{s:.5})},(p)=>{rise(p.x,p.z,1,0xc8ccd4,7,{s:.5})}],
  [ // bow
   (p)=>{pillar(p.x,p.z,0xfff0c0,{r:.4,h:8,life:.35});spray(p.x,2,p.z,0xfff0c0,10,4,{lo:1.5,hi:3,grav:2})},
   (p,pl)=>{const a=faceOf(pl);glow(p.x+Math.sin(a),1.4,p.z+Math.cos(a),0x7fe8ff,{size:2.6,life:.3,grow:.6});decal('wave',p.x,p.z,2.2,0x7fe8ff,{from:.1,life:.3});quake(p.x,p.z,.15)},
@@ -62,7 +62,15 @@ const CASTFX=[
  [ // windblade master
   (p)=>{puff(p.x,p.z,.8,0xb8e8d8,12);decal('wave',p.x,p.z,2.2,0x80ffd0,{from:.1,life:.3})},
   (p)=>{rise(p.x,p.z,1,0x80ffd0,18)},
-  (p)=>{implode(p,0xe8fff6,22,2.8)}]];
+  (p)=>{implode(p,0xe8fff6,22,2.8)}],
+ [ // bard guitar
+  (p)=>{rise(p.x,p.z,1,0xffd84a,16);decal('wave',p.x,p.z,2.2,0x8fdcff,{from:.1,life:.4})},
+  (p)=>{rise(p.x,p.z,1,0xff8ac8,12);decal('rune',p.x,p.z,1.8,0xb8bcc4,{life:1,spin:6,follow:p,from:.4})},
+  (p)=>{puff(p.x,p.z,.9,0xc8b890,10);implode(p,0xff8a2a,18,2.4)}],
+ [ // priest staff
+  (p)=>{implode(p,0xffe27a,20,2.2);decal('rune',p.x,p.z,1.9,0xffe27a,{life:1,spin:6,follow:p,from:.4})},
+  (p)=>{rise(p.x,p.z,1,0xffffff,14);decal('rune',p.x,p.z,1.9,0xffffff,{life:1,spin:-6,follow:p,from:.4})},
+  (p)=>{pillar(p.x,p.z,0xffffff,{r:.7,h:5,life:.4});rise(p.x,p.z,1,0xffc83a,16)}]];
 const VX={
  // Dual daggers.
  shadow(x,z){puff(x,z,1.3,0x2a2034,22);puff(x,z,.8,0x5a4070,10);decal('glow',x,z,1.7,0x7040a0,{life:.5,alpha:.6})},
@@ -104,10 +112,10 @@ const VX={
    for(const q2 of rs){const u=Math.max(0,Math.min(1,(t-q2.t0)/.45)),e=1-(1-u)*(1-u),sk=Math.min(1,fade*1.5);q2.m.scale.set(q2.w*e,Math.max(.001,e*.9*sk),q2.w*e)}
    if(t<dur&&Math.random()<(foe?.6:.3)){const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,.15,z+Math.sin(a)*d,foe?0xff3a20:0x90e060,{vy:rnd(.8,1.8),size:foe?.35:.25,life:.5})}})},
  roots(x,z,r,life=1.1){decal('rune',x,z,r,0x58c040,{life,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
- totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
+ totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.35,h:3,life:.55,alpha:.42});decal('rune',x,z,1.1,c,{life:.9,spin:3,from:.2,alpha:.5});decal('scorch',x,z,.65,0x1a1208,{life:3,alpha:.3});puff(x,z,.5,0x8a7050,7);spray(x,.2,z,c,7,3,{lo:.4,hi:1.4});quake(x,z,.08)},
  // Totemic fury: the empowered totem lands in a golden column, with a nova in its own colour.
- totemFury(k,x,z,r){const c=[0xff7a20,0x50ff80,0xc8d8e8][k];if(c==null)return;pillar(x,z,0xffd860,{r:1.7,h:13,life:.9});pillar(x,z,c,{r:1,h:10,life:1.1});decal('rune',x,z,3.8,0xffd860,{life:1.8,spin:5,from:.15});decal('wave',x,z,r,c,{from:.05,life:.75,alpha:.95});decal('wave',x,z,r,0xffffff,{from:.05,life:.45,alpha:.6});rise(x,z,r,c,Math.round(r*9));spray(x,.4,z,0xffd860,26,9,{lo:.6,hi:1.8});if(k==2){decal('crack',x,z,r*.8,0xc8d8e8,{life:2.5});puff(x,z,r*.8,0x8a8e96,Math.round(r*6))}quake(x,z,k==2?.45:.25)},
- totemNova(x,z,r=NOVA_R){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,r,0xff7a20,{from:.1,life:.55,alpha:.8})},
+ totemFury(k,x,z,r){const c=[0xff7a20,0x50ff80,0xc8d8e8][k];if(c==null)return;pillar(x,z,0xffd860,{r:.65,h:6.5,life:.9,alpha:.42});pillar(x,z,c,{r:.4,h:5,life:1.1,alpha:.42});decal('rune',x,z,1.9,0xffd860,{life:1.8,spin:5,from:.15,alpha:.5});decal('wave',x,z,r,c,{from:.05,life:.75,alpha:.48});decal('wave',x,z,r,0xffffff,{from:.05,life:.45,alpha:.3});rise(x,z,r,c,Math.round(r*4.5),{s:.5});spray(x,.4,z,0xffd860,13,4.5,{lo:.6,hi:1.8});if(k==2){decal('crack',x,z,r*.8,0xc8d8e8,{life:2.5,alpha:.5});puff(x,z,r*.8,0x8a8e96,Math.round(r*3))}quake(x,z,k==2?.22:.12)},
+ totemNova(x,z,r=NOVA_R){explosion(x,z,2,0xff5a10,0xffc040);decal('wave',x,z,r,0xff7a20,{from:.1,life:.55,alpha:.4})},
  // Rend: three parallel diagonal claw marks (long, red with a white core) + blood; distinct from the common slash.
  swipes(i){onPl(i,(p,pl)=>{const a=faceOf(pl),d=Math.random()<.5?1:-1,fx=Math.sin(a),fz=Math.cos(a),px=fz*d,pz=-fx*d;
   for(let k=-1;k<=1;k++){const bx=p.x+fx*2.2+px*k*.75,bz=p.z+fz*2.2+pz*k*.75;
@@ -193,7 +201,7 @@ function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'mana_amulet'));
  on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
-const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0||e.slowF>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(wlkDetK(e)<<14)|(alcLvl(e)<<20);
+const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0||e.slowF>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(wlkDetK(e)<<14)|(alcLvl(e)<<20)|(e.slowBd>0?4:0)|(e.vulT>0?BARD_VUL_BIT:0)|(e.prSlow>0?4:0)|((e.pvp?e._sil:e.sil)>0?PR_SIL_BIT:0)|(e.consT>0?PR_CONS_BIT:0)|(priestCharged(e)?PR_CHARGE_BIT:0);
 // True about `rate` times per second.
 const often=(rate,dt)=>Math.random()<rate*dt;
 function orbit(p,c,n,r,y,sp,size){for(let k=0;k<n;k++){const a=T/TS*sp+k*PI*2/n;glow(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,c,{size,life:.16,grow:-.5})}}
@@ -237,7 +245,7 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
  if(has('rj'))every('rjv',1.3,()=>decal('rune',p.x,p.z,1.5,RJV,{life:1.4,spin:2,follow:p,alpha:.35}));
  if(has('pois')){mote(0x6fe04a,9);mote(0xa040c0,5);orbit(p,0x80ff40,1,.7,1.2,6,.35)}
  if(has('heal'))mote(0x50ff80,9,.9);
- if(has('stone'))mote(0xc8ccd4,7);
+ if(has('stone')){mote(0xa89888,6);mote(0xc8ccd4,3);if(often(5,dt))puff(p.x,p.z,.8,SHD_DUST[Math.random()*SHD_DUST.length|0],1)}
  if(has('def')){mote(0xffd860,6);orbit(p,0x80c0ff,4,1.05,1,2.2,.3);every('df',.9,()=>decal('rune',p.x,p.z,1.6,0xffd860,{life:1,spin:1.5,follow:p,alpha:.5}))}
  if(has('dmg')){mote(0xff8a50,10);every('dm',1,()=>decal('glow',p.x,p.z,1.5,0xff7030,{life:1.1,follow:p,alpha:.5}))}
  if(has('bsk')){mote(0xff3a20,18,1.3);every('bk',.7,()=>decal('wave',p.x,p.z,1.8,0xff3020,{from:.3,life:.6,follow:p}))}
@@ -247,7 +255,6 @@ function playerFx(pl,dt){const p=pl.p,b=pl.fxb||0,o=pl.vx||(pl.vx={x:p.x,z:p.z,t
  if(has('rhp')){mote(0x6fffa0,12);orbit(p,0x6fffa0,2,.9,.5+(o.t%1)*1.4,5,.3)}
  if(has('rmp')){mote(0x60b0ff,12);orbit(p,0x60b0ff,2,.9,.5+(o.t%1)*1.4,5,.3)}
  if(has('unt')&&often(30,dt))glow(p.x+rnd(-.5,.5),rnd(.3,1.8),p.z+rnd(-.5,.5),0xd8d0c0,{size:rnd(.5,1),life:.4,alpha:.3});
- if(has('sh')&&often(6,dt))glow(p.x+rnd(-.7,.7),rnd(.4,1.9),p.z+rnd(-.7,.7),0x6ab0ff,{size:.3,life:.4});
  if(has('feet')){const fl=()=>{const hot=Math.random();return hot<.25?0xffd840:hot<.7?0xff7a10:0xe83008};
   for(let k=0;k<4;k++)if(often(34,dt))glow(p.x+rnd(-.5,.5),rnd(.05,.4),p.z+rnd(-.5,.5),fl(),{vy:rnd(2,4),size:rnd(.6,1.1),life:rnd(.3,.55),alpha:.9}); // flames around the feet
   for(let k=0;k<3;k++)if(often(26,dt))glow(p.x+rnd(-.35,.35),rnd(.4,1.7),p.z+rnd(-.35,.35),fl(),{vy:rnd(1.5,3),size:rnd(.45,.8),life:rnd(.25,.45),alpha:.75}); // body engulfed
@@ -274,11 +281,11 @@ function enemyFx(e,dt){const p=e.g.position,bits=NET.role=='guest'?e.vst||0:enem
  {const al=bits>>20&15;if(al){const k=al/15,c=()=>Math.random()<.5?0xb060ff:0xc9a010;const n=(10+al*3)*dt;for(let q=Math.floor(n)+(Math.random()<n%1?1:0);q>0;q--){const a=rnd(0,PI*2),d=e.cr*rnd(.3,1);BUBBLES.add(particle(p.x+Math.cos(a)*d,rnd(.1,top*.7),p.z+Math.sin(a)*d,c(),{size:rnd(.16,.3)*(1+k*.9),vy:rnd(.8,1.8)/TS,grav:0,fade:1.3/TS}));for(let m=0;m<6;m++)BITS.add(particle(p.x+Math.cos(a)*d,rnd(.3,top*.8),p.z+Math.sin(a)*d,c(),{size:rnd(.07,.14)*(1+k*.8),vx:Math.cos(a)*rnd(.5,1.5),vy:rnd(1.5,3.5),vz:Math.sin(a)*rnd(.5,1.5)}))}if(often(1+al*.6,dt))glow(p.x,.15,p.z,c(),{size:e.cr*(1.2+k*1.2),life:.5,alpha:.2+k*.3,grow:.3})}}
  if(e.rage&&often(10,dt))glow(p.x+rnd(-.5,.5),rnd(.2,top),p.z+rnd(-.5,.5),0xff2a10,{vy:1.8,size:rnd(.35,.6),life:.45})}
 // Projectile looks. Kinds match the snapshot codes in sync.js: [colour, core colour, glow size, trail length].
-const PJ={19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xd8c8a8,0xfff0d0,.28,.1],7:[0x90e020,0xe0ff60,.9,.24],
+const PJ={30:[0xffe27a,0xffffff,.75,.2],31:[0xffd860,0xffffff,1.9,.4],19:[0x80ff50,0xd0ffa0,.4,.14],1:[0xffe8b0,0xffffff,.55,.16],2:[0x40d8ff,0xffffff,1.3,.3],4:[0xff6a10,0xffd060,.9,.28],5:[0x40e860,0xd0ffb0,1.3,.3],6:[0xd8c8a8,0xfff0d0,.28,.1],7:[0x90e020,0xe0ff60,.9,.24],
  8:[0xff5a10,0xffd040,1.5,.34],9:[0xff4a08,0xffc030,3,.45],10:[0xb060ff,0xe0c0ff,1,.3],11:[0x50ff80,0xd0ffd0,1.2,.35],12:[0xffe040,0xffffff,1.2,.35],13:[0xff5040,0xffc0a0,1.2,.35],14:[0x60c8ff,0xffffff,1.5,.34],15:[0xe8dcc0,0xffffff,.5,.14],16:[0x40e890,0xd0ffe8,2,.4],17:[0x70ff40,0xd0a0ff,.9,.22],18:[0x8030e0,0xe0b0ff,1.4,.36],21:[0xff60b8,0xffffff,1.7,.7],22:[0xb00818,0xff5060,.45,.18],23:[0x8a0612,0xff3040,2.1,.5]};
 function liveShots(){const L=[],add=(k,m)=>L.push([k,m]);
  if(NET.role=='guest'){for(const o of GPR.values())add(o.k,o.m)}
- else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m);for(const a of ISS)add(21,a.m);for(const a of BRB)add(a.k,a.m);for(const a of WBS)add(a.k,a.m);for(const a of WBK)add(26,a.m);for(const a of WBG)add(26,a.m)}
+ else{for(const a of PA)add(a.k||(a.pen?2:1),a.m);for(const a of NHK)add(16,a.m);for(const a of FB)add(a.nat?5:4,a.m);for(const a of AW)add(a.r?18:a.k?7:6,a.m);for(const a of FBL)add(a.big?9:8,a.m);for(const a of PTL)add(10+a.k,a.m);for(const a of IBL)add(a.wave?20:14,a.m);for(const a of DKN)add(17,a.m);for(const a of ISS)add(21,a.m);for(const a of BRB)add(a.k,a.m);for(const a of WBS)add(a.k,a.m);for(const a of WBK)add(26,a.m);for(const a of WBG)add(26,a.m);for(const a of BDW)add(a.k,a.m);for(const a of PRB)add(a.k,a.m);for(const a of PRH)add(a.k,a.m)}
  return L}
 let SHOTS=new Map(),COINS=new Set();
 function shotFx(dt){const now=new Map();
@@ -301,10 +308,10 @@ function coinFx(dt){const now=new Set(GD);
 // Totems, arrow rain and healing smoke.
 function areaFx(dt){const g=NET.role=='guest';
  for(const t of g?GTO.values():TO){const x=t.g.position.x,z=t.g.position.z;t.vt=(t.vt||0)-dt;
-  if(t.k==0){if(often(26,dt))glow(x+rnd(-.2,.2),rnd(1.7,2.2),z+rnd(-.2,.2),Math.random()<.4?0xffd040:0xff6a10,{vy:rnd(1,2.4),size:rnd(.35,.8),life:.45});if(t.vt<=0){t.vt=.8;decal('glow',x,z,1.8,0xff6a10,{life:1,alpha:.4})}}
-  else{const c=t.k==1?0x50ff80:0xc8d8e8,r=t.r||5.4;if(often(16,dt))rise(x,z,r,c,1,{y:.3});orbit({x,z},c,3,.7,2.1,t.k==1?2.5:1.4,.26);if(t.vt<=0){t.vt=1.1;decal('wave',x,z,r,c,{from:.1,life:1.1,alpha:.5})}}}
+  if(t.k==0){if(often(13,dt))glow(x+rnd(-.07,.07),rnd(.85,1.1),z+rnd(-.07,.07),Math.random()<.4?0xffd040:0xff6a10,{vy:rnd(.5,1.2),size:rnd(.18,.4),life:.45,alpha:.5});if(t.vt<=0){t.vt=.8;decal('glow',x,z,.9,0xff6a10,{life:1,alpha:.2})}}
+  else{const c=t.k==1?0x50ff80:0xc8d8e8,r=t.r||5.4;if(often(8,dt))rise(x,z,r,c,1,{y:.3,s:.5});orbit({x,z},c,2,.3,1.05,t.k==1?2.5:1.4,.13);if(t.vt<=0){t.vt=1.1;decal('wave',x,z,r,c,{from:.1,life:1.1,alpha:.25})}}}
  // Empowered totems keep a golden swirl while they last.
- for(const t of g?GTO.values():TO){if(!t.em)continue;const x=t.g.position.x,z=t.g.position.z;orbit({x,z},0xffd860,4,1.5,1.2,4,.34);if(often(18,dt))rise(x,z,1.5,[0xffa030,0x80ffa0,0xd8f0ff][t.k],1,{y:.2});t.gt=(t.gt||0)-dt;if(t.gt<=0){t.gt=1.2;decal('rune',x,z,2.6,0xffd860,{life:1.3,spin:2,alpha:.55})}}
+ for(const t of g?GTO.values():TO){if(!t.em)continue;const x=t.g.position.x,z=t.g.position.z;orbit({x,z},0xffd860,2,.6,.6,4,.17);if(often(9,dt))rise(x,z,.6,[0xffa030,0x80ffa0,0xd8f0ff][t.k],1,{y:.2,s:.5});t.gt=(t.gt||0)-dt;if(t.gt<=0){t.gt=1.2;decal('rune',x,z,1.1,0xffd860,{life:1.3,spin:2,alpha:.28})}}
  for(const z of g?GZN.values():ZN){const pois=g?z.pois:z.ow&&z.ow.pois>0,c=pois?0x80e040:0xfff0c0;z.vt=(z.vt||0)-dt;
   if(z.vt<=0){z.vt=.6;decal('rune',z.x,z.z,z.r,c,{life:.75,alpha:.3,spin:.6})}
   for(let i=0;i<3;i++)if(often(12,dt)){const a=rnd(0,PI*2),d=z.r*Math.sqrt(Math.random()),x=z.x+Math.cos(a)*d,zz=z.z+Math.sin(a)*d;spray(x,.15,zz,c,3,3.5,{life:.22,lo:.4,hi:1.1});glow(x,.2,zz,c,{size:.8,life:.15,alpha:.5})}}
@@ -314,6 +321,6 @@ function areaFx(dt){const g=NET.role=='guest';
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
  if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt);warBloodFx(pl,dt)}
-  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);potBubbleTick(dtGame);necroMarkFx();wlkFxTick(dtGame);windFxTick(dtGame)}
+  for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);potBubbleTick(dtGame);stoneBubbleTick(dtGame);necroMarkFx();wlkFxTick(dtGame);windFxTick(dtGame);bardFxTick(dtGame);priestFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

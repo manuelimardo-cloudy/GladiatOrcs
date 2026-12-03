@@ -14,7 +14,7 @@ for(const[name,o]of Object.entries({'AXE':AXE,'TRANCE':TRANCE,'TOTEMS':TOTEMS,'B
  'ALC.heal':ALC.heal,'ALC.stun':ALC.stun,'ALC.war':ALC.war,'HAMMER':HAMMER,'SPEAR.lunge':SPEAR.lunge,'SPEAR.multi':SPEAR.multi,'SPEAR.charge':SPEAR.charge,
  'ICE.wave':ICE.wave,'ICE.blizzard':ICE.blizzard,'ICE.cube':ICE.cube,'NECRO.shield':NECRO.shield,'NECRO.skel':NECRO.skel,'NECRO.hook':NECRO.hook,
  'DAGGERS.blade':DAGGERS.blade,'DAGGERS.stealth':DAGGERS.stealth,'DAGGERS.slash':DAGGERS.slash,'ILLUSION.clone':ILLUSION.clone,'ILLUSION.star':ILLUSION.star,'ILLUSION.nova':ILLUSION.nova,
- 'WARLOCK.ball':WARLOCK.ball,'WARLOCK.detonate':WARLOCK.detonate,'WARLOCK.jump':WARLOCK.jump,'WINDBLADE.clone':WINDBLADE.clone,'WINDBLADE.cuts':WINDBLADE.cuts,'WINDBLADE.jump':WINDBLADE.jump,'ARENA_SETTINGS':ARENA_SETTINGS}))lvInit(o,name);
+ 'WARLOCK.ball':WARLOCK.ball,'WARLOCK.detonate':WARLOCK.detonate,'WARLOCK.jump':WARLOCK.jump,'WINDBLADE.clone':WINDBLADE.clone,'WINDBLADE.cuts':WINDBLADE.cuts,'WINDBLADE.jump':WINDBLADE.jump,'BARD.war':BARD.war,'BARD.heal':BARD.heal,'BARD.dance':BARD.dance,'BARD.drums':BARD.drums,'BARD.leap':BARD.leap,'PRIEST.orb':PRIEST.orb,'PRIEST.shield':PRIEST.shield,'PRIEST.nova':PRIEST.nova,'ARENA_SETTINGS':ARENA_SETTINGS}))lvInit(o,name);
 const lvClamp=n=>Math.min(SK_MAX,Math.max(1,n|0));
 // Block o (and its nested blocks) with the values of level n.
 const LV_CACHE=new Map();
@@ -26,7 +26,7 @@ const skLv=(i,pl=P)=>lvClamp(pl&&pl.up?pl.up[i]:1);
 const nv=(o,i,pl=P)=>lvAt(o,skLv(i,pl));
 
 // What each weapon is (not balance), same order as CLASSES.
-const WPN_KIND=[{},{},{bow:1},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1},{},{spear:1},{ice:1},{necro:1},{dagger:1},{illu:1},{lock:1},{wind:1}];
+const WPN_KIND=[{},{},{bow:1},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1},{},{spear:1},{ice:1},{necro:1},{dagger:1},{illu:1},{lock:1},{wind:1},{bard:1},{priest:1}];
 const WPN=CLASSES.map((c,i)=>{const[,aps,arc,rng,ms,as,vamp,sm]=c;return{arc,rng,cd:TS/aps,ms,as,vamp,sm,...WPN_KIND[i]}});
 const CLASS_ATTRS=CLASSES.map(c=>({str:c[8],agi:c[9],int:c[10]}));
 const byClass=fn=>CLASSES.map((_,w)=>ABILITIES.slice(w*3,w*3+3).map(fn));

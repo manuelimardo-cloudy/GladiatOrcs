@@ -1,12 +1,42 @@
 // Buff auras over characters.
-const SHD=new THREE.Group();{const face=mesh(geo('Cylinder',.55,.55,.1,8),0,0,0,0,M(0x7a8ea8,0x1a2a40));face.rotation.x=PI/2;SHD.add(face,mesh(geo('Torus',.55,.07,4,8),0xc9a24a),I(.17,0xd8c070,0,0,.08),B(.08,.7,.03,0x9aa6b8,0,0,.06),B(.7,.08,.03,0x9aa6b8,0,0,.06));bake(SHD,'shield')}SHD.visible=false;
+// Stone claw totem shield: a swamp green and grey bubble around whoever holds that shield pool (host and guests, FXB.sh bit).
+// Its intensity grows by STONE_BOOST.gain of the base look for every STONE_BOOST.step shield points (x2 at 50).
+const STB=new Map(),STONE_R=1.3,STONE_BOOST={step:10,gain:.2,halo:.45};
+const stoneIntensity=sh=>1+STONE_BOOST.gain*Math.floor(Math.max(0,sh||0)/STONE_BOOST.step);
+// Sets every material to its base opacity times k. Rings are close to opaque already, so their extra intensity also goes into additive halos.
+function stoneBubbleBoost(b,k){if(b.userData.k===k)return;b.userData.k=k;
+ b.traverse(m=>{const mt=m.material;if(!mt)return;const u=m.userData;
+  if(u.halo){mt.opacity=Math.min(1,STONE_BOOST.halo*(k-1));m.visible=k>1}else{if(u.base==null)u.base=mt.opacity;mt.opacity=Math.min(1,u.base*k)}})}
+function stoneHalo(g,c){const m=mesh(g,0,0,0,0,fx(c,0,{depthWrite:false,blending:THREE.AdditiveBlending}));m.userData.halo=1;return m}
+function stoneBubbleMesh(){const g=new THREE.Group(),shell=(r,c,o,extra)=>mesh(geo('Sphere',r,24,16),0,0,0,0,fx(c,o,{depthWrite:false,side:0,...extra}));
+ g.add(shell(1,0x56682e,.22),shell(1.06,0x9aa0a8,.12),shell(.96,0xcfe8ff,.07,{blending:THREE.AdditiveBlending}));
+ // Three bands (earth, bone, totem crystal) turning around the bubble.
+ const bands=new THREE.Group();[[0x8a7a68,PI/2,0,.035],[0xcfc5a8,.5,.6,.028],[0xcfe8ff,-.7,-.4,.022]].forEach(([c,rx,rz,w])=>{const m=mesh(geo('Torus',1.05,w,5,40),0,0,0,0,fx(c,.7,{depthWrite:false}));m.rotation.set(rx,0,rz);const halo=stoneHalo(geo('Torus',1.05,w*2.4,5,40),c);halo.rotation.copy(m.rotation);bands.add(m,halo)});
+ // Stone plates riding on the surface.
+ for(let i=0;i<10;i++){const y=1-2*(i+.5)/10,r=Math.sqrt(1-y*y),a=i*2.4;bands.add(mesh(geo('Icosahedron',.11,0),Math.cos(a)*r*1.05,y*1.05*.8,Math.sin(a)*r*1.05,0,fx(i%2?0x6a6e76:0x8a7a68,.85,{depthWrite:false})))}
+ const base=flat(geo('Ring',.95,1.15,36),fx(0x9c9082,.7,{depthWrite:false}),0,-.85,0),baseHalo=stoneHalo(geo('Ring',.88,1.24,36),0xd8dce4);
+ baseHalo.rotation.x=-PI/2;baseHalo.position.y=-.84;
+ g.add(bands,base,baseHalo);g.userData.bands=bands;S.add(g);return g}
+function stoneBubbleReset(){for(const b of STB.values())kill(b);STB.clear()}
+function stoneBubbleBreak(p){chunks(p.x,1.2,p.z,SHD_DUST,18,6,.13);decal('wave',p.x,p.z,2,0x9c9082,{from:.5,life:.35,alpha:.8})}
+function stoneBubbleTick(dtGame){const dt=dtGame/TS,t=T/TS;
+ for(const pl of PL){let b=STB.get(pl);const away=pl.down||pl.gone||state=='menu',on=!!(pl.fxb&FXB.sh)&&!away;
+  if(!on){if(b){if(!away&&!stlHidden(pl))stoneBubbleBreak(pl.p);kill(b);STB.delete(pl)}continue}
+  if(!b)STB.set(pl,b=stoneBubbleMesh());const p=pl.p;b.visible=pl.g.visible&&!stlHidden(pl);if(!b.visible)continue;
+  stoneBubbleBoost(b,stoneIntensity(pl.sh));
+  const k=STONE_R*(1+Math.sin(t*5)*.03);b.position.set(p.x,1.2,p.z);b.scale.setScalar(k);b.userData.bands.rotation.y=t*1.4;
+  // Earth chips crumbling off the surface, plus soft motes.
+  if(often(12,dt)){const a=rnd(0,PI*2),y=rnd(-.5,.9),r=k*Math.sqrt(1-y*y);chunks(p.x+Math.cos(a)*r,1.2+y*k,p.z+Math.sin(a)*r,SHD_DUST,1,1.6,.09)}
+  if(often(9,dt)){const a=rnd(0,PI*2);glow(p.x+Math.cos(a)*k,rnd(.4,1.9),p.z+Math.sin(a)*k,SHD_GLOW[Math.random()*SHD_GLOW.length|0],{size:rnd(.24,.38),life:.45,vy:rnd(.2,.8)})}}
+ for(const[pl,b]of STB)if(!PL.includes(pl)){kill(b);STB.delete(pl)}}
+// Shield particle colors: greyish brown earth mixed with the totem's stone grey and crystal blue.
+const SHD_DUST=[0x8a7a68,0x6e6254,0x9c9082,0x9aa0a8],SHD_GLOW=[0xb0a090,0x9a8874,0xcfe8ff];
 function aura(c){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(P.p.x+Math.cos(a)*r,rnd(.1,1.2),P.p.z+Math.sin(a)*r,c,rnd(.8,1.6),1)}
 function auraTick(dt){const rs=dt/TS,em=(c,n)=>{if(!(P.stl>0)&&Math.random()<rs*n)aura(c)};
  if(P.rjs&&P.rjs.length){const q=rjStacks(P);em(0x9cff7a,30*q);em(0xe0ff90,14*q);em(RJV,8*q)}
 
  if(P.pois>0){em(0x6fe04a,10);em(0xa040c0,6)}
  if(P.inHeal){em(0x4cd964,14);em(0xffffff,4)}
- {const SH=P.shd||(P.shd=SHD.clone());if(!SH.parent)S.add(SH);if(P.sh>=1&&!P.down){SH.visible=true;const a=T*2.2;SH.position.set(P.p.x+Math.sin(a)*1.05,1.3+Math.sin(T*4)*.08,P.p.z+Math.cos(a)*1.05);SH.rotation.y=a;SH.scale.setScalar(.85+Math.min(1,P.sh/150)*.5+(P.inStone?Math.sin(T*10)*.05:0))}else SH.visible=false}
  if(P.warT>0){em(0xff5040,8);em(0xd8dce4,4)}
  if(P.dstT>0){em(0x6ab0ff,6);em(0xffd860,4)}
  if(P.tempDmgT>0){em(0xff8a50,10);em(0xffd070,4)}

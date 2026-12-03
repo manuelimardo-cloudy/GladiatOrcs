@@ -78,12 +78,14 @@ function itemTick(dt){const s=dt/TS;
  if(P.regs&&P.regs.length){for(const r of P.regs){const k=Math.min(dt,r.t)/dt;hp+=r.hp*k;mp+=r.mp*k;r.t-=dt}P.regs=P.regs.filter(r=>r.t>0)}
  // Only timed regen items pop healing numbers, not the passive per-second regeneration (P.hpR).
  const h=Math.min(P.max,P.hp+hp*s)-P.hp,timed=hp-(P.hpR||0);P.hp+=h;if(timed>0&&!P.down)healShow(P,h*timed/hp);P.mp=Math.min(P.mmp,P.mp+mp*s)}
-// Mana per second: class base (CLASSES, plus what is gained per level) increased by mpRp, plus the flat bonus from items.
-const manaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
+// Mana per second: class base (CLASSES, plus what is gained per level) increased by mpRp, plus the flat bonus from items,
+// all raised by the Bard's passive aura (brMpK) and the Priest's shared Consecrate buff (prMp).
+const baseManaRegen=pl=>(pl.mpBase||0)*(1+(pl.mpRp||0))+(pl.mpR||0);
+const manaRegen=pl=>baseManaRegen(pl)*(1+(pl.brMpK||0)+(pl.prMp||0));
 // Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
 const stanceRegen=pl=>pl.dstT>0?pl.dstH*arHeal():0,potionRegen=(pl,k)=>(pl.regs||[]).reduce((a,r)=>a+(r[k]||0),0);
 const hpRegenParts=pl=>[[tl('item.regen_base'),pl.hpR||0],[tl('passive.potions'),potionRegen(pl,'hp')],[tl('skill.defensive_stance'),stanceRegen(pl)]];
-const mpRegenParts=pl=>[[tl('item.regen_base'),manaRegen(pl)],[tl('passive.potions'),potionRegen(pl,'mp')],[tl('item.regen_song_flow'),druidMana(pl)]];
+const mpRegenParts=pl=>[[tl('item.regen_base'),baseManaRegen(pl)],[tl('passive.musical_sonata'),baseManaRegen(pl)*(pl.brMpK||0)],[tl('passive.priest_consecrate'),baseManaRegen(pl)*(pl.prMp||0)],[tl('passive.potions'),potionRegen(pl,'mp')],[tl('item.regen_song_flow'),druidMana(pl)]];
 const regenSum=L=>L.reduce((a,r)=>a+r[1],0);
 // Amulet charges when casting a spell.
 function onCast(){if(!hasItem(P,'mana_amulet'))return;P.chrg=Math.min(ITEM_BY_ID.mana_amulet.act?.max||0,(P.chrg||0)+1)}

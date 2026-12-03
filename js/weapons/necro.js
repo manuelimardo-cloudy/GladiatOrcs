@@ -59,11 +59,13 @@ function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
 function necroEnd(pl){pl.bone=pl.boneSh=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
 
 // --- Skeletons ---
-function skelFig(oi){const pl=PL[oi],g=fig({...TY[9].o,eye:0x60ff90,s:.75}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
+// Model size = NECRO.skel.size (balance_orcs.js); the team ring and the health bar follow it (k, relative to 0.75).
+function skelFig(oi){const pl=PL[oi],c=nv(NECRO.skel,1,pl||null),k=c.size/.75,g=fig({...TY[9].o,eye:0x60ff90,s:c.size}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
+ // The ring is a child of the scaled figure, so it grows with it.
  g.add(flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0));S.add(g);
- const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;g.userData.hpMax=nv(NECRO.skel,1,pl||null).hp;return g}
+ const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;g.userData.hpMax=c.hp;g.userData.hpY=2.2*k;return g}
 // Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
-function skelBar(g,hp){const b=g.userData.hpBar,max=g.userData.hpMax,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,2.2+g.position.y);setBar(b,b.fg,hp/max)}}
+function skelBar(g,hp){const b=g.userData.hpBar,max=g.userData.hpMax,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,g.userData.hpY+g.position.y);setBar(b,b.fg,hp/max)}}
 function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
 function summonSkels(n){const c=nv(NECRO.skel,1),p=P.p,d=abilityDmg(c.damage,c.ap)*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
@@ -84,7 +86,7 @@ function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,
  get dead(){return this.gone||!P||ally(P,s.ow)},set dead(v){},
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
 function skelHurt(e,d,crit,q,hk){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,false);else SFX.hit()}
- warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P),q?'#8be04a':crit?'#ffd24a':'#fff')}
+ warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P)*bardBoost(P)*consDmg(P.pvpE),q?'#8be04a':crit?'#ffd24a':'#fff')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;

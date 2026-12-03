@@ -21,12 +21,15 @@ function fireSkill(i){const p=P.p,sk=skillDmgMult();
  if(i==2){if(P.ffOn)feetOff(lk('float.feet_off'));else{P.ffOn=true;P.ffT=0;P.cd[2]=0;feetClear();pop(p,lk('float.feet_on'),'#ff8a30')}}}
 // Burning feet last at most FIRE.feet.dur s; the cooldown starts when they go out (by hand, timeout or no mana). They also break every root and remove every movement slow.
 function feetOff(msg){P.ffOn=false;P.cd[2]=P.cmx[2]=nv(FIRE.feet,2).cd*TS;if(msg)pop(P.p,msg,'#c0a080')}
-function feetClear(){const e=P.pvpE;if(!e)return;if(e._rt>0){e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.slowW=e.slowC=e.slowF=e.wbsT=e.alcT=e.alcN=0}
+// Breaks every root and removes every slow on a player's arena proxy; true if there was any.
+function clearHolds(e){let had=false;if(e._rt>0){had=true;e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}
+ for(const k of['slow','slow2','slowH','slowB','chill','chillIn','slowD','iceT','slowI','slowW','slowC','slowF','wbsT','alcT','slowBd','prSlow']){if(e[k]>0)had=true;e[k]=0}e.alcN=0;return had}
+function feetClear(){const e=P.pvpE;if(e)clearHolds(e)}
 // Burning feet: drains mana every frame while on and switches itself off when mana runs out.
 const feetRate=()=>{const c=nv(FIRE.feet,2);return Math.min(c.max,c.drain+c.ramp*Math.floor(P.ffT||0))};
 function feetTick(dt){P.ffT=(P.ffT||0)+dt/TS;feetClear();if(P.ffT>=nv(FIRE.feet,2).dur){feetOff(lk('float.feet_off'));return}P.mp-=P.mmp*feetRate()*dt/TS;if(P.mp<=0){P.mp=0;feetOff();if(P===LP)pop(P.p,lk('passive.no_mana'),'#7fb0ff')}}
 // Nova channel: the caster can't move, attack or cast; dashing cancels it.
-function chanTick(dt){const c=P.chan;if(c.k=='lunge'){lungeTick(dt);return}if(c.k=='deton'){detonTick(dt);return}if(c.k=='bowpen'){c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.dur};if(c.t<=0){P.chan=null;P.cast=null;const q=c.c;parrow(abilityDmg(q.damage,q.ap),1,0,0,q.vel,q.range/q.vel)}return}c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.iv};
+function chanTick(dt){const c=P.chan;if(c.k=='lunge'){lungeTick(dt);return}if(c.k=='drums'){drumTick(dt);return}if(c.k=='deton'){detonTick(dt);return}if(c.k=='bowpen'){c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.dur};if(c.t<=0){P.chan=null;P.cast=null;const q=c.c;parrow(abilityDmg(q.damage,q.ap),1,0,0,q.vel,q.range/q.vel)}return}c.t-=dt;P.cast={k:'raise',t:Math.max(.01,c.t),d:c.iv};
  while(c.t<=0&&c.n>0){c.n--;c.t+=c.iv;const{x,z}=P.p,r=c.r;ring(x,z,r,0xff6a20);V_('nova',x,z,r);burst(P.p,0xff7a20,16);SFX.nova();eachE(x,z,r,e=>{hurt(e,c.d*rnd(.95,1.05),false);knock(e,P.p,.4)},true)}
  if(c.n<=0){P.chan=null;P.cast=null}}
 // Enemies inside a burning ground circle.

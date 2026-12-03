@@ -23,9 +23,14 @@ const oscale=(rings,k,kz=k)=>rings.map(([y,rx,rz,x,z])=>[y,rx*k,rz*kz,x,z]);
 function oskull(par,x,y,z,k,c=0xe9b985,rot){const g=new THREE.Group();g.position.set(x,y,z);if(rot)g.rotation.set(...rot);
  g.add(oball(.1*k,c,0,0,0,[1,.9,.95]),oball(.06*k,c,0,-.085*k,.03*k,[1.1,.8,1]),oball(.03*k,0x1a0e08,-.04*k,.01*k,.085*k,[1.3,1.1,.5]),oball(.03*k,0x1a0e08,.04*k,.01*k,.085*k,[1.3,1.1,.5]),oball(.014*k,0x1a0e08,0,-.03*k,.1*k));par.add(g);return g}
 
-function orcLeg(p,SK,th,LE,BT){const LD=shade_(LE,.6);
+// Classes that walk barefoot: the strapped boot is replaced by a bare foot with toes.
+const ORC_BAREFOOT={17:1};
+function orcLeg(p,SK,th,LE,BT,cls){const LD=shade_(LE,.6);
  p.add(otube(SK,oscale([[.05,.14,.14,0,0],[-.02,.205,.2,0,.01],[-.12,.215,.21,0,.02],[-.24,.16,.16,0,.025],[-.34,.118,.12,0,.025]],th)),
-  otube(SK,oscale([[-.31,.125,.125,0,.02],[-.39,.145,.15,0,-.015],[-.48,.1,.1,0,0],[-.54,.085,.085,0,0]],th),14,-.43),oball(.122*th,SK,0,-.34,.025),
+  otube(SK,oscale([[-.31,.125,.125,0,.02],[-.39,.145,.15,0,-.015],[-.48,.1,.1,0,0],[-.54,.085,.085,0,0]],th),14,-.43),oball(.122*th,SK,0,-.34,.025));
+ if(ORC_BAREFOOT[cls]){p.add(otube(SK,oscale([[-.52,.088,.088,0,0],[-.6,.095,.095,0,0],[-.66,.11,.1,0,.02]],th),12,-.6),oball(.13,SK,0,-.655,.08,[1,.55,1.45]));
+  for(let i=-1;i<=1;i++)p.add(oball(.047,SK,i*.07,-.675,.27-Math.abs(i)*.025,[1,.85,1.2]));return}
+ p.add(
   // Heavy strapped boot with a thick sole.
   oTC(.14*th,.157*th,.2,LE,0,-.48,0,8),oTC(.162*th,.158*th,.05,LD,0,-.39,0,8),oTC(.162*th,.162*th,.03,LD,0,-.5,0,8),oball(.035,ORC_GOLD,0,-.5,.16*th,[1,1,.6]),
   oball(.17,BT,0,-.6,.06,[1.05,.72,1.35]),oball(.11,BT,0,-.635,.24,[1.15,.66,1]),oTC(.155,.168,.05,ORC_SOLE,0,-.695,.09,10,[1,1,1.5]))}
@@ -46,7 +51,9 @@ oTC(.185*th,.14*th,.19,LE,0,-.53,0,8),oTC(.195*th,.195*th,.028,LD,0,-.45,0,8),oT
 // Classes that cover the chest with their own shell (K.chest): no muscle relief underneath, so nothing pokes through.
 const ORC_ARMORED={2:1,6:1,8:1,10:1,11:1,12:1,13:1},ORC_SLEEVED={6:1,10:1,11:1,13:1};
 // Classes whose own outfit (robe skirt / waist shell) already covers the hips: no belt or loincloth is drawn over it.
-const ORC_DRESSED={3:1,6:1,10:1,11:1,12:1,13:1};
+const ORC_DRESSED={3:1,6:1,10:1,11:1,12:1,13:1,16:1,17:1};
+// Female chest band colour for classes whose outfit sets its own.
+const ORC_BAND={17:0xf6f2e8};
 function orcTorso(o,up,SK,CL,LE,BR){const DR=ORC_DRESSED[o.cls],DS=shade_(SK,.72),LD=shade_(LE,.6),f=!!o.fem,AR=ORC_ARMORED[o.cls];
  // Under armor the torso is slimmed a little so it stays inside the shell.
  const k_=AR?.93:1;
@@ -60,7 +67,7 @@ function orcTorso(o,up,SK,CL,LE,BR){const DR=ORC_DRESSED[o.cls],DS=shade_(SK,.72
   orod(up,[0,1,.365],[0,.7,.4],.011,.014,DS,5)}}
  else{
   // Female build: wide hips, narrow waist, softer shoulders and a bust.
-  const BC=o.shaman?0x7a5a3a:BR?LE:0x8c8f96;
+  const BC=ORC_BAND[o.cls]||(o.shaman?0x7a5a3a:BR?LE:0x8c8f96);
   up.add(otube(SK,[[-.04,.36,.25],[.1,.39,.26],[.22,.31,.23],[.34,.24,.2],[.44,.22,.19],[.54,.25,.2],[.64,.29,.22]]),
    otube(SK,oscale([[.46,.22,.17],[.6,.33,.25,0,.03],[.78,.4,.27,0,.03],[.95,.41,.26,0,.02],[1.08,.37,.22,0,-.03],[1.18,.24,.19,0,-.04],[1.26,.13,.13,0,-.04]],k_)),oTC(.4*k_,.37*k_,.25,BC,0,.84,.05,10,[1,1,.7]),
    oTC(.41,.4,.04,LD,0,.955,.05,10,[1,1,.7]),oTC(.34,.33,.04,LD,0,.71,.05,10,[1,1,.7]),oTC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]));

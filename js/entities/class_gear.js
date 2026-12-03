@@ -231,6 +231,51 @@ const CLASS_GEAR=[
   up.add(TC(.48,.47,.14,TE,0,.08,0,10,[1,1,.66]),TC(.485,.485,.035,PA,0,.1,0,10,[1,1,.66]),B(.17,.55,.04,TE,.14,-.24,.34*Z),B(.14,.38,.04,PA,-.12,-.16,.335*Z));
   K.bracers(DK,-.48,.22);for(const a of K.arms)for(const y of[-.4,-.57])a.add(TC(.19*K.th,.19*K.th,.025,TE,0,y,0,8));
   for(const l of K.legs)l.add(TC(.162*K.th,.17*K.th,.2,DK,0,-.46,0,8),TC(.175*K.th,.175*K.th,.025,TE,0,-.37,0,8));
-  K.boots(DK,1.02)}];
+  K.boots(DK,1.02)},
+ // 16 · Bard — medieval street war musician: worn beret with a feather, patched green and orange motley, a small drum
+ //     at the hip and a backpack bristling with instruments.
+ (K,o,up,hd)=>{const GN=0x3f7a32,GD2=0x27501f,OR=0xd86a1a,OD=0x9a4410,LT=0x6a4422,LD=0x3e2712,CR=0xe8dcbc,BR2=0xb8903a,WD=0xa86a30,Z=K.Z,W=K.W;
+  // Beret: slouched to one side, with a patch, a worn band and an orange feather.
+  hd.add(HS(.34,GN,.04,.19,-.04,[1.2,.62,1.16],[-.12,0,-.24]),TC(.3,.31,.06,GD2,0,.19,-.02,14,[1.04,1,1.06],[-.1,0,-.08]),SP(.05,OD,.14,.42,-.08),B(.13,.02,.11,OD,-.13,.34,.1).rotateX(.4).rotateZ(.2),B(.09,.02,.08,LT,.2,.3,-.2));
+  bend(hd,[[.28,.24,.05],[.4,.42,-.1],[.44,.58,-.32],[.4,.62,-.55]],.05,.008,OR,5);bend(hd,[[.3,.26,.04],[.45,.36,-.14],[.52,.44,-.34]],.032,.006,CR,4);
+  // Motley doublet: one half green, one half orange, laced down the middle, with patches and a scalloped hem.
+  K.chest(GN,1.02);K.waist(GD2,1.03);
+  up.add(B(.27,.62,.05,GN,-.145,.55,.4*Z),B(.27,.62,.05,OR,.145,.55,.4*Z),B(.14,.14,.02,OD,.2,.4,.435*Z).rotateZ(.2),B(.11,.11,.02,GD2,-.22,.68,.435*Z).rotateZ(-.3));
+  for(let i=0;i<4;i++)up.add(B(.1,.018,.02,CR,0,.34+i*.14,.44*Z).rotateZ(i%2?.5:-.5));
+  K.collar(CR,.42,1.1,.1);up.add(TC(.47*W,.47*W,.11,LD,0,.1,0,12,[1,1,.7]),B(.13,.12,.04,BR2,0,.1,.34*Z),SP(.12,LT,.34*W,-.02,.24,[1,1.15,.7]));
+  for(let i=0;i<10;i++){const a=i/10*PI*2;up.add(CN(.1,.24,4,i%2?OR:GN,Math.sin(a)*.45*W,-.08,Math.cos(a)*.32).rotateX(PI))}
+  // Puffed sleeves, leather cuffs, mismatched hose and soft curled boots.
+  K.arms.forEach((a,i)=>a.add(SP(.21*K.th,i?OR:GN,0,-.1,0,[1,1.15,1]),TC(.17*K.th,.15*K.th,.14,i?GN:OR,0,-.29,0,8)));K.bracers(LT,-.5,.2);
+  K.legs.forEach((l,i)=>l.add(TC(.188*K.th,.158*K.th,.4,i?GN:OR,0,-.19,0,8),TC(.168*K.th,.168*K.th,.035,CR,0,-.36,0,8)));K.boots(LT,1.06);
+  for(const l of K.legs)bend(l,[[0,-.64,.24],[0,-.62,.37],[0,-.54,.4]],.06,.015,LT,5);
+  // Small side drum hanging from a diagonal strap: wooden shell, cream skins, rope tension.
+  const dx=-.6*W,dy=.02,dz=.12;
+  up.add(TC(.23,.23,.3,OD,dx,dy,dz,14),TC(.245,.245,.045,CR,dx,dy+.165,dz,14),TC(.245,.245,.045,CR,dx,dy-.165,dz,14),TC(.255,.255,.022,LD,dx,dy+.14,dz,14),TC(.255,.255,.022,LD,dx,dy-.14,dz,14));
+  for(let i=0;i<10;i++){const a=i/10*PI*2;up.add(B(.018,.3,.018,CR,dx+Math.sin(a)*.24,dy,dz+Math.cos(a)*.24).rotateZ(i%2?.35:-.35))}
+  bend(up,[[dx,.2,.18],[-.28,.45,.42*Z],[.1,.75,.45*Z],[.42*W,1.08,.1]],.035,.035,LD,5);
+  guitarStrap(up,Z);
+  // Backpack: leather bag with a bedroll, pan pipes, a lute neck, a war horn and a tambourine.
+  up.add(B(.62,.6,.28,LT,0,.62,-.52),B(.64,.2,.3,LD,0,.86,-.52),B(.09,.62,.02,LD,-.18,.62,-.67),B(.09,.62,.02,LD,.18,.62,-.67),B(.08,.08,.03,BR2,-.18,.76,-.685),B(.08,.08,.03,BR2,.18,.76,-.685),TC(.13,.13,.72,GN,0,1.05,-.52,10,null,[0,0,PI/2]),TC(.137,.137,.06,OR,-.22,1.05,-.52,10,null,[0,0,PI/2]),TC(.137,.137,.06,OR,.22,1.05,-.52,10,null,[0,0,PI/2]));
+  for(let i=0;i<4;i++)rod(up,[-.34-i*.055,.62,-.58],[-.36-i*.065,1.4-i*.09,-.62],.026,.026,i%2?WD:CR,6);
+  rod(up,[.1,.7,-.6],[.42,1.5,-.64],.036,.03,LD,6);up.add(B(.14,.17,.06,WD,.45,1.57,-.645).rotateZ(-.38));for(const s of[-1,1])for(const k of[0,1])up.add(SP(.026,CR,.45+s*.09+k*.025,1.54+k*.07-s*.035,-.645));
+  bend(up,[[-.08,.42,-.7],[.2,.34,-.74],[.44,.46,-.7],[.54,.66,-.64]],.035,.1,BR2,8);up.add(mesh(geo('Torus',.105,.022,5,14),CR,.55,.69,-.63).rotateX(PI/2-.3));
+  up.add(mesh(geo('Torus',.17,.04,5,16),WD,-.1,.52,-.71));for(let i=0;i<6;i++){const a=i/6*PI*2;up.add(SP(.032,BR2,-.1+Math.cos(a)*.17,.52+Math.sin(a)*.17,-.75,[1,1,.5]))}},
+ // 17 · Priest — barely covered in white: a low priest cap, a short collar mantle, gold-trimmed stole and loincloth
+ //     panels, arm and ankle bands; barefoot (see ORC_BAREFOOT).
+ (K,o,up,hd)=>{const WH=0xf6f2e8,SH=0xd8d2c4,GD=0xe8c45a,GL=0xfff2b0,Z=K.Z,W=K.W;
+  // Cap: a low two-pointed mitre with a gold band and a small shining cross.
+  hd.add(TC(.3,.315,.1,WH,0,.2,-.02,14,[1.02,1,1.05]),TC(.322,.326,.035,GD,0,.165,-.02,14,[1.02,1,1.05]),TC(.13,.29,.2,WH,0,.34,-.02,4,[1,1,.62]),TC(.04,.14,.12,SH,0,.49,-.02,4,[1,1,.6]));
+  hd.add(B(.035,.17,.02,GD,0,.31,.205).rotateX(-.45),B(.1,.032,.02,GD,0,.33,.2).rotateX(-.45),gGlow(I(.026,0,0,.33,.225),GL));
+  for(const sx of[-1,1])hd.add(B(.07,.34,.025,WH,sx*.27,-.04,-.12).rotateZ(sx*.12),B(.072,.04,.03,GD,sx*.29,-.2,-.12).rotateZ(sx*.12));
+  // Collar and a narrow stole running down the bare chest.
+  K.collar(WH,.4,1.11,.09);up.add(TC(.3*W,.3*W,.025,GD,0,1.07,-.02,12,[1.1,1,.9]),gGlow(I(.05,0,0,.95,.43*Z),GL));
+  for(const sx of[-1,1]){bend(up,[[sx*.22*W,1.08,.2*Z],[sx*.19,.84,.43*Z],[sx*.15,.5,.37*Z],[sx*.13,.14,.34*Z]],.05,.045,WH,4);up.add(B(.1,.05,.03,GD,sx*.13,.2,.375*Z))}
+  // Sash, front and back panels.
+  up.add(TC(.47*W,.46*W,.13,WH,0,.08,0,10,[1,1,.68]),TC(.478*W,.478*W,.03,GD,0,.13,0,10,[1,1,.68]),SP(.07,GD,0,.08,.33*Z,[1,1,.6]));
+  up.add(B(.32,.7,.04,WH,0,-.31,.34),B(.34,.05,.046,GD,0,-.63,.342),B(.05,.52,.046,GD,0,-.27,.344),B(.46,.62,.04,WH,0,-.28,-.32),B(.48,.05,.046,GD,0,-.57,-.322));
+  // One light cape strip, gold arm bands, wrist wraps and ankle rings.
+  K.cape(WH,.95,.3);
+  for(const a of K.arms)a.add(TC(.172*K.th,.172*K.th,.045,GD,0,-.17,0,8),TC(.158*K.th,.182*K.th,.16,WH,0,-.55,0,8),TC(.188*K.th,.188*K.th,.025,GD,0,-.48,0,8));
+  for(const l of K.legs)l.add(TC(.112*K.th,.112*K.th,.035,GD,0,-.55,0,8))}];
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
-const CLASS_BARE={5:1,9:1,14:1,15:1};
+const CLASS_BARE={5:1,9:1,14:1,15:1,17:1};

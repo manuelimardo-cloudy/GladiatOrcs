@@ -114,7 +114,7 @@ const tcCancelFree=()=>{if(!TOUCH_IN.sk&&!(tcDsh&&tcDsh.g)&&!(TOUCH_IN.ak&&TOUCH
 // How far a skill reaches when auto-aimed (no spec = instant skill: just face the nearest enemy close by).
 function tcReach(s){if(!s)return 8;if(s.ally)return 0;if(s.max)return s.max;if(s.line)return s.line+(s.dash||0);return(s.r||4)+(s.fwd||0)+1}
 // Quick-cast target: nearest enemy in reach (a ground circle is clamped to its max), else ahead at the default distance; ally skills target self.
-function tcQuick(s){const p=LP.p;if(s&&s.ally){tcCur(p.x,p.z);return}
+function tcQuick(s){const p=LP.p;if(s&&s.ally){const a=s.near&&withP(LP,s.near),q=a?a.p:p;tcCur(q.x,q.z);return}
  const f=tcFoe(tcReach(s));if(f){tcCur(f.x,f.z);return}
  const d=tcFacing(),k=s?(s.def||(s.line?2:3)):4;tcCur(p.x+d.x*k,p.z+d.z*k)}
 // Drag-aim: direction of the drag on screen, distance = how far the finger went (up to 18u) times the skill's reach.
@@ -128,6 +128,8 @@ function tcSkillDown(e,i){if(!tcLive())return;const s=aimSpec(i),q=lpt(e);
  if(tcFu&&tcFu.i==i){TOUCH_IN.sk={i,id:e.pointerId,x:q.x,y:q.y,s:tcFu.s,m:0,re:1};aimOff();AIM={i,s:tcFu.s,src:'t',re:1};$('s'+i).classList.add('aim');tcCancelOn();return}
  tcQuick(s);TOUCH_IN.sk={i,id:e.pointerId,x:q.x,y:q.y,s:null,m:0};
  if(s&&aimKey(i,'t')){TOUCH_IN.sk.s=s;tcCancelOn();return}
+ // Charged skills start on press and keep the drag aim until released.
+ if(s&&s.charge)TOUCH_IN.sk.s=s;
  // Instant skill (or not castable: cooldown, no mana... the normal cast shows why).
  command(LP,'skill',{i,btn:1})}
 function tcSkillUp(e,cancel){const k=TOUCH_IN.sk;TOUCH_IN.sk=null;const no=cancel||tcOverCancel(e);tcCancelFree();
@@ -135,7 +137,7 @@ function tcSkillUp(e,cancel){const k=TOUCH_IN.sk;TOUCH_IN.sk=null;const no=cance
  if(AIM&&AIM.src=='t'&&AIM.i==k.i){if(no){aimOff();return}const f=AIM.s.follow;aimCast();
   if(f){tcFu={i:k.i,s:aimSpec(k.i),until:performance.now()+f*1000+TC_FU_PAD};tcFuAim()}}
  // Releasing a held skill (Claws' charge) ends it, like letting go of the key.
- else if(!k.s&&LP)command(LP,'release',{btn:1})}
+ else if((!k.s||k.s.charge)&&LP)command(LP,'release',{btn:1})}
 
 // Follow-up shots (aimSpec().follow): while they last, CUR stays at the aimed direction from the player (tcTick).
 // TC_FU_PAD (ms) covers the first shot's frame and the trip to the host.

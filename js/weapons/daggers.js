@@ -108,5 +108,5 @@ function stealthView(){if(!LP)return;
  for(const pl of PL){const s=!pl.down&&!pl.gone&&state!='menu'&&isStl(pl),mine=ally(pl,viewPl());
   const tr=!s&&!pl.down&&!pl.gone&&state!='menu'&&(pl.fxb&FXB.trance);if(tr||pl.tinted)tranceTint(pl,!!tr);
   if(s&&mine)ghostSet(pl,true);else if(pl.ghosted)ghostSet(pl,false);
-  if(s&&!mine){pl.hid=1;pl.g.visible=pl.bar.visible=false;for(const o of[pl.shd,pl.bsk,pl.irune,pl.rvBar])if(o)o.visible=false;if(pl.nt)css(pl.nt,'display','none')}
+  if(s&&!mine){pl.hid=1;pl.g.visible=pl.bar.visible=false;for(const o of[pl.bsk,pl.irune,pl.rvBar])if(o)o.visible=false;if(pl.nt)css(pl.nt,'display','none')}
   else if(pl.hid){pl.hid=0;if(!pl.gone)pl.g.visible=pl.bar.visible=true}}}

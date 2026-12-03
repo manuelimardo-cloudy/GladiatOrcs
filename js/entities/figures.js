@@ -52,11 +52,13 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const dk=c=>new THREE.Color(c).multiplyScalar(.68).getHex(),SK=o.skin,DS=dk(o.skin),PK=o.punk,LE=PK?0x1c1c20:0x4a3020,BT=PK?0x121214:0x2e2218,MT=0x8c8f96,PD=PK?0xb81e24:MT,CL=PK?0x18181b:o.cloth,BR=o.cls!=null&&CLASS_BARE[o.cls],ORC=o.tusk&&!o.skel,th=o.skel?.62:o.fem?(ORC?.8:.88):1;
  g.add(blob(.7));
  const leg=x=>{const p=new THREE.Group();p.position.set(x,.72,0);p.userData.bone=1;
-  if(ORC)orcLeg(p,SK,th,LE,BT);else p.add(TC(.17*th,.135*th,.38,SK,0,-.19,0),SP(.135*th,SK,0,-.36,.01),TC(.14*th,.155*th,.17,o.skel?SK:LE,0,-.44,0),SP(.17,o.skel?SK:BT,0,-.6,.06,[1,.72,1.35]),SP(.1,o.skel?SK:BT,0,-.64,.24,[1.1,.6,1]));return p};
+  if(ORC)orcLeg(p,SK,th,LE,BT,o.cls);else p.add(TC(.17*th,.135*th,.38,SK,0,-.19,0),SP(.135*th,SK,0,-.36,.01),TC(.14*th,.155*th,.17,o.skel?SK:LE,0,-.44,0),SP(.17,o.skel?SK:BT,0,-.6,.06,[1,.72,1.35]),SP(.1,o.skel?SK:BT,0,-.64,.24,[1.1,.6,1]));return p};
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
   if(ORC)orcArm(p,Math.sign(x),SK,th,LE,ORC_SLEEVED[o.cls]);else p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?(ORC?.5:.56):.62,lx=o.fem&&ORC?.25:.22,lL=leg(-lx),lR=leg(lx),aL=arm(-ax),wp=arm(ax);
- const weaponMesh=weapon(o.w),lance=o.w==14?spearMount(weaponMesh):null;weaponMesh.userData.hand=1;if(lance)up.add(lance);else wp.add(weaponMesh);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
+ const weaponMesh=weapon(o.w),lance=o.w==14?spearMount(weaponMesh):null,guitar=o.w==21?guitarMount(weaponMesh):null;weaponMesh.userData.hand=1;if(lance||guitar)up.add(lance||guitar);else wp.add(weaponMesh);if(o.w==6||o.w==17){const c=weapon(o.w);c.userData.hand=1;aL.add(c)}
+ // Shaman: shield strapped to the off hand. Its height scale undoes the longer orc arms (aL.scale.y below).
+ if(o.shaman&&o.cls==1){const sh=shamanShield(),k=SHAMAN_SHIELD_SCALE;sh.position.set(-.13,-.62,.2);sh.rotation.y=-.6;sh.scale.set(k,k/(ORC?(o.fem?1.14:1.28):1),k);sh.userData.hand=1;aL.add(sh)}
  if(o.w==4&&o.bowS)weaponMesh.children[0].scale.setScalar(o.bowS);
  if(ORC)orcTorso(o,up,SK,CL,LE,BR);else{
  up.add(TC(.47,.45,.15,LE,0,.05,0,8,[1,1,.62]),B(.42,.42,.06,CL,0,-.18,.28),B(.42,.36,.06,CL,0,-.16,-.28));
@@ -83,7 +85,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.cls!=null&&CLASS_GEAR[o.cls])CLASS_GEAR[o.cls](gearKit(o,up,hd,aL,wp,lL,lR),o,up,hd,aL);
  if(o.skel&&o.w==4)boneQuiver(up);
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
- g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lance,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.06:.14):0};return g}
+ g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,lance,guitar,armS:wp.scale.y,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.06:.14):0};return g}
 // Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
 // weapon held in the hand) move to a child bone (forearm / shin) that pivots at the joint, so limbs can bend.
 const ELBOW={y:-.36,cut:-.33},KNEE={y:-.36,cut:-.28};
