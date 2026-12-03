@@ -195,7 +195,7 @@ function mudBubble(){const g=new THREE.Group();
  g.add(mesh(geo('Sphere',1.25,18,14),0,0,1.1,0,memo('mudbub',()=>new THREE.MeshBasicMaterial({color:MUDL,opacity:.28,transparent:true,depthWrite:false}))));S.add(g);return g}
 const mudUnstick=m=>{if(m.parent)m.parent.remove(m)};
 function mudDropFx(v){if(v.cone)kill(v.cone);v.cone=null;v.clumps.forEach(mudUnstick);if(v.ball)kill(v.ball);v.ball=null;if(v.reach)kill(v.reach);v.reach=null;if(v.bubble)kill(v.bubble);if(v.aura)kill(v.aura);v.clumps.length=0;v.bubble=v.aura=null}
-function mudPlayerFx(pl,dt){let v=MUDV.get(pl);if(!v){v={clumps:[],k:0,base:pl.g.scale.x};MUDV.set(pl,v)}
+function mudPlayerFx(pl,dt){let v=MUDV.get(pl);if(!v){v={clumps:[],k:0,base:pl.g.scale.x};MUDV.set(pl,v);for(let i=0;i<MUD_VARIANTS;i++)mudTex(i)}
  const k=mudK(pl),n=pl.mudN|0,p=pl.p;
  if(v.k!==k){v.k=k;pl.g.scale.setScalar(v.base*k);if(pl.pvpE&&pl.pvpE.baseScale)pl.pvpE.baseScale.setScalar(v.base*k)}
  const want=Math.min(MUD.particles.max,n);
@@ -221,6 +221,63 @@ function mudFxTick(dtGame){mudWallTick(dtGame);const dt=dtGame/TS;for(const pl o
  for(const[pl,v]of MUDV)if(!PL.includes(pl)){mudDropFx(v);MUDV.delete(pl)}}
 function mudReset(){MUDZ.length=MUDQ.length=MUDS.length=0;while(MUDW.length)mudWallDrop(0);for(const v of MUDV.values())mudDropFx(v);MUDV.clear()}
 
+// --- Muddy ground of the puddles ---
+// Half side of the painted square, in puddle radii: leaves room for the ragged edge and the stray drops.
+const MUD_PAD=1.2,MUD_VARIANTS=2;
+const mudStep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const mudMix=(a,b,t)=>a+(b-a)*t;
+// Paints variant n once: churned wet earth with a ragged edge (on average at the real radius), standing water,
+// footprints and pebbles.
+function mudPaint(n,g,half){const N=half*2,im=g.createImageData(N,N),d=im.data,H=new Float32Array(N*N),W=new Float32Array(N*N),o=n*17.3,
+  at=i=>(i-half)/half*MUD_PAD;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=at(x),v=at(y),i=y*N+x;if(u*u+v*v>1.7)continue;
+  const wet=mudStep(.52,.565,fbm(u*2.1+o+9,v*2.1+o+4,3)),
+  p=u*3.4+(fbm(u*2+o,v*2+7,2)-.5)*2.4,q=v*3.4+(fbm(u*2+5,v*2+o,2)-.5)*2.4;
+  W[i]=wet;H[i]=mudMix(fbm(p+o,q+o,3)+.07*fbm(u*15+o,v*15-o,2),.42,wet)}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=at(x),v=at(y),i=y*N+x,q=Math.hypot(u,v),a=Math.atan2(v,u),
+   edge=1+(fbm(Math.cos(a)*2.4+o,Math.sin(a)*2.4+o,3)-.5)*.3+(fbm(u*11+o,v*11+o,2)-.5)*.12,al=1-mudStep(edge-.07,edge+.025,q);
+  if(al<=0)continue;
+  const h=H[i],slope=(H[y>1?i-2*N:i]-H[y<N-2?i+2*N:i])+(H[x>1?i-2:i]-H[x<N-2?i+2:i]),wet=W[i],
+   tone=mudStep(.35,.85,h),rim=mudStep(.62,.98,q/edge),grain=(hsh(x+n*977,y)-.5)*6,light=1+Math.max(-.5,Math.min(.75,slope*4.5)),gloss=mudStep(.047,.113,slope)*62,
+   lip=mudStep(.74,.86,q/edge)*(1-mudStep(.9,.97,q/edge)),soak=mudStep(.89,.95,q/edge);
+  // A darker soaked middle, a raised churned lip and wet glints on the slopes facing the light.
+  let r=(mudMix(44,98,tone)+lip*42-rim*4)*light+grain+gloss,gr=(mudMix(26,61,tone)+lip*28-rim*3)*light+grain*.8+gloss*.82,b=(mudMix(14,33,tone)+lip*17-rim*2)*light+grain*.6+gloss*.62;
+  r*=1-soak*.42;gr*=1-soak*.44;b*=1-soak*.46;
+  if(wet>0){// Water: dark and smooth, reflecting the sky in streaks, with a bright line along the near bank.
+   const sky=mudStep(.52,.74,fbm(u*3+v*1.5+o,v*9-u*2+o,3)),bank=Math.max(0,wet-W[y>4?i-5*N-(x>4?5:0):i]);
+   r=mudMix(r,mudMix(46,112,sky)+bank*105,wet);gr=mudMix(gr,mudMix(28,92,sky)+bank*96,wet);b=mudMix(b,mudMix(16,76,sky)+bank*80,wet)}
+  d[i*4]=r;d[i*4+1]=gr;d[i*4+2]=b;d[i*4+3]=255*al*mudMix(.98,.9,rim)}
+ g.putImageData(im,0,0);
+ const k=half/MUD_PAD,R=(i,j)=>hsh(i+n*131,j),oval=(x,y,rx,ry,a,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,PI*2);g.fill()},
+  spot=(i,j,lo,hi)=>{const a=R(i,j)*PI*2,q=(lo+(hi-lo)*Math.sqrt(R(i,j+1)))*k;return[Math.cos(a)*q,Math.sin(a)*q]};
+ // Two trails of footprints stamped into the mud: a lit lip below a dark hollow.
+ for(let t=0;t<2;t++){const[sx,sy]=spot(t,31,.2,.55),a=R(t,35)*PI*2;
+  for(let s=0;s<4;s++){const f=(s-1.5)*.17*k,w=(s%2?.055:-.055)*k,x=sx+Math.cos(a)*f-Math.sin(a)*w,y=sy+Math.sin(a)*f+Math.cos(a)*w;
+   if(Math.hypot(x,y)>.82*k)continue;
+   for(const[dy,c]of[[3,'rgba(168,122,80,.6)'],[0,'rgba(18,9,4,.8)']]){oval(x,y+dy,.056*k,.036*k,a,c);oval(x+Math.cos(a)*.08*k,y+Math.sin(a)*.08*k+dy,.024*k,.031*k,a,c)}}}
+ for(let i=0;i<26;i++){const[x,y]=spot(i,41,0,.9),s=(.008+R(i,45)*.019)*k,a=R(i,47)*PI;
+  oval(x+2,y+3,s,s*.7,a,'rgba(20,11,5,.55)');oval(x,y,s,s*.7,a,i%3?'#5e4631':'#7c6549');oval(x-s*.25,y-s*.25,s*.4,s*.25,a,'rgba(255,232,196,.5)')}
+ // Drops thrown past the edge.
+ for(let i=0;i<34;i++){const[x,y]=spot(i,51,1.03,1.15),s=(.008+R(i,55)*.022)*k;
+  oval(x,y,s,s*.8,R(i,57)*PI,'rgba(74,48,28,.85)');oval(x-s*.3,y-s*.3,s*.3,s*.2,0,'rgba(190,150,105,.6)')}}
+const mudTex=n=>memo('mudtex'+n,()=>canvasTex(384,(g,half)=>mudPaint(n,g,half)));
+// A random spot inside the puddle, away from its edge.
+const mudSpot=(r,far)=>{const a=rnd(0,PI*2),d=far*r*Math.sqrt(Math.random());return{x:Math.cos(a)*d,z:Math.sin(a)*d}};
+// The whole puddle: painted ground, lumps and stones in relief and bubbles that swell and burst.
+function mudGround(x,z,r,du){const root=new THREE.Group(),ground=flat(geo('Plane',2,2),tintMat(0xffffff,mudTex(Math.floor(Math.random()*MUD_VARIANTS))),0,.07,0),
+  few=LOWFX?.5:1,lumps=[],bubbles=[];
+ root.position.set(x,0,z);ground.scale.set(r*MUD_PAD,r*MUD_PAD,1);ground.rotation.z=rnd(0,PI*2);ground.renderOrder=1;root.add(ground);
+ for(let i=0,n=Math.round(Math.min(30,6+r*r*.7)*few);i<n;i++){const p=mudSpot(r,.9),s=rnd(.08,.19),m=mesh(geo('Dodecahedron',1,0),0,p.x,.07,p.z,M(i%3?MUDD:MUDC,0x160c05));
+  m.rotation.y=rnd(0,PI*2);root.add(m);lumps.push({m,s})}
+ const newBubble=(b,t)=>{const p=mudSpot(r,.8);b.m.position.set(p.x,.07,p.z);b.s=rnd(.2,.42);b.t=t+rnd(0,.9);b.d=rnd(.45,1.1)};
+ for(let i=0,n=Math.round(Math.min(14,4+r*1.4)*few);i<n;i++){const m=mesh(geo('Sphere',1,10,5,0,PI*2,0,PI/2),0,0,0,0,M(MUDD,i%3?0x140a04:0x1e1108)),b={m},glint=mesh(geo('Sphere',.22,6,4),0,-.35,.82,-.35,MB(0xf2dcc0));m.add(glint);root.add(m);newBubble(b,0);bubbles.push(b)}
+ vobj(root,du,(q,u)=>{const f=Math.min(1,(1-u)*du/.5),spread=.7+.3*mudStep(0,.15,q.t);
+  root.scale.set(spread,1,spread);ground.material.opacity=f;
+  for(const{m,s}of lumps)m.scale.set(s*f,s*.5*f,s*f);
+  for(const b of bubbles){let k=(q.t-b.t)/b.d;
+   if(k>=1){if(f>=1){const p=b.m.position;for(let i=0;i<3;i++)BITS.add(particle(x+p.x,.2,z+p.z,i%2?MUDC:MUDL,{size:b.s*.35,vx:rnd(-1.5,1.5),vy:rnd(1.5,3.5),vz:rnd(-1.5,1.5)}))}newBubble(b,q.t);k=-1}
+   const s=k<0?0:b.s*Math.sqrt(k)*f;b.m.visible=s>0;b.m.scale.set(s,s*.8,s)}})}
+
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX,{
  mudslam(x,z,r){decal('wave',x,z,r,MUDC,{from:.25,life:.4,alpha:.85});quake(x,z,.12);for(let i=0;i<18;i++){const a=rnd(0,PI*2),d=rnd(.5,r);BITS.add(particle(x+Math.cos(a)*d,.3,z+Math.sin(a)*d,i%2?MUDC:MUDD,{size:rnd(.1,.2),vx:Math.cos(a)*2,vy:rnd(2,5),vz:Math.sin(a)*2}))}},
@@ -229,8 +286,7 @@ Object.assign(VX,{
   for(let i=0;i<30;i++){const a=rnd(0,PI*2),d=rnd(0,r);BITS.add(particle(x+Math.cos(a)*d,.4,z+Math.sin(a)*d,i%2?MUDC:MUDD,{size:rnd(.14,.3),vx:Math.cos(a)*3,vy:rnd(4,9),vz:Math.sin(a)*3}))}
   VX.mudpuddle(x,z,r,du)},
  // A slowing puddle; it fades out during its last half second.
- mudpuddle(x,z,r,du){const m=flat(geo('Circle',1,36),fx(MUDD,.8,{depthWrite:false}),x,.07,z);m.scale.setScalar(r);
-  vobj(m,du,(q,u)=>{m.material.opacity=.8*Math.min(1,(1-u)*du/.5)})},
+ mudpuddle(x,z,r,du){mudGround(x,z,r,du)},
  mudcrash(x,z,r,wall){decal('wave',x,z,r*1.1,MUDL,{from:.1,life:.45,alpha:.95});decal('splat',x,z,r*.9,MUDD,{life:3,alpha:.9});puff(x,z,r*.6,MUDC,wall?34:20);quake(x,z,wall?.45:.25);
   for(let i=0;i<(wall?44:26);i++){const a=rnd(0,PI*2),d=rnd(0,r*.6);BITS.add(particle(x+Math.cos(a)*d,.5,z+Math.sin(a)*d,i%2?MUDC:MUDD,{size:rnd(.14,wall?.4:.28),vx:Math.cos(a)*rnd(3,7),vy:rnd(4,wall?12:8),vz:Math.sin(a)*rnd(3,7)}))}},
  // One wave of Mud Tide: mud bursting along its band of the cone.
