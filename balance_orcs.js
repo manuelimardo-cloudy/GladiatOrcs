@@ -90,8 +90,8 @@ const ATTR_PER = {
 const CLASSES = [
 // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
   ['Warrior Axe',              1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  140,  85,    13,       4,      4,       19,       0,   2,     1.5,    0.25,         0.4 ],
-  ['Shaman Mace',              1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.3,    0.25,         0.35 ],
-  ["Hunter's Bow",             1.387,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.5,   0,     0.2,    0.15,         0.4 ],
+  ['Shaman Mace',              1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
+  ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.3,   1.4,     0.24,    0.25,         0.4 ],
   ['Druid Staff',              1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.25 ],
   ['Claws',                    2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   1.8,     1.6,    0.3,         0.30 ],
   ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.8,       4,        0,   2,     1.4,    0.3,         0.20 ],
@@ -101,8 +101,8 @@ const CLASSES = [
   ['Two-Handed Spear',         1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.30,         0.3 ],
   ['Ice Staff',                0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
   ['Necromancer Rod',          2.04234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.35,         0.25 ],
-  ['Dual Daggers',             2.3,  80,   2.8,      0,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       23,       0,   1.8,     1.9,    0.3,         0.30 ],
-  ['Illusion Orb',             1.36,     0,   8,      0.25,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.25,         0.4 ],
+  ['Dual Daggers',             2.6,  70,   2.9,      0.1,    0,    0,      2,     0,  0,  0,   0.38,   90,  80,    11,       10,      5.5,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
+  ['Illusion Orb',             1.36,     0,   8,      0.15,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.4,     1.8,    0.25,         0.4 ],
   ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
   ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
 ];
@@ -122,7 +122,7 @@ const ABILITIES = [
   ['Stone Claw Totem',          [10, 9.3, 8.6, 8, 7.2],          [25, 29, 32, 36, 41]     ],
   // Hunter bow
   ['Arrow Rain',                [8, 7.4, 6.9, 6.4, 5.8],         [25, 29, 32, 36, 41]     ],
-  ['Piercing Arrow',            [3.5, 3.3, 3, 3, 2.8],           [9, 10, 12, 13, 15]      ],
+  ['Piercing Arrow',            [4.6, 4.3, 4, 3.5, 3],           [12, 13, 14, 15, 16]      ],
   ['Poisoned Arrows',           [35, 32.2, 29.4, 26.6, 22.8],    [31.25, 36, 41, 45, 52]  ],
   // Druid staff
   ['Entangling Roots',          [4.16667, 4, 3.8, 3.5, 3.3],     [26, 28, 30, 32, 34]     ],
@@ -161,8 +161,8 @@ const ABILITIES = [
   ['Summon Skeletons',          [18, 16.6, 15.1, 13.7, 11.7],    [22, 25, 29, 32, 36]     ],
   ['Shadow Hook',             [20, 18.4, 16.8, 15.2, 13],      [25, 29, 32, 36, 41]     ],
   // Double daggers
-  ['Evil Blade',                [11, 10.2, 9.5, 8.8, 7.9],       [20, 23, 26, 29, 33]     ],
-  ['Stealth',                   [14, 12.9, 11.8, 10.6, 9.1],     [25, 29, 32, 36, 41]     ],
+  ['Evil Blade',                [11, 10.2, 9.5, 8.8, 7.9],       [18, 20, 23, 26, 29]     ],
+  ['Stealth',                   [14, 12.9, 11.8, 10.6, 9.1],     [24, 26, 28, 32, 36]     ],
   ['Stab & Slash',              [25, 23, 21, 19, 16.2],          [25, 29, 32, 36, 41]     ],
   // Illusionist (the mana to MOVE the clone is configured in ILLUSION.clone.manaMover)
   ['Soulmate',                  [7, 6.5, 6, 5.6, 5],             [40, 43, 45, 47, 49]     ],
@@ -202,7 +202,7 @@ const TOTEMS = {
   // In the "empowered" blocks (lists = level of that totem's ability): health = multiplier of the totem's health
   // (only matters in the arena, where they can be broken) and novaRadius = radius of the nova on placement.
   // damage and ap = per shot; every = seconds between shots
-  fire: { dur: 25, every: [0.9, 0.8, 0.7, 0.6, 0.5], range: [9, 10, 11, 12, 13], damage: [13.096, 14, 16, 17.8, 20], ap: 0.4,
+  fire: { dur: 25, every: [0.9, 0.8, 0.7, 0.6, 0.5], range: [8, 8.5, 9, 9.5, 10], damage: [13.096, 14, 16, 17.8, 20], ap: 0.4,
     // damage nova (novaDamage + apNova) that slows "slow" (fraction) for "slowDur" s;
     // damage = extra damage of its shots (fraction), speed = how much faster it fires (fraction)
     empowered: { health: 1.5, novaRadius: 7, novaDamage: [24, 28, 31, 33, 35], apNova: 0.7,
@@ -338,10 +338,12 @@ const DAGGERS = {
   // dur = seconds of the debuff (and of the speed gained); vel = speed gained by the dagger user; slow = speed the target KEEPS
   // healthMax = fraction of the target's max health removed, spread over "pulses" during "damageDur" seconds
   // ap = TOTAL extra damage (AP x ap) spread over the same pulses; added to the % of health
-  blade: { range: 15, width: 0.4, dur: 10, vel: 0.2, slow: 0.80, healthMax: [0.2, 0.225, 0.25, 0.275, 0.3], ap: 0.5, damageDur: 5, pulses: 10 },
-  // sinDamage = seconds without taking damage required to use it; vel = speed KEPT; ataque / power = multiplier on exit
-  stealth: { dur: 8, sinDamage: 5, vel: 0.64, attack: [5, 6, 6.5, 7, 7.5], power: 2 },
-  slash: { arc: 80, range: 5, damage: [64, 68, 74, 80, 88], ap: 2 },
+  blade: { range: 15, width: 0.4, dur: 10, vel: 0.2, slow: 0.80, healthMax: [0.225, 0.25, 0.275, 0.3, 0.325], ap: 0.5, damageDur: 5, pulses: 10 },
+  // sinDamage = seconds without taking damage required to use it; vel = speed KEPT; attack / power = multiplier on exit
+  // On entering: recovers (heal + AP x apHeal) of the health missing at that moment, spread evenly over healDur seconds
+  stealth: { dur: 8, sinDamage: 5, vel: 0.64, attack: [5, 6, 6.5, 7, 7.5], power: 2,
+    heal: [0.2, 0.225, 0.25, 0.275, 0.3], apHeal: 0.001, healDur: 3 },
+  slash: { arc: 180, range: 7, damage: [84, 94, 104, 114, 124], ap: 2 },
 };
 
 // ===== ILLUSIONIST (orb of illusions) =====
@@ -431,4 +433,7 @@ const ARENA_SETTINGS = {
   potionWarReduction: 0.25,
   frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
   frenzyDur: 9,
+  radius: 22,               // radius of the fighting ring (both maps)
+  bigPlayers: 5,            // from this many players (bots included) the ring uses bigRadius
+  bigRadius: 26,            // larger ring for big matches; past ~26 the ring starts swallowing the world's walls around the centre
 };

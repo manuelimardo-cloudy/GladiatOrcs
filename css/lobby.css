@@ -177,3 +177,9 @@ html.sh .cls-modal .cls-box{width:min(680px,calc(var(--zw)*96));padding-right:22
 #lobby .map-pick,#lobby .privbtn{font-family:var(--fb);font-weight:bold}#lobby .copylink{color:#f5d58a;font-family:var(--fb)}
 #lobby .code-col{display:flex;flex-direction:column;align-items:center;gap:2px}
 #lobby .head .code{font-size:clamp(34px,7vw,48px);letter-spacing:4px}#lobby .head .code .code-l{font-size:clamp(26px,5.5vw,38px)}
+
+.cls-rand{display:block;margin:8px auto 0;align-self:center}
+/* Bot rows (class select + team + level select + ✕) must fit the row: the selects shrink instead of pushing ✕ out. */
+#lobby .pl .pl-cls:has(.pl-sel){display:flex;align-items:center;flex:0 1 auto;min-width:0}
+#lobby .pl .pl-st:has(.pl-sel){flex:0 1 auto;min-width:0;display:flex}
+#lobby .pl .pl-sel{min-width:0;flex:0 1 auto;text-overflow:ellipsis}
