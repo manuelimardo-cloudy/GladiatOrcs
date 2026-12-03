@@ -219,10 +219,12 @@ function bardHud(who){if(who.w!=16||!who.brSong)return;
  for(let i=0;i<3;i++){const el=$('s'+i);el.querySelector('u').style.height='0%';txt(el.querySelector('em'),tl('hud.free'));css(el,'opacity',1)}}
 
 // --- Visuals (host and guests) ---
-// What travels in the snapshot per player: leap progress (bits 0-6), passive stacks (7-9), then one bit per state:
+// What travels in the snapshot per player: leap progress (bits 0-6), passive stacks (low 3 bits in 7-9, fourth bit in 24), then one bit per state:
 // song armed (10), dance speed (11), drum boost (12), cc resistance (13), damage reduction (14), walking through units (15), drumming (16),
 // then the song aura (17-23).
-const bardSnap=pl=>(pl.brj?1+Math.floor(99*Math.min(1,pl.brj.t/pl.brj.dur)):0)+128*Math.min(7,bardStacks(pl))+(pl.brSong?1024:0)+(pl.brSpdT>0||pl.brCalmT>0?2048:0)+
+const bardSnapStacks=st=>(st>>7&7)|(st>>24&1)<<3;
+const bardStackBits=n=>128*(n&7)+16777216*(n>>3&1);
+const bardSnap=pl=>(pl.brj?1+Math.floor(99*Math.min(1,pl.brj.t/pl.brj.dur)):0)+bardStackBits(Math.min(15,bardStacks(pl)))+(pl.brSong?1024:0)+(pl.brSpdT>0||pl.brCalmT>0?2048:0)+
  (pl.brBoostT>0?4096:0)+(pl.brResT>0?8192:0)+(pl.brRedT>0?16384:0)+(pl.brPassT>0?32768:0)+(pl.chan&&pl.chan.k=='drums'?65536:0)+
  // Song aura: kind (bits 17-18) and share of its duration left (bits 19-23).
  (pl.brAT>0?131072*pl.brA+524288*Math.ceil(31*Math.min(1,pl.brAT/songDur(pl.brA))):0);
@@ -231,7 +233,8 @@ function bardNote(c){const g=new THREE.Group(),m=fx(c,.95,{depthWrite:false});
  const head=mesh(geo('Sphere',.13,8,6),0,0,0,0,m);head.scale.set(1.25,.9,.8);head.rotation.z=.4;
  const flag=mesh(geo('Box',.2,.07,.04),0,.19,.4,0,m);flag.rotation.z=-.6;
  g.add(head,mesh(geo('Box',.045,.46,.04),0,.12,.22,0,m),flag);return g}
-// Passive aura, Musical Sonata: yellow and light blue, softer than the songs, with one note per stack circling its edge.
+// Passive aura, Musical Sonata: yellow and light blue, softer than the songs, with BARD_NOTES_PER_STACK notes per stack circling its edge.
+const BARD_NOTES_PER_STACK=3;
 function bardSonata(){const g=new THREE.Group(),r=BARD.passive.radius,parts=[];
  const add=(parent,geom,col,op,y)=>{const m=flat(geom,fx(col,op,{depthWrite:false}),0,y,0);m.userData.op=op;parts.push(m);parent.add(m);return m};
  const ring=(a,b,arc=PI*2,start=0)=>geo('Ring',a,b,64,1,start,arc);
@@ -240,16 +243,17 @@ function bardSonata(){const g=new THREE.Group(),r=BARD.passive.radius,parts=[];
  const spin=new THREE.Group();g.add(spin);
  for(let i=0;i<3;i++)add(spin,ring(r-.42,r-.39,PI*.4,i*PI*2/3),BARDB,.5,.014);
  const pulse=add(g,ring(.9,1),BARDY,.4,.01);
- const notes=[];for(let i=0;i<BARD.passive.max;i++){const n=bardNote(i%2?BARDB:BARDY);notes.push(n);g.add(n)}
+ const notes=[];for(let i=0;i<BARD.passive.max*BARD_NOTES_PER_STACK;i++){const n=bardNote(i%2?BARDB:BARDY);notes.push(n);g.add(n)}
  S.add(g);return{g,r,parts,spin,pulse,notes,age:0}}
-// n = passive stacks of the bard (0 = no aura): it grows brighter and gains a note with each one.
+// n = passive stacks of the bard (0 = no aura): it grows brighter and gains more notes with each one.
 function bardSonataFx(v,pl,n,dt){if(!n){if(v.sonata){kill(v.sonata.g);v.sonata=null}return}
  const a=v.sonata||(v.sonata=bardSonata()),t=T/TS,k=.55+.45*Math.min(1,n/BARD.passive.max);a.age+=dt;const grow=Math.min(1,a.age/.22);
  a.g.position.set(pl.p.x,.11,pl.p.z);a.g.scale.set(grow,1,grow);
  for(const m of a.parts)m.material.opacity=m.userData.op*k;
  a.spin.rotation.y=-t*.9;
  const u=t*.6%1,s=a.r*(.15+.85*u);a.pulse.scale.set(s,s,1);a.pulse.material.opacity=a.pulse.userData.op*(1-u)*k;
- a.notes.forEach((m,i)=>{m.visible=i<n;const q=-t*.7+i*PI*2/n;
+ const shown=n*BARD_NOTES_PER_STACK;
+ a.notes.forEach((m,i)=>{m.visible=i<shown;const q=-t*.7+i*PI*2/shown;
   m.position.set(Math.cos(q)*(a.r-.1),.55+.2*Math.sin(t*3+i*1.7),Math.sin(q)*(a.r-.1));m.rotation.y=-q+PI/2;m.scale.setScalar(1.1)});
  if(often(2+n,dt)){const q=rnd(0,PI*2),d=a.r*rnd(.4,1);glow(pl.p.x+Math.cos(q)*d,.2,pl.p.z+Math.sin(q)*d,Math.random()<.5?BARDY:BARDB,{vy:.8,size:.2,life:.6,alpha:.45})}}
 // The passive aura is only shown to the bard and its allies.
@@ -299,7 +303,7 @@ function bardCovered(){const M=new Map();
   for(const pl of PL)if(!stlHidden(pl)&&inSong(pl,bd,k)){let s=M.get(pl);if(!s)M.set(pl,s=new Set());s.add(k)}}
  return M}
 function bardPlayerFx(pl,dt){let v=BDV.get(pl);if(!v){v={};BDV.set(pl,v)}
- const st=bardSt(pl),air=st&127,n=st>>7&7,p=pl.p,t=T/TS,alive=!pl.down&&!pl.gone,hidden=!alive||stlHidden(pl);
+ const st=bardSt(pl),air=st&127,n=bardSnapStacks(st),p=pl.p,t=T/TS,alive=!pl.down&&!pl.gone,hidden=!alive||stlHidden(pl);
  bardSonataFx(v,pl,!hidden&&sonataSeen(pl)?n:0,dt);
  bardAuraFx(v,pl,hidden?0:st>>17&3,(st>>19&31)/31,dt);
  // Leap arc. The height is only visual (collisions and aiming use x and z).
@@ -322,7 +326,7 @@ function bardFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set();
  const songs=bardCovered();
  for(const pl of PL)bardMarks(BDV.get(pl),pl,songs.get(pl),dt);
  // Blue motes rise from whoever has its mana regeneration raised by a passive aura.
- for(const pl of PL)if(!stlHidden(pl)&&PL.some(bd=>bardSt(bd)>>7&7&&sonataSeen(bd)&&inSonata(pl,bd))&&often(5,dt))
+ for(const pl of PL)if(!stlHidden(pl)&&PL.some(bd=>bardSnapStacks(bardSt(bd))&&sonataSeen(bd)&&inSonata(pl,bd))&&often(5,dt))
   glow(pl.p.x+rnd(-.5,.5),rnd(.1,.8),pl.p.z+rnd(-.5,.5),BARDB,{vy:1.1,size:.22,life:.45,alpha:.7});
  for(const[pl,v]of BDV)if(!PL.includes(pl)){bardDropFx(v);BDV.delete(pl)}
  const mark=(key,p)=>{let m=BDE.get(key);if(!m){m=BARDVUL.clone();S.add(m);BDE.set(key,m)}seen.add(key);m.position.set(p.x,0,p.z);m.rotation.y=t*5};

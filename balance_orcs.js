@@ -89,24 +89,24 @@ const ATTR_PER = {
 //  Do NOT change the order of the rows.
 const CLASSES = [
 // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  ['Warrior Axe',              1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.4 ],
-  ['Shaman Mace',              1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
+  ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,  0,   1,     0,  0,  0,   0.74,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.4 ],
+  ['Shaman Mace',              1.0909,   90,   3.32,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
   ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.3,   1.4,     0.24,    0.25,         0.4 ],
-  ['Druid Staff',              1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.25 ],
-  ['Claws',                    2,       120,   2.6,    0.1,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       16,       0,   1.8,     1.6,    0.3,         0.30 ],
-  ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.8,       4,        0,   2,     1.4,    0.3,         0.20 ],
-  ['Fire Staff',               0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  110,    12,       10,      6,       31,       0,   1,     2,    0.25,         0.30 ],
+  ['Druid Staff',              1.33333, 100,   2.9,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.25 ],
+  ['Claws',                    1,8       120,   3.2,    0.2,  0.1,  0,      2,     0,  0,  0,   0.80,  120,  110,    12,       5,      4,       18,       0,   1.8,     1.65,    0.3,         0.30 ],
+  ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.4,   165,  90,    15,       12,      2.9,       4,        0,   2,     1.4,    0.3,         0.20 ],
+  ['Fire Staff',               0.9009,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.55,  90,  110,    12,       10,      5,       31,       0,   1,     2,    0.25,         0.30 ],
   ['Alchemy Potions',          1.327,     0,  13,      0,    0,    0,      1,     0,  0,  0,   1.05,   80,  100,    10,       10,      3,       13,       0,   1.5,     1.4,    0.15,         0.30 ],
   ['Two-Handed Hammer',        0.98144, 150,   3,      0,    0,    0,      1,     0,  0,  0,   1,  110,  90,    9,       5,      4,       20,      0,   1.1,     1.7,    0.45,         0.25 ],
   ['Two-Handed Spear',         1.72162,   0,   3,      0,    0,    0,      1,     0,  0,  0,   0.9,   90,  85,    10,       5,      5,       24,       0,   1.8,     1,    0.30,         0.3 ],
   ['Ice Staff',                0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
-  ['Necromancer Rod',          2.04234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.35,         0.25 ],
-  ['Dual Daggers',             2.6,  70,   2.9,      0.1,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.5,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
+  ['Necromancer Rod',          1.84234,   0,  17,      0,    0,    0,      1,     0,  0,  0,   0.5,   70,  105,    8,       6,      2,       12,       0,   1.4,     1.8,    0.35,         0.25 ],
+  ['Dual Daggers',             3.5,  70,   2.3,      0.1,    0,    0,      2,     0,  0,  0,   0.35,   90,  80,    11,       10,      5.1,       24,       0,   1.8,     1.9,    0.3,         0.30 ],
   ['Illusion Orb',             1.36,     0,   8,      0.05,    0,    0.05,      1,     0,  0,  0,   0.75,  90,  70,    9,       15,      2.5,       20,       0,   1.5,     1.6,    0.15,         0.2 ],
   ["Warlock's Book",           1.1,     0,  14,      0,      0,    0,        1,     0,  0,  0,   0.45,  85,  100,    8.5,       8,      2,       1,        0,   1.2,     1.6,    0.3,         0 ],
-  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  75,  105,    11,       10,      3.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
-  ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.8,   90,  110,    10,       10,      3.5,       16,       0,   1.5,     1.8,    0.25,         0.3 ],
-  ['Priest Staff',             0.9012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
+  ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,    0,        2,     0,  0,  0,   0.45,  74,  105,    12,       10,      4.2,       20,       0,   1.1,     0.2,    0.25,         0.3 ],
+  ['Bard Guitar',              1.3,       0,  11,      0,    0,    0,      2,     0,  0,  0,   0.8,   80,  110,    9,       9,      3,       14,       0,   1.4,     1.7,    0.25,         0.25 ],
+  ['Priest Staff',             1.012,    0,  11,      0,    0,    0,      1,     0,  0,  0,   0.5,   90,  115,    10,       11,      6,       31,       0,   1.5,     1,    0.20,         0.25 ],
 ];
 
 // ===== COOLDOWN AND MANA OF THE ABILITIES =====
@@ -313,10 +313,10 @@ const HAMMER = {
 
 // ===== TWO-HANDED SPEAR =====
 const SPEAR = {
-  passive: { ms: 0.145, dur: 4.5, max: 5 },                                // passive: move speed per stack when hitting a rival orc
+  passive: { ms: 0.145, dur: 4.5, max: 4 },                                // passive: move speed per stack when hitting a rival orc
   basic: { len: 4.5, w: 1.2 },
-  lunge: { dash: 5, speed: 80, delay: 0.6, len: 8, w: 0.7, damage: [70.8, 80, 90, 100, 111], ap: 2 },
-  multi: { arc: 90, r: 7, dur: 4, n: 16, damage: [198.6, 220, 235, 245, 255], ap: 7, stacks: 2 },                // damage and ap = total damage
+  lunge: { dash: 6, speed: 70, delay: 0.4, len: 6, w: 0.3, damage: [70.8, 80, 90, 100, 111], ap: 2 },
+  multi: { arc: 100, r: 7, dur: 4, n: 16, damage: [198.6, 220, 235, 245, 255], ap: 7, stacks: 2 },                // damage and ap = total damage
   charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.8, damage: [35, 40, 45, 55, 60], ap: 2, spin: 0.45 },
 };
 
@@ -419,8 +419,8 @@ const WINDBLADE = {
   // combo basic hit. dm = AD multiplier of each hit (the first two are arc slashes; the third is the flying cut).
   // window = seconds since the last slash, without attacking, after which the combo restarts; cooldown = seconds without attacking after the cut
   // warning = channel seconds before the cut is released (standing still, with the direction already fixed and marked on the ground)
-  combo: { dm: [1, 0.7, 1.6], window: 1.8, cooldown: 0.8, warning: 0.25 },     // NOTE: dm is per combo hit, not per level
-  cut: { range: 9, vel: 24, width: 0.8 },
+  combo: { dm: [1, 0.7, 1.6], window: 1.8, cooldown: 0.6, warning: 0.15 },     // NOTE: dm is per combo hit, not per level
+  cut: { range: 15, vel: 28, width: 0.75 },
   // cut bleed (TOTAL damage of each charge, stackable). healOrc / healMonster = share of damage dealt that heals
   bleed: { damage: 65, ap: 0.15, dur: 3, every: 0.5, healOrc: 0.6, healMonster: 0.15 },
   // passive. apVel = movement speed per point of AP (0.001 = +0.1 %); steal = speed stolen with basic hits on orcs (+ apSteal per AP)
@@ -428,12 +428,12 @@ const WINDBLADE = {
   // the two slashes deflect ONE projectile. active: false turns it off; cooldown = seconds until another can be deflected; window = seconds it lasts; dm = multiplier of the returned damage
   deflect: { active: true, cooldown: 8, window: 0.18, rangeExtra: 0.4, dm: 1 },
   // Cut clone: dist = dash length; delay = seconds before the clone comes after you; slow = speed KEPT
-  clone: { dist: 12, vel: 60, width: 1.2, delay: 1, velClone: 40, damage1: [40, 45, 48, 50, 58], ap1: 0.2, damage2: [65, 69, 75, 92, 107], ap2: 0.55, slow: 0.9, slowDur: 2 },
+  clone: { dist: 12, vel: 60, width: 1.8, delay: 1, velClone: 95, damage1: [40, 45, 48, 50, 58], ap1: 0.2, damage2: [65, 75, 85, 95, 105], ap2: 0.55, slow: 0.8, slowDur: 2 },
   // Wind cuts: extra = extra bleed damage (+ apExtra per point of AP: 0.003 = +0.3 %)
-  cuts: { dur: 6, attacks: 4, extra: [0.1, 0.14, 0.18, 0.22, 0.25], apExtra: 0.003 },
+  cuts: { dur: 6, attacks: 5, extra: [0.1, 0.14, 0.18, 0.22, 0.25], apExtra: 0.003 },
   // Wind leap. strikes = attacks of each clone (+ apStrikes per point of AP, rounded down);
   // velClone = times YOUR speed; cloneHealth = max seconds a clone lasts
-  jump: { def: 7, max: 10, air: 1, radius: 3.5, damage: [45, 55, 60, 85, 99], ap: 1, cloneDamage: [10, 11, 13, 14, 16], cloneAp: 0.15, strikes: 3, apStrikes: 0.02, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 20 },
+  jump: { def: 7, max: 11, air: 1, radius: 4.5, damage: [45, 55, 60, 85, 99], ap: 1, cloneDamage: [10, 11, 13, 14, 16], cloneAp: 0.15, strikes: 4, apStrikes: 0.02, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 25 },
 };
 
 // ===== BARD GUITAR (war musician: rustic guitar and a small side drum) =====
