@@ -45,13 +45,14 @@ html.touch .bar.mp{height:calc(2.2*var(--u))}html.touch .bar.mp span{font-size:c
 html.touch .bar.xp{height:calc(.9*var(--u))}html.touch .bar.xp span{display:none}
 html.touch #wbhud{left:50%;top:auto;bottom:calc(var(--sb) + 14*var(--u));transform:translateX(-50%)}
 
-/* --- Bottom-right: skill arc. Each button is placed by its center (--x, --y in u, from the basic attack's center, y up) and size --d. --- */
+/* --- Bottom-right: skill arc. Each button is placed by its center (--x, --y in u, from an anchor 11u from the bottom-right corner, y up) and size --d.
+   Skill 2 sits in the corner; skills 1 and 3 arc around it. --- */
 html.touch #skills{position:absolute;inset:0;display:block;pointer-events:none}
 html.touch #skills button,html.touch #tc-dash,html.touch .tc-up{position:absolute;padding:0;width:calc(var(--d)*var(--u));height:calc(var(--d)*var(--u));
- right:calc(var(--sr) + (17 - var(--x) - var(--d) / 2)*var(--u));bottom:calc(var(--sb) + (17 + var(--y) - var(--d) / 2)*var(--u));
+ right:calc(var(--sr) + (11 - var(--x) - var(--d) / 2)*var(--u));bottom:calc(var(--sb) + (11 + var(--y) - var(--d) / 2)*var(--u));
  border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;background:rgba(30,24,18,.78);box-shadow:0 2px 8px rgba(0,0,0,.6)}
-html.touch #s4{--x:0;--y:0;--d:22;font-size:calc(8*var(--u));border-width:3px}
-html.touch #s0{--x:-26;--y:-1;--d:17.25}html.touch #s1{--x:-19;--y:18;--d:17.25}html.touch #s2{--x:-1;--y:26;--d:17.25}
+html.touch #s4{--x:-4;--y:44.75;--d:18;font-size:calc(8*var(--u));border-width:3px}
+html.touch #s0{--x:-19.75;--y:1.5;--d:17.25}html.touch #s1{--x:0;--y:2;--d:17.25}html.touch #s2{--x:0;--y:21.75;--d:17.25}
 html.touch #s0,html.touch #s1,html.touch #s2{font-size:calc(5.75*var(--u))}
 html.touch #skills button small{font-size:calc(2.65*var(--u));margin-top:calc(.5*var(--u));max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.touch #s4 small{font-size:calc(2.6*var(--u))}
@@ -63,7 +64,7 @@ html.touch #skills #s3{--d:8;right:auto;bottom:calc(var(--sb) + 2.5*var(--u));le
 html.touch #skills #s3.nopas{display:none}
 html.touch #s3 small{display:none}html.touch #s3 b{top:auto;bottom:-1px;right:auto;left:50%;transform:translateX(-50%);font-size:calc(2.4*var(--u))}
 /* Dash: left of the first skill, low, clear of the bars; charges as a number, recharge as a ring sweep (--k from touch.js). */
-html.touch #tc-dash{--x:-48;--y:-5;--d:15;pointer-events:auto;border-width:2px;color:#9fe0ff;--k:0}
+html.touch #tc-dash{--x:-41.75;--y:1;--d:15;pointer-events:auto;border-width:2px;color:#9fe0ff;--k:0}
 html.touch #tc-dash svg{width:calc(7*var(--u));height:calc(7*var(--u))}
 html.touch #tc-dash::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(79,195,247,.35) calc(var(--k)*360deg),transparent 0);pointer-events:none}
 html.touch #tc-dash.off{opacity:.5}
@@ -71,12 +72,16 @@ html.touch #tc-st{position:absolute;top:calc(1*var(--u));right:calc(2.2*var(--u)
 /* Level-up arrows: outside the arc, one per skill that can take a point. */
 html.touch .tc-up{--d:7;display:none;pointer-events:auto;border:2px solid #ffd24a;background:rgba(60,44,14,.9);color:#ffd24a}
 html.touch .tc-up svg{width:calc(4.5*var(--u));height:calc(4.5*var(--u))}
-html.touch .tc-up[data-i="0"]{--x:-36;--y:8}html.touch .tc-up[data-i="1"]{--x:-29;--y:27}html.touch .tc-up[data-i="2"]{--x:-10;--y:35}
+html.touch .tc-up[data-i="0"]{--x:-29.75;--y:10.5}html.touch .tc-up[data-i="1"]{--x:-10;--y:12}html.touch .tc-up[data-i="2"]{--x:-9;--y:30.75}
 html.touch .tc-up.on{display:flex}
 html.touch .tc-up.first{animation:tcUp .9s ease-in-out infinite}
 @keyframes tcUp{50%{transform:scale(1.18);box-shadow:0 0 calc(3*var(--u)) #ffd24a}}
-/* While a skill or the dash is aimed, the basic attack button turns into the cancel zone: release over it to cancel. */
-html.touch #s4.cx{border-color:#d08070}
+/* No basic attack button on touch (the right half of the screen attacks): #s4 only shows while a skill or the dash is aimed,
+   as the cancel zone above the arc (clear of the skill being dragged): release over it to cancel. */
+html.touch #skills #s4{display:none}
+html.touch #skills #s4.cx{display:flex;border-color:#d08070;font-size:0}
+/* Hide the attack button's own glyph and label behind the cancel overlay. */
+html.touch #s4.cx>*{visibility:hidden}
 html.touch #s4.cx::after{content:attr(data-cx);position:absolute;inset:0;z-index:2;border-radius:50%;display:flex;align-items:center;justify-content:center;
  background:rgba(60,20,16,.82);color:#f2e8d5;font:bold calc(3*var(--u)) var(--fb);pointer-events:none}
 html.touch #s4.cx.hot{border-color:#ff5a4a;box-shadow:0 0 calc(3*var(--u)) #ff5a4a}html.touch #s4.cx.hot::after{background:rgba(150,30,20,.9)}

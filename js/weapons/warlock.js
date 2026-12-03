@@ -59,7 +59,7 @@ const wlkMarked=pl=>E.filter(e=>!e.dead&&curseOf(e,pl)>0);
 function wlkSkill(i){
  if(i==0){const c=nv(WARLOCK.ball,0);wlkShot(1,wlkDmg(c.damage,c.ap));return}
  if(i==1){const c=nv(WARLOCK.detonate,1),dur=c.channel*TS,ch={k:'deton',t:dur,dur,ow:P,list:wlkMarked(P),extra:c.extra,d:wlkDmg(c.damage,c.ap)};
-  for(const e of ch.list)e.det=ch;P.chan=ch;P.dest=null;pop(P.p,'Canalizando…','#ff5060');return}
+  for(const e of ch.list)e.det=ch;P.chan=ch;P.dest=null;pop(P.p,lk('float.channeling'),'#ff5060');return}
  const c=nv(WARLOCK.jump,2),a=P.g.rotation.y;P.wj={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:P.p.x,z0:P.p.z,d:wlkDmg(c.damage,c.ap)};P.dest=null;P.dash=0;V_('wlklit',pid(),.6)}
 
 // Detonation channel (called from chanTick). Dashing doesn't cancel it; falling or being feared does.
@@ -105,7 +105,7 @@ function wlkBlast(d){const c=nv(WARLOCK.jump,2),{x,z}=P.p;V_('wlkblast',x,z,c.ra
 
 // --- Fear ---
 const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
-function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(WARLOCK.jump,2,src).fearVel;const p=e.g.position;V_('wlkfear',p.x,p.z);SFX.wlkfear();pop(p,'¡Miedo!','#c070ff');
+function fearApply(e,src,secs){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=nv(WARLOCK.jump,2,src).fearVel;const p=e.g.position;V_('wlkfear',p.x,p.z);SFX.wlkfear();pop(p,lk('float.fear'),'#c070ff');
  // Whatever the target was doing is interrupted.
  if(e.pvp){withP(e.pl,()=>{P.chan=null;P.cast=null;P.chg=null;P.rg=null;P.flur=null;P.bash=null;P.wh=null;P.wj=null;P.spin=0;P.dash=0;P.dest=null;P.aimT=0});return}
  e.ap=0;e.apT=null;if(e.ls==1)endLeap(e,NPC_ABILITIES.slimeJump.cooldownInterrupted*TS);

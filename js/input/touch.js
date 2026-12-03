@@ -1,14 +1,20 @@
 // Touch HUD controls (html.touch only, see css/touch.css), Wild Rift style:
 // - floating move joystick in the left half of the screen;
-// - basic attack held = auto-attack the nearest enemy in reach;
+// - basic attack: any touch on the free right half of the screen. A tap attacks toward the touched point, a swipe attacks
+//   in the swipe's direction from the player (swiping left attacks to the player's left, wherever the finger started);
+//   holding keeps attacking that way. Nothing fires until the gesture is known, so a swipe never fires toward the touch point first.
+//   Basic attacks that land on a point (Alchemist, basicAimSpec in aim.js) aim like a skill instead: a tap throws at the
+//   touched point; a swipe shows the range and where it lands (the swipe's length sets the distance) and releasing throws;
 // - skills: tap = auto-aimed cast, drag from the button = aim with the usual preview (js/input/aim.js), release casts,
-//   releasing over the basic attack button cancels;
+//   releasing over the cancel zone (shown where the old basic attack button was, only while aiming) cancels;
+//   skills that keep firing after the cast (aimSpec().follow: Cold wave, Rend) keep the aimed direction instead of
+//   following the walk, and pressing the button again while they fire re-aims the remaining shots (drag + release);
 // - dash button (follows the joystick): tap = dash where you walk; hold or drag = aim it like a skillshot (line preview), release dashes;
-//   double tap on free canvas (any finger but the joystick's) = dash toward that point;
+//   double tap on the free left half (any finger but the joystick's) = dash toward that point;
 //   level-up arrows over the skills, top-right buttons (stats, scoreboard, chat, menu).
 // On touch, ptype is 'stick' and CUR is always set here (never by raycasting the finger), so every skill/item helper that
 // reads CUR (cursorAim() in cursor.js) gets a real target. Guests send that same CUR to the host.
-const TOUCH_IN={mv:V(),atk:false,atkId:null,joy:null,sk:null};
+const TOUCH_IN={mv:V(),atk:false,ak:null,joy:null,sk:null};
 // 1% of the logical height, capped: the same unit as --u in css/touch.css.
 const tcU=()=>Math.min(innerHeight/100,5);
 const tcLive=()=>TOUCH()&&LP&&!SPEC&&!REPLAY.on&&!LP.down&&!paused&&(state=='play'||state=='rest'||state=='shop');
@@ -24,8 +30,8 @@ const tcFacing=()=>V(Math.sin(LP.g.rotation.y),0,Math.cos(LP.g.rotation.y));
 function tcAutoAim(range,ahead=4){if(!LP)return;const p=LP.p,f=tcFoe(range);if(f){tcCur(f.x,f.z);return true}const d=tcFacing();tcCur(p.x+d.x*ahead,p.z+d.z*ahead);return false}
 const tcAtkRange=()=>{const r=WPN[LP.w].rng;return r<5?r+2.5:r};
 // Every frame (localInput / sendInput): keeps CUR meaningful while no skill is being aimed.
-function tcTick(){if(!TOUCH()||!LP||ptype!='stick'||SPEC||REPLAY.on)return;tcDashTick();tcJoyWake();if(TOUCH_IN.atk&&!tcLive())TOUCH_IN.atk=false;if(AIM&&AIM.src=='t'||TOUCH_IN.sk)return;
- const p=LP.p;if(TOUCH_IN.atk){if(tcAutoAim(tcAtkRange(),3))return;const m=TOUCH_IN.mv;if(m.x||m.z)tcCur(p.x+m.x*3,p.z+m.z*3);return}
+function tcTick(){if(!TOUCH()||!LP||ptype!='stick'||SPEC||REPLAY.on)return;tcDashTick();tcJoyWake();tcAtkTick();tcFuTick();if(AIM&&AIM.src=='t'||TOUCH_IN.sk)return;
+ const p=LP.p;if(tcFu){tcCur(p.x+tcFu.dx,p.z+tcFu.dz);return}if(TOUCH_IN.atk){const k=TOUCH_IN.ak;if(k&&k.s){const t=tcAtkPt(k);tcCur(t.x,t.z);return}const d=k&&(k.dir||k.tap)||tcFacing(),r=tcAtkRange();tcCur(p.x+d.x*r,p.z+d.z*r);return}
  const d=tcFacing();tcCur(p.x+d.x*3,p.z+d.z*3)}
 
 // --- Move joystick ---
@@ -47,12 +53,47 @@ function tcTapDown(e,q){const k=tcTap,now=performance.now();
 function tcTapMove(e){const k=tcTap,q=lpt(e);if(Math.hypot(q.x-k.x,q.y-k.y)>TC_TAP_MOVE*tcU())k.id=null}
 function tcTapUp(e,c){const k=tcTap,now=performance.now();k.ok=!c&&now-k.t<TC_TAP_HOLD;k.t=now;k.id=null}
 
-// Canvas touches (input.js): the left half starts the joystick; on touch the ground is never tapped to walk or attack.
+// --- Basic attack: touches on the free right half ---
+// Down only records the gesture: attacking right away would fire toward the touched point before a swipe is known.
+// - the finger moves past the slop: attacks in the swipe's direction (it keeps following the swipe while held);
+// - held still longer than a tap: attacks toward the touched point;
+// - released before either, or a quick flick released right after it started attacking: the attack is kept on for a
+//   short pulse so it still fires (and reaches the host), toward the swipe or the touched point.
+// Point-landing attacks (k.s): a swipe only aims (preview + cancel zone, no attack while held); releasing throws once at
+// the swipe's direction and distance, releasing over the cancel zone cancels. A hold without moving keeps throwing at the touched point.
+const TC_ATK_PULSE=120;
+function tcAtkDown(e,q){const h=tcGround(q),p=LP.p,d=h?V(h.x-p.x,0,h.z-p.z):null,tap=d&&d.lengthSq()>.01?d.normalize():tcFacing();
+ TOUCH_IN.ak={id:e.pointerId,x:q.x,y:q.y,t:performance.now(),tap,pt:h&&d.lengthSq()>.01?{x:h.x,z:h.z}:{x:p.x+tap.x*4,z:p.z+tap.z*4},
+  s:basicAimSpec(LP),dir:null,f:0,g:null,on:0,until:0}}
+function tcAtkMove(e){const k=TOUCH_IN.ak,q=lpt(e),dx=q.x-k.x,dy=q.y-k.y,l=Math.hypot(dx,dy);
+ if(l<2.5*tcU())return;k.dir=tcWorld(dx,dy);
+ // Same feel as dragging a skill: the full reach takes 18u of swipe.
+ if(k.s){k.f=Math.min(1,l/(18*tcU()));if(!k.g){k.g=[marker(0,0,1,.03,0xffffff,.4,.03),marker(0,0,1,.1,k.s.c,.9,.25)];tcCancelOn()}
+  tcCancel.classList.toggle('hot',tcOverCancel(e));tcAtkTick();return}
+ if(!TOUCH_IN.atk){TOUCH_IN.atk=true;k.on=performance.now()}tcTick()}
+// Where a point-landing attack goes: the swipe's direction and distance, else the touched point (clamped to its range).
+function tcAtkPt(k){const p=LP.p,s=k.s;let dx,dz,l;
+ if(k.dir){dx=k.dir.x;dz=k.dir.z;l=s.min+(s.max-s.min)*k.f}else{dx=k.pt.x-p.x;dz=k.pt.z-p.z;l=Math.hypot(dx,dz)||1;dx/=l;dz/=l}
+ l=Math.max(s.min,Math.min(s.max,l));return{x:p.x+dx*l,z:p.z+dz*l}}
+function tcAtkUp(e){const k=TOUCH_IN.ak,now=performance.now();if(!tcLive()){tcAtkOff();return}
+ if(k.g){const no=tcOverCancel(e);tcAtkPreviewOff();if(no){tcAtkOff();return}}
+ if(TOUCH_IN.atk&&now-k.on>=TC_ATK_PULSE){tcAtkOff();return}
+ k.id=null;k.until=(TOUCH_IN.atk?k.on:now)+TC_ATK_PULSE;TOUCH_IN.atk=true;tcTick()}
+// Every frame: starts the hold attack, ends the release pulse.
+function tcAtkTick(){const k=TOUCH_IN.ak;if(!k)return;if(!tcLive()){tcAtkOff();return}const now=performance.now();
+ if(k.g){const p=LP.p,t=tcAtkPt(k);k.g[0].position.set(p.x,.09,p.z);k.g[0].scale.setScalar(k.s.max);k.g[1].position.set(t.x,.1,t.z);k.g[1].scale.setScalar(k.s.r)}
+ if(k.until){if(now>k.until)tcAtkOff()}else if(!TOUCH_IN.atk&&!k.g&&now-k.t>=TC_TAP_HOLD){TOUCH_IN.atk=true;k.on=now}}
+function tcAtkPreviewOff(){const k=TOUCH_IN.ak;if(!k||!k.g)return;k.g.forEach(kill);k.g=null;tcCancelFree()}
+function tcAtkOff(){tcAtkPreviewOff();TOUCH_IN.atk=false;TOUCH_IN.ak=null}
+
+// Canvas touches (input.js): the left half starts the joystick (and takes double taps to dash), the right half attacks.
 // The joystick stays asleep (hidden, no movement) while the touch may still be a tap: it wakes once the finger moves
 // past the tap slop or is held longer than a tap, so double tapping on the left half never jolts the stick.
 function tcCanvas(e){if(!TOUCH()||e.pointerType=='mouse')return false;
- if(!tcLive())return true;const q=lpt(e);if(tcTapDown(e,q))return true;
- if(!TOUCH_IN.joy&&q.x<innerWidth*.5)TOUCH_IN.joy={id:e.pointerId,x:q.x,y:q.y,t:performance.now(),z:true};
+ if(!tcLive())return true;const q=lpt(e);
+ if(q.x>=innerWidth*.5){if(!TOUCH_IN.ak||TOUCH_IN.ak.until)tcAtkDown(e,q);return true}
+ if(tcTapDown(e,q))return true;
+ if(!TOUCH_IN.joy)TOUCH_IN.joy={id:e.pointerId,x:q.x,y:q.y,t:performance.now(),z:true};
  return true}
 function tcJoyWake(){const j=TOUCH_IN.joy;if(j&&j.z&&performance.now()-j.t>=TC_TAP_HOLD){j.z=false;tcJoyAt(j.x,j.y,0,0)}}
 function tcJoyMove(e){const j=TOUCH_IN.joy,q=lpt(e),R=13*tcU();let dx=q.x-j.x,dy=q.y-j.y,l=Math.hypot(dx,dy);
@@ -62,11 +103,13 @@ function tcJoyMove(e){const j=TOUCH_IN.joy,q=lpt(e),R=13*tcU();let dx=q.x-j.x,dy
  tcJoyAt(j.x,j.y,dx,dy);if(l<R*.2)TOUCH_IN.mv.set(0,0,0);else TOUCH_IN.mv.copy(tcWorld(dx,dy))}
 
 // --- Skills (drag to aim) ---
-// While a skill or the dash is being aimed, the basic attack button is the cancel zone: drag the finger onto it and release.
+// While a skill or the dash is being aimed, #s4 (hidden otherwise on touch) shows as the cancel zone: drag the finger onto it and release.
 const tcCancel=$('s4');
 const tcOverCancel=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return!!(t&&t.closest&&t.closest('#s4'))};
 const tcCancelOn=()=>{tcCancel.dataset.cx=tl('ui.cancel_cast');tcCancel.classList.add('cx')};
 const tcCancelOff=()=>tcCancel.classList.remove('cx','hot');
+// Hides the cancel zone unless a skill, the dash or a basic attack is still being aimed.
+const tcCancelFree=()=>{if(!TOUCH_IN.sk&&!(tcDsh&&tcDsh.g)&&!(TOUCH_IN.ak&&TOUCH_IN.ak.g))tcCancelOff()};
 // How far a skill reaches when auto-aimed (no spec = instant skill: just face the nearest enemy close by).
 function tcReach(s){if(!s)return 8;if(s.ally)return 0;if(s.max)return s.max;if(s.line)return s.line+(s.dash||0);return(s.r||4)+(s.fwd||0)+1}
 // Quick-cast target: nearest enemy in reach (a ground circle is clamped to its max), else ahead at the default distance; ally skills target self.
@@ -80,27 +123,37 @@ function tcDrag(e){const k=TOUCH_IN.sk,q=lpt(e),dx=q.x-k.x,dy=q.y-k.y,l=Math.hyp
  const r=!s?6:s.ally?f*10:s.max?Math.max(.5,f*s.max):s.dash?Math.max(.3,f*s.dash):4;
  tcCur(p.x+d.x*r,p.z+d.z*r);tcCancel.classList.toggle('hot',tcOverCancel(e))}
 function tcSkillDown(e,i){if(!tcLive())return;const s=aimSpec(i),q=lpt(e);
+ // Pressed again while its shots are still coming out: re-aim them (it is on cooldown, so no new cast).
+ if(tcFu&&tcFu.i==i){TOUCH_IN.sk={i,id:e.pointerId,x:q.x,y:q.y,s:tcFu.s,m:0,re:1};aimOff();AIM={i,s:tcFu.s,src:'t',re:1};$('s'+i).classList.add('aim');tcCancelOn();return}
  tcQuick(s);TOUCH_IN.sk={i,id:e.pointerId,x:q.x,y:q.y,s:null,m:0};
  if(s&&aimKey(i,'t')){TOUCH_IN.sk.s=s;tcCancelOn();return}
  // Instant skill (or not castable: cooldown, no mana... the normal cast shows why).
  command(LP,'skill',{i,btn:1})}
-function tcSkillUp(e,cancel){const k=TOUCH_IN.sk;TOUCH_IN.sk=null;const no=cancel||tcOverCancel(e);if(!(tcDsh&&tcDsh.g))tcCancelOff();
- if(AIM&&AIM.src=='t'&&AIM.i==k.i){if(no)aimOff();else aimCast()}
+function tcSkillUp(e,cancel){const k=TOUCH_IN.sk;TOUCH_IN.sk=null;const no=cancel||tcOverCancel(e);tcCancelFree();
+ if(k.re){if(AIM&&AIM.re)aimOff();if(!no&&k.m&&tcFu)tcFuAim();return}
+ if(AIM&&AIM.src=='t'&&AIM.i==k.i){if(no){aimOff();return}const f=AIM.s.follow;aimCast();
+  if(f){tcFu={i:k.i,s:aimSpec(k.i),until:performance.now()+f*1000+TC_FU_PAD};tcFuAim()}}
  // Releasing a held skill (Claws' charge) ends it, like letting go of the key.
  else if(!k.s&&LP)command(LP,'release',{btn:1})}
 
+// Follow-up shots (aimSpec().follow): while they last, CUR stays at the aimed direction from the player (tcTick).
+// TC_FU_PAD (ms) covers the first shot's frame and the trip to the host.
+let tcFu=null;const TC_FU_PAD=350;
+function tcFuAim(){const p=LP.p;let dx=CUR.x-p.x,dz=CUR.z-p.z,l=Math.hypot(dx,dz);if(l<.01){const d=tcFacing();dx=d.x;dz=d.z;l=1}
+ tcFu.dx=dx/l*4;tcFu.dz=dz/l*4}
+function tcFuOff(){tcFu=null;const k=TOUCH_IN.sk;if(k&&k.re){TOUCH_IN.sk=null;if(AIM&&AIM.re)aimOff();tcCancelFree()}}
+function tcFuTick(){if(tcFu&&(!tcLive()||performance.now()>tcFu.until))tcFuOff()}
 // Capture on #skills: runs before the desktop handlers on the buttons (input.js) and stops them on touch.
 $('skills').addEventListener('pointerdown',e=>{if(!TOUCH()||e.pointerType=='mouse')return;const b=e.target.closest('button');if(!b)return;
  e.stopPropagation();e.preventDefault();const i=+b.id.slice(1);
- if(i<3){if(!TOUCH_IN.sk)tcSkillDown(e,i)}
- else if(i==4){if(tcLive()){TOUCH_IN.atk=true;TOUCH_IN.atkId=e.pointerId;tcTick()}}},true);
-addEventListener('pointermove',e=>{if(tcDsh&&e.pointerId==tcDsh.id)tcDashMove(e);if(tcTap.id!=null&&e.pointerId==tcTap.id)tcTapMove(e);if(TOUCH_IN.joy&&e.pointerId==TOUCH_IN.joy.id)tcJoyMove(e);else if(TOUCH_IN.sk&&e.pointerId==TOUCH_IN.sk.id&&LP)tcDrag(e)});
+ if(i<3){if(!TOUCH_IN.sk)tcSkillDown(e,i)}},true);
+addEventListener('pointermove',e=>{if(tcDsh&&e.pointerId==tcDsh.id)tcDashMove(e);if(tcTap.id!=null&&e.pointerId==tcTap.id)tcTapMove(e);if(TOUCH_IN.ak&&e.pointerId==TOUCH_IN.ak.id)tcAtkMove(e);if(TOUCH_IN.joy&&e.pointerId==TOUCH_IN.joy.id)tcJoyMove(e);else if(TOUCH_IN.sk&&e.pointerId==TOUCH_IN.sk.id&&LP)tcDrag(e)});
 function tcUp(e){const c=e.type=='pointercancel';
  if(tcDsh&&e.pointerId==tcDsh.id)tcDashUp(e,c);
  if(tcTap.id!=null&&e.pointerId==tcTap.id)tcTapUp(e,c);
  if(TOUCH_IN.joy&&e.pointerId==TOUCH_IN.joy.id)tcJoyOff();
  if(TOUCH_IN.sk&&e.pointerId==TOUCH_IN.sk.id)tcSkillUp(e,c);
- if(TOUCH_IN.atk&&e.pointerId==TOUCH_IN.atkId){TOUCH_IN.atk=false;TOUCH_IN.atkId=null}
+ if(TOUCH_IN.ak&&e.pointerId==TOUCH_IN.ak.id){if(c)tcAtkOff();else tcAtkUp(e)}
  if(tcTabId!=null&&e.pointerId==tcTabId){tcTabId=null;setTab(false)}
  if(tcStatsId!=null&&e.pointerId==tcStatsId){tcStatsId=null;$('char').classList.remove('tc-open')}}
 addEventListener('pointerup',tcUp);addEventListener('pointercancel',tcUp);
@@ -109,14 +162,14 @@ addEventListener('pointerup',tcUp);addEventListener('pointercancel',tcUp);
 const tcBtn=(id,fn)=>(typeof id=='string'?$(id):id).addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();fn(e)});
 // Dash button: a quick tap dashes where you walk (or face). Held past a tap, or dragged, it aims like a skillshot:
 // a line of the dash's length shows where it goes (the drag's direction, else where you walk), releasing dashes there,
-// releasing over the basic attack button cancels.
+// releasing over the cancel zone cancels.
 let tcDsh=null;
 const tcWalkDir=()=>{const m=moveDir();return m.x||m.z?V(m.x,0,m.z).normalize():tcFacing()};
 const tcDashAiming=k=>k.dir||performance.now()-k.t>=TC_TAP_HOLD;
 tcBtn('tc-dash',e=>{if(!tcLive()||tcDsh)return;const q=lpt(e);tcDsh={id:e.pointerId,x:q.x,y:q.y,t:performance.now(),dir:null,g:null}});
 function tcDashMove(e){const k=tcDsh,q=lpt(e),dx=q.x-k.x,dy=q.y-k.y;
  if(Math.hypot(dx,dy)>=2.5*tcU())k.dir=tcWorld(dx,dy);if(k.g)tcCancel.classList.toggle('hot',tcOverCancel(e))}
-function tcDashOff(){const k=tcDsh;tcDsh=null;if(k&&k.g){kill(k.g);if(!TOUCH_IN.sk)tcCancelOff()}}
+function tcDashOff(){const k=tcDsh;tcDsh=null;if(k&&k.g){kill(k.g);tcCancelFree()}}
 // Every frame: draws the preview once aiming (the player moves, so it follows them).
 function tcDashTick(){const k=tcDsh;if(!k)return;if(!tcLive()){tcDashOff();return}if(!tcDashAiming(k))return;
  const d=k.dir||tcWalkDir(),p=LP.p;if(!k.g){k.g=lInd(p,0,1,1,0x4fc3f7,.3);tcCancelOn()}
@@ -174,4 +227,4 @@ function tcHud(who){if(!TOUCH())return;
  const st=$('tc-st'),n=Math.floor(who.st),v=n+'/'+who.sm;if(st._t!==v){st._t=v;st.textContent=n}
  const dash=$('tc-dash');dash.classList.toggle('off',who.st<1);dash.style.setProperty('--k',(who.st<who.sm?who.stt/stRT():0).toFixed(2));
  $('tc').classList.toggle('dead',!live||LP.down||state=='over');
- if(!live&&TOUCH_IN.joy)tcJoyOff();if(!live&&TOUCH_IN.atk)TOUCH_IN.atk=false}
+ if(!live&&TOUCH_IN.joy)tcJoyOff();if(!live&&TOUCH_IN.ak)tcAtkOff()}

@@ -1,7 +1,7 @@
 // Level-up panel and skill tooltips.
 // One button of the level-up panel; a maxed skill is shown disabled.
 const lvBtn=(pl,t,i)=>{const u=pl.up[i],max=u>=SK_MAX,cdAt=l=>rt(CD_LV[pl.w][i][lvClamp(l)-1]);
- return tl('levelup.button_data_i')+i+'"'+(max?tl('levelup.disabled_style_opacity_45_cursor_default'):'')+'>'+t+'<small>'+(max?'Nv '+u+' · MÁX':'Nv '+u+' → '+(u+1)+' · '+(u?'recarga '+cdAt(u)+' → '+cdAt(u+1)+' s · '+(pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u)+' → ':pl.w==14?'vida ':tl('levelup.mana'))+mtxt(pl.w,i,u+1))+'</small></button>'};
+ return tl('levelup.button_data_i')+i+'"'+(max?tl('levelup.disabled_style_opacity_45_cursor_default'):'')+'>'+t+'<small>'+(max?tl('levelup.lv_max',[u]):tl('levelup.lv_next',[u,u+1])+' · '+(u?tl('levelup.cooldown_change',[cdAt(u),cdAt(u+1)])+' · '+(pl.w==14?tl('levelup.health'):tl('levelup.mana'))+mtxt(pl.w,i,u)+' → ':pl.w==14?tl('levelup.health'):tl('levelup.mana'))+mtxt(pl.w,i,u+1))+'</small></button>'};
 // Touch HUD: no modal, the level-up arrows over the skill buttons (js/input/touch.js) spend the points.
 function levelUp(){if(ONLINE()||TOUCH())return;capPend(P);if(!P.pend)return;
  paused=chooseOn=true;$('upb').innerHTML=SN[P.w].map((t,i)=>lvBtn(P,t,i)).join('');lvlWait=1;ring(P.p.x,P.p.z,6,0xffd24a);showMsg(P.up.every(u=>!u)?tl('levelup.choose_your_first_ability'):tl('levelup.level',[P.lvl-P.pend+1,lvlGainTxt()]),0)}

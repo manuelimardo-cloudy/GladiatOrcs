@@ -12,19 +12,19 @@ function deltaTag(d,p=0,unit='',lowerBetter=false){if(!d)return'';const good=(d>
  return' <em class="'+(good?'dp':'dn')+'">('+(d>0?'+':'-')+numFmt(Math.abs(d),p)+unit+')</em>'}
 // [icon, name, tooltip description, value(stats,weapon), decimals, unit, lower is better]
 const ATTR_ROWS=[
- ['💪','Fuerza','Cada punto: +'+ATTR_PER.str.max+' de vida máxima y +'+String(ATTR_PER.str.hpR).replace('.',I18N.dec)+' de vida por segundo.',s=>s.str,0,''],
- ['🤸','Agilidad','Cada punto: +'+ATTR_PER.agi.def+' de defensa y +'+Math.round(ATTR_PER.agi.as*100)+'% de velocidad de ataque.',s=>s.agi,0,''],
- ['🧠','Inteligencia','Cada punto: +'+ATTR_PER.int.mmp+' de maná máximo y +'+String(ATTR_PER.int.mpR).replace('.',I18N.dec)+' de maná por segundo.',s=>s.int,0,'']
+ ['💪',tl('stats.strength'),tl('stats.strength_desc',[ATTR_PER.str.max,String(ATTR_PER.str.hpR).replace('.',I18N.dec)]),s=>s.str,0,''],
+ ['🤸',tl('stats.agility'),tl('stats.agility_desc',[ATTR_PER.agi.def,Math.round(ATTR_PER.agi.as*100)]),s=>s.agi,0,''],
+ ['🧠',tl('stats.intelligence'),tl('stats.intelligence_desc',[ATTR_PER.int.mmp,String(ATTR_PER.int.mpR).replace('.',I18N.dec)]),s=>s.int,0,'']
 ];
 const STAT_ROWS=[
- ['⚔️','Daño de ataque','Daño de tu golpe básico.',s=>s.dmg*(s.war?1+ALC.war.dmg:1),0,''],
- ['✨','Poder de habilidad','Mejora el daño de tus habilidades.',s=>s.ap,0,''],
- ['🗡️','Velocidad de ataque','Golpes básicos por segundo.',(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?BOW.poison.frenzyInterval:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
- ['🛡️','Defensa','Con 100 de defensa recibís la mitad del daño (daño × 100 / (100 + defensa)).',s=>s.def,0,''],
- ['👢','Velocidad de movimiento','Velocidad extra al moverte.',(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(1+s.tf)*(s.rup?1+HAMMER.rupture.ms:1)*(1+s.mace)*(1+s.brk)*(1+s.pot)*(1+(WPN[w].ms||0))-1)*100,0,'%']
+ ['⚔️',tl('stats.attack_damage'),tl('stats.attack_damage_desc'),s=>s.dmg*(s.war?1+ALC.war.dmg:1),0,''],
+ ['✨',tl('stats.ability_power'),tl('stats.ability_power_desc'),s=>s.ap,0,''],
+ ['🗡️',tl('stats.attack_speed'),tl('stats.attack_speed_desc'),(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?BOW.poison.frenzyInterval:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1),2,''],
+ ['🛡️',tl('stats.defense'),tl('stats.defense_desc'),s=>s.def,0,''],
+ ['👢',tl('stats.move_speed'),tl('stats.move_speed_desc'),(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(1+s.tf)*(s.rup?1+HAMMER.rupture.ms:1)*(1+s.mace)*(1+s.brk)*(1+s.pot)*(1+(WPN[w].ms||0))-1)*100,0,'%']
 ];
 // One entry per window: container id, its rows, whether the name is shown next to the value, fixed header.
-const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">Estadísticas</div>'},{id:'attrs',rows:ATTR_ROWS,names:false,head:'<div class="inv-h">Atributos</div>'}];
+const STAT_BOXES=[{id:'stats',rows:STAT_ROWS,names:false,head:'<div class="inv-h">'+tl('ui.stats')+'</div>'},{id:'attrs',rows:ATTR_ROWS,names:false,head:'<div class="inv-h">'+tl('stats.attributes')+'</div>'}];
 function renderStats(){if(!LP)return;
  const who=viewPl(),cur=statSnap(who),m=pvMods(),nx=m?statMods(cur,m,statPv.k):null;
  for(const bx of STAT_BOXES){const box=$(bx.id);if(!box)continue;
@@ -33,7 +33,7 @@ function renderStats(){if(!LP)return;
   box.classList.toggle('pv',!!m);if(box._h!==h){box.innerHTML=h;box._h=h}}}
 for(const bx of STAT_BOXES){const box=$(bx.id);
  box.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const c=e.target.closest('.st-c');if(!c)return;const i=+c.dataset.i,[ic,n,d,,p,u,lb]=bx.rows[i],[a,b,dd]=(bx.vals||[])[i]||[];
-  showTipAt(c,'<b>'+ic+' '+n+'</b><br>'+d+'<br>Actual: <b>'+numFmt(a,p)+u+'</b>'+(dd?' → <b>'+numFmt(b,p)+u+'</b>'+deltaTag(dd,p,u,lb):''))});
+  showTipAt(c,'<b>'+ic+' '+n+'</b><br>'+d+'<br>'+tl('stats.current')+' <b>'+numFmt(a,p)+u+'</b>'+(dd?' → <b>'+numFmt(b,p)+u+'</b>'+deltaTag(dd,p,u,lb):''))});
  box.addEventListener('pointerleave',hideTip)}
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
 function barPv(pl){const m=withAttrs(pvMods());if(!m)return null;const k=statPv.k,max=pl.max+k*(m.max||0),mmp=pl.mmp+k*(m.mmp||0),
@@ -41,9 +41,9 @@ function barPv(pl){const m=withAttrs(pvMods());if(!m)return null;const k=statPv.
  const nx=statMods(statSnap(pl),pvMods(),k),d1=x=>+x.toFixed(1);
  return{hp:Math.ceil(hp)-Math.ceil(pl.hp),max:max-pl.max,mp:Math.floor(mp)-Math.floor(pl.mp),mmp:mmp-pl.mmp,sh:k>0?m.sh||0:0,sm:pl.sm+k*(m.sm||0),hpR:d1(nx.hpR-(pl.hpR||0)),mpR:d1(manaRegen(nx)-manaRegen(pl))}}
 // Regen label at the empty end of the HP and mana bars: hover shows where it comes from.
-for(const[id,name,parts]of[['hpr','❤️ Regeneración de vida',hpRegenParts],['mpr','💧 Regeneración de maná',mpRegenParts]]){const el=$(id);
+for(const[id,name,parts]of[['hpr',tl('stats.health_regen'),hpRegenParts],['mpr',tl('stats.mana_regen'),mpRegenParts]]){const el=$(id);
  el.addEventListener('pointerover',e=>{if(e.pointerType!='mouse'||!LP)return;const L=parts(viewPl());
-  showTipAt(el,'<b>'+name+'</b><br>Por segundo: <b>'+numFmt(regenSum(L),1)+'</b>'+L.filter(r=>r[1]>0).map(r=>'<br>'+r[0]+': +'+numFmt(r[1],1)).join(''))});
+  showTipAt(el,'<b>'+name+'</b><br>'+tl('stats.per_second')+' <b>'+numFmt(regenSum(L),1)+'</b>'+L.filter(r=>r[1]>0).map(r=>'<br>'+r[0]+': +'+numFmt(r[1],1)).join(''))});
  el.addEventListener('pointerleave',hideTip)}
 
 // Inventory height = left column (attributes + stats) height: resize its slots to match.

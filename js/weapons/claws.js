@@ -11,7 +11,7 @@ function aimClamp(max,min=0){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z,d=Math.hy
 function aimFar(max){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z;if(!cursorAim()||Math.hypot(dx,dz)<.01){dx=Math.sin(P.g.rotation.y);dz=Math.cos(P.g.rotation.y)}const l=Math.hypot(dx,dz)||1;return{x:p.x+dx/l*max,z:p.z+dz/l*max}}
 function aimPoint(def,max){const p=P.p;let dx=CUR.x-p.x,dz=CUR.z-p.z;if(!cursorAim()){dx=Math.sin(P.g.rotation.y)*def;dz=Math.cos(P.g.rotation.y)*def}const l=Math.hypot(dx,dz)||1,k=l>max?max/l:1;return{x:p.x+dx*k,z:p.z+dz*k}}
 function clawSkill(i){const p=P.p,sm=skillDmgMult();
- if(i==0){const c=nv(CLAWS.sed,0);ring(p.x,p.z,8,0xff3030);burst(p,0xff3030,24);P.ls=c.dur*TS;P.lsr=c.steal+apAdd(c.apSteal);pop(p,'¡Sed de sangre!','#ff5a5a')}
+ if(i==0){const c=nv(CLAWS.sed,0);ring(p.x,p.z,8,0xff3030);burst(p,0xff3030,24);P.ls=c.dur*TS;P.lsr=c.steal+apAdd(c.apSteal);pop(p,lk('float.bloodthirst'),'#ff5a5a')}
  if(i==1){const c=nv(CLAWS.rip,1);P.rg={n:c.strikes,iv:c.every*TS,t:.001,d:abilityDmg(c.damage,c.ap)*sm}}}
 function rendTick(dt){const r=P.rg;r.t-=dt;while(r.t<=0&&r.n>0){r.n--;r.t+=r.iv;aimCur(r.n>0?r.iv+.05:.3);P.rgSw=.3;const c=nv(CLAWS.rip,1);V_('swipes',pid());SFX.rend();arcHit(c.arc,c.range,r.d,.1,.5)}if(r.n<=0)P.rg=null}
 function clawCharge(){aimCur();P.chg={t:0}}

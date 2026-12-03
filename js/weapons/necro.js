@@ -21,7 +21,7 @@ function necroHit(e){const c=NECRO.passive,n=e.nm&&e.nm.ow===P?e.nm.n+1:1;
  if(n<c.strikes){e.nm={n,t:c.markDur*TS,ow:P};return}
  e.nm=null;{const q=e.g.position,y=e.pvp?1.4:1.3*e.t.s;for(let k=0;k<c.strikes;k++){const[x,yy,z]=nmPos(q,k,y);glow(x,yy,z,0xfff4d8,{size:1,life:.25,grow:1.2,alpha:.9});burst({x,z},NMC,6)}}
  if(e.dead&&!e.pvp)return;const x=Math.max(c.minExtra,c.pct*(e.max||e.hp||0));
- hurt(e,x,false,true);SFX.necropop();const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,'¡Toque mortal!','#f0e8d0')}
+ hurt(e,x,false,true);SFX.necropop();const q=e.g.position;burst(q,0xe8dcc0,12);pop(q,lk('float.death_touch'),'#f0e8d0')}
 // Host/solo: expires marks and clears those of dead targets.
 function necroMarkTick(dt){for(const e of E){const m=e.nm;if(!m)continue;m.t-=dt;if(m.t<=0||e.dead||m.ow.down||m.ow.gone)e.nm=null}}
 // Every client: three circles around the target, slowly orbiting. Each hit fills one; the 3rd one pops (see necroHit).
@@ -37,7 +37,7 @@ function necroMarkFx(){const mk=(p,n,y)=>{if(!n)return;
 
 // --- Skills ---
 function necroSkill(i){const p=P.p;
- if(i==0){const hp=boneAmount(P.hp<P.max*nv(NECRO.shield,0).low);P.bone=nv(NECRO.shield,0).dur*TS;P.boneSh=hp;tmShield(P,hp,'s0');ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,'¡Escudo de hueso!','#f0e8d0')}
+ if(i==0){const hp=boneAmount(P.hp<P.max*nv(NECRO.shield,0).low);P.bone=nv(NECRO.shield,0).dur*TS;P.boneSh=hp;tmShield(P,hp,'s0');ring(p.x,p.z,2,0xe8dcc0);burst(p,0xe8dcc0,54);pop(p,lk('float.bone_shield'),'#f0e8d0')}
  if(i==1)summonSkels(nv(NECRO.skel,1).amount);
  if(i==2){const c=nv(NECRO.hook,2),a=P.g.rotation.y,m=hookMesh(p.x,1.2,p.z);m.rotation.y=a;S.add(m);
   NHK.push({m,x:p.x,z:p.z,sx:Math.sin(a),sz:Math.cos(a),s:0,d:abilityDmg(c.damage,c.ap)*skillDmgMult(),c,ow:P})}}
@@ -53,7 +53,7 @@ function boneBreak(){P.bone=P.boneSh=0;NBN.push({ow:P,x:P.p.x,z:P.p.z})}
 function boneNova(x,z){const c=nv(NECRO.shield,0),d=abilityDmg(c.damage,c.ap)*skillDmgMult(),hit=[];V_('bonenova',x,z,c.r);SFX.necropop();
  eachE(x,z,c.r,e=>hit.push(e),true);
  for(const e of hit){if(e.dead)continue;hurt(e,d*rnd(.95,1.05),false);if(e.dead||e.t.crate)continue;
-  e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(e.g.position,tl('fx.rooted'),'#f0e8d0')}}
+  e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(e.g.position,lk('fx.rooted'),'#f0e8d0')}}
 // The enemy the skeletons go after when nothing is near them: the last one P hit or was hit by.
 function necroFocus(e){if(P.w==11&&e&&!e.t.crate)P.nfoc=e}
 function necroEnd(pl){pl.bone=pl.boneSh=0;pl.nfoc=null;for(const e of E)if(e.nm&&e.nm.ow===pl)e.nm=null}
@@ -104,7 +104,7 @@ function hookMesh(x,y,z){const g=new THREE.Group(),m=MB(0x60ffb0),part=(w,h,d,px
  part(1.5,.16,.2,0,0);for(const s of[-1,1]){part(.18,.16,.8,s*.82,-.28,s*.35);part(.14,.14,.4,s*.78,-.7,-s*.7)}part(.16,.16,.7,0,-.35);g.position.set(x,y,z);return g}
 function hookHit(h,e){const c=h.c,p=P.p,t=e.g.position;V_('hookhit',p.x,p.z,t.x,t.z);SFX.hookhit();
  hurt(e,h.d*rnd(.95,1.05),false);if(e.dead)return;
- e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(t,'¡Inmovilizado!','#60ffb0');
+ e.root=Math.max(e.root||0,c.root*TS);e.ap=0;if(e.ls)endLeap(e,3*TS);if(e.t.mino)minoEnd(e);rootEnemy(e,c.root*TS,'bone');pop(t,lk('float.immobilized'),'#60ffb0');
  // Every skeleton of this necromancer leaps onto the rooted target.
  const lx=t.x,lz=t.z,mine=NSK.filter(s=>s.ow===P);
  mine.forEach((s,k)=>{const a=k/mine.length*PI*2,r=e.cr+s.c.rad+.2,q=s.g.position;s.mark=e;s.boost=c.boost*TS;s.boostBy=c.boostBy;

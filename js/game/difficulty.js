@@ -3,27 +3,27 @@ const balError=m=>{if(typeof gameError=='function')gameError('balance_monsters.j
 
 // Defaults keep the game running if a value in balance_monsters.js is missing or mistyped.
 const BAL={pointsBase:140,growth:.12,variation:.08,extraPerPlayer:.6,distanceCap:35,healthPerWave:.27,damagePerWave:.135,healthBoxPerWave:.18,healthPerHumanExtra:.25,damagePerHumanExtra:.15,abilitiesPerHumanExtra:.1,secondsBetweenEnemies:.45,maxEnemiesAlive:70,ptsPerCoin:5};
-if(typeof GENERAL=='undefined')balError('no se pudo leer GENERAL; se usan los valores por defecto');
+if(typeof GENERAL=='undefined')balError('could not read GENERAL; using the default values');
 else for(const[k,v]of Object.entries(GENERAL)){
- if(!(k in BAL))balError('GENERAL: no existe la opción "'+k+'"');
- else if(!Number.isFinite(v)||v<0||(k=='ptsPerCoin'&&!v))balError('GENERAL: valor inválido en "'+k+'"');
+ if(!(k in BAL))balError('GENERAL: unknown option "'+k+'"');
+ else if(!Number.isFinite(v)||v<0||(k=='ptsPerCoin'&&!v))balError('GENERAL: invalid value for "'+k+'"');
  else BAL[k]=v}
 
 // Enemy rows by TY index. Valid rows also overwrite the stats in TY.
 const FOES=new Map();
-if(typeof ENEMIES=='undefined')balError('no se pudo leer la tabla ENEMIES');
+if(typeof ENEMIES=='undefined')balError('could not read the ENEMIES table');
 else for(const row of ENEMIES){const[name,pts,weight,maxCopies,fromWave,hp,dmg,sp,xp]=row,i=TY.findIndex(t=>!t.crate&&t.n==name);
- if(i<0){balError('ENEMIES: no existe el enemigo "'+name+'"');continue}
- if(row.length!=9||!row.slice(1).every(v=>Number.isFinite(v)&&v>=0)||!pts||!hp){balError('ENEMIES: revisá los números de la fila "'+name+'"');continue}
+ if(i<0){balError('ENEMIES: unknown enemy "'+name+'"');continue}
+ if(row.length!=9||!row.slice(1).every(v=>Number.isFinite(v)&&v>=0)||!pts||!hp){balError('ENEMIES: check the numbers in row "'+name+'"');continue}
  FOES.set(i,{pts,weight,maxCopies,fromWave});Object.assign(TY[i],{hp,dmg,sp,xp})}
 // Without a usable table every enemy stays playable.
 if(!FOES.size)TY.forEach((t,i)=>{if(!t.crate)FOES.set(i,{pts:10,weight:1,maxCopies:100,fromWave:1})});
 
 let ROUNDS=[];
 if(typeof WAVES!='undefined')WAVES.forEach((row,i)=>{const[,mult,types]=row;
- const ok=row.length==3&&mult>0&&types>=1;if(!ok)balError('WAVES: revisá la fila '+(i+1));
+ const ok=row.length==3&&mult>0&&types>=1;if(!ok)balError('WAVES: check row '+(i+1));
  ROUNDS.push(ok?{mult,types}:{mult:1,types:3})});
-if(!ROUNDS.length){balError('no se pudo leer la tabla WAVES');ROUNDS=Array.from({length:16},()=>({mult:1,types:3}))}
+if(!ROUNDS.length){balError('could not read the WAVES table');ROUNDS=Array.from({length:16},()=>({mult:1,types:3}))}
 const TOTAL_WAVES=ROUNDS.length;
 
 // Test menu: TY index that makes up the whole first wave.
@@ -41,7 +41,7 @@ function buildWave(n,players=1,rand=Math.random){
  const buy=i=>{const p=FOES.get(i).pts;list.push(i);left-=p;spent.set(i,(spent.get(i)||0)+p);if(TY[i].rg)ranged+=p};
  if(n==1&&DIFF_FORCE!=null&&FOES.has(DIFF_FORCE)){do buy(DIFF_FORCE);while(left>=FOES.get(DIFF_FORCE).pts);return{list,budget,peak}}
  const pool=[...FOES.keys()].filter(i=>FOES.get(i).weight>0&&FOES.get(i).fromWave<=n);
- if(!pool.length){balError('ningún enemigo puede salir en la oleada '+n);return{list:[...FOES.keys()].slice(0,1),budget,peak}}
+ if(!pool.length){balError('no enemy can spawn in wave '+n);return{list:[...FOES.keys()].slice(0,1),budget,peak}}
  // One filler type (tope 100) first, so there is always melee and the budget gets spent.
  const fill=pool.filter(i=>FOES.get(i).maxCopies>=100),chosen=[pickWeighted(fill.length?fill:pool,rand)];
  while(chosen.length<waveRow(n).types){const rest=pool.filter(i=>!chosen.includes(i));if(!rest.length)break;chosen.push(pickWeighted(rest,rand))}

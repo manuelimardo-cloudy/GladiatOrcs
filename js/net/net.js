@@ -80,7 +80,7 @@ function netClose(){netForget();regSet(null);{const a=NET.alias;NET.alias=null;i
  NET.role='solo';NET.code='';NET.slot=0;NET.peer=NET.conn=null;NET.conns=new Map();NET.started=false;NET.rtt=0;NET.cap=4;NET.succ=[];NET.gen=0}
 
 // Room directory (no server): the first client to claim a peer id (REG_P+slot) keeps the list in memory. Hosts of public rooms report
-// to it over a data connection (it drops the room when that closes) and "Ver partidas" asks it for the list. If the holder leaves,
+// to it over a data connection (it drops the room when that closes) and "Browse games" asks it for the list. If the holder leaves,
 // everyone who still needs it reconnects after a random delay and one of them takes over.
 // A holder can be unreachable (dead tab, bad network) and its id can't be taken back, so there are REG_N slots: if one doesn't answer, try the next.
 // localhost uses its own ids so dev tabs never block the real site.

@@ -2,7 +2,7 @@
 // Skill me.sk (0..1). The host picks a level per bot in the room (BOT_SKL); in co-op it then adapts every wave to how the humans are doing.
 // Principiante: slow, loose aim. Intermedio (sk>.4): strafes and dashes away from incoming hits. Avanzado (sk>.7): leads shots, closes gaps,
 // focuses weak targets, punishes a spent dash and uses what it has learned of this opponent (BM, saved in localStorage).
-const BOT_SK0=.15,BOT_SKL=[.15,.5,.85],BOT_LV=[[.3,'Principiante'],[.7,'Intermedio'],[9,'Avanzado']];
+const BOT_SK0=.15,BOT_SKL=[.15,.5,.85],BOT_LV=[[.3,tl('bot.beginner')],[.7,tl('bot.intermediate')],[9,tl('bot.advanced')]];
 const botLvl=pl=>BOT_LV.find(l=>(pl.sk??BOT_SK0)<l[0])[1];
 const BX=()=>window.BX||{};
 const botL=(a,b,k)=>a+(b-a)*k;

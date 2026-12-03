@@ -61,6 +61,7 @@ html.nrw #lobby .plw{display:flex;gap:6px}html.nrw #lobby .gsel{position:static}
 #lobby .col>.caps{justify-content:center}
 #lobby .cols.room{align-items:stretch}#lobby .cols.room .chat-log{flex:1 1 0;height:auto;min-height:160px}
 #lobby .gpick{display:flex;gap:8px;justify-content:center}#lobby .gpick button{min-width:140px;font-size:17px}
+#lobby .pl .rd,#lobby .pl .pl-team{display:inline-flex;align-items:center;justify-content:center}
 #lobby .pl .rd{font-family:var(--fb);flex:none;margin:0 0 0 auto;padding:3px 10px;font-size:13px;letter-spacing:.5px;font-weight:bold;line-height:1.4;border:2px solid;border-radius:8px;white-space:nowrap}
 #lobby .pl .rd.on{color:#e8f8de;border-color:#7fd060;background:#3d6b2e}#lobby .pl .rd.off{color:#ffb0a0;border-color:#d04030;background:rgba(110,28,20,.6)}
 #lobby .pl .pl-cls .cl-h{display:none}@media(hover:hover){#lobby .pl .pl-cls.mine:hover .cl-h{display:inline-block}}
@@ -151,7 +152,8 @@ html.sh .cls-modal .cls-close{margin-top:2px}
 .cls-modal .cls-grid button,.cls-modal .gpick button{height:calc(48px/var(--s));padding-top:0;padding-bottom:0}
 .cls-modal .cls-grid,#lobby .classes .cls-grid{gap:calc(14px/var(--s))}
 .cls-modal .cls-box{gap:calc(14px/var(--s))}.cls-modal .gpick{gap:calc(14px/var(--s))}
-#lobby .pl .pl-x,#lobby .pl .rdy,#lobby .pl .pl-team,#lobby .pl .rd{min-height:calc(40px/var(--s))}
+/* Only tappable chips get the touch height; read-only status labels (other players' ready/team spans) stay compact. */
+#lobby .pl button.pl-x,#lobby .pl button.rdy,#lobby .pl button.pl-team{min-height:calc(40px/var(--s))}
 #lobby .caps button{min-height:calc(40px/var(--s));flex-basis:calc(40px/var(--s));width:calc(40px/var(--s))}
 }
 /* The scrollbar lives in the box's side padding, never over the class buttons. */

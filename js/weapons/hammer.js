@@ -37,14 +37,14 @@ function hammerSkill(i){const p=P.p,D=c=>abilityDmg(c.damage,c.ap)*skillDmgMult(
    hammerStun(e,c.stun,br?c.breakStacks:1);
    const b=P.dd||0;hurt(e,D(c)*rnd(.95,1.05),false);if(e.pl&&(P.dd||0)>b)orc=true}
   // Only a rival orc that actually took damage counts (not monsters, totems, skeletons or a dodged hit). Once per cast.
-  if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,'¡Impulso!','#c8b890')}
+  if(orc){P.st=Math.min(P.sm,P.st+1);P.rupT=c.msDur*TS;pop(p,lk('float.momentum'),'#c8b890')}
   if(broke)P.brkT=c.breakMsDur*TS;
   const wx=x+sx*c.from,wz=z+sz*c.from,len=reach-c.from;
   if(len>.5)SWALLS.push({x:wx,z:wz,sx,sz,len,thick:c.thick,t:c.wall*TS,ow:P,side:new Map()}),V_('wall',wx,wz,sx,sz,len,c.wall*TS)}}
 // The mace blow threw e into a wall: long stun, with its own sound and crash so it can't be mistaken.
 function hammerSlam(e,ux,uz,secs){hammerStun(e,secs);
  const a=[e.pvp?1:0,e.pvp?PL.indexOf(e.pl):e.id,r2(ux),r2(uz)];slamFx(...a);emit('slam',a);
- SFX.wallslam();pop(e.g.position,'¡CRAAAC!','#ffe040');burst(e.g.position,0xfff6a0,10)}
+ SFX.wallslam();pop(e.g.position,lk('float.crack'),'#ffe040');burst(e.g.position,0xfff6a0,10)}
 // Whether moving from (ox,oz) to p runs into the rupture wall w.
 function crossesWall(w,ox,oz,p,rad){const al=(p.x-w.x)*w.sx+(p.z-w.z)*w.sz;if(al<=-rad||al>=w.len+rad)return false;
  const a=(ox-w.x)*w.sz-(oz-w.z)*w.sx,b=(p.x-w.x)*w.sz-(p.z-w.z)*w.sx;

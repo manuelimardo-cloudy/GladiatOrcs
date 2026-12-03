@@ -73,7 +73,7 @@ const healTotemNova=m=>(m.novaHeal+apAdd(m.apNova))*arHeal();
 const totemHpMul=(c,em)=>totemHp()*(em?c.empowered.health:1);
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
 function totemFury(t){const m=t.c.empowered,{x,z}=t,r=m.novaRadius;
- V_('totemFury',t.k,x,z,r);SFX['fury'+t.k]();pop(V(x,3.6,z),tl('fx.totemic_fury'),'#ffd860');
+ V_('totemFury',t.k,x,z,r);SFX['fury'+t.k]();pop(V(x,3.6,z),lk('fx.totemic_fury'),'#ffd860');
  if(t.k==0)fireNova(x,z,abilityDmg(m.novaDamage,m.apNova),r,e=>{if(!e.t.crate){e.slowF=m.slowDur*TS;e.slowFk=1-m.slow}});
  else if(t.k==1){ring(x,z,r,0x50ff80);for(const pl of PL)if(!pl.down&&!pl.gone&&ally(pl,P)&&Math.hypot(pl.p.x-x,pl.p.z-z)<r){tmHeal(pl,healTotemNova(m),'s1',P);burst(pl.p,0x80ffa0,12)}}
  else{ring(x,z,r,0xd8e8ff);burst(V(x,1,z),0xc8ccd4,22);const d=abilityDmg(m.damage,m.ap);eachE(x,z,r,e=>{if(blocked({x,z},e.g.position))return;if(!e.t.crate){e.stun=Math.max(e.stun||0,m.stun*TS);e.dz=e.stun;e.ap=0}hurt(e,d,false)})}}

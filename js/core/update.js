@@ -1,3 +1,15 @@
+// Localized text that can travel over the network: lk('key',[args]) makes a {k,a} spec that every client (and replays)
+// turns into its own language with lkTxt. Args are numbers (decimals localized), strings, nested specs or arrays of those
+// (joined with " · "). showMsg and pop take a plain string or a spec; js/net/sync.js sends the spec itself to guests.
+// Defined here (not in sync.js) because main.js already shows messages while the scripts load.
+const lk=(k,a)=>a?{k,a}:{k},lkOk=x=>!!x&&typeof x=='object'&&typeof x.k=='string';
+// esc: HTML-escape string args (showMsg). swap: {key:otherKey}, '' drops that piece (guest / replay variants of a message).
+function lkTxt(s,esc,swap,d=0){if(!s||typeof s!='object')return s==null?'':String(s);
+ let k=s.k;if(d>4||typeof k!='string'||!Object.hasOwn(I18N.dict.en,k))return'';if(swap&&Object.hasOwn(swap,k)&&!(k=swap[k]))return'';
+ const arg=(x,l)=>Array.isArray(x)?l?'':x.slice(0,16).map(y=>arg(y,1)).join(' · '):x&&typeof x=='object'?lkTxt(x,esc,swap,d+1):typeof x=='number'?String(x).replace('.',I18N.dec):esc?String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'):String(x??'');
+ return tl(k,Array.isArray(s.a)?s.a.slice(0,10).map(x=>arg(x)):null)}
+{const _m=showMsg;showMsg=(h,ms,big)=>_m(lkOk(h)?lkTxt(h,1):h,ms,big);const _p=pop;pop=(p,t,c,k)=>_p(p,lkOk(t)?lkTxt(t):t,c,k)}
+
 // Per-frame view and simulation update.
 // Ranged enemy retreat (numbers in balance_monsters.js, NPC_ABILITIES.retreat).
 function kite(e,d,canBack,dt){const c=NPC_ABILITIES.retreat;
@@ -88,6 +100,6 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
 // Wave flow: flow-field refresh, spawning from the gates, victory and opening the market; shop countdown.
 function waveTick(dt){if(ARENA.on)return arenaTick(dt);
  if(state=='play'){ftT-=dt;if(ftT<=0){ftT=.25*TS;flow()}spawnT-=dt;if(Q.length&&spawnT<=0&&E.length<BAL.maxEnemiesAlive){const gp=gatePt();if(gp){spawn(Q.pop(),gp.x,gp.z);spawnT=BAL.secondsBetweenEnemies*TS}}
-  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=TOTAL_WAVES){state='over';overT=T;tmEnd('win');showMsg('¡Victoria, gladiador!<br><small>Sobreviviste las '+TOTAL_WAVES+' oleadas · '+kills+' bajas<br>'+(ONLINE()?'Toca para continuar':'Toca para jugar de nuevo')+'</small>',0,1)}
+  if(!Q.length&&!E.some(e=>!e.t.crate)&&state=='play'){if(wave>=TOTAL_WAVES){state='over';overT=T;tmEnd('win');showMsg(lk('msg.victory',[TOTAL_WAVES,kills,lk(ONLINE()?'msg.tap_to_continue':'msg.tap_to_play_again')]),0,1)}
    else{if(collectT<=0)collectT=1.6*TS;collectT-=dt;if(!GD.length||collectT<=0){collectT=0;openShop()}}}}
  else if(state=='shop'){shopT-=dt;if(shopT<=0)closeShop()}}

@@ -105,7 +105,7 @@ const VX={
    if(t<dur&&Math.random()<(foe?.6:.3)){const a=rnd(0,PI*2),d=r*Math.sqrt(Math.random());glow(x+Math.cos(a)*d,.15,z+Math.sin(a)*d,foe?0xff3a20:0x90e060,{vy:rnd(.8,1.8),size:foe?.35:.25,life:.5})}})},
  roots(x,z,r,life=1.1){decal('rune',x,z,r,0x58c040,{life,spin:1,from:.2});puff(x,z,r*.8,0x6a4a2a,Math.round(r*8));rise(x,z,r,0x90e060,Math.round(r*10))},
  totem(k,x,z){const c=[0xff7a20,0x50ff80,0xc8ccd4][k];if(c==null)return;pillar(x,z,c,{r:.9,h:6,life:.55});decal('rune',x,z,2.2,c,{life:.9,spin:3,from:.2});decal('scorch',x,z,1.3,0x1a1208,{life:3,alpha:.6});puff(x,z,1,0x8a7050,14);spray(x,.2,z,c,14,6,{lo:.4,hi:1.4});quake(x,z,.15)},
- // Furia totémica: the empowered totem lands in a golden column, with a nova in its own colour.
+ // Totemic fury: the empowered totem lands in a golden column, with a nova in its own colour.
  totemFury(k,x,z,r){const c=[0xff7a20,0x50ff80,0xc8d8e8][k];if(c==null)return;pillar(x,z,0xffd860,{r:1.7,h:13,life:.9});pillar(x,z,c,{r:1,h:10,life:1.1});decal('rune',x,z,3.8,0xffd860,{life:1.8,spin:5,from:.15});decal('wave',x,z,r,c,{from:.05,life:.75,alpha:.95});decal('wave',x,z,r,0xffffff,{from:.05,life:.45,alpha:.6});rise(x,z,r,c,Math.round(r*9));spray(x,.4,z,0xffd860,26,9,{lo:.6,hi:1.8});if(k==2){decal('crack',x,z,r*.8,0xc8d8e8,{life:2.5});puff(x,z,r*.8,0x8a8e96,Math.round(r*6))}quake(x,z,k==2?.45:.25)},
  totemNova(x,z,r=NOVA_R){explosion(x,z,4,0xff5a10,0xffc040);decal('wave',x,z,r,0xff7a20,{from:.1,life:.55,alpha:.8})},
  // Rend: three parallel diagonal claw marks (long, red with a white core) + blood; distinct from the common slash.
