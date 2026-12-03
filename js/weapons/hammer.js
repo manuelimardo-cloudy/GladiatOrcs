@@ -58,12 +58,56 @@ function wallBlock(w,key,p,rad){const rx=p.x-w.x,rz=p.z-w.z,al=rx*w.sx+rz*w.sz,p
 function wallTick(dt){for(let i=SWALLS.length-1;i>=0;i--){const w=SWALLS[i];w.t-=dt;if(w.t<=0){SWALLS.splice(i,1);continue}
   for(const e of E)if(!e.pvp&&!e.dead&&!e.t.crate)wallBlock(w,e,e.g.position,e.cr);
   for(const pl of PL)if(!pl.down&&!pl.gone&&!(pl.cube>0)&&!ally(pl,w.ow))wallBlock(w,pl,pl.p,PCR)}}
-// Row of stone slabs along the wall; it rises quickly and sinks just before it stops blocking.
-function wallFx(x,z,sx,sz,len,dur){const g=new THREE.Group(),n=Math.ceil(len/.8),step=len/n;
- for(let i=0;i<n;i++){const d=(i+.5)*step,h=1.3+(i%3)*.3,m=B(.8,h,step+.1,i%2?0x8a8e98:0x6a6e76,x+sx*d,h/2,z+sz*d);m.rotation.y=Math.atan2(sx,sz);g.add(m)}
- g.scale.y=.05;S.add(g);HWV.push({g,t:dur,age:0})}
-function wallFxTick(dt){for(let i=HWV.length-1;i>=0;i--){const w=HWV[i];w.t-=dt;w.age+=dt;
-  if(w.t<=0){kill(w.g);HWV.splice(i,1);continue}w.g.scale.y=Math.max(.05,Math.min(1,w.age/.1,w.t/.15))}}
+// --- Rupture wall visuals: jagged rock slabs with molten seams that burst out of the ground in a wave from the caster,
+// tremble when the wall is about to expire and sink back into the earth, fully buried the moment it stops blocking.
+// Times in real seconds. RWALL.warn: trembling starts this long before the end; RWALL.sink: the final descent.
+const RWALL={seg:.8,rise:.18,stagger:.022,warn:.9,sink:.45,variants:6};
+const RWALL_STONE=[0x7a7266,0x625c54,0x8a8174,0x514c45];
+// Irregular tapered prism: n-sided rings jittered by hash, flat shaded, with a slanted broken top ending in a point.
+function rockGeo(seed,n,rx,rz,h,lean){let k=0;const j=(a,b)=>a+hsh(seed,++k)*(b-a),rings=[];
+ for(const[u,w]of[[0,1.08],[.38,.92],[.72,.82],[1,.5]]){const r=[];for(let i=0;i<n;i++){const a=(i+j(-.22,.22))/n*PI*2,q=w*j(.82,1.12);
+   r.push([Math.cos(a)*rx*q+lean*u,h*u+(u?j(-.09,.09)*h*(u<1?1:1.6):-.15),Math.sin(a)*rz*q])}rings.push(r)}
+ const pos=[],tri=(a,b,c)=>pos.push(...a,...b,...c),tip=[lean*1.15+j(-.5,.5)*rx,h*j(1.1,1.28),j(-.4,.4)*rz];
+ for(let l=0;l<rings.length-1;l++)for(let i=0;i<n;i++){const m=(i+1)%n,a=rings[l][i],b=rings[l][m],c=rings[l+1][m],d=rings[l+1][i];tri(a,c,b);tri(a,d,c)}
+ for(let i=0;i<n;i++)tri(rings[3][i],tip,rings[3][(i+1)%n]);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
+// One slab of the wall (local +z runs along the wall): main rock, side shards, rubble at the foot and glowing seams.
+// Baked once per variant into a lit and an unlit mesh; "top" is how deep it has to go to disappear.
+function rwallVariant(v){return memo('rwall'+v,()=>{let k=0;const d=(a,b)=>a+hsh(977+v*31,++k)*(b-a),lit=[],glowing=[],tmp=[];
+ const put=(list,g,c,x,y,z,rx=0,ry=0,rz=0,sc)=>{const m=mesh(g,c,x,y,z);m.rotation.set(rx,ry,rz);if(sc)m.scale.set(...sc);m.updateMatrix();list.push([m,m.matrix])};
+ const rock=(c,n,rx,rz,h,lean,x,y,z,ax,ay,az)=>{const g=rockGeo(v*113+(++k),n,rx,rz,h,lean);tmp.push(g);put(lit,g,c,x,y,z,ax,ay,az)};
+ const h=[1.65,1.3,1.85,1.45,1.7,1.2][v];
+ rock(RWALL_STONE[v%4],6,.36,.5,h,d(-.07,.07),0,0,0,d(-.07,.07),d(-.25,.25),d(-.05,.05));
+ for(const side of[-1,1]){rock(RWALL_STONE[(v+(side>0?1:2))%4],5,.19,.27,h*d(.42,.68),side*.08,side*.27,0,side*d(.12,.34),d(-.12,.12),d(0,3),-side*d(.1,.22));
+  for(let i=0;i<2;i++)put(lit,geo('Dodecahedron',1,0),RWALL_STONE[(v+i)%4],side*d(.36,.55),.05,d(-.42,.42),d(0,3),d(0,3),d(0,3),[d(.1,.19),d(.07,.13),d(.1,.19)]);
+  // Molten seam zigzagging up the face, plus embers pooled where the slab broke the ground.
+  let y=.06,z=d(-.2,.2);for(let i=0;i<3;i++){const len=h*d(.16,.24),tilt=(i%2?-1:1)*d(.35,.75),x=side*(.37-i*.035);
+   put(glowing,geo('Box',1,1,1),i?0xff8a20:0xffc050,x,y+Math.cos(tilt)*len/2,z+Math.sin(tilt)*len/2,tilt,0,side*.09,[.035,len*1.08,.065-i*.016]);
+   y+=Math.cos(tilt)*len;z+=Math.sin(tilt)*len}
+  put(glowing,geo('Box',1,1,1),0xd85a10,side*.4,.045,d(-.15,.15),0,d(-.3,.3),0,[.09,.03,d(.35,.6)])}
+ const shade=(p,n,c)=>c.multiplyScalar((.62+.5*Math.min(1,Math.max(0,p.y)/1.5))*(.92+hsh(p.x*53|0,(p.y*37+p.z*71)|0)*.16));
+ const out={lit:merge(lit,shade),glow:merge(glowing),top:0};for(const g of tmp)g.dispose();
+ out.lit.computeBoundingBox();out.top=out.lit.boundingBox.max.y+.2;return out})}
+function wallFx(x,z,sx,sz,len,dur){const g=new THREE.Group(),n=Math.max(1,Math.ceil(len/RWALL.seg)),step=len/n,ang=Math.atan2(sx,sz),parts=[];
+ g.position.set(x,0,z);g.rotation.y=ang;
+ for(let i=0;i<n;i++){const v=(i*5+(Math.abs(Math.round(x*7+z*13))%RWALL.variants))%RWALL.variants,q=rwallVariant(v),o=new THREE.Group(),d=(i+.5)*step,flip=hsh(i,v+3)<.5?PI:0;
+  o.add(casts(new THREE.Mesh(q.lit,VL)),new THREE.Mesh(q.glow,VB));o.rotation.y=flip;o.scale.set(1,.9+hsh(i,v)*.2,Math.min(1.1,step/RWALL.seg*1.04));
+  o.position.set(0,-q.top*1.2,d);g.add(o);parts.push({o,d,top:q.top*1.1,x:x+sx*d,z:z+sz*d,up:false})}
+ for(let d=.6;d<len+.5;d+=1.7){const k=Math.min(d,len-.3);decal('crack',x+sx*k,z+sz*k,1.15,0x1c140c,{life:dur/TS+.5,alpha:.7})}
+ S.add(g);HWV.push({g,parts,t:dur,age:0,sinking:false})}
+// Dust and pebbles kicked up where a slab breaks or re-enters the ground.
+function rwallDust(p,n){smoke(p.x+rnd(-.2,.2),.3,p.z+rnd(-.2,.2),0xa89470,{size:rnd(.9,1.3),life:rnd(.45,.7),alpha:.55});chunks(p.x,.25,p.z,RWALL_STONE,n,3.2,.07)}
+function wallFxTick(dtGame){const dt=dtGame/TS;for(let i=HWV.length-1;i>=0;i--){const w=HWV[i];w.t-=dtGame;w.age+=dtGame;
+  if(w.t<=0){kill(w.g);HWV.splice(i,1);continue}
+  const age=w.age/TS,left=w.t/TS,warn=Math.max(0,Math.min(1,1-(left-RWALL.sink)/(RWALL.warn-RWALL.sink))),down=Math.max(0,1-left/RWALL.sink);
+  const startSink=down>0&&!w.sinking;if(startSink)w.sinking=true;
+  w.parts.forEach((p,j)=>{const u=Math.max(0,Math.min(1,(age-j*RWALL.stagger)/RWALL.rise)),e=u-1,rise=1+2.4*e*e*e+1.4*e*e; // overshoots, then settles
+   if(u>0&&!p.up){p.up=true;rwallDust(p,2);spray(p.x,.2,p.z,0xffa030,3,5,{lo:.5,hi:1.2,life:.35})}
+   const shake=left<RWALL.warn?.35+.65*warn:0,wob=age*TS*118+j*2.3;
+   p.o.position.set(Math.sin(wob)*.07*shake,-p.top*(1-rise)-p.top*down*down,p.d+Math.sin(wob*1.37+1)*.04*shake);
+   p.o.rotation.x=Math.sin(wob*.83+j)*.035*shake;p.o.rotation.z=Math.sin(wob*1.13)*.06*shake;
+   if(startSink)rwallDust(p,1);
+   else if(shake&&often(5*shake,dt)){chunks(p.x,.15,p.z,RWALL_STONE,1,2,.06);glow(p.x+rnd(-.3,.3),rnd(.2,1),p.z+rnd(-.3,.3),0xffa030,{vy:rnd(.6,1.6),size:rnd(.18,.34),life:.45})}})}}
 // HUD (left edge, like the Windblade's): passive stacks and the extra mace damage (own or watched player). Arena only: stacks need rival orcs.
 function hammerHud(){const box=$('hmhud'),on=P.w==8&&ARENA.on&&!P.down;css(box,'display',on?'':'none');if(!on)return;
  txt(box.querySelector('b'),'🔨 ×'+hammerStacks(P));

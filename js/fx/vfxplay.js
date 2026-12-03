@@ -159,7 +159,7 @@ const VX={
  // Two-handed hammer.
  stomp(x,z,r){decal('wave',x,z,r*1.1,0xffe860,{from:.1,life:.4});decal('scorch',x,z,r*.7,0x201c08,{life:2,alpha:.6});for(let i=0;i<9;i++){const a=i/9*PI*2+rnd(-.2,.2);bolt(x,1,z,x+Math.cos(a)*r,.2,z+Math.sin(a)*r,0xfff070,{life:.35,w:.1})}puff(x,z,r*.6,0x8a7a58,14);quake(x,z,.4)},
  smash(x,z,a,r){const p=V(x,0,z),fx=x+Math.sin(a)*r*.6,fz=z+Math.cos(a)*r*.6;crescent(p,a,180,r,0xffb050,{y:.8,life:.35});crescent(p,a,180,r*.7,0xfff0c0,{y:1.2,life:.28});decal('scorch',fx,fz,r*.45,0x2a2014,{life:2,alpha:.6});puff(fx,fz,r*.5,0x8a7a58,16);quake(x,z,.35)},
- wall(x,z,sx,sz,L,dur){wallFx(x,z,sx,sz,L,dur);for(let k=0;k<L;k+=1.5)puff(x+sx*k,z+sz*k,1,0x8a7a58,5);quake(x+sx*L/2,z+sz*L/2,.5)},
+ wall(x,z,sx,sz,L,dur){wallFx(x,z,sx,sz,L,dur);quake(x+sx*L/2,z+sz*L/2,.5)},
  // Ice mage.
  iceboom(x,z,r){explosion(x,z,r,0x40a8ff,0xd8f8ff);decal('scorch',x,z,r*.55,0x1c4a6a,{life:1.6,alpha:.5})},
  icenova(x,z,r){decal('wave',x,z,r*1.1,0xb8f0ff,{from:.1,life:.45,alpha:1});for(let i=0;i<40;i++){const a=i/40*PI*2,v=r*3;glow(x+Math.cos(a)*.6,rnd(.3,.9),z+Math.sin(a)*.6,i%3?0x70c0ff:0xffffff,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,drag:2.6,vy:rnd(0,2),size:rnd(.5,1),life:.45})}spray(x,.8,z,0xd8f8ff,18,8);quake(x,z,.2)},
