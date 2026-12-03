@@ -9,11 +9,11 @@ function bend(par,pts,r0,r1,c,s){const n=pts.length-1;for(let i=0;i<n;i++)rod(pa
 const gGlow=(m,c)=>(m.material=MB(c),m);
 const rotY=(m,a)=>(m.rotation.y=a,m);
 // Shared body-fitting pieces; sizes adapt to the female build (narrower torso, thinner limbs).
-function gearKit(o,up,hd,aL,wp,lL,lR){const f=!!o.fem,th=f?.88:1,W=f?.9:1,Z=f?.88:1,ax=f?.56:.62,arms=[aL,wp],legs=[lL,lR];
+function gearKit(o,up,hd,aL,wp,lL,lR){const f=!!o.fem,fo=f&&o.tusk&&!o.skel,th=f?.88:1,W=f?.9:1,Z=f?.88:1,ax=f?.56:.62,arms=[aL,wp],legs=[lL,lR];
  const K={f,th,W,Z,ax,arms,legs,
   // Chest shell over the pecs and a waist shell over the tunic.
-  chest:(c,k=1)=>up.add(f?SP(.52*k,c,0,.8,.05,[1,.7,.78],[.12,0,0]):SP(.55*k,c,0,.8,.08,[1.06,.62,.7],[.22,0,0])),
-  waist:(c,k=1)=>up.add(f?TC(.31*k,.36*k,.52,c,0,.32,0,9,[1,1,.76]):TC(.39*k,.44*k,.52,c,0,.32,0,9,[1,1,.72])),
+  chest:(c,k=1)=>fo?up.add(SP(.2*k,c,-.15,.84,.2,[1,1.05,.95],[.3,0,0]),SP(.2*k,c,.15,.84,.2,[1,1.05,.95],[.3,0,0]),TC(.4*k,.37*k,.2,c,0,.82,.05,10,[1,1,.7]),TC(.34*k,.4*k,.1,c,0,.95,.05,10,[1,1,.7]),TC(.32*k,.31*k,.05,c,0,.71,.05,10,[1,1,.7])):up.add(f?SP(.52*k,c,0,.8,.05,[1,.7,.78],[.12,0,0]):SP(.55*k,c,0,.8,.08,[1.06,.62,.7],[.22,0,0])),
+  waist:(c,k=1)=>up.add(fo?TC(.26*k,.37*k,.5,c,0,.32,0,10,[1,1,.74]):f?TC(.31*k,.36*k,.52,c,0,.32,0,9,[1,1,.76]):TC(.39*k,.44*k,.52,c,0,.32,0,9,[1,1,.72])),
   // Open robe skirt hanging from the belt.
   skirt:(c,len,rt=.44,rb=.6,y=.08)=>{const m=mesh(geo('Cylinder',rt*W,rb*W,len,14,1,true),c,0,y-len/2,0);m.scale.z=.82;up.add(m);return m},
   hem:(c,y,r,t=.05)=>{const m=mesh(geo('Torus',r,t,5,16),c,0,y,0);m.rotation.x=PI/2;m.scale.set(W,.82*W,1);up.add(m);return m},
@@ -32,9 +32,9 @@ function gearKit(o,up,hd,aL,wp,lL,lR){const f=!!o.fem,th=f?.88:1,W=f?.9:1,Z=f?.8
   greaves:(c,knee=c)=>{for(const l of legs)l.add(TC(.15*th,.172*th,.26,c,0,-.45,0,8),SP(.1,knee,0,-.31,.12,[1,1,.8]))},
   boots:(c,k=1.08)=>{for(const l of legs)l.add(SP(.17*k,c,0,-.6,.06,[1,.72,1.35]),SP(.1*k,c,0,-.64,.24,[1.1,.6,1]),TC(.16*th,.17*th,.2,c,0,-.47,0,8))},
   // Layered plate pauldron (top plate, trim rim, two lames below) on side sx.
-  pauldron:(sx,c,trim,s=1,lame=c)=>{const x=sx*(ax+.04),r=[0,0,-sx*.32];
+  pauldron:(sx,c,trim,s=1,lame=c)=>{s*=fo?.82:1;const x=sx*(ax+.04),r=[0,0,-sx*.32];
    up.add(HS(.33*s,c,x,.97,0,[1.15,1,1.15],r),TC(.345*s,.355*s,.06,trim,x,.965,0,10,[1.15,1,1.15],r),HS(.29*s,lame,sx*(ax+.11),.83,0,[1.05,.8,1.1],[0,0,-sx*.58]),HS(.25*s,c,sx*(ax+.16),.71,0,[1,.7,1.05],[0,0,-sx*.78]))}};
- return K}
+ K.fo=fo;return K}
 const CLASS_GEAR=[
  // 0 · Warrior axe — berserker: horned iron helm, war paint, wolf-fur mantle, crossed harness, spiked bracers.
  (K,o,up,hd)=>{const IR=0x5c5f66,BZ=0xb07a3a,FU=0x8f8678,FD=0x5a544c,LT=0x5a3820,BN=0xeee4cc,RD=0xb81e1e,Z=K.Z;

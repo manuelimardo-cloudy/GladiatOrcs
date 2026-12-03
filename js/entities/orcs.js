@@ -35,6 +35,8 @@ function orcArm(p,sx,SK,th,LE,sleeved){const LD=shade_(LE,.6),DS=shade_(SK,.7),u
  p.add(otube(SK,oscale([[.1,.11,.11,0,0],[.04,.21,.2,sx*.012,0],[-.1,.215,.2,sx*.01,.01],[-.22,.18,.18,0,.035],[-.33,.125,.125,0,.01],[-.38,.108,.108,0,0]],u)),
   otube(SK,oscale([[-.34,.13,.13,0,0],[-.43,.165,.155,0,.01],[-.53,.155,.145,0,0],[-.61,.12,.115,0,0],[-.67,.1,.095,0,0]],th),14,-.5),
   oball(.108*th,SK,0,-.36,0),
+  // Inner lat/armpit filler so the arm stays joined to the flank (sleeves and pauldrons hide it otherwise).
+  ...(sleeved?[]:[oball(.19*u,SK,-sx*(.16*u+(1-th)*.55),-.14,0,[.85,1.5,.9])]),
 oTC(.185*th,.14*th,.19,LE,0,-.53,0,8),oTC(.195*th,.195*th,.028,LD,0,-.45,0,8),oTC(.148*th,.148*th,.028,LD,0,-.61,0,8),
   // Big hand: broad palm, curled fingers and a thumb on the inner side.
   otube(SK,oscale([[-.62,.12,.1],[-.7,.15,.115,0,.01],[-.78,.145,.105,0,.03],[-.86,.1,.075,0,.05]],1),12,-.74),
@@ -43,7 +45,9 @@ oTC(.185*th,.14*th,.19,LE,0,-.53,0,8),oTC(.195*th,.195*th,.028,LD,0,-.45,0,8),oT
 
 // Classes that cover the chest with their own shell (K.chest): no muscle relief underneath, so nothing pokes through.
 const ORC_ARMORED={2:1,6:1,8:1,10:1,11:1,12:1,13:1},ORC_SLEEVED={6:1,10:1,11:1,13:1};
-function orcTorso(o,up,SK,CL,LE,BR){const DS=shade_(SK,.72),LD=shade_(LE,.6),f=!!o.fem,AR=ORC_ARMORED[o.cls];
+// Classes whose own outfit (robe skirt / waist shell) already covers the hips: no belt or loincloth is drawn over it.
+const ORC_DRESSED={3:1,6:1,10:1,11:1,12:1,13:1};
+function orcTorso(o,up,SK,CL,LE,BR){const DR=ORC_DRESSED[o.cls],DS=shade_(SK,.72),LD=shade_(LE,.6),f=!!o.fem,AR=ORC_ARMORED[o.cls];
  // Under armor the torso is slimmed a little so it stays inside the shell.
  const k_=AR?.93:1;
  up.add(orod(up,[0,.96,.02],[0,1.3,.07],f||AR?.15:.19,f||AR?.12:.15,SK,9));
@@ -55,14 +59,17 @@ function orcTorso(o,up,SK,CL,LE,BR){const DS=shade_(SK,.72),LD=shade_(LE,.6),f=!
   if(!AR){for(const sx of[-1,1])up.add(oball(.26,SK,sx*.2,.835,.19,[1.12,.76,.8],[.22,0,0]),oball(.2,SK,sx*.23,.82,-.14,[1.2,1.05,.75]),oball(.025,DS,sx*.23,.8,.392));
   orod(up,[0,1,.365],[0,.7,.4],.011,.014,DS,5)}}
  else{
-  up.add(otube(BR?SK:CL,[[-.04,.27,.22],[.1,.33,.25],[.3,.28,.23],[.5,.3,.25],[.62,.3,.24]]),
-   otube(SK,oscale([[.42,.28,.22],[.58,.38,.27,0,.03],[.78,.45,.3,0,.04],[.95,.45,.28,0,.02],[1.08,.4,.23,0,-.03],[1.18,.24,.19,0,-.04],[1.26,.13,.13,0,-.04]],k_)),oTC(.45*k_,.41*k_,.25,o.shaman?0x7a5a3a:BR?LE:0x8c8f96,0,.84,.06,10,[1,1,.68]),
-   oTC(.456,.45,.04,LD,0,.955,.06,10,[1,1,.68]),oTC(.42,.416,.04,LD,0,.73,.06,10,[1,1,.68]),oTC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]));
+  // Female build: wide hips, narrow waist, softer shoulders and a bust.
+  const BC=o.shaman?0x7a5a3a:BR?LE:0x8c8f96;
+  up.add(otube(SK,[[-.04,.36,.25],[.1,.39,.26],[.22,.31,.23],[.34,.24,.2],[.44,.22,.19],[.54,.25,.2],[.64,.29,.22]]),
+   otube(SK,oscale([[.46,.22,.17],[.6,.33,.25,0,.03],[.78,.4,.27,0,.03],[.95,.41,.26,0,.02],[1.08,.37,.22,0,-.03],[1.18,.24,.19,0,-.04],[1.26,.13,.13,0,-.04]],k_)),oTC(.4*k_,.37*k_,.25,BC,0,.84,.05,10,[1,1,.7]),
+   oTC(.41,.4,.04,LD,0,.955,.05,10,[1,1,.7]),oTC(.34,.33,.04,LD,0,.71,.05,10,[1,1,.7]),oTC(.06,.06,.72,LE,0,.62,.02,5,[1,1,5]));
+  // Bust: rounded cups over the chest band (the armor shell covers them for armored classes).
+  if(!AR)for(const sx of[-1,1])up.add(oball(.17,BC,sx*.15,.83,.24,[1,1.05,.95],[.3,0,0]),oball(.03,DS,sx*.15,.8,.41));
   if(!AR)for(const sx of[-1,1])up.add(oball(.15,SK,sx*.22,1.04,-.05,[1.35,.65,1]))}
- if(BR){// Bare belly: abs and side muscles.
-  const k=f?.86:1;
-  for(const[y,z]of[[.52,.228],[.39,.242],[.26,.254]])for(const sx of[-1,1])up.add(oball(f?.072:.09,SK,sx*(f?.072:.09),y,z*(f?.92:1),[1.1,.78,.42]));
-  for(const sx of[-1,1])up.add(oball(.14,SK,sx*.26*k,.5,.05,[.9,1.6,1]));
+ if(BR||f&&!AR){// Bare belly: abs and side muscles for males; the female keeps a smooth midriff (navel only).
+  if(!f){for(const[y,z]of[[.52,.228],[.39,.242],[.26,.254]])for(const sx of[-1,1])up.add(oball(.09,SK,sx*.09,y,z,[1.1,.78,.42]));
+  for(const sx of[-1,1])up.add(oball(.14,SK,sx*.26,.5,.05,[.9,1.6,1]))}
   up.add(oball(.02,DS,0,.16,.285*(f?.9:1)))}
  else if(!AR){// Laced tunic.
   const z=f?.255:.27;
@@ -71,15 +78,16 @@ function orcTorso(o,up,SK,CL,LE,BR){const DS=shade_(SK,.72),LD=shade_(LE,.6),f=!
  if(!AR){const k=f?.8:1;for(let i=0;i<7;i++){const a=-.9+i*.3,x=Math.sin(a)*.3*k,z=(f?.08:.1)+Math.cos(a)*.2*k;spike(up,[x,(f?1.0:1.12)-Math.abs(a)*.12,z],[x*.6,-1,.5],.12*k,.035,i==3?0xcfc5a8:TUSK,4)}}
  // Necklace of skulls on the chest and a big skull on the belt.
  if(!AR){const n=f?.8:1;for(const[x,y,z,k]of[[-.2,.92,.34,.6],[0,.84,.4,.8],[.2,.92,.34,.6]])oskull(up,x*n,y,z*(f?.9:1),k*n,0xe9b985,[.5,0,0])}
- up.add(oTC(.2,.18,.3,LE,0,.0,.29,5,[1.15,1,.22]));oskull(up,0,-.04,.325,.85);
+ if(!DR){const W0=f&&!AR;// W0: unarmored female, loincloth hangs from the waist belt
+ up.add(oTC(.2,.18,.3,LE,0,W0?.14:.0,W0?.27:.29,5,[1.15,1,.22]));oskull(up,0,W0?.12:-.04,W0?.3:.325,W0?.7:.85);
  for(let i=0;i<7;i++)up.add(mesh(geo('Torus',.036,.011,5,8),0x5a3a22,.46,.0-i*.07,.08+(i%2?.012:0)).rotateY(i%2?0:PI/2));
  // Wide war belt with a bone buckle and a ragged loincloth.
  const trim=shade_(CL,.62);
- up.add(oTC(.47,.45,.15,LE,0,.05,0,10,[1,1,.62]),oTC(.478,.474,.028,LD,0,.11,0,10,[1,1,.62]),oTC(.462,.458,.028,LD,0,-.01,0,10,[1,1,.62]),
-  oball(.085,TUSK,0,.05,.28,[1.15,1,.45]),oball(.022,ORC_SOLE,-.032,.065,.318),oball(.022,ORC_SOLE,.032,.065,.318),
-  B(.42,.3,.055,CL,0,-.12,.275),B(.42,.26,.055,CL,0,-.1,-.275),B(.43,.04,.065,trim,0,-.25,.275),B(.43,.04,.065,trim,0,-.21,-.275));
- for(const sx of[-1,1]){up.add(oball(.032,ORC_GOLD,sx*.22,.05,.26,[1,1,.6]));spike(up,[sx*.062,.0,.29],[sx*.55,-1,0],.1,.03,TUSK,4)}
- for(let i=-1;i<=1;i++){for(const[y,z]of[[-.29,.275],[-.25,-.275]])spike(up,[i*.14,y,z],[0,-1,0],i?.07:.11,.075,CL,3).scale.z=.3}}
+ const hw=f?1.18:1,WB=f&&!AR;// unarmored female: the belt sits on the waist (narrowest point), only a thin strap stays on the hips
+ up.add(...(WB?[oTC(.252,.25,.11,LE,0,.4,0,10,[1,1,.86]),oTC(.258,.257,.025,LD,0,.46,0,10,[1,1,.86]),oTC(.256,.254,.025,LD,0,.34,0,10,[1,1,.86]),oball(.07,TUSK,0,.4,.2,[1.15,1,.45]),oball(.018,ORC_SOLE,-.026,.41,.232),oball(.018,ORC_SOLE,.026,.41,.232)]:[oTC(.47,.45,.15,LE,0,.05,0,10,[hw,1,.62]),oTC(.478,.474,.028,LD,0,.11,0,10,[hw,1,.62]),oTC(.462,.458,.028,LD,0,-.01,0,10,[hw,1,.62]),oball(.085,TUSK,0,.05,.28,[1.15,1,.45]),oball(.022,ORC_SOLE,-.032,.065,.318),oball(.022,ORC_SOLE,.032,.065,.318)]),
+  ...(WB?[B(.5,.2,.055,CL,0,.3,.235),B(.5,.2,.055,CL,0,.1,.29),B(.5,.2,.055,CL,0,.3,-.235),B(.5,.24,.055,CL,0,.08,-.29),B(.51,.04,.065,trim,0,.0,.295),B(.51,.04,.065,trim,0,-.04,-.29)]:[B(.42*hw,f?.14:.3,.055,CL,0,f?-.04:-.12,.275),B(.42*hw,f?.18:.26,.055,CL,0,f?-.06:-.1,-.275),B(.43*hw,.04,.065,trim,0,f?-.12:-.25,.275),B(.43*hw,.04,.065,trim,0,f?-.15:-.21,-.275)]));
+ for(const sx of[-1,1]){up.add(WB?oball(.026,ORC_GOLD,sx*.17,.4,.19,[1,1,.6]):oball(.032,ORC_GOLD,sx*.22,.05,.26,[1,1,.6]));spike(up,WB?[sx*.06,.34,.25]:[sx*.062,.0,.29],[sx*.55,-1,0],.1,.03,TUSK,4)}
+ for(let i=-1;i<=1;i++){for(const[y,z]of(WB?[[.01,.295],[-.04,-.29]]:f?[[-.17,.275],[-.2,-.275]]:[[-.29,.275],[-.25,-.275]]))spike(up,[i*.14,y,z],[0,-1,0],i?.07:.11,.075,CL,3).scale.z=.3}}}
 
 function orcHead(o,hd){const SK=o.skin,DS=shade_(SK,.68),DK=0x1c0c06,f=!!o.fem;
  hd.add(otube(SK,[[.36,.1,.1,0,-.03],[.3,.2,.21,0,-.03],[.18,.265,.265,0,-.02],[.05,.27,.27,0,0],[-.06,.26,.26,0,0],[-.15,f?.2:.27,.25,0,.01],[-.23,f?.14:.18,.18,0,.03],[-.29,.09,.1,0,.04]]));
@@ -96,8 +104,8 @@ function orcHead(o,hd){const SK=o.skin,DS=shade_(SK,.68),DK=0x1c0c06,f=!!o.fem;
   oball(.06,DK,sx*.11,.052,.228,[1.3,.82,.6]),glowBit(.039,o.eye,sx*.11,.052,.256,[1.25,.72,.65]),glowBit(.014,0x2a1200,sx*.104,.05,.281));
  // Mouth, lower lip and small teeth.
  hd.add(oball(.115,0x2a0c08,0,-.118,.258,[1.45,.28,.55]));
- const lip=f?0x6a3a34:DS;
- orod(hd,[-.15,-.155,.245],[0,-.145,.305],.022,.032,lip,6);orod(hd,[0,-.145,.305],[.15,-.155,.245],.032,.022,lip,6);
+ const lip=f?0xa84458:DS,lt=f?1.3:1;
+ orod(hd,[-.15,-.155,.245],[0,-.145,.305],.022*lt,.032*lt,lip,6);orod(hd,[0,-.145,.305],[.15,-.155,.245],.032*lt,.022*lt,lip,6);
  for(const x of[-.07,-.025,.025,.07])spike(hd,[x,-.14,.31],[0,1,.1],f?.032:.042,.016,TUSK,4);
  for(const sx of[-1,1]){
   // Curved tusks growing out of the lower jaw.
@@ -111,9 +119,10 @@ function orcHead(o,hd){const SK=o.skin,DS=shade_(SK,.68),DK=0x1c0c06,f=!!o.fem;
   for(const sx of[-1,1])orod(hd,[sx*.05,.2,.21],[sx*.1,.29,.11],.022,.012,DS,5)}}
 
 // Spiked war pauldrons for the classes that don't build their own on top.
-function orcPad(o,up,sx,PD0){const PK=o.punk,PD=PK?PD0:0x7a4a2a,r=[0,0,-sx*.35];
- up.add(oHS(.3,PD,sx*.64,.96,0,[1.15,1,1.1],r),oTC(.32,.34,.07,0x5a3a20,sx*.62,.94,0,10,[1.1,1,1.05],r),oTC(.306,.31,.03,ORC_GOLD,sx*.636,.972,0,10,[1.15,1,1.1],r),
+function orcPad(o,up,sx,PD0){const PK=o.punk,PD=PK?PD0:0x7a4a2a,r=[0,0,-sx*.35],G=new THREE.Group(),fk=o.fem?.8:1;G.scale.setScalar(fk);G.position.y=.96*(1-fk);
+ G.add(oHS(.3,PD,sx*.64,.96,0,[1.15,1,1.1],r),oTC(.32,.34,.07,0x5a3a20,sx*.62,.94,0,10,[1.1,1,1.05],r),oTC(.306,.31,.03,ORC_GOLD,sx*.636,.972,0,10,[1.15,1,1.1],r),
   oHS(.25,shade_(PD,.72),sx*.74,.82,0,[1.05,.8,1.1],[0,0,-sx*.62]),oball(.085,ORC_GOLD,sx*.64,1.02,.28,[1,1,.7]));
- spike(up,[sx*.68,1.16,0],[sx*.45,1,0],.4,.09,TUSK,7);
- for(const z of[-.16,.16])spike(up,[sx*.74,1.08,z],[sx*.8,.8,z*2.2],PK?.3:.22,.055,PK?0xd8dce4:TUSK,6);
- if(PK)for(let k=0;k<6;k++){const a=k/5*PI-PI/2;up.add(oball(.035,0xd8dce4,sx*(.62+Math.sin(a)*.05),.94,Math.sin(a)*.34))}}
+ spike(G,[sx*.68,1.16,0],[sx*.45,1,0],.4,.09,TUSK,7);
+ for(const z of[-.16,.16])spike(G,[sx*.74,1.08,z],[sx*.8,.8,z*2.2],PK?.3:.22,.055,PK?0xd8dce4:TUSK,6);
+ if(PK)for(let k=0;k<6;k++){const a=k/5*PI-PI/2;G.add(oball(.035,0xd8dce4,sx*(.62+Math.sin(a)*.05),.94,Math.sin(a)*.34))}
+ up.add(G)}
