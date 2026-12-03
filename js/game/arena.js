@@ -77,7 +77,7 @@ function arenaRound(){
  if(ARENA.round>0&&ARENA_LV_ROUND>0)for(const pl of PL){if(pl.gone)continue;withP(pl,()=>{for(let i=0;i<ARENA_LV_ROUND;i++){P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;P.dmg+=CLASS_BASE[P.w].dmgLv;P.mmp+=CLASS_BASE[P.w].mpLv;regenLv(P);P.pend++}capPend(P);if(P.pend>0&&(P.bot||P!==LP&&!ONLINE()))autoSpend(P)})}
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
  wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);fireReset();alcReset();hammerReset();iceReset();necroReset();dagReset();illuReset();wlkReset();windReset();
- const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=ARENA.map?FORT_SPAWN:12;
+ const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=(ARENA.map?FORT_SPAWN:12)*ARENA.R/ARENA_SETTINGS.radius;  // spawn distance grows with the ring
  if(ARENA.mode==1){const ord=ffa.map((_,i)=>i);for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}ffa.forEach((pl,i)=>{const a=PI+ord[i]/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*sd,Math.sin(a)*sd))})}
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
@@ -136,7 +136,7 @@ function fortSet(on){if(!fort&&!on)return;
  OBW=OB.concat(WT,WL);[nOB,nWL,nWT,nOBW]=[OB,WL,WT,OBW].map(spatial);buildGrid();mmBuild();flowKey=null}
 
 (()=>{
- const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
+ const _reset=reset;reset=function(w,ros){E=E.filter(e=>!e.pvp);if(!ros)ARENA.on=false;_reset(w,ros);ARENA.R=arenaRadius(PL.length);arenaRingSet(ARENA.on);fortSet(ARENA.on&&ARENA.map==1);coliSet(ARENA.on&&ARENA.map!=1);if(!ARENA.on)return;
   ARENA.score=[0,0,0,0,0,0,0,0];ARENA.round=ARENA.next=ARENA.frz=0;if(NET.role=='guest')return;
   // Everyone starts with all 3 skills learned (level 1 each), the stat bonus of ARENA_LV levels and ARENA_PTS points to spend; no XP in the arena, levels only come from arenaRound (ARENA_LV_ROUND per finished round).
   for(const pl of PL){for(let i=0;i<ARENA_LV;i++){pl.max+=CLASS_BASE[pl.w].hpLv;pl.dmg+=CLASS_BASE[pl.w].dmgLv;pl.mmp+=CLASS_BASE[pl.w].mpLv;regenLv(pl)}pl.hp=pl.max;pl.mp=pl.mmp;

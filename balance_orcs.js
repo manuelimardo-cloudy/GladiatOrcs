@@ -431,4 +431,7 @@ const ARENA_SETTINGS = {
   potionWarReduction: 0.25,
   frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
   frenzyDur: 9,
+  radius: 22,               // radius of the fighting ring (both maps)
+  bigPlayers: 5,            // from this many players (bots included) the ring uses bigRadius
+  bigRadius: 26,            // larger ring for big matches; past ~26 the ring starts swallowing the world's walls around the centre
 };

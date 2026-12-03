@@ -72,6 +72,8 @@ const teamN=t=>players.filter(p=>p.team===t).length,lessTeam=()=>teamN(1)<teamN(
 function arenaErr(){if(!mode)return'';if(players.length<2)return tl('lobby.at_least_2_players_are_needed');if(mode==2&&(!teamN(0)||!teamN(1)))return tl('lobby.each_team_needs_at_least_1');return''}
 // Host: switching mode deals players into alternating teams by slot.
 function setMode(m){if(NET.role!='host'||NET.started)return;mode=m;players.slice().sort((a,b)=>a.slot-b.slot).forEach((p,i)=>p.team=i%2);const h=players.find(p=>p.slot==0);if(h)me.team=h.team;pubLobby()}
+// Host only: random split into two teams, sizes differ by at most one.
+function shuffleTeams(){if(NET.role!='host'||NET.started||mode!=2)return;const o=players.slice();for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}const f=Math.random()<.5?1:0;o.forEach((p,i)=>p.team=(i+f)%2);const h=players.find(p=>p.slot==0);if(h)me.team=h.team;pubLobby()}
 function setTeam(slot,t){if(NET.role=='host'){const p=players.find(q=>q.slot==slot);if(!p)return;p.team=t;if(slot==0)me.team=t;pubLobby()}else if(slot==NET.slot){me.team=t;sendPick();if(roomScreen.draw)roomScreen.draw()}}
 function setBotLevel(slot,lv){const p=players.find(q=>q.slot==slot&&q.bot);if(NET.role!='host'||NET.started||!p||!BOT_LV[lv])return;p.lv=lv;pubLobby()}
 function setBotClass(slot,w){const p=players.find(q=>q.slot==slot&&q.bot);if(NET.role!='host'||NET.started||!p)return;p.w=w;pubLobby()}
@@ -95,9 +97,11 @@ function classPicker(after){
   b.addEventListener('pointerenter',e=>{if(e.pointerType=='mouse')classTip(b,i)});b.addEventListener('pointerleave',hideClassTip);return b});
  // The selected class slides its icon + name to the button's centre (pure CSS, see .cls-in).
  const grid=el('div',null,'cls-grid',ws);
+ // Random class: always a different one from the current pick.
+ const rnd=btn(tl('lobby.random_class'),()=>{const i=(me.w+1+(Math.random()*(WN.length-1)|0))%WN.length;me.w=i;savePick();draw();if(after)after()},'cls-rand no-orn');
  const draw=()=>{gs.forEach((b,k)=>b.classList.toggle('on',me.fem==k));ws.forEach((b,k)=>b.classList.toggle('on',me.w==k));};
  draw();
- return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),grid]}}
+ return{draw,els:[el('h2',tl('lobby.choose_your_orc')),el('div',null,'gpick',gs),grid,rnd]}}
 function classModal(){
  const bg=el('div',null,'cls-modal'),close=()=>{hideClassTip();bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
  const box=el('div',null,'cls-box',[...classPicker(close).els,btn(tl('lobby.close'),close,'cls-close')]);
@@ -310,12 +314,13 @@ function roomScreen(){setUrl(NET.code);
   capV.textContent=NET.cap;capM.disabled=!isH||NET.started||NET.cap<=capMin();capP.disabled=!isH||NET.started||NET.cap>=NET_MAXP;
   chatNames();
   chatWarn.style.display=!isH&&live&&!NET.started?'':'none';
-  ms.forEach((b,i)=>{b.classList.toggle('on',(mode?1:0)==i);only(b,(mode?1:0)==i)});if(mode)fmtLbl.textContent=fmtTxt(mode);fmtLbl.style.opacity=mode?'':'0';fmtLbl.style.pointerEvents=mode?'':'none';fmtLbl.disabled=!isH||NET.started;mapLbl.textContent=tl('lobby.map')+MAPS[map][0];mapLbl.style.opacity=mode?'':'0';mapLbl.style.pointerEvents=mode?'':'none';mapLbl.disabled=!isH||NET.started;winLbl.textContent=tl('lobby.rounds')+win;winLbl.style.opacity=mode?'':'0';winLbl.style.pointerEvents=mode?'':'none';winLbl.disabled=!isH||NET.started;reveal(addB,!!(isH&&mode&&players.length<NET.cap),mode?280:0);
+  ms.forEach((b,i)=>{b.classList.toggle('on',(mode?1:0)==i);only(b,(mode?1:0)==i)});if(mode)fmtLbl.textContent=fmtTxt(mode);fmtLbl.style.opacity=mode?'':'0';fmtLbl.style.pointerEvents=mode?'':'none';fmtLbl.disabled=!isH||NET.started;mapLbl.textContent=tl('lobby.map')+MAPS[map][0];mapLbl.style.opacity=mode?'':'0';mapLbl.style.pointerEvents=mode?'':'none';mapLbl.disabled=!isH||NET.started;winLbl.textContent=tl('lobby.rounds')+win;winLbl.style.opacity=mode?'':'0';winLbl.style.pointerEvents=mode?'':'none';winLbl.disabled=!isH||NET.started;reveal(addB,!!(isH&&mode&&players.length<NET.cap),mode?280:0);reveal(shufB,!!(isH&&mode==2&&!NET.started&&players.length>1),mode==2?280:0);
   if(isH){const n=players.filter(p=>!p.ready).length,ae=arenaErr();go.disabled=!!ae;go.textContent=ae?'⚠ '+ae:n?tl('lobby.force_start_3')+notReady(n):tl('lobby.start_game');go.classList.toggle('force',n>0&&!ae)}drawn=true};
  roomScreen.draw=draw;
  // Guests only see the option the host picked; the host sees them all.
  const only=(b,sel)=>{b.disabled=!isH&&!sel;b.style.display=!isH&&!sel?'none':''};
  const ms=MODES.map(([t,d],i)=>{const b=btn(t,()=>{if(i!=(mode?1:0))setMode(i)});b.appendChild(el('small',d));return b}),addB=btn(tl('lobby.add_ai'),()=>toast(lobbyBot(true)));
+ const shufB=btn(tl('lobby.shuffle_teams'),()=>{shuffleTeams();toast(tl('lobby.teams_shuffled'))});shufB.title=tl('lobby.shuffle_teams_tip');
  const pickWins=()=>{if(isH&&!NET.started&&mode)winsModal(n=>{win=n;pubLobby()})},winLbl=btn('',pickWins,'map-pick lpri no-orn');
  const pickMap=()=>{if(isH&&!NET.started&&mode)mapModal(i=>{map=i;pubLobby()})};
  const cv=el('span',NET.code,'code-v');cv.title=tl('lobby.click_to_copy_the_code');
@@ -328,7 +333,7 @@ function roomScreen(){setUrl(NET.code);
  // Groups are transparent for the host (vertical list); guests get them side by side (css .gl), without the map: it is a button in the players header.
  const gm=(...c)=>el('div',null,'gm-g',c),pickFmt=()=>{if(isH&&!NET.started&&mode)formatModal(m=>{if(m!=mode)setMode(m)})},fmtLbl=btn('',pickFmt,'map-pick lpri no-orn'),mapLbl=btn('',pickMap,'map-pick lpri no-orn');
  const top=el('div',null,'gmode',[gm(el('h2',tl('lobby.game_mode')),el('div',null,'modes',ms))]);
- const plhead=el('div',null,'plhead',[el('h2',tl('lobby.players')),el('div',null,'phb',[fmtLbl,winLbl,mapLbl]),el('span')]),left=el('div',null,'col',[list,caprow,addB,...(isH?[go]:[])]);
+ const plhead=el('div',null,'plhead',[el('h2',tl('lobby.players')),el('div',null,'phb',[fmtLbl,winLbl,mapLbl]),el('span')]),left=el('div',null,'col',[list,caprow,addB,shufB,...(isH?[go]:[])]);
  const right=el('div',null,'col',[chatPanel()]);
  const classes=el('div',null,'classes',picker.els);
  show(btn(tl('lobby.leave_room'),toMain,'exitbtn'),...(isH?[btn(tl('lobby.dev_tools'),devToggle,'devbtn')]:[]),head,top,el('div',null,'rbox',[plhead,el('div',null,'cols room',[left,right])]),classes);scr.classList.add('wide');
