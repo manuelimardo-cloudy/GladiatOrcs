@@ -60,22 +60,31 @@ function necroEnd(pl){pl.bone=pl.boneSh=0;pl.nfoc=null;for(const e of E)if(e.nm&
 
 // --- Skeletons ---
 // Model size = NECRO.skel.size (balance_orcs.js); the team ring and the health bar follow it (k, relative to 0.75).
-function skelFig(oi){const pl=PL[oi],c=nv(NECRO.skel,1,pl||null),k=c.size/.75,g=fig({...TY[9].o,eye:0x60ff90,s:c.size}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90;
+// g.userData.view: the skeleton seen as a monster by the hit feedback (flash, squash, death ragdoll). Its id is -nid in 'hit' and 'rd' events.
+function skelFig(oi,nid){const pl=PL[oi],c=nv(NECRO.skel,1,pl||null),s=c.size,k=s/.75,g=fig({...TY[9].o,eye:0x60ff90,s}),col=pl?(ARENA.on?teamCol(pl.team):PCOL[pl.slot]):0x60ff90,lit=[];
+ g.traverse(o=>{if(o.material===MPT)lit.push(o)});
  // The ring is a child of the scaled figure, so it grows with it.
- g.add(flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0));S.add(g);
+ const mark=g.userData.sel=flat(geo('Ring',.62,.74,20),fx(col,.7,{depthWrite:false}),0,.06,0);g.add(mark);S.add(g);
+ g.userData.view={g,id:-nid,cr:c.rad,t:{s,c:0xe3dcc8,o:{skel:1}},lit,fl:0};
  const bar=g.userData.hpBar=makeBar(1,.13,.5,1,[[.09,col,0]]);bar.visible=false;g.userData.hpMax=c.hp;g.userData.hpY=2.2*k;return g}
+// Host and guests, per frame: red flash and squash after a hit, as on monsters.
+function skelFxTick(g,dt){const v=g.userData.view;v.fl-=dt;setFlash(v,v.fl>0);hitSquash(v)}
+// A skeleton killed by damage falls like a monster (the body is then owned by the ragdolls).
+function skelCorpse(g,from){S.remove(g.userData.hpBar);ragdoll(g.userData.view,from)}
 // Health bar (host and guests): like the enemies', only while hurt. It lives in the scene, so skeletons go away through skelKill.
 function skelBar(g,hp){const b=g.userData.hpBar,max=g.userData.hpMax,on=hp<max&&hp>0;b.visible=on;if(on){placeBar(b,g.position,g.userData.hpY+g.position.y);setBar(b,b.fg,hp/max)}}
 function skelKill(g){S.remove(g.userData.hpBar);kill(g)}
 function summonSkels(n){const c=nv(NECRO.skel,1),p=P.p,d=abilityDmg(c.damage,c.ap)*skillDmgMult();
  for(let i=NSK.length-1;i>=0;i--)if(NSK[i].ow===P)skelRemove(i);
- for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,g=skelFig(pid());g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
-  const s={nid:++NSKID,g,c,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
-function skelRemove(i){const s=NSK[i],q=s.g.position;V_('bonerise',q.x,q.z);skelKill(s.g);NSK.splice(i,1);if(s.proxy){const j=E.indexOf(s.proxy);if(j>=0)E.splice(j,1)}}
+ for(let k=0;k<n;k++){const a=P.g.rotation.y+(k-(n-1)/2)*1.2,nid=++NSKID,g=skelFig(pid(),nid);g.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.4);solid(g.position,c.rad);g.rotation.y=a;
+  const s={nid,g,c,ow:P,oi:pid(),hp:c.hp,t:c.dur*TS,d,atk:0,sw:0,side:k%2?1:-1,mark:null,boost:0,leap:null};NSK.push(s);if(ARENA.on&&NET.role!='guest')E.push(s.proxy=skelProxy(s));V_('bonerise',g.position.x,g.position.z)}}
+// s.from: where the killing blow came from; without it (monster hits) the body falls backwards.
+function skelRemove(i){const s=NSK[i],q=s.g.position;
+ if(s.hp<=0){const a=s.g.rotation.y;skelCorpse(s.g,s.from||{x:q.x+Math.sin(a),z:q.z+Math.cos(a)})}else{V_('bonerise',q.x,q.z);skelKill(s.g)}NSK.splice(i,1);if(s.proxy){const j=E.indexOf(s.proxy);if(j>=0)E.splice(j,1)}}
 
 // --- Skeleton health ---
 // A skeleton at hp<=0 is removed by the next necroTick, so no list changes while it is being iterated.
-function skelDamage(s,d,col){if(s.hp<=0)return;s.hp-=d;const q=s.g.position;pop(V(q.x,1.5,q.z),Math.round(d),col);if(s.hp<=0){burst(V(q.x,.8,q.z),0xe3dcc8,14);SFX.die()}}
+function skelDamage(s,d,col,kind=''){if(s.hp<=0)return;s.hp-=d;const q=s.g.position;pop(V(q.x,1.5,q.z),Math.round(d),col,kind);if(s.hp<=0){burst(V(q.x,.8,q.z),0xe3dcc8,14);SFX.die()}}
 // Waves: monsters' area attacks, and the skeleton within a monster's melee reach (extra = margin).
 function skelArea(x,z,r,d){for(const s of NSK)if(Math.hypot(s.g.position.x-x,s.g.position.z-z)<r+s.c.rad)skelDamage(s,d,'#fff')}
 const skelNear=(e,extra)=>NSK.find(s=>s.hp>0&&!s.leap&&Math.hypot(s.g.position.x-e.g.position.x,s.g.position.z-e.g.position.z)<e.cr+s.c.rad+extra);
@@ -85,8 +94,11 @@ function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,
  get gone(){return !NSK.includes(s)||s.hp<=0||!ARENA.on||state!='play'},
  get dead(){return this.gone||!P||ally(P,s.ow)},set dead(v){},
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
-function skelHurt(e,d,crit,q,hk){if(e.dead||ARENA.frz>0)return;if(!q){burst(e.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,false);else SFX.hit()}
- warRefresh(P);skelDamage(e.skel,d*ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P)*bardBoost(P)*consDmg(P.pvpE),q?'#8be04a':crit?'#ffd24a':'#fff')}
+// The feedback mirrors hurt() on monsters.
+function skelHurt(e,d,crit,q,hk){if(e.dead||ARENA.frz>0)return;const s=e.skel;
+ warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P)*bardBoost(P)*consDmg(P.pvpE);const kill=d>=s.hp;if(kill)s.from={x:P.p.x,z:P.p.z};
+ if(!q){s.g.userData.view.fl=.1;burst(s.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,kill);else SFX.hit()}
+ skelDamage(s,d,q?'#8be04a':crit?'#ffd24a':'#fff',q?'dot':crit?'crit':'')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
 function skelStep(s,dt){const c=s.c,p=s.g.position;s.atk-=dt;s.sw=Math.max(0,s.sw-dt);if(s.boost>0)s.boost-=dt;
  if(s.leap){const l=s.leap;l.t+=dt;const k=Math.min(1,l.t/l.d);p.x=l.x0+(l.x1-l.x0)*k;p.z=l.z0+(l.z1-l.z0)*k;p.y=Math.sin(k*PI)*2.4;
@@ -128,5 +140,5 @@ function necroTick(dt){necroMarkTick(dt);
  for(let i=NPL.length-1;i>=0;i--){const q=NPL[i];withP(q.ow,()=>{const e=q.e;if(e.dead||!(q.left>0)){NPL.splice(i,1);return}
   const s=Math.min(q.left,q.v*dt),t=e.g.position;q.left-=s;t.x+=q.ux*s;t.z+=q.uz*s;solid(t,e.cr)})}
  for(let i=NSK.length-1;i>=0;i--){const s=NSK[i],ow=s.ow;s.t-=dt;
-  if(s.t<=0||s.hp<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt));skelBar(s.g,s.hp)}}
+  if(s.t<=0||s.hp<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt));skelBar(s.g,s.hp);skelFxTick(s.g,dt)}}
 function necroReset(){for(const s of NSK)skelKill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=NBN.length=0}
