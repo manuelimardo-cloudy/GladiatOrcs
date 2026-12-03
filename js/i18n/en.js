@@ -576,6 +576,7 @@ Object.assign(I18N.dict.en,{
  "dev.no_cooldowns_btn": "No cooldowns",
  "dev.infinite_mana": "Infinite mana",
  "dev.speed": "Speed",
+ "dev.passive_mobs": "Passive bots & enemies",
  "dev.already_in_market": "You're already in the market",
  "dev.not_in_market": "You're not in the market",
  "dev.only_in_combat": "Only in combat",
@@ -976,5 +977,9 @@ Object.assign(I18N.dict.en,{
  "lobby.holy_support_with_orbs_shields_and": "Holy support: ranged orbs, shields, healing and silence.",
  "lobby.charged_orb_that_bounces_between_enemies": "Charged orb that bounces between enemies.",
  "lobby.charged_shield_for_an_ally_or": "Charged shield for an ally or yourself.",
- "lobby.novas_that_slow_silence_and_heal": "Novas that slow, silence and heal."
+ "lobby.novas_that_slow_silence_and_heal": "Novas that slow, silence and heal.",
+ "lobby.mud_cultist_tanky_melee_that_grows_with": "Tanky melee brawler: every enemy your punch hits makes you permanently bigger and tougher.",
+ "lobby.mud_exposure_channel_to_grow_your_shield": "Channel to grow your Living Shield and steal rivals' shields, then explode in mud.",
+ "lobby.dirt_charge_roll_toward_the_cursor_and": "Roll toward the cursor and explode on impact, leaving slowing mud.",
+ "lobby.mud_tide_channel_then_release_cone_of": "Channel, then release waves of mud in a cone that slow, ending in a mud wall."
 });

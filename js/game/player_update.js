@@ -13,7 +13,7 @@ function updPlayer(dt){if(P.gone)return;
  if(P.ffOn)feetTick(dt);
  dagTick(dt);windPlayerTick(dt);bardPlayerTick(dt);priestPlayerTick(dt);mudPlayerTick(dt);
  guardTick(dt);itemTick(dt);if(P.cube>0)tmRun('s2',null,()=>cubeTick(dt));
- if(P.bot){if(fe)P.inp.mv.set(0,0,0);else botThink(dt)}
+ if(P.bot){if(fe||DEV.passive){P.inp.mv.set(0,0,0);P.inp.atk=false}else botThink(dt)}
  if(P.inp.atk&&!fe&&(state=='play'||state=='rest')&&P.atk<=0&&P.spin<=0){P.g.rotation.y=Math.atan2(CUR.x-P.p.x,CUR.z-P.p.z);attack()}
  if(P.spin>0){P.spin-=dt;P.spinA=(P.spinA||0)+dt*18;tmRun('s0',null,()=>whirlTick(dt))}
  {let tgt=null;if(P.tg&&P.tg.dead)P.tg=null;

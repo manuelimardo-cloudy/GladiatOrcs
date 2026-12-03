@@ -78,7 +78,7 @@ function blindMove(e,dt){const ep=e.g.position,o=nearest(PL,ep,pl=>pl.down?null:
  const a=avoid(e,ep,e.cr,mx,mz,e.bs,d,o),u=steer(e,a.x,a.z);return tryMove(e,ep,e.cr,u.x*e.t.sp*dt*sf,u.z*e.t.sp*dt*sf)}
 // One enemy's simulation step, run as its target player (P).
 function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.slowF=(e.slowF||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);bardStatus(e,dt);priestStatus(e,dt);mudStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);hitSquash(e);
-  if(e.t.crate){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
+  if(e.t.crate||DEV.passive){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
   // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_ABILITIES.melee.every*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);hurtP(e.dmg*consDmg(e),'melee')}});else if(o)skelDamage(o,e.dmg*consDmg(e),'#fff');e.apT=null}}
   let mov=false;

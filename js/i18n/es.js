@@ -576,6 +576,7 @@ Object.assign(I18N.dict.es,{
  "dev.no_cooldowns_btn": "No cooldowns",
  "dev.infinite_mana": "Maná infinito",
  "dev.speed": "Velocidad",
+ "dev.passive_mobs": "Bots y enemigos pasivos",
  "dev.already_in_market": "Ya estás en el mercado",
  "dev.not_in_market": "No estás en el mercado",
  "dev.only_in_combat": "Solo en combate",
@@ -976,5 +977,9 @@ Object.assign(I18N.dict.es,{
  "lobby.holy_support_with_orbs_shields_and": "Apoyo sagrado: orbes a distancia, escudos, curación y silencio.",
  "lobby.charged_orb_that_bounces_between_enemies": "Orbe cargada que rebota entre enemigos.",
  "lobby.charged_shield_for_an_ally_or": "Escudo cargado para un aliado o para vos.",
- "lobby.novas_that_slow_silence_and_heal": "Novas que ralentizan, silencian y curan."
+ "lobby.novas_that_slow_silence_and_heal": "Novas que ralentizan, silencian y curan.",
+ "lobby.mud_cultist_tanky_melee_that_grows_with": "Luchador cuerpo a cuerpo resistente: cada enemigo que golpea tu puñetazo te hace permanentemente más grande y duro.",
+ "lobby.mud_exposure_channel_to_grow_your_shield": "Canalizá para crecer tu Escudo Viviente y robar escudos rivales, y luego explotá en barro.",
+ "lobby.dirt_charge_roll_toward_the_cursor_and": "Rodá hacia el cursor y explotá al impactar, dejando barro que ralentiza.",
+ "lobby.mud_tide_channel_then_release_cone_of": "Canalizá y liberá oleadas de barro en cono que ralentizan, y cierran con un muro de barro."
 });

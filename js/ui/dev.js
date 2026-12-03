@@ -1,7 +1,7 @@
 // Dev tools: the dev menu (toggled from the pause menu). The FPS/ping overlay and the performance panel live in dev/perf.js.
 // Cheats act on the player who used them. Guests send them to the host (t:'dev'), who runs them and announces the cheat to everyone in the big message.
 const DEV_SAVED=(()=>{try{return JSON.parse(localStorage.getItem('gcsDev'))||{}}catch(_){return {}}})();
-const DEV={god:!!DEV_SAVED.god,noCd:!!DEV_SAVED.noCd,mana:!!DEV_SAVED.mana,spd:1,prof:false,perf:new URLSearchParams(location.search).get('debug')=='1'};
+const DEV={god:!!DEV_SAVED.god,noCd:!!DEV_SAVED.noCd,mana:!!DEV_SAVED.mana,passive:false,spd:1,prof:false,perf:new URLSearchParams(location.search).get('debug')=='1'};
 const devCan=()=>!!LP&&state!='menu';
 let devEl=null;
 
@@ -19,7 +19,7 @@ function devClearField(){for(const e of E)removeEnemy(e);E=[];Q=[]}
 function devGoWave(n){n=Math.max(1,Math.min(TOTAL_WAVES,n|0));if(state=='over')return devNote(tl('dev.match_over'));
  if(state=='shop'){wave=n-1;closeShop()}else{devClearField();wave=n-1;nextWave()}}
 // i18n key of each cheat's label (shown in the panel and in the announcement).
-const DEV_LBL={shop:'dev.go_to_shop',leave:'dev.leave_shop',next:'dev.next_wave',wave:'dev.go_to_wave',kill:'dev.kill_enemies',gold:'dev.set_gold',gold1k:'dev.gold_1000',heal:'dev.heal_revive',lvl:'dev.level_up',spawn:'dev.spawn_enemies',die:'dev.go_down',downAlly:'dev.down_ally',god:'dev.invulnerable',noCd:'dev.no_cooldowns',mana:'dev.infinite_mana',spd:'dev.speed'};
+const DEV_LBL={shop:'dev.go_to_shop',leave:'dev.leave_shop',next:'dev.next_wave',wave:'dev.go_to_wave',kill:'dev.kill_enemies',gold:'dev.set_gold',gold1k:'dev.gold_1000',heal:'dev.heal_revive',lvl:'dev.level_up',spawn:'dev.spawn_enemies',die:'dev.go_down',downAlly:'dev.down_ally',god:'dev.invulnerable',noCd:'dev.no_cooldowns',mana:'dev.infinite_mana',passive:'dev.passive_mobs',spd:'dev.speed'};
 const DEV_ACT={
  shop(){if(state=='shop')return devNote(tl('dev.already_in_market'));if(state!='play')return;devClearField();openShop()},
  leave(){if(state=='shop')closeShop();else devNote(tl('dev.not_in_market'))},
@@ -37,9 +37,11 @@ const DEV_ACT={
  god(pl,v){pl.dv.god=!!v},
  noCd(pl,v){pl.dv.noCd=!!v},
  mana(pl,v){pl.dv.mana=!!v},
+ // Global (the host simulates enemies and bots): freezes every enemy and bot in place, no attacks.
+ passive(pl,v){DEV.passive=!!v},
  spd(pl,v){DEV.spd=[.25,.5,1,2,4].includes(+v)?+v:1}};
 const DEV_LOCAL={perf(){devPerfShow(!DEV.perf)},prof(){profToggle()},lang(){setLang(I18N.lang=='es'?'en':'es')}};
-const DEV_TOG=['god','noCd','mana'];
+const DEV_TOG=['god','noCd','mana','passive'];
 
 // Small stacked notice seen by everyone; its timer only runs while the game is not paused, so a pause never hides it.
 function devAnnounce(t,slot){let box=$('dvn');if(!box){box=document.createElement('div');box.id='dvn';document.body.appendChild(box)}
@@ -70,7 +72,7 @@ const devArg=a=>a=='gold'?+$('dev-gold').value||0:a=='wave'?+$('dev-wave').value
 function devBuild(){devEl=document.createElement('div');devEl.id='dev';
  const b=(a,l)=>'<button data-a="'+a+'">'+l+'</button>';
  devEl.innerHTML='<h4>🛠 Dev <button data-a="close">✕</button></h4><div id="dev-st"></div>'+
-  '<fieldset><legend>'+tl('dev.toggles')+'</legend>'+b('god',tl('dev.invulnerable'))+b('noCd',tl('dev.no_cooldowns_btn'))+b('mana',tl('dev.infinite_mana'))+b('perf','FPS / ping')+b('prof',tl('dev.performance'))+b('lang',tl('dev.language'))+'</fieldset>'+
+  '<fieldset><legend>'+tl('dev.toggles')+'</legend>'+b('god',tl('dev.invulnerable'))+b('noCd',tl('dev.no_cooldowns_btn'))+b('mana',tl('dev.infinite_mana'))+b('passive',tl('dev.passive_mobs'))+b('perf','FPS / ping')+b('prof',tl('dev.performance'))+b('lang',tl('dev.language'))+'</fieldset>'+
   '<fieldset><legend>'+tl('dev.flow')+'</legend>'+b('shop',tl('dev.go_to_shop'))+b('leave',tl('dev.leave_shop'))+b('next',tl('dev.next_wave'))+b('kill',tl('dev.kill_enemies'))+
   '<label>'+tl('dev.wave')+' <input id="dev-wave" type="number" min="1" max="'+TOTAL_WAVES+'" value="1">'+b('wave',tl('dev.go'))+'</label></fieldset>'+
   '<fieldset><legend>'+tl('dev.player')+'</legend><label>'+tl('dev.gold')+' <input id="dev-gold" type="number" min="0" step="50">'+b('gold',tl('dev.set'))+b('gold1k','+1000')+'</label>'+b('heal',tl('dev.heal_revive'))+b('lvl',tl('dev.level_up'))+'</fieldset>'+
@@ -85,7 +87,7 @@ function devBuild(){devEl=document.createElement('div');devEl.id='dev';
 
 // Refresh toggle highlights and the status line.
 function devSync(){if(!devEl||devEl.style.display=='none')return;
- for(const k of['god','noCd','mana','perf','prof'])devEl.querySelector('[data-a="'+k+'"]').classList.toggle('on',!!DEV[k]);
+ for(const k of['god','noCd','mana','passive','perf','prof'])devEl.querySelector('[data-a="'+k+'"]').classList.toggle('on',!!DEV[k]);
  devEl.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',+x.dataset.spd==DEV.spd));
  $('dev-st').textContent=tl('dev.status',[state,wave||0,NET.role])+(LP?tl('dev.status_player',[LP.gold,LP.lvl]):'');
  const bots=state!='menu'?PL.filter(p=>p.bot):[];$('dev-bots').textContent=bots.length?bots.map(p=>'🤖 '+(p.name||tl('dev.ai'))+': '+botLvl(p)+' '+Math.round((p.sk??BOT_SK0)*100)+'%').join('\n'):tl('dev.bots_help',[BOT_LV[1][1]])}

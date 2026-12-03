@@ -122,5 +122,5 @@ const PASSIVES=[
  {ic:'✨',n:tl('passive.priest_consecrate'),d:()=>priestPassiveText(),st:p=>p.prCT>0?{v:'×'+p.prCN,f:p.prCT/(PRIEST.passive.dur*TS)}:null},
  {ic:'🟤',n:tl('passive.living_mud'),d:()=>mudPassiveText(),st:p=>p.mudN>0?{v:'×'+p.mudN,f:Math.min(1,(mudK(p)-1)/MUD.growth.max)}:null}];
 // song: the Bard is choosing a song, so the three keys show the songs.
-function skillButtons(w,song=false){shownKit=w;shownSong=song;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+(song?tl('skill_short.'+SONG_KEYS[i]):t)+'</small><em>'+(song?tl('hud.free'):mtxt(w,i))+'</em><u></u>');const a=PASSIVES[w];$('s3').innerHTML=(a?a.ic:'—')+'<small>'+(a?a.n:tl('passive.passive'))+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
+function skillButtons(w,song=false){shownKit=w;shownSong=song;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+(song?tl('skill_short.'+SONG_KEYS[i]):t)+'</small><em>'+(song?tl('hud.free'):mtxt(w,i))+'</em><u></u>');const a=PASSIVES[w];$('s3').innerHTML=(a?'✦':'—')+'<small>'+tl('passive.passive')+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
 function fireNova(tx,tz,dmg,r=NOVA_R,onHit){V_('totemNova',tx,tz,r);eachE(tx,tz,r,e=>{if(!blocked({x:tx,z:tz},e.g.position)){if(onHit)onHit(e);hurt(e,dmg,false)}});ring(tx,tz,r,0xff6a20);burst(V(tx,1,tz),0xff6a20,8);SFX.fire()}
