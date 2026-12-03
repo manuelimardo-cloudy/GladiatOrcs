@@ -6,10 +6,9 @@ const flame=(r,h,c,x,y,z)=>W.add(CN(r,h,5,0,x,y,z,MB(c)));
 function bakeWorld(){const buckets=new Map(),d=V();
  const tint=(v,n,c)=>{sat(c,.8);c.multiplyScalar(.78);if(n.y<.5&&v.y<1.6)c.multiplyScalar(.7+.3*Math.max(0,v.y)/1.6);let r=1,g=1,b=1;for(const t of TORCH){d.subVectors(t.p,v);const l=d.length();if(l>=t.range)continue;const k=Math.max(0,n.dot(d)/(l||1))*(1-l/t.range);r+=t.c.r*k;g+=t.c.g*k;b+=t.c.b*k}c.r*=r;c.g*=g;c.b*=b};
  W.updateMatrixWorld(true);
- W.traverse(m=>{if(!m.isMesh)return;const mat=m.material===WMAT?WMAT:m.material.isMeshBasicMaterial?VB:VL,e=m.matrixWorld.elements,k=Math.floor(e[12]/32)+','+Math.floor(e[14]/32)+mat.uuid;
+ W.traverse(m=>{if(!m.isMesh)return;const mat=m.material.isMeshBasicMaterial?VB:VL,e=m.matrixWorld.elements,k=Math.floor(e[12]/32)+','+Math.floor(e[14]/32)+mat.uuid;
   let b=buckets.get(k);if(!b)buckets.set(k,b={mat,parts:[]});b.parts.push([m,m.matrixWorld])});
- const wuv=(v,o)=>{o.x=v.x*.16;o.y=v.z*.16};
- for(const{mat,parts}of buckets.values()){const m=new THREE.Mesh(merge(parts,mat===VL?tint:null,mat===WMAT?wuv:null),mat);m.matrixAutoUpdate=false;if(mat!==WMAT)m.castShadow=m.receiveShadow=true;S.add(m)}}
+ for(const{mat,parts}of buckets.values()){const m=new THREE.Mesh(merge(parts,mat===VL?tint:null),mat);m.matrixAutoUpdate=false;m.castShadow=m.receiveShadow=true;S.add(m)}}
 function tileTex(N,paint){const cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');paint(cx,N);
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());return t}
 const wrapDraw=(N,x,y,r,fn)=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N])if(x+ox>-r&&x+ox<N+r&&y+oy>-r&&y+oy<N+r)fn(x+ox,y+oy)};
@@ -22,9 +21,6 @@ const gtex=tileTex(256,(cx,N)=>{const im=cx.createImageData(N,N),d=im.data;
  for(let i=0;i<40;i++){const x=Math.random()*N,y=Math.random()*N,r=4+Math.random()*10;wrapDraw(N,x,y,r,(a,b)=>{const g=cx.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(a-r,b-r,r*2,r*2)})}
  for(let i=0;i<16;i++){const x=Math.random()*N,y=Math.random()*N,l=3+Math.random()*5,a0=Math.random()*PI;wrapDraw(N,x,y,l+2,(a,b)=>{cx.strokeStyle='rgba(8,4,2,.5)';cx.lineWidth=2.6;cx.lineCap='round';cx.beginPath();cx.moveTo(a-Math.cos(a0)*l,b-Math.sin(a0)*l+.8);cx.lineTo(a+Math.cos(a0)*l,b+Math.sin(a0)*l+.8);cx.stroke();cx.strokeStyle='rgba(205,195,165,.5)';cx.lineWidth=1.7;cx.beginPath();cx.moveTo(a-Math.cos(a0)*l,b-Math.sin(a0)*l);cx.lineTo(a+Math.cos(a0)*l,b+Math.sin(a0)*l);cx.stroke()})}});
 gtex.repeat.set(26,26);
-const wtex=tileTex(128,(cx,N)=>{const im=cx.createImageData(N,N),d=im.data;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const n=fbm(x/16,y/16,3,8),r=Math.abs(n-.5)*2,c=r<.08?1-r/.08:0,v=.62+n*.3+c*.5,i=(y*N+x)*4;d[i]=Math.min(255,v*200);d[i+1]=Math.min(255,v*235);d[i+2]=Math.min(255,v*255);d[i+3]=255}
- cx.putImageData(im,0,0)});
 function buildGround(){const SZ=(AR+14)*2,SEG=110,G=new THREE.PlaneGeometry(SZ,SZ,SEG,SEG);G.rotateX(-PI/2);
  const p=G.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color(),k=new THREE.Color(),d=V(),up=V(0,1,0),v=V();
  const DIRT=new THREE.Color(0x5a4430),DARK=new THREE.Color(0x30241a),SAND=new THREE.Color(0x7a6448),DRY=new THREE.Color(0x4e4c2c),GRASS=new THREE.Color(0x34421f),FOREST=new THREE.Color(0x182210),MUD=new THREE.Color(0x201810),ASH=new THREE.Color(0x3c3a38),BLOOD=new THREE.Color(0x3a0c08);
