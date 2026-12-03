@@ -44,12 +44,12 @@ const BLOCK_REDUCE = 0.8;
 const CHARACTER = {
   speed: 8.25,           // movement speed
   crit: 0.10,             // critical hit chance
-  critMult: 2,            // critical hit damage multiplier
+  critMult: 1.8,            // critical hit damage multiplier
   dashCooldown: 4.5,          // seconds to recover one dash bar
-  dashTime: 0.18,             // seconds a dash lasts
-  dashSpeed: 22,              // dash speed (units per second); distance = dashTime * dashSpeed
-  velOnAttack: 0.3,          // movement speed multiplier while attacking or casting abilities (1 = no penalty)
-  velOnAttackClawsDaggers: 0.6, // same, but only for Claws and Double Daggers (they lose less speed)
+  dashTime: 0.20,             // seconds a dash lasts
+  dashSpeed: 23,              // dash speed (units per second); distance = dashTime * dashSpeed
+  velOnAttack: 0.33,          // movement speed multiplier while attacking or casting abilities (1 = no penalty)
+  velOnAttackClawsDaggers: 0.63, // same, but only for Claws and Double Daggers (they lose less speed)
   slowLight: 0.75,          // bow arrows and piercing strike (against players)
   slowMedium: 0.5,           // druid orb
 
@@ -89,7 +89,7 @@ const ATTR_PER = {
 //  Do NOT change the order of the rows.
 const CLASSES = [
 // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  ['Warrior Axe',              1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  140,  85,    13,       4,      4,       19,       0,   2,     1.5,    0.25,         0.4 ],
+  ['Warrior Axe',              1.6018,  130,   2.5,    0,  0,  0,   1,     0,  0,  0,   0.74,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.4 ],
   ['Shaman Mace',              1.0909,   90,   3.12,   0,    0,    0,      1,     0,  0,  0,   0.89,  100,  110,    11,       10,      4,       15,       0,   1.8,     2.1,    0.25,         0.35 ],
   ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,    0,      2,     0,  0,  0,   1.05,  90,  100,    10,       7,      3.8,       11,       1.3,   1.4,     0.24,    0.25,         0.4 ],
   ['Druid Staff',              1.33333, 100,   2.8,    0,    0,    0,      1,     0,  0,  0,   1,     90,  95,    10,       11,      4,       20,       0,   1.3,     1,    0.15,         0.25 ],
