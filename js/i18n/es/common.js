@@ -310,7 +310,7 @@ Object.assign(I18N.dict.es,{
  "ui.share_mode_ffa": "ARENA TODOS CONTRA TODOS",
  "ui.share_mode_teams": "ARENA POR EQUIPOS",
  "ui.inventory": "🎒 Inventario",
- "ui.hint": "WASD mover · clic (mantener) o espacio: golpear · Shift: dash · 1, 2, 3: habilidades · 4–9: objetos · Tab: equipo · P / Esc: pausa · M: sonido",
+ "ui.hint": "WASD mover · clic (mantener) o espacio: golpear · Shift: dash · T: provocar · 1, 2, 3: habilidades · 4–9: objetos · Tab: equipo · P / Esc: pausa · M: sonido",
  "ui.no_wind": "¡SIN VIENTO!",
  "ui.your_name": "Tu nombre",
  "ui.play": "Crear partida",

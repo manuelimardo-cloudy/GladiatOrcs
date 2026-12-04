@@ -602,6 +602,7 @@ defClass(9, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(9, { physicalSkills: [true, true, true] });
 defClass(9, { weaponName: 'levelup.two_handed_spear' });
+defClass(9, { animSet: 'spear' }); // weapon family of the animation clips
 
 // Aim preview: the lunge is a line with a dash, the multi-thrust is a cone. Returns null for the last skill.
 function spearAimSpec(skillIndex) {

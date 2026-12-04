@@ -637,6 +637,7 @@ defClass(10, {
 });
 defClass(10, { atkMul: () => ICE.ball.dm });
 defClass(10, { weaponName: 'levelup.ice_staff' });
+defClass(10, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the wave is a line that keeps firing, the blizzard is a ground circle. Returns null for the cube.
 function iceAimSpec(skillIndex) {

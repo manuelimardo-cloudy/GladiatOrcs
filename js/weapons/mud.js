@@ -1682,6 +1682,7 @@ defClass(MUD_WEAPON, {
 });
 defClass(MUD_WEAPON, { basicTip: () => mudBasicText() }); // basic attack tooltip
 defClass(MUD_WEAPON, { weaponName: 'levelup.mud_cultist' }); // i18n key of the class name
+defClass(MUD_WEAPON, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the path of the rolling Dirt Charge ball. Returns null for the other skills.
 function mudAimSpec(skillIndex) {

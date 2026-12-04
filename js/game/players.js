@@ -87,9 +87,10 @@ function placeBar(bar, p, y) {
   bar.position.set(p.x, y, p.z);
   bar.quaternion.copy(cam.quaternion);
 }
-function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
+// Orc figure of class w (not added to the scene): the class decides its weapon model (mesh), model size and look
+// flags; the figure also learns its animation family (animSet).
+function orcFigure(w, fem, cloth) {
   const orcClass = classApi(w);
-  // The class decides its weapon model (mesh), model size and look flags.
   const g = fig({
     skin: fem ? 0x7bb04a : 0x6fae3c,
     cloth,
@@ -102,11 +103,16 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
     fem,
     s: fem ? 1 : 1.14,
   });
-  S.add(g);
   g.rotation.order = 'YXZ';
+  g.userData.animSet = orcClass.animSet || 'common';
   if (orcClass.onMake) {
     orcClass.onMake(g);
   }
+  return g;
+}
+function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
+  const g = orcFigure(w, fem, cloth);
+  S.add(g);
   {
     const sel = flat(geo('Ring', PCR - 0.08, PCR, 28), fx(col, 0.7, { depthWrite: false }), 0, 0.05, 0);
     g.add(sel);

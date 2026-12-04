@@ -1062,6 +1062,7 @@ defClass(13, {
     ]),
 });
 defClass(13, { weaponName: 'levelup.illusion_orb' });
+defClass(13, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: ground circle for the clone, and for the star at its fixed range. Returns null for the last skill.
 function illusionAimSpec(skillIndex) {

@@ -53,6 +53,36 @@ const orcCC = (pl) =>
   NET.role == 'guest'
     ? { zz: !!pl.stunFx, fear: !!(pl.wlkE & 8) }
     : { zz: !!(pl.pvpE && pl.pvpE.stun > 0), fear: feared(pl) };
+const TAUNT_SECONDS = 2.5; // how long a taunt lasts, real seconds
+// Starts P's taunt emote (key T); refused while busy, down or after the match.
+function startTaunt() {
+  const isBusy = P.down || P.gone || P.sw > 0 || P.cast || P.dash > 0 || state == 'over' || state == 'menu';
+  if (isBusy) {
+    return;
+  }
+  P.emote = 'taunt';
+  P.emoteT = TAUNT_SECONDS * TS;
+}
+// Ends P's taunt when it runs out or P moves, attacks, casts, dashes or is hit. The victory pose is not touched.
+function emoteTick(dt, moving) {
+  if (P.emote != 'taunt') {
+    return;
+  }
+  P.emoteT -= dt;
+  const interrupted = moving || P.sw > 0 || P.cast || P.dash > 0 || P.hit > 0;
+  if (interrupted || P.emoteT <= 0) {
+    P.emote = null;
+  }
+}
+// Victory pose for the players still standing on the winning team (team id), or for everyone standing when null.
+function celebrateWin(winnerTeam) {
+  for (const pl of PL) {
+    const isWinner = winnerTeam == null || pl.team === winnerTeam;
+    if (isWinner && !pl.down && !pl.gone) {
+      pl.emote = 'victory';
+    }
+  }
+}
 function updPlayer(dt) {
   if (P.gone) {
     return;
@@ -282,7 +312,8 @@ function updPlayer(dt) {
   if (rv && !(P.sw > 0)) {
     P.g.rotation.y = Math.atan2(P.rvTo.p.x - P.p.x, P.rvTo.p.z - P.p.z);
   }
-  anim(P.g, mov, poseSwing(P, Math.max(P.sw, P.rgSw || 0)), {
+  emoteTick(dt, mov);
+  animOrc(P.g, mov, poseSwing(P, Math.max(P.sw, P.rgSw || 0)), {
     ...orcCC(P),
     ...classAnimFlags(P.w),
     rev: rv,
@@ -290,6 +321,7 @@ function updPlayer(dt) {
     wind: lungeW(P),
     dash: P.dash,
     hit: P.hit,
+    emote: P.emote || null,
     spin: P.spin,
     chgOn: chargePose(P),
     chg: chargeK(P),

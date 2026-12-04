@@ -1403,6 +1403,7 @@ defClass(15, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(15, { physicalSkills: [false, false, true] });
 defClass(15, { weaponName: 'levelup.windblade_master' });
+defClass(15, { animSet: 'heavy' }); // weapon family of the animation clips
 
 // Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.
 function windbladeAimSpec(skillIndex) {

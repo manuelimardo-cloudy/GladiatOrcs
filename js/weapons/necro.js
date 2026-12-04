@@ -769,6 +769,7 @@ defClass(11, {
     ]),
 });
 defClass(11, { weaponName: 'levelup.necromancer_rod' });
+defClass(11, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the bone hook is a line. Returns null for the other skills.
 function necroAimSpec(skillIndex) {

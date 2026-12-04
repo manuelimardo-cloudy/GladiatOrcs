@@ -310,7 +310,7 @@ Object.assign(I18N.dict.en,{
  "ui.share_mode_ffa": "FREE-FOR-ALL ARENA",
  "ui.share_mode_teams": "TEAM ARENA",
  "ui.inventory": "🎒 Inventory",
- "ui.hint": "WASD move · click (hold) or space: attack · Shift: dash · 1, 2, 3: skills · 4–9: items · Tab: gear · P / Esc: pause · M: sound",
+ "ui.hint": "WASD move · click (hold) or space: attack · Shift: dash · T: taunt · 1, 2, 3: skills · 4–9: items · Tab: gear · P / Esc: pause · M: sound",
  "ui.no_wind": "NO WIND!",
  "ui.your_name": "Your name",
  "ui.play": "Create game",

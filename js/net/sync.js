@@ -357,8 +357,8 @@ function buildSnap() {
         druidPower(p), // druid power stacks
         // druid power time left x100
         druidPower(p) ? Math.round(Math.min(1, p.bnT / (DRUID.passive.dur * TS)) * 100) : 0,
-        0, // unused
-        0, // unused
+        animBits(p), // animation bits: 1 hit flinch, emote index << 1 (PL_EMOTES)
+        p.cast && p.cast.d > 0 ? Math.round(p.cast.d * 100) : 0, // cast duration x100
         spearStacks(p), // spear stacks
         p.soul ? Math.ceil(p.soul.hp) : 0, // soul twin hp
         p.boneSh > 0 ? Math.ceil(p.boneSh) : 0, // bone shield
@@ -482,6 +482,13 @@ function syncSend(m) {
   EVQ.length = 0;
 }
 const CASTK = ['raise', 'drink', 'shout']; // cast kind, by index in the flags
+const PL_EMOTES = [null, 'victory', 'taunt']; // emote, by index in the animation bits
+// Animation bits of a player for guests: 1 while flinching from a hit, plus the emote index << 1.
+function animBits(pl) {
+  const hitBit = pl.hit > 0 ? 1 : 0;
+  const emoteIndex = Math.max(0, PL_EMOTES.indexOf(pl.emote || null));
+  return hitBit | (emoteIndex << 1);
+}
 // projectile: [kind,id,x,y,z,rotation]
 const prj = (a, k) => [
   k,
@@ -768,6 +775,9 @@ function hostRecv(slot, m) {
         command(pl, 'ready');
       }
       break;
+    case 'taunt':
+      command(pl, 'taunt');
+      break;
     case 'use':
       if (Number.isInteger(m.i) && m.i >= 0 && m.i < INV_MAX) {
         command(pl, 'use', { i: m.i, aim });
@@ -830,7 +840,7 @@ function guestCmd(type, d) {
   } else if (type == 'use') {
     m.i = d.i;
     m.a = a;
-  } else if (type == 'ready' || type == 'undo') {
+  } else if (type == 'ready' || type == 'undo' || type == 'taunt') {
   } else if (type == 'dash') {
     if (d && d.dir) {
       m.d = [r2(d.dir.x), r2(d.dir.z)];
@@ -974,6 +984,12 @@ function applySnap(m) {
     pl.dpF = (a[26] | 0) / 100;
     pl.bnK = a[27] | 0;
     pl.bnF = (a[28] | 0) / 100;
+    const hitBitBefore = (pl.animBits | 0) & 1;
+    pl.animBits = a[29] | 0;
+    if (pl.animBits & 1 && !hitBitBefore) {
+      pl.hitFx = 0.15; // the flinch starts; gUpd() lets it decay like the host's P.hit
+    }
+    pl.castD = (a[30] | 0) / 100;
     pl.lzK = a[31] | 0;
     pl.stunFx = a[35] | 0;
     pl.brSt = a[36] | 0;
@@ -1343,14 +1359,17 @@ function gUpd(dt) {
           unDown();
         }
         const ck = CASTK[((f >> 4) & 7) - 1];
-        anim(pl.g, mov, poseSwing(pl, pl.sw), {
+        pl.hitFx = Math.max(0, (pl.hitFx || 0) - dt);
+        animOrc(pl.g, mov, poseSwing(pl, pl.sw), {
           ...orcCC(pl),
           ...classAnimFlags(pl.w),
           rev: !!(f & 128) && !mov,
           dash: f & 2 ? 1 : 0,
           spin: f & 4 ? 1 : 0,
           wind: pl.lgW,
-          cast: ck && pl.castT > 0 ? { k: ck, t: pl.castT, d: 0.38 } : null,
+          cast: ck && pl.castT > 0 ? { k: ck, t: pl.castT, d: pl.castD || 0.38 } : null,
+          hit: pl.hitFx || 0,
+          emote: PL_EMOTES[pl.animBits >> 1] || null,
           chgOn: !!(f & 8),
           chg: pl.chgK || 0,
         });

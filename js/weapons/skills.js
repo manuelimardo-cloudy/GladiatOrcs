@@ -669,6 +669,7 @@ defClass(3, {
     ]),
 });
 defClass(3, { weaponName: 'levelup.druid_staff' });
+defClass(3, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: Entangling Roots is a ground circle; the others target an ally (self-cast when none is aimed).
 function druidAimSpec(skillIndex) {

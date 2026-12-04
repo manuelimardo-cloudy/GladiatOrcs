@@ -201,6 +201,7 @@ defClass(4, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(4, { physicalSkills: [false, true, true] });
 defClass(4, { weaponName: 'levelup.claws' });
+defClass(4, { animSet: 'dual' }); // weapon family of the animation clips
 
 // Aim preview: the cone of Rip. Returns null for the other skills.
 function clawsAimSpec(skillIndex) {

@@ -45,6 +45,7 @@
 //   bakeTint(vertex,normal,color,mesh)  tints vertices while baking (also gives userData.skin = the baked meshes)
 //   onMake(g) / figureDone(g,o,leather)  run when the orc figure is made / finished
 //   anim           flags passed to anim() (dual, bow, shield)
+//   animSet        weapon family of the animation clips (heavy, shield, dual, bow, spear, caster; see js/anim/clip_registry.js)
 const CLASS_API = [];
 function defClass(w, d) {
   CLASS_API[w] = Object.assign(CLASS_API[w] || {}, d);

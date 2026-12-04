@@ -448,6 +448,7 @@ defClass(7, {
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });
+defClass(7, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: each potion lands on a ground circle of its own radius.
 function alchemyAimSpec(skillIndex) {

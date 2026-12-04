@@ -78,6 +78,9 @@ function command(pl, type, d) {
         P.shopReady = true;
         checkShopGo();
         break;
+      case 'taunt':
+        startTaunt();
+        break;
     }
   });
 }
@@ -182,6 +185,9 @@ addEventListener('keydown', (e) => {
   }
   if (k == ' ') {
     command(LP, 'attack');
+  }
+  if (k == 't' && !e.repeat) {
+    command(LP, 'taunt');
   }
   const n = '123'.indexOf(k);
   if (n >= 0 && !(e.repeat && ((aimOk() && aimSpec(n)) || (LP && classBlocksKeyRepeat(LP.w, n)))) && !aimKey(n, 'k')) {

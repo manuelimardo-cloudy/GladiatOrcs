@@ -180,6 +180,7 @@ defClass(0, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(0, { physicalSkills: [true, false, false] });
 defClass(0, { weaponName: 'levelup.warrior_axe' });
+defClass(0, { animSet: 'heavy' }); // weapon family of the animation clips
 
 // Figure: berserker look (shoulder pads).
 defClass(0, {

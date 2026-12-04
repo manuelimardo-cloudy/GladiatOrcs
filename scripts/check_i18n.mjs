@@ -3,8 +3,9 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import { fileURLToPath } from 'url';
 
-const i18nDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'js', 'i18n');
+const i18nDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js', 'i18n');
 const languages = ['en', 'es'];
 const keysByLanguage = {};
 let problems = 0;

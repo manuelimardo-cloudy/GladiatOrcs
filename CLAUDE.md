@@ -99,6 +99,15 @@ Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en 
 7. Lo que el host manda a los invitados (`showMsg`, `pop`) va como `lk('clave',[args])`, no como `tl(...)`: cada cliente lo
    traduce a su idioma al mostrarlo.
 
+## Regla: animaciones de los orcos (clips)
+
+Los orcos se animan con clips retargeteados desde Mixamo (`js/anim/animator.js`, `animOrc`), y lo que no tiene clip cae al
+procedural de `anim()` (`js/entities/animation.js`) con fade. Enemigos, clones y esqueletos siguen usando solo `anim()`.
+- Los clips (`js/anim/clips/<family>_<m|f>_<action>.js`) y `js/anim/clip_manifest.js` los genera el anim lab (`?animlab=1`, con `yarn dev`
+  para "Save to project"). Nunca se editan a mano: se reconvierten desde el FBX.
+- Los FBX originales van en `anim_src/` (ignorado por git): la licencia de Mixamo no permite redistribuirlos.
+- La familia de cada clase es `defClass(w, { animSet })` en su archivo; acciones y búsqueda de clips en `js/anim/clip_registry.js`.
+
 ## REGLAS OBLIGATORIAS DE ASSETS (aplican a toda persona e IA que use Claude CLI)
 
 Estas reglas son de cumplimiento OBLIGATORIO e INNEGOCIABLE. Quien trabaje en este repo (humano o Claude) debe

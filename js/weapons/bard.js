@@ -1791,6 +1791,7 @@ defClass(16, {
 });
 defClass(16, { basicTip: () => bardBasicText() });
 defClass(16, { weaponName: 'levelup.bard_guitar' });
+defClass(16, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: free line for the war song while songs are armed; otherwise the leap shows the ally it would pick.
 function bardAimSpec(skillIndex) {

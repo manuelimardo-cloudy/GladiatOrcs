@@ -413,6 +413,7 @@ defClass(6, {
 });
 defClass(6, { atkMul: () => FIRE.ball.dm });
 defClass(6, { weaponName: 'levelup.fire_staff' });
+defClass(6, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the fireball's ground circle. Returns null for the other skills.
 function fireAimSpec(skillIndex) {

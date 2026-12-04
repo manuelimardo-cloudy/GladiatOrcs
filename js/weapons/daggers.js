@@ -604,6 +604,7 @@ defClass(12, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(12, { physicalSkills: [false, false, true] });
 defClass(12, { weaponName: 'levelup.dual_daggers' });
+defClass(12, { animSet: 'dual' }); // weapon family of the animation clips
 
 // Aim preview: the blade throw is a line, the slash is a cone. Returns null for the other skill.
 function daggersAimSpec(skillIndex) {

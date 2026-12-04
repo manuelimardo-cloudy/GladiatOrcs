@@ -558,6 +558,7 @@ defClass(8, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(8, { physicalSkills: [true, true, true] });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
+defClass(8, { animSet: 'heavy' }); // weapon family of the animation clips
 
 // Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.
 function hammerAimSpec(skillIndex) {

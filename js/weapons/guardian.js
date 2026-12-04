@@ -431,6 +431,7 @@ defClass(5, {
 // Damaging skill slots that deal physical damage (armor) instead of magic.
 defClass(5, { physicalSkills: [true, false, false] });
 defClass(5, { weaponName: 'levelup.guardian_shield' });
+defClass(5, { animSet: 'shield' }); // weapon family of the animation clips
 
 // Aim preview: the cone and dash of the shield bash. Returns null for the other skills.
 function guardianAimSpec(skillIndex) {

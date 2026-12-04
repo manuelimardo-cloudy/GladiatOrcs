@@ -1687,6 +1687,7 @@ defClass(14, {
     ]),
 });
 defClass(14, { weaponName: 'levelup.warlock_s_book' });
+defClass(14, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the blood ball is a line, the jump is a thin line. Returns null for the curse detonation.
 function warlockAimSpec(skillIndex) {

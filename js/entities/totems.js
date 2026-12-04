@@ -569,6 +569,7 @@ defClass(1, {
   ],
 });
 defClass(1, { weaponName: 'levelup.shaman_mace' });
+defClass(1, { animSet: 'shield' }); // weapon family of the animation clips
 
 // Aim preview of the totem skills: placement ring = usual reach, or nova radius (gold) if the next totem is empowered.
 function totemAimSpec(skillIndex) {

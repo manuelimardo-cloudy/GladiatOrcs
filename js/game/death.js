@@ -57,13 +57,57 @@ function pDeath() {
     deathView(true);
   }
 }
+// Downed player P: death flash, the fall (death clip, or the procedural fall below), the thud and the heartbeat.
 function downAnim(dt) {
-  const g = P.g,
-    u = g.userData,
-    rs = dt / TS,
-    L = (a, b, k) => a + (b - a) * Math.min(1, k);
-  P.dT = (P.dT || 0) + rs;
-  const s = P.dT;
+  const g = P.g;
+  const realStep = dt / TS;
+  P.dT = (P.dT || 0) + realStep;
+  const secondsDown = P.dT;
+  if (P.dMat) {
+    const flash = Math.max(0, 1 - secondsDown / 0.45);
+    P.dMat.emissive.setRGB(0.8 * flash, 0, 0);
+    if (flash <= 0) {
+      endDeathFlash();
+    }
+  }
+  const deathClip = animDeathClip(g);
+  const impactAt = deathClip ? animMarker(deathClip, 'impact', 0.6) : 0.72;
+  if (deathClip) {
+    animDeathPose(g, secondsDown);
+  } else {
+    downFallPose(realStep, secondsDown);
+  }
+  if (secondsDown >= impactAt) {
+    downImpact(realStep);
+  }
+}
+
+// Thud and dust when the body hits the ground (once), then the heartbeat of the local player while down.
+function downImpact(realStep) {
+  if (!P.dBn) {
+    P.dBn = 1;
+    SFX.thud(P === LP ? 1 : 0.55);
+    burst(P.p, 0xc8a878, 14);
+    burst(P.p, 0x8a7050, 8);
+    ring(P.p.x, P.p.z, 1.8, 0xc8a878);
+    if (P === LP) {
+      shk = Math.max(shk, 0.45);
+    }
+  }
+  if (P === LP && state != 'over') {
+    P.dHb -= realStep;
+    if (P.dHb <= 0) {
+      P.dHb = 1.05;
+      SFX.beat();
+    }
+  }
+}
+
+// Procedural fall of a downed P (no death clip): stagger back, topple, then lie with a slow breath.
+function downFallPose(rs, s) {
+  const g = P.g;
+  const u = g.userData;
+  const L = (a, b, k) => a + (b - a) * Math.min(1, k);
   // Elbows and knees go limp.
   if (u.fL) {
     for (const [j, v] of [
@@ -75,13 +119,6 @@ function downAnim(dt) {
       j.rotation.x = L(j.rotation.x, v, rs * 8);
     }
     u.lL.position.y = u.lR.position.y = 0.72;
-  }
-  if (P.dMat) {
-    const f = Math.max(0, 1 - s / 0.45);
-    P.dMat.emissive.setRGB(0.8 * f, 0, 0);
-    if (f <= 0) {
-      endDeathFlash();
-    }
   }
   let tilt,
     lift = 0;
@@ -110,16 +147,6 @@ function downAnim(dt) {
     u.lR.rotation.x = L(u.lR.rotation.x, -0.5, rs * 6);
     u.hd.rotation.x = L(u.hd.rotation.x, -0.2, rs * 6);
   } else {
-    if (!P.dBn) {
-      P.dBn = 1;
-      SFX.thud(P === LP ? 1 : 0.55);
-      burst(P.p, 0xc8a878, 14);
-      burst(P.p, 0x8a7050, 8);
-      ring(P.p.x, P.p.z, 1.8, 0xc8a878);
-      if (P === LP) {
-        shk = Math.max(shk, 0.45);
-      }
-    }
     const b = s - 0.72;
     tilt = -(PI / 2 - 0.04) - 0.12 + Math.abs(Math.sin(b * 14)) * Math.exp(-b * 7) * 0.22;
     lift = 1;
@@ -137,13 +164,6 @@ function downAnim(dt) {
     const br = state == 'over' && b > 1.5 ? 0 : Math.sin(T * 3.2) * 0.03;
     u.up.position.y = 0.63 + br;
     u.up.scale.set(1, 1, 1 + br * 0.6);
-    if (P === LP && state != 'over') {
-      P.dHb -= rs;
-      if (P.dHb <= 0) {
-        P.dHb = 1.05;
-        SFX.beat();
-      }
-    }
   }
   g.rotation.x = tilt;
   g.position.y = 0.26 * g.scale.x * lift;
@@ -157,6 +177,7 @@ function unDown() {
   u.hd.rotation.set(0, 0, 0);
   u.up.scale.set(1, 1, 1);
   endDeathFlash();
+  animPlay(g, 'get_up');
   if (P === LP) {
     deathView(false);
   }
