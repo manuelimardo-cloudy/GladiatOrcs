@@ -59,7 +59,7 @@ function skinTick(dt) {
             hurt(e, skin.d);
           });
           if (enemiesHit) {
-            druidPow(P);
+            druidAddFlow(P);
           }
         });
       }
@@ -177,7 +177,7 @@ function rootsTick(dt) {
     }
     if (hitIds.length) {
       SFX.rootgrab();
-      druidPow(zone.ow);
+      druidAddFlow(zone.ow);
     }
     emit('roots', [hitIds, zone.hold]);
   }
@@ -278,8 +278,8 @@ function rjTick(dt) {
   }
 }
 // Druid passive (Nature's Song): two independent buffs on the druid (same duration and cap):
-//  - Power (violet/dark orange): +1 charge per damaging ability; each charge gives +bonus ability damage and healing.
-//  - Flow (light blue): +1 charge per heal or shield on an ally; each charge regenerates mana per second.
+//  - Power (violet/dark orange): +1 charge per heal or shield on an ally or self; each charge gives +bonus ability damage and healing.
+//  - Flow (light blue): +1 charge per ability that damages enemies; each charge regenerates mana per second.
 // Active Flow charges of pl (mana regeneration).
 const druidStacks = (pl) => (pl.dpT > 0 ? pl.dpS || 0 : 0);
 // Mana per second given by the Flow charges of pl.
@@ -291,13 +291,13 @@ const druidMana = (pl) => {
 const druidPower = (pl) => (pl.bnT > 0 ? pl.bnS || 0 : 0);
 const druidBonus = (pl) => 1 + druidPower(pl) * DRUID.passive.bonus; // multiplier for ability damage and healing
 // Adds a Flow charge to pl and restarts its timer.
-function druidFlow(pl) {
+function druidAddFlow(pl) {
   const balanceRow = DRUID.passive;
   pl.dpS = Math.min(balanceRow.max, druidStacks(pl) + 1);
   pl.dpT = balanceRow.dur * TS;
 }
 // Adds a Power charge to pl and restarts its timer.
-function druidPow(pl) {
+function druidAddPower(pl) {
   const balanceRow = DRUID.passive;
   pl.bnS = Math.min(balanceRow.max, druidPower(pl) + 1);
   pl.bnT = balanceRow.dur * TS;
@@ -431,7 +431,7 @@ function druidSkill(skillIndex) {
       target.rjs = [];
     }
     target.rjs.push({ n: pulses, iv: pulseInterval, t: pulseInterval, per: totalHeal / pulses, ow: P });
-    druidFlow(P);
+    druidAddPower(P);
     if (target !== P) {
       rjBolt(p, target);
       emit('rjb', [p.x, p.z, PL.indexOf(target)]);
@@ -457,7 +457,7 @@ function druidSkill(skillIndex) {
     };
     target.skinOn = true;
     tmShield(P, shieldHp, 's2');
-    druidFlow(P);
+    druidAddPower(P);
     burst(target.p, 0x9a9488, 14);
     ring(target.p.x, target.p.z, 2.5, 0xc8b890);
     allyLink(target, 0xc8b890, '🪨', '#d8d0b8');
