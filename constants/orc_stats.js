@@ -109,8 +109,8 @@ const ARENA_SETTINGS = {
   potionWarReduction: 0.25,
   frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
   frenzyDur: 9,
-  pickTime: 12,             // seconds before a round starts, to read and pick abilities
-  readyTime: 3,             // countdown seconds once everyone has picked
+  pickTime: 12,             // seconds at the start of a round to read and pick abilities
+  readyTime: 3,             // big 3-2-1 countdown that follows the pick time
   radius: 22,               // radius of the fighting ring (both maps)
   bigPlayers: 5,            // from this many players (bots included) the ring uses bigRadius
   bigRadius: 26,            // larger ring for big matches; past ~26 the ring starts swallowing the world's walls around the centre

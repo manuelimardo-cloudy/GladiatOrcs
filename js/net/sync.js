@@ -446,6 +446,7 @@ function buildSnap() {
   };
   if (ARENA.on) {
     m.ar = [ARENA.round, ...ARENA.score]; // arena round, scores
+    m.az = Math.round((ARENA.pickLeft || 0) * 10) / 10; // arena pick time left
   }
   if (snapSeq % 5 == 0) {
     m.tb = PL.map((p) => [
@@ -885,6 +886,9 @@ function applySnap(m) {
   if (Array.isArray(m.ar) && m.ar.length == 9 && m.ar.every(Number.isInteger)) {
     ARENA.round = m.ar[0];
     ARENA.score = m.ar.slice(1);
+  }
+  if (fin(m.az)) {
+    ARENA.pickLeft = Math.max(0, Math.min(m.az, ARENA_SETTINGS.pickTime));
   }
   if (m.me) {
     applyMe(m.me);

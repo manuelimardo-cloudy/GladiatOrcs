@@ -329,7 +329,7 @@ function arenaRound() {
   }
   ARENA.round++;
   ARENA.next = 0;
-  ARENA.frz = ARENA_SETTINGS.pickTime;
+  ARENA.frz = ARENA_SETTINGS.pickTime + ARENA_SETTINGS.readyTime;
   wipe(TO, (t) => t.g);
   wipe(PA, (a) => a.m);
   wipe(FB, (f) => f.m);
@@ -419,21 +419,39 @@ function arenaRound() {
   showMsg(lk('arena.round_start', [ARENA.round, scoreTxt()]), 1400);
 }
 
+// Subtle cue that every player picked: a sound and a green ring under each orc.
+function allPickedCue() {
+  SFX.allPicked();
+  for (const pl of PL) {
+    if (!pl.gone) {
+      ring(pl.p.x, pl.p.z, 3, 0x6fe08a);
+    }
+  }
+}
+
 // Host tick replacing waveTick: countdown, between-round time, proxy status (CC timers, poison, DoTs).
 function arenaTick(dt) {
   const rs = dt / TS;
-  // Everyone has spent their ability points: cut the long pick time down to the short countdown.
+  // Everyone has spent their ability points: cut the pick time short and signal it.
   const isPickPhase = ARENA.frz > ARENA_SETTINGS.readyTime;
   const hasPendingPicks = PL.some((pl) => !pl.gone && !pl.bot && pl.pend > 0);
   if (isPickPhase && !hasPendingPicks) {
     ARENA.frz = ARENA_SETTINGS.readyTime;
+    allPickedCue();
+    showMsg(lk('arena.countdown', [ARENA_SETTINGS.readyTime]), 700);
   }
+  ARENA.pickLeft = Math.max(0, ARENA.frz - ARENA_SETTINGS.readyTime);
   if (ARENA.frz > 0) {
-    const a = Math.ceil(ARENA.frz);
+    const secondsBefore = Math.ceil(ARENA.frz);
     ARENA.frz -= rs;
-    const b = Math.ceil(Math.max(0, ARENA.frz));
-    if (b != a) {
-      showMsg(b > 0 ? '' + b : lk('arena.fight'), b > 0 ? 700 : 900);
+    const secondsAfter = Math.ceil(Math.max(0, ARENA.frz));
+    const isReadyPhase = secondsAfter <= ARENA_SETTINGS.readyTime;
+    if (secondsAfter != secondsBefore && isReadyPhase) {
+      if (secondsAfter > 0) {
+        showMsg(lk('arena.countdown', [secondsAfter]), 700);
+      } else {
+        showMsg(lk('arena.fight'), 900);
+      }
     }
   }
   if (ARENA.next > 0) {

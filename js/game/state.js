@@ -62,7 +62,7 @@ function addGold(n, pl = P) {
   }
 }
 // Arena PvP state (arena.js). mode 1 = free-for-all (team = slot), 2 = teams (0 red / 1 blue); set before reset().
-const ARENA = { on: false, mode: 0, map: 0, score: [0, 0, 0, 0, 0, 0, 0, 0], round: 0, frz: 0, next: 0, R: 22, WIN: 3 },
+const ARENA = { on: false, mode: 0, map: 0, score: [0, 0, 0, 0, 0, 0, 0, 0], round: 0, frz: 0, pickLeft: 0, next: 0, R: 22, WIN: 3 },
   TEAMC = [0xff5040, 0x40a0ff],
   TEAMN = [tl('team.red'), tl('team.blue')],
   TEAMI = ['🔴', '🔵'];
