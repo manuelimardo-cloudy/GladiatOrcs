@@ -301,7 +301,7 @@
         [
           [tl('skill.evil_blade'), tl('lobby.throwing_blade_you_gain_speed_it')],
           [tl('skill.stealth'), tl('lobby.you_become_invisible_attacking_or_using')],
-          [tl('skill.stab_slash'), tl('lobby.cone_slash_in_pvp_if_it')],
+          [tl('skill.stab_slash'), tl('lobby.delayed_line_cut_in_pvp_press', [DAGGERS.slash.markDur])],
         ],
       ],
       [

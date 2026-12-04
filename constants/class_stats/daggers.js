@@ -46,6 +46,6 @@ const DAGGERS = {
   blade: { range: 15, width: 0.4, dur: 10, vel: 0.2, slow: 0.80, healthMax: [0.225, 0.25, 0.275, 0.3, 0.325], ap: 0.5, damageDur: 5, pulses: 10 },
   stealth: { dur: 8, sinDamage: 5, vel: 0.64, attack: [5, 6, 6.5, 7, 7.5], power: 2,
     heal: [0.2, 0.225, 0.25, 0.275, 0.3], apHeal: 0.001, healDur: 3 },
-  slash: { arc: 180, range: 7, damage: [462, 517, 572, 627, 682], ap: 2 },
+  slash: { range: 7, width: 0.8, delay: 0.1, markDur: 5, damage: [462, 517, 572, 627, 682], ap: 2 },
 };
 defBalance('DAGGERS', DAGGERS, ['blade', 'stealth', 'slash']);
