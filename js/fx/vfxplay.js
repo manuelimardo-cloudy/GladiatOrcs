@@ -747,10 +747,32 @@ const VX = {
       quake(x, z, 0.35);
     }
   },
+  // Shield bash warning: the sector about to be hit fills up over duration seconds.
+  bashWarn(x, z, angle, arc, range, duration) {
+    const spread = (arc * PI) / 180;
+    const sector = new THREE.Group();
+    const fill = flat(geo('Circle', range, 24, -spread / 2, spread), tintMat(0x6ab0ff), 0, 0, 0);
+    const edge = flat(geo('Ring', range - 0.14, range, 24, 1, -spread / 2, spread), tintMat(0xfff0a0), 0, 0.01, 0);
+    sector.add(fill, edge);
+    sector.position.set(x, 0.14, z);
+    sector.rotation.y = angle - PI / 2;
+    // Stays a moment past the warning so it is still visible on the impact frame.
+    vobj(sector, duration + 0.08, (o) => {
+      const progress = Math.min(1, o.t / duration);
+      fill.material.opacity = 0.25 + 0.35 * progress;
+      edge.material.opacity = 0.7 + 0.3 * progress;
+    });
+  },
   bash(i) {
     onPl(i, (p, pl) => {
-      const a = faceOf(pl);
-      decal('glow', p.x + Math.sin(a) * 2, p.z + Math.cos(a) * 2, 2, 0x80c0ff, { life: 0.3 });
+      const facing = faceOf(pl);
+      const x = p.x + Math.sin(facing) * 1.6;
+      const z = p.z + Math.cos(facing) * 1.6;
+      glow(x, 1, z, 0xffffff, { size: 2.2, life: 0.18, grow: 0.6 });
+      decal('glow', x, z, 2, 0x80c0ff, { life: 0.3 });
+      decal('wave', x, z, 2.4, 0xd8ecff, { from: 0.2, life: 0.3, alpha: 1 });
+      spray(x, 0.9, z, 0xfff0a0, 18, 9);
+      quake(x, z, 0.22);
     });
   },
   // Stoneskin breaking: flash, orbiting stones hurled out, ring of rock spikes, shockwave out to damage
@@ -1443,11 +1465,6 @@ function playerFx(pl, dt) {
     if (often(5, dt)) {
       puff(p.x, p.z, 0.8, SHD_DUST[(Math.random() * SHD_DUST.length) | 0], 1);
     }
-  }
-  if (has('def')) {
-    mote(0xffd860, 6);
-    orbit(p, 0x80c0ff, 4, 1.05, 1, 2.2, 0.3);
-    every('df', 0.9, () => decal('rune', p.x, p.z, 1.6, 0xffd860, { life: 1, spin: 1.5, follow: p, alpha: 0.5 }));
   }
   if (has('dmg')) {
     mote(0xff8a50, 10);

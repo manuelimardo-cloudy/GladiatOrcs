@@ -27,7 +27,7 @@ Object.assign(I18N.dict.en,{
  "skill.entangling_roots": "Entangling Roots",
  "skill.marks_an_area_on_the_ground": "Marks an area (radius {0}, max {1}). After <b>{2} s</b> roots for <b>{3} s</b> (dash breaks free) and deals <b>{5}</b>{6} damage in {7} pulses over {8} s.",
  "skill.rejuvenate": "Rejuvenate",
- "skill.aim_the_cursor_at_an_ally": "Heals the ally under the cursor (or you) for <b>{0}</b>{1} over {4} s. Stacks.",
+ "skill.aim_the_cursor_at_an_ally": "Heals the ally under the cursor (or you) for <b>{0}</b>{1} over {4} s. Stacks. Each pulse on a target below {5}% health reduces the Rejuvenate cooldown by {6} s.",
  "skill.stoneskin": "Stoneskin",
  "skill.stone_armor_on_the_ally_under": "<b>{1}</b>{2} shield for {0} s on the ally under the cursor (or you). When it breaks or ends it explodes in radius {4}: <b>{5}</b>{6} damage.",
  "skill.bloodthirst": "Bloodthirst",

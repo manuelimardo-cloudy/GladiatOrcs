@@ -403,6 +403,15 @@ const rejTotal = (pl) => {
   const balanceRow = nv(DRUID.rejuvenate, 1, pl);
   return (balanceRow.heal + apAdd(balanceRow.apHeal, pl)) * skillDmgMult() * druidBonus(pl);
 };
+// A Rejuvenate pulse on a low-health target cuts the remaining Rejuvenate cooldown of its caster.
+function rejuvenatePulseCooldown(target, caster) {
+  const balance = DRUID.rejuvenate;
+  const isLowHealth = target.hp < target.max * balance.lowHp;
+  if (!isLowHealth || !caster || caster.gone) {
+    return;
+  }
+  caster.cd[1] = Math.max(0, caster.cd[1] - balance.cdCut * TS);
+}
 // Casts skill number skillIndex (0 entangling roots, 1 rejuvenate, 2 stoneskin).
 function druidSkill(skillIndex) {
   const p = P.p;
@@ -656,6 +665,8 @@ defClass(3, {
         DRUID.rejuvenate.pulses,
         f(DRUID.rejuvenate.pulses / DRUID.rejuvenate.dur),
         f(DRUID.rejuvenate.dur),
+        nr(DRUID.rejuvenate.lowHp * 100),
+        f(DRUID.rejuvenate.cdCut),
       ]),
     ],
     [

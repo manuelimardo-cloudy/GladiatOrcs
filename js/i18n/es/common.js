@@ -27,7 +27,7 @@ Object.assign(I18N.dict.es,{
  "skill.entangling_roots": "Raíces enredadoras",
  "skill.marks_an_area_on_the_ground": "Marca una zona (radio {0}, máx. {1}). A los <b>{2} s</b> inmoviliza <b>{3} s</b> (el dash libera) y hace <b>{5}</b>{6} de daño en {7} pulsos durante {8} s.",
  "skill.rejuvenate": "Rejuvenecer",
- "skill.aim_the_cursor_at_an_ally": "Cura al aliado bajo el cursor (o a vos) <b>{0}</b>{1} en {4} s. Se acumula.",
+ "skill.aim_the_cursor_at_an_ally": "Cura al aliado bajo el cursor (o a vos) <b>{0}</b>{1} en {4} s. Se acumula. Cada pulso sobre un objetivo con menos del {5}% de vida reduce {6} s el enfriamiento de Rejuvenecer.",
  "skill.stoneskin": "Stoneskin",
  "skill.stone_armor_on_the_ally_under": "Escudo de <b>{1}</b>{2} por {0} s al aliado bajo el cursor (o a vos). Al romperse o terminar explota en radio {4}: <b>{5}</b>{6} de daño.",
  "skill.bloodthirst": "Sed de sangre",

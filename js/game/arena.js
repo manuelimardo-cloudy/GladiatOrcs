@@ -33,7 +33,12 @@ const ccSet = (o, k, v) => {
     }
     windCancel(o.pl);
   }
-  o[k] = v > o[k] ? o[k] + (v - o[k]) * ARENA_CC * (o.pl && o.pl.brResT > 0 ? 1 - o.pl.brResK : 1) : v;
+  if (v > o[k]) {
+    const resistMultiplier = o.pl ? ccDurationMult(o.pl) : 1;
+    o[k] += (v - o[k]) * ARENA_CC * resistMultiplier;
+  } else {
+    o[k] = v;
+  }
   const isStun = k == '_st' && v > 0;
   if (isStun && o.pl) {
     interruptActions(o.pl);

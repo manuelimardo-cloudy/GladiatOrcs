@@ -706,6 +706,13 @@ Object.entries({
     N(0, 0.3, 6500, 500, 0.28, 'bandpass', 2);
     T(0, 420, 60, 0.28, 'sawtooth', 0.11, 0.008, 0, 2000);
   },
+  // Guardian: shield bash warning (two rising metal clangs).
+  bash_warn: (T, N) => {
+    T(0, 1180, 1250, 0.07, 'square', 0.09, 0.003, 0, 5000);
+    T(0.05, 1760, 1900, 0.1, 'square', 0.1, 0.003, 0, 6000);
+    T(0.05, 2640, 2700, 0.14, 'triangle', 0.07, 0.003);
+    N(0, 0.1, 2000, 6000, 0.12, 'bandpass', 4);
+  },
   // Guardian: shield bash, defensive circle, defensive stance.
   w5_0: (T, N) => {
     T(0, 190, 70, 0.18, 'square', 0.1, 0.008, 0, 1200);

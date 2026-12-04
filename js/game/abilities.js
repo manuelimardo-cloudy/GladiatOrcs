@@ -219,21 +219,22 @@ function tick(dt) {
   }
 }
 function rejTick(dt) {
-  const L = P.rjs;
-  if (!L || !L.length || state == 'over' || P.down) {
+  const heals = P.rjs;
+  if (!heals || !heals.length || state == 'over' || P.down) {
     return;
   }
-  for (const r of L) {
-    r.t -= dt;
-    while (r.t <= 0 && r.n > 0) {
-      r.n--;
-      r.t += r.iv;
-      const h = Math.min(r.per * arHeal(), P.max - P.hp);
-      P.hp += h;
-      tmHealed(P, h, 's1', r.ow);
+  for (const heal of heals) {
+    heal.t -= dt;
+    while (heal.t <= 0 && heal.n > 0) {
+      heal.n--;
+      heal.t += heal.iv;
+      rejuvenatePulseCooldown(P, heal.ow);
+      const healed = Math.min(heal.per * arHeal(), P.max - P.hp);
+      P.hp += healed;
+      tmHealed(P, healed, 's1', heal.ow);
     }
   }
-  P.rjs = L.filter((r) => r.n > 0);
+  P.rjs = heals.filter((heal) => heal.n > 0);
 }
 function dotTick(e, dt) {
   if (!e.dots.length) {

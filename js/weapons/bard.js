@@ -75,6 +75,8 @@ const bardCut = (pl) => (pl.brRedT > 0 ? pl.brRedK : 0);
 const bardVuln = (e) => (e.vulT > 0 ? 1 + e.vulK : 1);
 // Speed kept by a slowed player once the drums' crowd control resistance is applied.
 const bardResist = (pl, k) => (pl.brResT > 0 ? 1 - (1 - k) * (1 - pl.brResK) : k);
+// The drums' resistance also shortens stuns, roots, fears and silences.
+defCcResist((pl) => (pl.brResT > 0 ? pl.brResK : 0));
 // Untouchable and off the ground: the Windblade's leap and the Bard's.
 const airborne = (pl) => !!(pl.wbj || pl.brj);
 // Allies (the bard included) standing within radius of a point.

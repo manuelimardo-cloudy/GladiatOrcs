@@ -31,34 +31,68 @@ function guardSkill(skillIndex) {
     pop(playerPos, lk('float.defensive_stance'), '#ffd860');
   }
 }
-// --- Shield bash: a short dash (stops on the first body) and then the blow, which stuns ---
+// --- Shield bash: a short dash (stops on the first body), a brief warning over the area and then the blow ---
+const BASH_SWING = 0.16; // length of the shield swing animation (game time)
+// Per-frame while bashing: keeps the guardian facing the bash direction and runs the dash or the warning.
 function bashTick(dt) {
   const bash = P.bash;
+  P.g.rotation.y = bash.a;
+  P.aimT = 0;
+  if (bash.warn == null) {
+    bashDash(bash, dt);
+  } else {
+    bashWait(bash, dt);
+  }
+}
+// Moves the dash forward; when it ends or hits something, the warning starts.
+function bashDash(bash, dt) {
   const balanceRow = nv(SHIELD_BASH, 0);
   const stepDistance = Math.min(dt, bash.t) * balanceRow.dashVel;
   const x = P.p.x + Math.sin(bash.a) * stepDistance;
   const z = P.p.z + Math.cos(bash.a) * stepDistance;
   const isBlocked = blockedAt(x, z, P.p.x, P.p.z, PCR, P);
   bash.t -= dt;
-  P.g.rotation.y = bash.a;
   if (!isBlocked) {
     P.p.x = x;
     P.p.z = z;
     solid(P.p, PCR);
   }
   if (isBlocked || bash.t <= 0) {
-    P.bash = null;
-    tmRun('s0', null, () => bashHit(bash));
+    bashWarnStart(bash);
   }
 }
-// The blow at the end of the dash: arc hit that shoves and stuns.
+// Starts the warning: shows the area about to be hit and plays its sound.
+function bashWarnStart(bash) {
+  const balanceRow = nv(SHIELD_BASH, 0);
+  bash.warn = balanceRow.warn * TS;
+  V_('bashWarn', P.p.x, P.p.z, bash.a, balanceRow.arc, WPN[P.w].rng, balanceRow.warn);
+  SFX.bash_warn();
+}
+// Counts the warning down and then lands the blow.
+function bashWait(bash, dt) {
+  bash.warn -= dt;
+  if (bash.warn > 0) {
+    return;
+  }
+  P.bash = null;
+  tmRun('s0', null, () => bashHit(bash));
+}
+// The blow after the warning: arc hit that shoves and stuns. Basic attacks wait for the swing to finish.
 function bashHit(bash) {
   const weapon = WPN[P.w];
   P.g.rotation.y = bash.a;
   slash(weapon);
-  P.sw = 0.16;
-  arcHit(nv(SHIELD_BASH, 0).arc, weapon.rng, bash.d, 0, 0, bashShove);
+  P.sw = BASH_SWING;
+  P.atk = Math.max(P.atk, BASH_SWING);
+  arcHit(nv(SHIELD_BASH, 0).arc, weapon.rng, bash.d, 0, 0, bashImpact);
   V_('bash', pid());
+}
+// Per enemy hit by the bash: restores the guardian's mana (crates give none), then shoves and stuns.
+function bashImpact(e) {
+  if (!e.t.crate) {
+    P.mp = Math.min(P.mmp, P.mp + nv(SHIELD_BASH, 0).hitMana);
+  }
+  bashShove(e);
 }
 // Knockback and stun. kbShove (knockback.js) reports whether a wall, pillar or arena edge stops the target;
 // if so, the longer wall stun lands on the crash.
@@ -247,12 +281,25 @@ function backShot(shot, dt) {
     return isSpent;
   });
 }
-// Per-frame for each guardian: runs the bash dash, the circle timer and the stance regeneration.
+// Returns how many living allies (not the guardian) and enemies (no crates or summons) are inside the circle.
+function circleUnits() {
+  const isInside = (position) => dist(P.p, position) <= P.gcR;
+  const allies = PL.filter((pl) => pl !== P && ally(P, pl) && !pl.down && !pl.gone && isInside(pl.p));
+  const enemies = E.filter((e) => !e.dead && !e.t.crate && isInside(e.g.position));
+  return allies.length + enemies.length;
+}
+// Restores the guardian's mana for every unit inside the circle during activeTime.
+function circleMana(activeTime) {
+  const manaPerSecond = nv(GCIR, 1).unitMana * circleUnits();
+  P.mp = Math.min(P.mmp, P.mp + (manaPerSecond * activeTime) / TS);
+}
+// Per-frame for each guardian: runs the bash dash, the circle timer, its mana and the stance regeneration.
 function guardTick(dt) {
   if (P.bash) {
     bashTick(dt);
   }
   if (P.gcT > 0) {
+    circleMana(Math.min(dt, P.gcT));
     P.gcT -= dt;
     if (P.gcT <= 0) {
       P.gcR = 0;
@@ -262,6 +309,22 @@ function guardTick(dt) {
     const healTime = Math.min(dt, P.dstT);
     P.dstT -= dt;
     tmHeal(P, (P.dstH * arHeal() * healTime) / TS, 's2');
+  }
+}
+// onHurt hook: a direct hit on a guardian in stance restores health and mana to itself and nearby allies.
+function stanceOnHit(guardian, kind) {
+  const isStanceUp = guardian.dstT > 0;
+  if (!isStanceUp || kind === 'dot') {
+    return;
+  }
+  const balanceRow = nv(DSTANCE, 2, guardian);
+  for (const pl of PL) {
+    const isInReach = ally(guardian, pl) && dist(guardian.p, pl.p) <= balanceRow.hitRadius;
+    if (!isInReach || pl.down || pl.gone) {
+      continue;
+    }
+    tmHeal(pl, balanceRow.hitHeal * arHeal(), 's2', guardian);
+    pl.mp = Math.min(pl.mmp, pl.mp + balanceRow.hitMana);
   }
 }
 // Class end hook: clears circle, stance, bash and parry state.
@@ -301,6 +364,7 @@ function guardMult(kind) {
 // Circle visual, driven by pl.gcR so host and guests draw it the same way.
 function guardFx() {
   skinFx();
+  stanceFx();
   for (const pl of PL) {
     const isActive = pl.gcR > 0 && !pl.down && !pl.gone;
     if (isActive && !pl.gcm) {
@@ -364,8 +428,329 @@ function skinFx() {
     }
   }
 }
+// Defensive stance visual, driven by the FXB.def bit so host and guests draw it the same way.
+const STANCE_PLATES = 4; // shields orbiting the guardian
+const STANCE_RADIUS = 1.25; // orbit radius of the shields
+const STANCE_SPIN = 1.6; // orbit speed (radians per real second)
+const STANCE_GOLD = 0xffd860;
+const STANCE_BLUE = 0x6ab0ff;
+const STANCE_MESHES = new Map(); // player -> stance group
+// Builds one floating shield facing outward at the given orbit angle: gold rim, steel face and boss.
+function stancePlate(angle) {
+  const plate = new THREE.Group();
+  const rim = mesh(geo('Cylinder', 0.46, 0.46, 0.07, 6), 0, 0, 0, 0, fx(STANCE_GOLD, 0.9, { depthWrite: false }));
+  const face = mesh(geo('Cylinder', 0.36, 0.36, 0.1, 6), 0, 0, 0, 0, fx(STANCE_BLUE, 0.75, { depthWrite: false }));
+  const boss = mesh(geo('Sphere', 0.12, 8, 6), 0, 0, 0, 0.07, fx(0xfff4c0, 0.95, { depthWrite: false }));
+  rim.rotation.x = PI / 2;
+  face.rotation.x = PI / 2;
+  plate.add(rim, face, boss);
+  plate.scale.y = 1.3;
+  plate.position.set(Math.sin(angle) * STANCE_RADIUS, 1.05, Math.cos(angle) * STANCE_RADIUS);
+  plate.rotation.y = angle;
+  return plate;
+}
+// Builds the whole stance group (orbiting shields, ground rings and a faint dome) and adds it to the scene.
+function stanceMesh() {
+  const group = new THREE.Group();
+  const plates = new THREE.Group();
+  for (let plateIndex = 0; plateIndex < STANCE_PLATES; plateIndex++) {
+    plates.add(stancePlate((plateIndex * PI * 2) / STANCE_PLATES));
+  }
+  const additive = { depthWrite: false, blending: THREE.AdditiveBlending };
+  const innerRing = flat(geo('Ring', 1.05, 1.2, 6), fx(STANCE_GOLD, 0.85, additive), 0, 0.1, 0);
+  const outerRing = flat(geo('Ring', 1.5, 1.6, 40), fx(STANCE_GOLD, 0.6, additive), 0, 0.09, 0);
+  const dome = mesh(geo('Sphere', 1.4, 24, 12, 0, PI * 2, 0, PI / 2), 0, 0, 0, 0, fx(STANCE_GOLD, 0.13, additive));
+  group.add(plates, innerRing, outerRing, dome);
+  group.userData = { plates, innerRing, outerRing };
+  S.add(group);
+  return group;
+}
+// Sparks rising around the guardian and a periodic ground pulse; elapsed is in real seconds.
+function stanceParticles(position, userData, elapsed) {
+  if (often(26, elapsed)) {
+    const angle = rnd(0, PI * 2);
+    const x = position.x + Math.cos(angle) * STANCE_RADIUS;
+    const z = position.z + Math.sin(angle) * STANCE_RADIUS;
+    glow(x, rnd(0.1, 0.5), z, STANCE_GOLD, { vy: rnd(1.6, 3), size: rnd(0.22, 0.42), life: rnd(0.5, 0.8) });
+  }
+  userData.pulse = (userData.pulse || 0) - elapsed;
+  if (userData.pulse <= 0) {
+    userData.pulse = 0.8;
+    decal('rune', position.x, position.z, 1.9, STANCE_GOLD, { life: 0.9, spin: 1.5, follow: position, alpha: 0.7 });
+    decal('wave', position.x, position.z, 2.2, STANCE_BLUE, { from: 0.4, life: 0.6, follow: position, alpha: 0.6 });
+  }
+}
+// Places and animates one player's stance group.
+function stancePose(group, pl) {
+  const userData = group.userData;
+  const seconds = T / TS;
+  const elapsed = userData.last == null ? 0 : Math.max(0, seconds - userData.last);
+  userData.last = seconds;
+  group.position.set(pl.p.x, 0, pl.p.z);
+  userData.plates.rotation.y = seconds * STANCE_SPIN;
+  userData.plates.position.y = Math.sin(seconds * 3) * 0.07;
+  userData.innerRing.rotation.z = -seconds;
+  userData.outerRing.scale.setScalar(1 + Math.sin(seconds * 5) * 0.06);
+  stanceParticles(pl.p, userData, elapsed);
+}
+// Removes every stance group from the scene.
+function stanceReset() {
+  for (const group of STANCE_MESHES.values()) {
+    kill(group);
+  }
+  STANCE_MESHES.clear();
+}
+// Per-frame: creates, animates and removes the stance group of each player.
+function stanceFx() {
+  for (const pl of PL) {
+    const isActive = !!(pl.fxb & FXB.def) && !pl.down && !pl.gone && state != 'menu' && !stlHidden(pl);
+    let group = STANCE_MESHES.get(pl);
+    if (!isActive) {
+      if (group) {
+        kill(group);
+        STANCE_MESHES.delete(pl);
+      }
+      continue;
+    }
+    if (!group) {
+      group = stanceMesh();
+      STANCE_MESHES.set(pl, group);
+    }
+    group.visible = pl.g.visible;
+    stancePose(group, pl);
+  }
+  for (const [pl, group] of STANCE_MESHES) {
+    if (!PL.includes(pl)) {
+      kill(group);
+      STANCE_MESHES.delete(pl);
+    }
+  }
+}
+// --- Temple Link (passive): enemies that stay close get tied to the guardian by a halo of light that feeds it ---
+// Every client runs this tracker from the positions it already has, so nothing extra travels over the network.
+// pl.templeLinks: Map target -> { nearTime, isLinked, lingerTime, mesh }.
+const TEMPLE_GOLD = 0xffe9a0;
+// Position of a link target: rival orcs keep it in p, monsters in their figure.
+const templeTargetPos = (target) => (PL.includes(target) ? target.p : target.g.position);
+// Living enemies of the guardian that can be linked: monsters and visible rival orcs.
+function templeTargets(guardian) {
+  const monsters = E.filter((e) => !e.dead && !e.pvp && !e.tot && !e.skel && !e.t.crate);
+  const rivals = PL.filter((pl) => !ally(guardian, pl) && !pl.down && !pl.gone && !isStl(pl));
+  return monsters.concat(rivals);
+}
+// Advances one link; inRange tells whether its target is close enough. Returns false once the link can be forgotten.
+function templeLinkStep(link, inRange, dt) {
+  if (inRange) {
+    link.nearTime += dt;
+    if (link.nearTime >= TEMPLE_LINK.linkTime * TS) {
+      link.isLinked = true;
+      link.lingerTime = 0;
+    }
+  } else {
+    link.nearTime = 0;
+    if (link.isLinked) {
+      link.isLinked = false;
+      link.lingerTime = TEMPLE_LINK.linger * TS;
+      templeShatter(link);
+    }
+  }
+  if (!link.isLinked) {
+    link.lingerTime = Math.max(0, link.lingerTime - dt);
+  }
+  return inRange || link.lingerTime > 0;
+}
+// Updates every link of one guardian.
+function templeTrack(guardian, dt) {
+  if (!guardian.templeLinks) {
+    guardian.templeLinks = new Map();
+  }
+  const links = guardian.templeLinks;
+  const nearby = new Set(templeTargets(guardian).filter((target) => dist(guardian.p, templeTargetPos(target)) <= TEMPLE_LINK.radius));
+  for (const target of nearby) {
+    if (!links.has(target)) {
+      links.set(target, { nearTime: 0, isLinked: false, lingerTime: 0, mesh: null });
+    }
+  }
+  for (const [target, link] of links) {
+    if (!templeLinkStep(link, nearby.has(target), dt)) {
+      templeHide(link);
+      links.delete(target);
+    }
+  }
+}
+// Links that currently grant the bonus (tied or lingering), capped at the maximum.
+function templeCount(pl) {
+  if (!pl.templeLinks) {
+    return 0;
+  }
+  const feeding = [...pl.templeLinks.values()].filter((link) => link.isLinked || link.lingerTime > 0);
+  return Math.min(TEMPLE_LINK.maxLinks, feeding.length);
+}
+// Totals granted by the current links of pl.
+const templeMana = (pl) => templeCount(pl) * TEMPLE_LINK.manaRegen;
+const templeHeal = (pl) => templeCount(pl) * TEMPLE_LINK.hpRegen * arHeal();
+const templeCut = (pl) => templeCount(pl) * TEMPLE_LINK.damageCut;
+const templeResist = (pl) => templeCount(pl) * TEMPLE_LINK.ccResist;
+// Seconds-left share of the longest linger, or 1 while any link is tied.
+function templeFill(pl) {
+  const links = [...pl.templeLinks.values()];
+  if (links.some((link) => link.isLinked)) {
+    return 1;
+  }
+  return Math.max(...links.map((link) => link.lingerTime)) / (TEMPLE_LINK.linger * TS);
+}
+// Per-frame for the acting guardian: applies the mana and health of its links.
+function templeRegen(dt) {
+  if (!templeCount(P)) {
+    return;
+  }
+  P.mp = Math.min(P.mmp, P.mp + (templeMana(P) * dt) / TS);
+  tmHeal(P, (templeHeal(P) * dt) / TS, 'p');
+}
+// Builds the visual of one link: a thin beam of light and a small halo under the target.
+function templeMesh() {
+  const group = new THREE.Group();
+  const additive = { depthWrite: false, blending: THREE.AdditiveBlending };
+  const beam = mesh(geo('Cylinder', 0.05, 0.05, 1, 6), 0, 0, 0, 0, fx(TEMPLE_GOLD, 0.75, additive));
+  const aura = mesh(geo('Cylinder', 0.14, 0.14, 1, 8), 0, 0, 0, 0, fx(TEMPLE_GOLD, 0.2, additive));
+  const halo = flat(geo('Ring', 0.55, 0.7, 28), fx(TEMPLE_GOLD, 0.8, additive), 0, 0.1, 0);
+  group.add(beam, aura, halo);
+  group.userData = { beam, aura, halo };
+  S.add(group);
+  return group;
+}
+// Stretches the beam from the guardian to the target and pulses the halo.
+function templePose(link, from, to) {
+  if (!link.mesh) {
+    link.mesh = templeMesh();
+  }
+  const start = new THREE.Vector3(from.x, 1.1, from.z);
+  const end = new THREE.Vector3(to.x, 0.9, to.z);
+  const direction = end.clone().sub(start);
+  const length = direction.length() || 0.01;
+  const { beam, aura, halo } = link.mesh.userData;
+  for (const part of [beam, aura]) {
+    part.position.copy(start).addScaledVector(direction, 0.5);
+    part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+    part.scale.set(1, length, 1);
+  }
+  halo.position.set(to.x, 0.1, to.z);
+  halo.scale.setScalar(1 + Math.sin((T / TS) * 6) * 0.1);
+  link.from = start;
+  link.to = end;
+}
+// Removes the visual of a link.
+function templeHide(link) {
+  if (link.mesh) {
+    kill(link.mesh);
+    link.mesh = null;
+  }
+}
+// The halo breaks: shards of light jump off the whole beam and fall.
+function templeShatter(link) {
+  if (!link.mesh) {
+    return;
+  }
+  const SHARDS = 14;
+  for (let shard = 0; shard <= SHARDS; shard++) {
+    const point = link.from.clone().lerp(link.to, shard / SHARDS);
+    glow(point.x, point.y, point.z, TEMPLE_GOLD, { vy: rnd(-3, 2), size: rnd(0.2, 0.4), life: rnd(0.35, 0.65) });
+  }
+  burst(link.to, TEMPLE_GOLD, 10);
+  templeHide(link);
+}
+// Draws the tied links of a guardian, never more than the ones that count.
+function templeDraw(guardian) {
+  const isHidden = state == 'menu' || stlHidden(guardian);
+  let drawn = 0;
+  for (const [target, link] of guardian.templeLinks) {
+    if (!link.isLinked || isHidden || drawn >= TEMPLE_LINK.maxLinks) {
+      templeHide(link);
+      continue;
+    }
+    templePose(link, guardian.p, templeTargetPos(target));
+    drawn++;
+  }
+}
+// Drops every link of pl and its visuals.
+function templeClear(pl) {
+  if (!pl.templeLinks) {
+    return;
+  }
+  for (const link of pl.templeLinks.values()) {
+    templeHide(link);
+  }
+  pl.templeLinks = null;
+}
+// Per-frame on host and guests: tracks and draws the links of every standing guardian.
+function templeTick(dt) {
+  for (const pl of PL) {
+    if (pl.w != 5 || pl.down || pl.gone) {
+      templeClear(pl);
+      continue;
+    }
+    templeTrack(pl, dt);
+    templeDraw(pl);
+  }
+}
+classHooks({ end: templeClear, playerTick: templeRegen, fxTick: templeTick, reset: () => PL.forEach(templeClear) });
+defDamage({ in: (pl) => 1 - templeCut(pl) });
+defCcResist(templeResist);
+defRegen({ label: () => tl('passive.temple_link'), hp: templeHeal, mp: templeMana });
+// Percentage and decimal formats of the passive texts.
+const templePct = (share) => nr(share * 100);
+const templeDec = (value) => ('' + Math.round(value * 10) / 10).replace('.', I18N.dec);
+// Passive tooltip.
+function templeText() {
+  return tl('passive.temple_link_desc', [
+    templeDec(TEMPLE_LINK.linkTime),
+    templeDec(TEMPLE_LINK.radius),
+    templeDec(TEMPLE_LINK.manaRegen),
+    templeDec(TEMPLE_LINK.hpRegen * arHeal()),
+    templePct(TEMPLE_LINK.damageCut),
+    templePct(TEMPLE_LINK.ccResist),
+    TEMPLE_LINK.maxLinks,
+    templeDec(TEMPLE_LINK.linger),
+  ]);
+}
+defClass(5, {
+  passive: {
+    ic: '🔗',
+    n: tl('passive.temple_link'),
+    d: templeText,
+    st: (pl) => {
+      const count = templeCount(pl);
+      if (!count) {
+        return null;
+      }
+      return { v: '×' + count, f: templeFill(pl) };
+    },
+  },
+});
+// Buff icon of Temple Link with the current totals.
+defBuffs(22, (buffList) => {
+  const count = templeCount(P);
+  if (!count) {
+    return;
+  }
+  buffList.push({
+    id: 'tlink',
+    ic: '🔗',
+    n: tl('passive.temple_link'),
+    v: '×' + count,
+    t: null,
+    c: '#ffe9a0',
+    tip: tl('buff.temple_link', [
+      count,
+      templeDec(templeMana(P)),
+      templeDec(templeHeal(P)),
+      templePct(templeCut(P)),
+      templePct(templeResist(P)),
+    ]),
+  });
+});
 // Class lifecycle: end and per-player tick.
-classHooks({ end: guardEnd, playerTick: guardTick });
+classHooks({ end: guardEnd, playerTick: guardTick, reset: stanceReset });
 classHooks({
   // A stun cancels the shield bash dash.
   interrupt: (pl) => {
@@ -375,6 +760,7 @@ classHooks({
 defClass(5, { skill: guardSkill, pose: [0, 'raise', 'shout'] });
 // Incoming damage multiplier from the stance and any covering circle.
 defDamage({ in: (pl, kind) => guardMult(kind) });
+defDamage({ onHurt: stanceOnHit });
 defShield(hpShield('skin', { order: 4, color: '#d8d0b8' }));
 defClass(5, {
   // Cannot attack while bashing.
@@ -401,6 +787,8 @@ defClass(5, {
         dec(100 * SHIELD_BASH.healthMax * sk),
         nr(D(SHIELD_BASH.damage, SHIELD_BASH.ap) * sk),
         apTxt(SHIELD_BASH.ap * sk),
+        nr(SHIELD_BASH.hitMana),
+        rt(SHIELD_BASH.warn),
       ]),
     ],
     [
@@ -413,6 +801,7 @@ defClass(5, {
         nr((DEFLECT.dm - 1) * 100),
         rt(DEFLECT.wait),
         dec(DEFLECT.extra),
+        f(GCIR.unitMana),
       ]),
     ],
     [
@@ -424,6 +813,9 @@ defClass(5, {
         nr(stanceCut().skill * 100),
         f((DSTANCE.regen + apAdd(DSTANCE.apHeal)) * arHeal()),
         apTxt(DSTANCE.apHeal * arHeal()),
+        nr(DSTANCE.hitMana),
+        f(DSTANCE.hitHeal * arHeal()),
+        f(DSTANCE.hitRadius),
       ]),
     ],
   ],
@@ -469,13 +861,14 @@ defBuffs(20, (L, s, f1) => {
   if (P.dstT > 0) {
     const cut = stanceCut();
     const healPerSecond = f1(P.dstH * arHeal());
+    const balanceRow = nv(DSTANCE, 2);
     L.push({
       id: 'ds',
       ic: '🛡️',
       n: tl('skill.defensive_stance'),
       v: '+' + healPerSecond + '/s',
       t: P.dstT,
-      T: nv(DSTANCE, 2).dur * TS,
+      T: balanceRow.dur * TS,
       c: '#ffd860',
       tip: tl('buff.defensive_stance_melee_damage_projectile_damage', [
         nr(cut.melee * 100),
@@ -483,6 +876,9 @@ defBuffs(20, (L, s, f1) => {
         nr(cut.skill * 100),
         healPerSecond,
         s(P.dstT),
+        nr(balanceRow.hitMana),
+        dec(balanceRow.hitHeal * arHeal()),
+        nr(balanceRow.hitRadius),
       ]),
     });
   }

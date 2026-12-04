@@ -44,7 +44,7 @@ defClassBalance('druid', {
 const DRUID = {
   orb: { dm: 0.58, vel: 24, range: 12.15, radius: 2.2, slowDur: 0.2 },
   roots: { def: 7, max: 14, radius: [3, 3.12, 3.5, 3.36, 3.6], damage: [286, 330, 374, 363, 424], ap: 3, dur: 6, pulses: 10, root: [3, 3.24, 3.48, 3.72, 4.2], cast: 1.2 },
-  rejuvenate: { heal: [198, 231, 264, 297, 330], apHeal: 0.4, dur: 10, pulses: 20 },
+  rejuvenate: { heal: [198, 231, 264, 297, 330], apHeal: 0.4, dur: 10, pulses: 20, lowHp: 0.5, cdCut: 0.5 },
   passive: { dur: 9, max: 4, mana: 6.5, ap: 0.005, bonus: 0.04 },
 };
 defBalance('DRUID', DRUID, ['roots', 'rejuvenate']);

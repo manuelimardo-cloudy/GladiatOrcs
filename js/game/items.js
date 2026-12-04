@@ -339,6 +339,7 @@ const hpRegenParts = (pl) => [
   [tl('passive.potions'), potionRegen(pl, 'hp')],
   [tl('skill.defensive_stance'), stanceRegen(pl)],
   [tl('skill.power_shield'), pl.prRegT > 0 ? pl.prRegHp : 0],
+  ...classRegenParts(pl, 'hp'),
 ];
 // [source label, mana per second] for each regen source.
 const mpRegenParts = (pl) => [
@@ -348,6 +349,7 @@ const mpRegenParts = (pl) => [
   [tl('passive.potions'), potionRegen(pl, 'mp')],
   [tl('item.regen_song_flow'), druidMana(pl)],
   [tl('skill.power_shield'), pl.prRegT > 0 ? pl.prRegMp : 0],
+  ...classRegenParts(pl, 'mp'),
 ];
 const regenSum = (L) => L.reduce((a, r) => a + r[1], 0);
 // Amulet charges when casting a spell.

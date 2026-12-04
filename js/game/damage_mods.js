@@ -7,6 +7,8 @@
 //     onHurt  runs when the player takes a hit
 //   defSpeed((pl, headingX, headingZ) => multiplier)  movement speed multiplier of pl moving along that unit vector
 //   defAttackSpeed(pl => multiplier)  attack speed multiplier of player pl
+//   defCcResist(pl => share)  share of the duration of stuns, roots, fears and silences that player pl shrugs off
+//   defRegen({label(), hp(pl), mp(pl)})  extra health / mana per second shown in the regen breakdown (the class applies it)
 const DMG_MODS = [],
   SPEED_MODS = [],
   ATK_MODS = [];
@@ -72,6 +74,24 @@ const attackSpeedMult = (pl) => {
   }
   return k;
 };
+const CC_RESISTS = [],
+  REGEN_MODS = [];
+const defCcResist = (resist) => {
+  CC_RESISTS.push(resist);
+};
+const defRegen = (regen) => {
+  REGEN_MODS.push(regen);
+};
+// Multiplier on the duration of a crowd control landing on player pl; every resistance stacks multiplicatively.
+const ccDurationMult = (pl) => {
+  let multiplier = 1;
+  for (const resist of CC_RESISTS) {
+    multiplier *= 1 - Math.min(1, resist(pl));
+  }
+  return multiplier;
+};
+// [source label, amount per second] rows of every class regen for pl; key is 'hp' or 'mp'.
+const classRegenParts = (pl, key) => REGEN_MODS.filter((regen) => regen[key]).map((regen) => [regen.label(), regen[key](pl)]);
 // Total movement speed multiplier of pl moving along the unit vector (headingX, headingZ).
 const moveMult = (pl, headingX, headingZ) => {
   let total = 1;

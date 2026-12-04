@@ -179,10 +179,6 @@ function auraTick(dt) {
     em(0xff5040, 8);
     em(0xd8dce4, 4);
   }
-  if (P.dstT > 0) {
-    em(0x6ab0ff, 6);
-    em(0xffd860, 4);
-  }
   if (P.tempDmgT > 0) {
     em(0xff8a50, 10);
     em(0xffd070, 4);

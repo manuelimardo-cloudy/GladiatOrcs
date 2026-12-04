@@ -41,11 +41,42 @@ defClassBalance('guardian', {
   ],
 });
 
-const SHIELD_BASH = { healthMax: [0.18, 0.23, 0.26, 0.30, 0.34], damage: [22, 24.75, 27.5, 33, 38.5], ap: 0.5, arc: 180, stun: 1.5, wall: 4.5, knockback: 3.5, dash: 2.5, dashVel: 22 };
+const SHIELD_BASH = {
+  healthMax: [0.18, 0.23, 0.26, 0.30, 0.34],
+  damage: [22, 24.75, 27.5, 33, 38.5],
+  ap: 0.5,
+  arc: 180,
+  stun: 1.5,
+  wall: 4.5,
+  knockback: 3.5,
+  dash: 2.5,
+  dashVel: 22,
+  hitMana: [4, 5, 6, 7, 8],
+  warn: 0.1,
+};
 defBalance('SHIELD_BASH', SHIELD_BASH);
 const DEFLECT = { window: 0.19, wait: 0.8, extra: 0.3, onlineMargin: 0.15, dm: 1.1 };
 defBalance('DEFLECT', DEFLECT);
-const GCIR = { r: [3.5, 3.64, 3.78, 3.92, 4.2], dur: 2, block: [0.45, 0.48, 0.51, 0.55, 0.6], apBlock: 0 };
+const GCIR = { r: [3.5, 3.64, 3.78, 3.92, 4.2], dur: 2, block: [0.45, 0.48, 0.51, 0.55, 0.6], apBlock: 0, unitMana: [2, 3, 4, 5, 6] };
 defBalance('GCIR', GCIR);
-const DSTANCE = { dur: 13, regen: [27.5, 30.8, 34.65, 39.05, 45.1], apHeal: 0, cut: { melee: 0.40, proj: 0.7, skill: 0.3 } };
+const DSTANCE = {
+  dur: 13,
+  regen: [27.5, 30.8, 34.65, 39.05, 45.1],
+  apHeal: 0,
+  cut: { melee: 0.40, proj: 0.7, skill: 0.3 },
+  hitMana: [1, 2, 3, 4, 5],
+  hitHeal: [2, 3, 4, 5, 6],
+  hitRadius: 4,
+};
 defBalance('DSTANCE', DSTANCE);
+const TEMPLE_LINK = {
+  radius: 4,
+  linkTime: 1,
+  linger: 3,
+  maxLinks: 5,
+  manaRegen: 3,
+  hpRegen: 1.5,
+  damageCut: 0.03,
+  ccResist: 0.1,
+};
+defBalance('TEMPLE_LINK', TEMPLE_LINK);
