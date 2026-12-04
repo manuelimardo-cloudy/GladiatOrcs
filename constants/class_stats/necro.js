@@ -15,10 +15,10 @@ defClassBalance('necro', {
     30, // mana per level
     10, // AD per level
     26, // AD
-    7.15, // health regen
+    4.15, // health regen
     7, // mana regen
-    0.825, // health regen per level
-    1.15, // mana regen per level
+    0.725, // health regen per level
+    1.05, // mana regen per level
     19, // armor
     26, // magic resist
     0, // ability power
