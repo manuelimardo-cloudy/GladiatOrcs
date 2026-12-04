@@ -30,7 +30,7 @@ function statSnap(pl) {
     pois: (pl.poisAtkBoost || 0) > 0,
     war: pl.warT > 0,
     pot: potMsOf(pl),
-    tr: pl.trT > 0,
+    trMs: tranceMoveBonus(pl),
     emb: pl.emb > 0,
     lz: spearMs(pl),
     tf: totemMs(pl),
@@ -107,7 +107,7 @@ const STAT_ROWS = [
     (s, w) => // value(stats, weapon)
       ((1 + s.msB) *
         (s.emb ? 1 + SPEAR.charge.ms : 1) *
-        (s.tr ? 1 + TRANCE.ms : 1) *
+        (1 + s.trMs) *
         (1 + s.lz) *
         (1 + s.tf) *
         (s.rup ? 1 + HAMMER.rupture.ms : 1) *

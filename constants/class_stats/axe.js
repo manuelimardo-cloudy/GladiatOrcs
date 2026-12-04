@@ -12,10 +12,21 @@ defClassBalance('axe', {
 });
 
 const AXE = {
-  whirlwind: { spins: 4, dur: 1.2, radius: 3.5 },
-  shout: { stun: 2, radius: [5, 5.5, 6, 6.5, 7], radiusMin: 3.2, charge: 1 },
+  whirlwind: { spins: 4, dur: 1.2, radius: 3.5, damageMult: [1, 1.075, 1.15, 1.225, 1.3] },
+  shout: {
+    stun: [2, 2.1, 2.2, 2.3, 2.4],
+    radius: [5, 5.5, 6, 6.5, 7],
+    radiusMin: 3.2,
+    charge: [1, 0.9, 0.8, 0.7, 0.6],
+  },
   passive: { min: 0.05, max: 0.20, fullAt: 0.10 },
 };
 defBalance('AXE', AXE);
-const TRANCE = { dur: 5, dealt: 0.30, taken: 0.30, ms: 0.30, cdCut: 1 };
+const TRANCE = {
+  dur: 5,
+  dealt: [0.30, 0.35, 0.40, 0.45, 0.50],
+  taken: [0.30, 0.35, 0.40, 0.45, 0.50],
+  ms: [0.30, 0.35, 0.40, 0.45, 0.50],
+  cdCut: 1,
+};
 defBalance('TRANCE', TRANCE);

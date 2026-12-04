@@ -12,7 +12,11 @@ function warLifesteal(pl) {
   const missingScale = (1 - healthFraction) / (1 - balanceRow.fullAt);
   return balanceRow.min + (balanceRow.max - balanceRow.min) * Math.min(1, Math.max(0, missingScale));
 }
-// Shout: hold to charge; radius grows from shout.radiusMin to the level's radius over shout.charge s.
+// Damage of one whirlwind spin: attack damage times the skill level's multiplier.
+const whirlwindSpinDamage = (balanceRow) => atkDmg() * balanceRow.damageMult;
+// War Trance movement speed bonus of player pl at its skill level; 0 while the trance is off.
+const tranceMoveBonus = (pl) => (pl.trT > 0 ? nv(TRANCE, 1, pl).ms : 0);
+// Shout: hold to charge; radius grows from shout.radiusMin to the level's radius over the level's shout.charge s.
 const shoutRadius = (chargeFraction, pl = P) => {
   const balanceRow = nv(AXE.shout, 2, pl);
   return balanceRow.radiusMin + (balanceRow.radius - balanceRow.radiusMin) * chargeFraction;
@@ -43,7 +47,7 @@ defCharge('shout', {
   free: true,
   attack: true,
   cdOnRelease: true,
-  time: () => AXE.shout.charge,
+  time: () => nv(AXE.shout, 2).charge,
   release: shoutRelease,
   view: {
     // Builds the max-radius ring and the live-radius marker; rivals are drawn red.
@@ -73,7 +77,13 @@ function axeSkill(skillIndex) {
     const balanceRow = nv(AXE.whirlwind, 0);
     P.spin = balanceRow.dur * TS;
     P.spinA = P.g.rotation.y;
-    P.wh = { n: balanceRow.spins, iv: P.spin / balanceRow.spins, t: 0.001, r: balanceRow.radius, d: atkDmg() };
+    P.wh = {
+      n: balanceRow.spins, // spins left
+      iv: P.spin / balanceRow.spins, // time between spins
+      t: 0.001, // time to the next spin
+      r: balanceRow.radius, // hit radius
+      d: whirlwindSpinDamage(balanceRow), // damage per spin
+    };
   }
   if (skillIndex == 1) {
     if (P.pvpE) {
@@ -90,10 +100,10 @@ function axeSkill(skillIndex) {
 defClass(0, { skill: axeSkill, pose: [0, 'shout', 'shout'] });
 defDamage({
   out: (A) => (A.trT > 0 ? 1 + A.trD : 1),
-  in: (pl) => (pl.trT > 0 ? 1 - nv(TRANCE, 1).taken : 1),
+  in: (pl) => (pl.trT > 0 ? 1 - nv(TRANCE, 1, pl).taken : 1),
   vamp: warLifesteal,
 });
-defSpeed((pl) => (pl.trT > 0 ? 1 + nv(TRANCE, 1).ms : 1));
+defSpeed((pl) => 1 + tranceMoveBonus(pl));
 defClass(0, {
   swingSfx: 'axeswing',
   onAttack: () => {
@@ -110,9 +120,10 @@ defClass(0, {
       tl('skill.you_spin_you_can_move_meanwhile', [
         AXE.whirlwind.spins,
         f(AXE.whirlwind.radius),
-        nr(atkDmg()),
-        nr(atkDmg() * AXE.whirlwind.spins),
+        nr(whirlwindSpinDamage(AXE.whirlwind)),
+        nr(whirlwindSpinDamage(AXE.whirlwind) * AXE.whirlwind.spins),
         rt(AXE.whirlwind.dur),
+        dec(100 * AXE.whirlwind.damageMult),
       ]),
     ],
     [

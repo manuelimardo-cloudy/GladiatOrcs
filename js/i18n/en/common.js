@@ -316,6 +316,7 @@ Object.assign(I18N.dict.en,{
  "ui.play_sub": "Solo or with up to 7 friends",
  "ui.browse": "Join a game",
  "ui.replays": "View games",
+"ui.class_stats": "Class stats",
  "ui.join_code": "Join with code",
  "ui.level_up": "Level up!",
  "ui.pick_power": "Pick a power to upgrade",
