@@ -4,7 +4,7 @@
 //     in      multiplier on the damage player pl receives (kind: 'melee' | 'proj' | 'dot')
 //     vamp    share of the damage dealt that heals the attacker
 //     onHurt  runs when the player takes a hit
-//   defSpeed(pl => multiplier)  movement speed multiplier of player pl
+//   defSpeed((pl, headingX, headingZ) => multiplier)  movement speed multiplier of pl moving along that unit vector
 //   defAttackSpeed(pl => multiplier)  attack speed multiplier of player pl
 const DMG_MODS = [],
   SPEED_MODS = [],
@@ -61,10 +61,11 @@ const attackSpeedMult = (pl) => {
   }
   return k;
 };
-const moveMult = (pl) => {
-  let k = 1;
-  for (const f of SPEED_MODS) {
-    k *= f(pl);
+// Total movement speed multiplier of pl moving along the unit vector (headingX, headingZ).
+const moveMult = (pl, headingX, headingZ) => {
+  let total = 1;
+  for (const speedMod of SPEED_MODS) {
+    total *= speedMod(pl, headingX, headingZ);
   }
-  return k;
+  return total;
 };

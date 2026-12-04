@@ -14,8 +14,30 @@ function warLifesteal(pl) {
 }
 // Damage of one whirlwind spin: attack damage times the skill level's multiplier.
 const whirlwindSpinDamage = (balanceRow) => atkDmg() * balanceRow.damageMult;
-// War Trance movement speed bonus of player pl at its skill level; 0 while the trance is off.
-const tranceMoveBonus = (pl) => (pl.trT > 0 ? nv(TRANCE, 1, pl).ms : 0);
+// War Trance movement speed bonus of player pl moving along the unit vector (headingX, headingZ).
+// Returns 0 unless the trance is on and pl is heading toward an enemy in range.
+function tranceMoveBonus(pl, headingX, headingZ) {
+  if (!(pl.trT > 0)) {
+    return 0;
+  }
+  const balanceRow = nv(TRANCE, 1, pl);
+  const minCosine = Math.cos((balanceRow.chaseCone * PI) / 180);
+  for (const enemy of E) {
+    const enemyPos = posE(enemy);
+    if (!enemyPos) {
+      continue;
+    }
+    const offsetX = enemyPos.x - pl.p.x;
+    const offsetZ = enemyPos.z - pl.p.z;
+    const distance = Math.hypot(offsetX, offsetZ);
+    const isInRange = distance <= balanceRow.chaseRange;
+    const isAhead = offsetX * headingX + offsetZ * headingZ >= distance * minCosine;
+    if (isInRange && isAhead) {
+      return balanceRow.ms;
+    }
+  }
+  return 0;
+}
 // Shout: hold to charge; radius grows from shout.radiusMin to the level's radius over the level's shout.charge s.
 const shoutRadius = (chargeFraction, pl = P) => {
   const balanceRow = nv(AXE.shout, 2, pl);
@@ -103,7 +125,7 @@ defDamage({
   in: (pl) => (pl.trT > 0 ? 1 - nv(TRANCE, 1, pl).taken : 1),
   vamp: warLifesteal,
 });
-defSpeed((pl) => 1 + tranceMoveBonus(pl));
+defSpeed((pl, headingX, headingZ) => 1 + tranceMoveBonus(pl, headingX, headingZ));
 defClass(0, {
   swingSfx: 'axeswing',
   // A basic swing that hit at least one enemy shortens the War Trance cooldown.
@@ -135,6 +157,8 @@ defClass(0, {
         nr(TRANCE.taken * 100),
         nr(TRANCE.ms * 100),
         rt(TRANCE.cdCut),
+        f(TRANCE.chaseRange),
+        nr(TRANCE.chaseCone),
       ]),
     ],
     [
@@ -203,6 +227,8 @@ defBuffs(18, (buffList, formatSeconds, f1) => {
         nr(nv(TRANCE, 1).taken * 100),
         nr(nv(TRANCE, 1).ms * 100),
         formatSeconds(P.trT),
+        dec(nv(TRANCE, 1).chaseRange),
+        nr(nv(TRANCE, 1).chaseCone),
       ]),
     });
   }

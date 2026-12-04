@@ -335,6 +335,12 @@ classHooks({
       feetTick(dt);
     }
   },
+  // A stun puts the burning feet out and starts their cooldown.
+  interrupt: () => {
+    if (P.ffOn) {
+      feetOff(lk('float.feet_off'));
+    }
+  },
   tick: fireTick,
   fxTick: fireFxTick,
   reset: fireReset,

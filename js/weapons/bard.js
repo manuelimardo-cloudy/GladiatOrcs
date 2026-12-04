@@ -1711,6 +1711,12 @@ Object.assign(VX, {
   },
 });
 classHooks({ end: bardEnd, tick: bardTick, playerTick: bardPlayerTick, reset: bardReset });
+classHooks({
+  // A stun disarms the songs waiting to be chosen.
+  interrupt: (pl) => {
+    pl.brSong = 0;
+  },
+});
 // Speed multiplier of a player: dance and march buffs, and the drum channel slowdown.
 function bardSpeedMult(pl) {
   const isDrumming = pl.chan && pl.chan.k == 'drums';

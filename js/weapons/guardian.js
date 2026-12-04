@@ -35,10 +35,6 @@ function guardSkill(skillIndex) {
 function bashTick(dt) {
   const bash = P.bash;
   const balanceRow = nv(SHIELD_BASH, 0);
-  if (ARENA.on && P.pvpE && P.pvpE._st > 0) {
-    P.bash = null;
-    return;
-  }
   const stepDistance = Math.min(dt, bash.t) * balanceRow.dashVel;
   const x = P.p.x + Math.sin(bash.a) * stepDistance;
   const z = P.p.z + Math.cos(bash.a) * stepDistance;
@@ -370,6 +366,12 @@ function skinFx() {
 }
 // Class lifecycle: end and per-player tick.
 classHooks({ end: guardEnd, playerTick: guardTick });
+classHooks({
+  // A stun cancels the shield bash dash.
+  interrupt: (pl) => {
+    pl.bash = null;
+  },
+});
 defClass(5, { skill: guardSkill, pose: [0, 'raise', 'shout'] });
 // Incoming damage multiplier from the stance and any covering circle.
 defDamage({ in: (pl, kind) => guardMult(kind) });

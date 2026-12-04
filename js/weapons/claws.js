@@ -230,3 +230,9 @@ defBuffs(17, (buffList, formatSeconds, f1) => {
     });
   }
 });
+classHooks({
+  // A stun cancels Rip.
+  interrupt: (pl) => {
+    pl.rg = null;
+  },
+});

@@ -269,8 +269,8 @@ function totemBar(g, k) {
     setBar(b, b.fg, k);
   }
 }
-// Arena health of a totem: a share of the acting shaman's max health, with a floor.
-const totemHp = () => Math.max(TOTEMS.arenaHealth.min, P.max * TOTEMS.arenaHealth.share);
+// Basic-attack hits a totem (c = its block) takes to break in the arena; em = empowered.
+const totemHits = (c, em) => (em ? c.empowered.hits : c.hits);
 const totemBlock = (i) => [TOTEMS.fire, TOTEMS.healer, TOTEMS.stone][i];
 // --- Totemic fury (shaman passive, TOTEMS.passive). pl.tfN: totems counted towards the next empowered one,
 // pl.tfS: speed stacks, pl.tfL: time left of the stacks of totems already gone.
@@ -314,7 +314,6 @@ const fireTotemRate = (c, em) => c.every / (em ? 1 + c.empowered.speed : 1);
 const healTotemRate = (c, em, pl, ow = P) =>
   (pl.max * c.heal + apAdd(c.apHeal, ow)) * arHeal() * (em ? 1 + c.empowered.boost : 1);
 const healTotemNova = (m) => (m.novaHeal + apAdd(m.apNova)) * arHeal();
-const totemHpMul = (c, em) => totemHp() * (em ? c.empowered.health : 1);
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
 function totemFury(t) {
   const m = t.c.empowered,
@@ -363,7 +362,7 @@ function totem(i) {
     em = totemNext(P) ? 1 : 0;
   P.tfN = em ? 0 : (P.tfN | 0) + 1;
   const g = totemFig(i, dConf.r, tx, tz, PL.indexOf(P), em),
-    hp = totemHpMul(c, em);
+    hp = totemHits(c, em);
   V_('totem', i, tx, tz);
   const t = {
     g, // model group
@@ -378,8 +377,8 @@ function totem(i) {
     f: 0, // fire totem: cooldown to the next shot
     c, // level block
     ow: P, // owner
-    hp, // arena health
-    hpm: hp, // max arena health
+    hp, // basic-attack hits left
+    hpm: hp, // basic-attack hits at placement
   };
   TO.push(t);
   if (ARENA.on && NET.role != 'guest') {
@@ -425,6 +424,7 @@ function totemHud() {
 // Arena totems are breakable by basic attacks only: a proxy in E lets weapons hit it through hurt().
 // It reads as dead to the owner's team and to skills (TSRC s0-s2), so those pass through it;
 // totHurt also drops damage over time and passives (q). Crate flag: no knockback, stun or lifesteal.
+// Totems have no health: every basic-attack hit removes one hit, whatever its damage.
 function totProxy(t) {
   return {
     tot: t,
@@ -472,8 +472,7 @@ function totHurt(e, d, crit, q, hk) {
   if (q || e.dead || ARENA.frz > 0) {
     return;
   }
-  d *= ARENA_DMG * (ARENA_CLS[P.w] || 1) * outMult(P, e, q, true);
-  t.hp -= d;
+  t.hp -= 1;
   t.fl = 0.1;
   burst(V(t.x, 1, t.z), 0xffd070, 3);
   if (hk) {
@@ -481,7 +480,6 @@ function totHurt(e, d, crit, q, hk) {
   } else {
     SFX.hit();
   }
-  pop(V(t.x, 1.5, t.z), Math.round(d), crit ? '#ffd24a' : '', crit ? 'crit' : '');
   if (t.hp <= 0) {
     t.life = 0;
     burst(V(t.x, 1, t.z), TOTC[t.k], 18);
@@ -492,14 +490,14 @@ function totHurt(e, d, crit, q, hk) {
 classHooks({ end: totemEnd, down: totemOrphan });
 defClass(1, { skill: totem, pose: ['raise', 'raise', 'raise'] });
 defSpeed((pl) => 1 + totemMs(pl));
-// Arena health appended to the three totem tooltips (general totem rules are in the passive).
-const totemTip = () => (ARENA.on ? tl('skill.arena_totem_health', [nr(totemHp())]) : '');
+// Arena durability appended to the three totem tooltips (general totem rules are in the passive).
+const totemTip = (c) => (ARENA.on ? tl('skill.arena_totem_health', [totemHits(c, 0)]) : '');
 // Empowered version of a totem (Totemic fury passive), c = its level block.
 const furyTip = (c, text) =>
   tl('skill.empowered_totem', [
     text,
-    dec(c.empowered.health),
-    ARENA.on ? ' (<b>' + nr(totemHpMul(c, 1)) + '</b>)' : tl('skill.matters_in_arena'),
+    totemHits(c, 1),
+    ARENA.on ? '' : tl('skill.matters_in_arena'),
   ]);
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1, {
@@ -512,7 +510,7 @@ defClass(1, {
         f(TOTEMS.fire.range),
         nr(D(TOTEMS.fire.damage, TOTEMS.fire.ap)),
         apTxt(TOTEMS.fire.ap),
-        totemTip() +
+        totemTip(TOTEMS.fire) +
           furyTip(
             TOTEMS.fire,
             tl('skill.empowered_fire', [
@@ -536,7 +534,7 @@ defClass(1, {
         f(100 * TOTEMS.healer.heal * arHeal()),
         apx(TOTEMS.healer.apHeal, arHeal()),
         f(TOTEMS.healer.radius),
-        totemTip() +
+        totemTip(TOTEMS.healer) +
           furyTip(
             TOTEMS.healer,
             tl('skill.empowered_healer', [
@@ -555,7 +553,7 @@ defClass(1, {
         f(TOTEMS.stone.radius),
         f((TOTEMS.stone.shield + apAdd(TOTEMS.stone.apShield)) * arHeal()),
         apTxt(TOTEMS.stone.apShield * arHeal()),
-        totemTip() +
+        totemTip(TOTEMS.stone) +
           furyTip(
             TOTEMS.stone,
             tl('skill.empowered_stone', [
