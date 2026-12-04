@@ -21,8 +21,8 @@ defClassBalance('guardian', {
     7, // mana regen
     1.65, // health regen per level
     1, // mana regen per level
-    35, // armor
-    35, // magic resist
+    39, // armor
+    39, // magic resist
     0, // ability power
     0, // crit chance
   ],

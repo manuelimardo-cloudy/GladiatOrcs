@@ -21,8 +21,8 @@ defClassBalance('bow', {
     1.2, // mana regen
     1.375, // health regen per level
     2, // mana regen per level
-    35, // armor
-    35, // magic resist
+    20, // armor
+    26, // magic resist
     0, // ability power
     0, // crit chance
   ],

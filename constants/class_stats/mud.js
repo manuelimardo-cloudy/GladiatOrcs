@@ -21,8 +21,8 @@ defClassBalance('mud', {
     0, // mana regen
     1.375, // health regen per level
     0, // mana regen per level
-    35, // armor
-    35, // magic resist
+    27, // armor
+    36, // magic resist
     0, // ability power
     0, // crit chance
   ],
