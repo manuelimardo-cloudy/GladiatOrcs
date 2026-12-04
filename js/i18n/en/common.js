@@ -493,7 +493,7 @@ Object.assign(I18N.dict.en,{
  "arena.victory_team": "{0} wins!",
  "arena.rivals_left": "The rivals left the arena<br>",
  "arena.round_start": "Round {0}<br><small>{1}</small>",
- "arena.fight": "Fight!",
+ "arena.fight": "<span class=\"cd cd-go\">Fight!</span>",
  "arena.countdown": "<span class=\"cd\">{0}</span>",
  "menu.resume": "Resume",
  "menu.match_goes_on": "the match goes on",

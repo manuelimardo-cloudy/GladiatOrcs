@@ -16,6 +16,15 @@ Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambi
    el tooltip entero y corregí el texto, no solo los números.
 4. Antes de dar por terminado: abrí el código de la skill y verificá que cada frase del tooltip sea verdad.
 
+## Regla: todo hechizo nuevo o modificado va en los menús de balance
+
+Al agregar o cambiar un hechizo/skill (en el mismo cambio que el tooltip, siempre):
+1. Actualizá su tooltip (regla anterior), sin excepción.
+2. Registrá sus valores de balance (cooldown, mana, daños, radios, duraciones) en `constants/class_stats/<id>.js`
+   para que aparezca en el panel de balance del dev menu (`js/ui/balance.js`, abierto desde `balance()` en `js/ui/dev.js`).
+3. Verificá que también aparezca en ese mismo panel de balance de stats del main menu (`js/ui/menu.js`).
+   Ambos menús deben mostrar los mismos hechizos y valores; si uno no lo muestra, corregilo en el mismo cambio.
+
 ## Regla: el motor no conoce a las clases (registros)
 
 Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para el chamán) y se registra ahí mismo. El motor (`js/game`,

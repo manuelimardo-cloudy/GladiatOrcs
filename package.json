@@ -13,6 +13,7 @@
     "balance:test": "node sim/balance.mjs",
     "bots:pull": "node sim/fight_logs.mjs",
     "bots:learn": "node sim/fight_logs.mjs && node sim/bot_learn.mjs",
+    "bots:learn:commit": "yarn bots:learn && node sim/bots_commit.mjs",
     "version:bump": "node scripts/version-bump.mjs"
   },
   "devDependencies": {

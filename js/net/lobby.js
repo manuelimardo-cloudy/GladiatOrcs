@@ -1156,7 +1156,7 @@
       if (er) {
         return msgScreen(WHY[er] || WHY.error);
       }
-      mode = 0;
+      mode = 1; // new rooms default to arena free-for-all
       priv = false;
       me.team = 0;
       players = [{ slot: 0, ...clean({ ...me, name: myName() }), ready: true }];
