@@ -45,6 +45,7 @@ function alcManaRefund(enemy) {
   if (manaGained > 0) {
     owner.mp += manaGained;
     pop(owner.p, '+' + Math.round(manaGained), '#7fb0ff');
+    V_('alcsteal', enemy.g.position.x, enemy.g.position.z, pid(owner));
   }
   V_('alcmana', ...packTargetId(enemy.id), ALC.passive.manaCd);
 }
@@ -517,8 +518,22 @@ function alcStackFxTick(dtGame) {
     alcStackFx(pl.p, PCR, 2.2, level, dt);
   }
 }
+// Blue balls and particles knocked out of a target that fly back to the alchemist when the passive returns mana.
+const ALC_STEAL = {
+  balls: 8, // balls per refund
+  style: {
+    colors: [0x2f7bff, 0x4aa0ff, 0x8fe0ff], // blue and light blue
+    radius: [0.11, 0.18], // ball size range
+    motes: 18, // small particles per refund
+    moteRadius: [0.04, 0.07], // particle size range
+  },
+};
 // Replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, {
+  // Mana taken at (x,z) by player number playerIndex.
+  alcsteal(x, z, playerIndex) {
+    ballStealFx(x, z, playerIndex, ALC_STEAL.balls, ALC_STEAL.style);
+  },
   alcmana(idHigh, idLow, duration) {
     const targetId = unpackTargetId(idHigh, idLow);
     const material = fx(ALC_MANA_RING_COLOR, 0.9, { depthWrite: false });

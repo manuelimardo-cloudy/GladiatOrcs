@@ -33,6 +33,7 @@ function hammerStun(e, secs, stacks = 1) {
   e.ap = 0;
   if (e.pvp) {
     P.hmS = hammerStacks(P) + stacks;
+    V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), stacks);
   }
   return true;
 }
@@ -470,6 +471,22 @@ function wallFxTick(dtGame) {
     });
   }
 }
+// --- Stack steal visuals: yellow balls knocked out of a stunned rival fly back to the hammer (see fx/ball_steal.js). ---
+const HSTEAL = {
+  ballsPerStack: 6, // balls knocked out per stolen charge
+  maxBalls: 20, // cap per stun
+  style: {
+    colors: [0xffe030, 0xfff27a, 0xffc400], // ball and spark colors
+    radius: [0.11, 0.18], // ball size range
+  },
+};
+// Plays the steal of "stacks" charges knocked out at (x,z) that return to player number playerIndex.
+function hammerStealFx(x, z, playerIndex, stacks) {
+  const ballCount = Math.min(HSTEAL.maxBalls, stacks * HSTEAL.ballsPerStack);
+  ballStealFx(x, z, playerIndex, ballCount, HSTEAL.style);
+}
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX, { hmsteal: hammerStealFx });
 // HUD (left edge, like the Windblade's): passive stacks and extra mace damage (own or watched player). Arena only.
 function hammerHud() {
   const box = $('hmhud');

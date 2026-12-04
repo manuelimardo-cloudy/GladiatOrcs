@@ -14,7 +14,7 @@ const MUD_SLOWED = [];
 const MUD_WALLS = [];
 let mudNextWallId = 0;
 // Radius of each block of a mud wall and the most space between two of them (as the common walls).
-const MUD_WALL_RADIUS = 0.75;
+const MUD_WALL_RADIUS = 0.65;
 const MUD_WALL_GAP = 1.2;
 const MUD_COLOR_MID = 0x7a5230;
 const MUD_COLOR_DARK = 0x4a301c;
@@ -42,6 +42,7 @@ function mudStack(enemy) {
     return false;
   }
   mudGain(1);
+  V_('mudstack', enemy.g.position.x, enemy.g.position.z, pid(P));
   return true;
 }
 // Adds the given number of stacks to the acting cultist.
@@ -891,7 +892,7 @@ function mudRollFx(pl, visual) {
 }
 // Living Shield aura (in the style of the Bard's songs): the edge is the real reach of the slow; inside it arcs turn
 // and pulses travel to the edge, and small balls of mud circle it. The fill is faint so the puddles stay visible.
-const MUD_BALLS = 7;
+const MUD_BALLS = 28;
 // A small ball of mud: a core with two lumps stuck on it.
 function mudOrb(index) {
   const orb = new THREE.Group();
@@ -1488,8 +1489,22 @@ function mudGround(x, z, radius, duration) {
   });
 }
 
+// Balls and crumbs of mud knocked out of an enemy that fly back to the cultist with each new stack.
+const MUD_STEAL = {
+  balls: 4, // balls per stack
+  style: {
+    colors: [MUD_COLOR_DARK, 0x2c1a0c, 0xd09a62], // ball, particle and spark colors: darker and lighter than the sand
+    radius: [0.16, 0.26], // ball size range
+    motes: 10, // small particles per stack
+    moteRadius: [0.06, 0.1], // particle size range
+  },
+};
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, {
+  // A stack taken at (x,z) by player number playerIndex.
+  mudstack(x, z, playerIndex) {
+    ballStealFx(x, z, playerIndex, MUD_STEAL.balls, MUD_STEAL.style);
+  },
   mudslam(x, z, radius) {
     decal('wave', x, z, radius, MUD_COLOR_MID, { from: 0.25, life: 0.4, alpha: 0.85 });
     quake(x, z, 0.12);
