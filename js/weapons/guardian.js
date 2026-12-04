@@ -293,7 +293,14 @@ function circleMana(activeTime) {
   const manaPerSecond = nv(GCIR, 1).unitMana * circleUnits();
   P.mp = Math.min(P.mmp, P.mp + (manaPerSecond * activeTime) / TS);
 }
-// Per-frame for each guardian: runs the bash dash, the circle timer, its mana and the stance regeneration.
+// Mana per second the defensive stance gives pl, 0 while it is down.
+function stanceMana(pl) {
+  if (!(pl.dstT > 0)) {
+    return 0;
+  }
+  return nv(DSTANCE, 2, pl).manaRegen;
+}
+// Per-frame for each guardian: runs the bash dash, the circle timer, its mana and the stance health and mana regeneration.
 function guardTick(dt) {
   if (P.bash) {
     bashTick(dt);
@@ -306,9 +313,10 @@ function guardTick(dt) {
     }
   }
   if (P.dstT > 0) {
-    const healTime = Math.min(dt, P.dstT);
+    const activeTime = Math.min(dt, P.dstT);
+    P.mp = Math.min(P.mmp, P.mp + (stanceMana(P) * activeTime) / TS);
     P.dstT -= dt;
-    tmHeal(P, (P.dstH * arHeal() * healTime) / TS, 's2');
+    tmHeal(P, (P.dstH * arHeal() * activeTime) / TS, 's2');
   }
 }
 // onHurt hook: a direct hit on a guardian in stance restores health and mana to itself and nearby allies.
@@ -697,6 +705,7 @@ classHooks({ end: templeClear, playerTick: templeRegen, fxTick: templeTick, rese
 defDamage({ in: (pl) => 1 - templeCut(pl) });
 defCcResist(templeResist);
 defRegen({ label: () => tl('passive.temple_link'), hp: templeHeal, mp: templeMana });
+defRegen({ label: () => tl('skill.defensive_stance'), mp: stanceMana });
 // Percentage and decimal formats of the passive texts.
 const templePct = (share) => nr(share * 100);
 const templeDec = (value) => ('' + Math.round(value * 10) / 10).replace('.', I18N.dec);
@@ -816,6 +825,7 @@ defClass(5, {
         nr(DSTANCE.hitMana),
         f(DSTANCE.hitHeal * arHeal()),
         f(DSTANCE.hitRadius),
+        f(DSTANCE.manaRegen),
       ]),
     ],
   ],
@@ -879,6 +889,7 @@ defBuffs(20, (L, s, f1) => {
         nr(balanceRow.hitMana),
         dec(balanceRow.hitHeal * arHeal()),
         nr(balanceRow.hitRadius),
+        nr(stanceMana(P)),
       ]),
     });
   }
