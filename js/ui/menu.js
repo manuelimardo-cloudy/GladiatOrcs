@@ -6,6 +6,16 @@ function pause() {
   }
   if (NET.role == 'guest') {
     if (GS.hostPaused) {
+      // Escape while the host has paused: toggle the leave button under the "paused" title.
+      const leaveButton = $('pmb').querySelector('[data-a="y"]');
+      if (leaveButton) {
+        leaveButton.remove();
+      } else {
+        $('pmb').insertAdjacentHTML(
+          'beforeend',
+          '<button data-a="y">' + tl('menu.leave_match') + '<small>' + tl('menu.back_to_main_menu') + '</small></button>',
+        );
+      }
       return;
     }
     const pm = $('pm');

@@ -35,9 +35,11 @@ function voteUI() {
 function voteDraw(k, by, yes, n) {
   const d = voteUI();
   if (!k) {
+    VOTE.shownKind = '';
     d.style.display = 'none';
     return;
   }
+  VOTE.shownKind = k;
   const mine = yes.includes(NET.slot),
     t = d.querySelector('.vt-t'),
     b = d.querySelector('.vt-b');
@@ -91,7 +93,12 @@ function voteCheck() {
     voteEnd(0, 'expired');
   }
 }
+// Opens a vote; if one of the same kind is already open, the request counts as a yes from that player.
 function voteOpen(k, slot) {
+  if (VOTE.on && VOTE.k == k) {
+    voteCast(slot, true);
+    return;
+  }
   if (VOTE.on || !VT_NAME[k] || !voteCan() || !voteSlots().includes(slot)) {
     return;
   }
@@ -163,7 +170,14 @@ function voteRequest(k) {
   if (!voteCan() || (k == 'lob' && !ONLINE())) {
     return;
   }
-  if (VOTE.on || (NET.role == 'guest' && VOTE.view && VOTE.view.style.display != 'none')) {
+  const guestSeesVote = NET.role == 'guest' && VOTE.view && VOTE.view.style.display != 'none';
+  const sameKindOpen = VOTE.on ? VOTE.k == k : guestSeesVote && VOTE.shownKind == k;
+  if (sameKindOpen && ONLINE()) {
+    // Same vote requested at once: treat it as a yes
+    voteAnswer(true);
+    return;
+  }
+  if (VOTE.on || guestSeesVote) {
     return showMsg(lk('vote.already_in_progress'), 1800);
   }
   if (k == 'sur' && voteFFA()) {
