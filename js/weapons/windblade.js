@@ -368,8 +368,8 @@ function windCloneFig(x, z, rotationY) {
   figure.rotation.y = rotationY;
   return figure;
 }
-// Hits every enemy near (x,z) not hit yet on this pass, and slows it.
-function windSweep(x, z, hitSet, damage) {
+// Hits every enemy near (x,z) not hit yet on this pass, slows it and adds a bleed stack (total damage, source slot).
+function windSweep(x, z, hitSet, damage, bleed, source) {
   const cloneRow = nv(WINDBLADE.clone, 0);
   for (const enemy of E) {
     if (enemy.dead || hitSet.has(enemy) || wlkDodged(enemy)) {
@@ -382,6 +382,7 @@ function windSweep(x, z, hitSet, damage) {
     hitSet.add(enemy);
     V_('windhit', enemyPos.x, enemyPos.z);
     hurt(enemy, damage);
+    windBleed(enemy, bleed, source);
     if (!enemy.dead && !enemy.t.crate) {
       enemy.slowC = cloneRow.slowDur * TS;
       enemy.slowCk = cloneRow.slow;
@@ -403,6 +404,7 @@ function windSkill(skillIndex) {
       x0: x, // start position
       z0: z,
       d: windAbilityDamage(cloneRow.damage1, cloneRow.ap1, 's0'), // damage
+      bleed: windBleedTot(), // bleed stack total
       hit: new Set(), // enemies already hit
     };
     P.dest = null;
@@ -413,6 +415,7 @@ function windSkill(skillIndex) {
       m: cloneFigure,
       t: cloneRow.delay * TS,
       d: windAbilityDamage(cloneRow.damage2, cloneRow.ap2, 's0'),
+      bleed: windBleedTot(),
       hit: new Set(),
       far: 0,
       ow: P,
@@ -454,6 +457,7 @@ function windSkill(skillIndex) {
     t: 0, // time in the air
     dur: jumpRow.air * TS, // total air time
     d: windAbilityDamage(jumpRow.damage, jumpRow.ap, 's2'), // damage
+    bleed: windBleedTot(), // landing bleed stack total
     cd: windAbilityDamage(jumpRow.cloneDamage, jumpRow.cloneAp, 's2'), // leap clone damage
     hits: jumpRow.strikes + Math.floor(scaleAdd(jumpRow.apStrikes, 's2')), // strikes
   };
@@ -498,7 +502,7 @@ function windDashTick(dt) {
         isStopped = true;
       }
     }
-    windSweep(playerPos.x, playerPos.z, dash.hit, dash.d);
+    windSweep(playerPos.x, playerPos.z, dash.hit, dash.d, dash.bleed, 's0');
   }
   P.g.rotation.y = Math.atan2(dash.sx, dash.sz);
   dash.left -= stepLength;
@@ -538,6 +542,7 @@ function windLand(jump) {
     }
     const isOrc = !!enemy.pl;
     hurt(enemy, jump.d);
+    windBleed(enemy, jump.bleed, 's2');
     if (isOrc) {
       windCloneSpawn(enemy, jump);
     }
@@ -696,7 +701,7 @@ function windReturnClonesTick(dt) {
         for (let substep = 0; substep < substeps; substep++) {
           clonePos.x += ((toOwnerX / distanceToOwner) * stepLength) / substeps;
           clonePos.z += ((toOwnerZ / distanceToOwner) * stepLength) / substeps;
-          windSweep(clonePos.x, clonePos.z, clone.hit, clone.d);
+          windSweep(clonePos.x, clonePos.z, clone.hit, clone.d, clone.bleed, clone.src);
         }
       }
       clone.far += stepLength;
@@ -1347,6 +1352,11 @@ defClass(15, {
         apTxt(WINDBLADE.clone.ap2 * sk),
         nr((1 - WINDBLADE.clone.slow) * 100),
         rt(WINDBLADE.clone.slowDur),
+        nr(windBleedTot()),
+        apTxt(WINDBLADE.bleed.ap),
+        WINDBLADE.bleed.dur,
+        nr(WINDBLADE.bleed.healOrc * 100),
+        nr(WINDBLADE.bleed.healMonster * 100),
       ]),
     ],
     [
@@ -1373,6 +1383,11 @@ defClass(15, {
         nr(abilityDmg(WINDBLADE.jump.cloneDamage, WINDBLADE.jump.cloneAp, 's2') * sk),
         apTxt(WINDBLADE.jump.cloneAp * sk),
         rt(WINDBLADE.jump.every),
+        nr(windBleedTot()),
+        apTxt(WINDBLADE.bleed.ap),
+        WINDBLADE.bleed.dur,
+        nr(WINDBLADE.bleed.healOrc * 100),
+        nr(WINDBLADE.bleed.healMonster * 100),
       ]),
     ],
   ],
