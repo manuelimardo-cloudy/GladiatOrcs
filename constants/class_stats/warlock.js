@@ -3,7 +3,7 @@ defClassBalance('warlock', {
   kind: { lock: 1 },
   difficulty: 'hard',
   stats: ["Warlock's Book",
-    1.1, // hits per second
+    1.4, // hits per second
     0, // melee arc
     14, // range
     0, // extra move speed
@@ -13,8 +13,8 @@ defClassBalance('warlock', {
     500, // mana
     46.75, // health per level
     40, // mana per level
-    11, // AD per level
-    5.5, // AD
+    1, // AD per level
+    1, // AD
     6.6, // health regen
     8, // mana regen
     1.65, // health regen per level
@@ -44,12 +44,12 @@ defClassBalance('warlock', {
 const WARLOCK = {
   orb: { vel: 22.5, range: 15, radius: 0.42 },
   curse: { damage: 193, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
-  ball: { damage: [330, 369, 418, 468, 545], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
-  detonate: { damage: [358, 385, 413, 440, 468], ap: 0.65, extra: 0.79, channel: 1.4, vel: 0.68 },
-  jump: { dist: 8, vel: 10, radius: 6, damage: [55, 60.5, 71.5, 77, 88], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
+  ball: { damage: [330, 369, 418, 468, 545], ap: 0.3, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
+  detonate: { damage: [158, 185, 213, 240, 268], ap: 0.65, extra: 0.8, channel: 1.4, vel: 0.69 },
+  jump: { dist: 8, vel: 12, radius: 6, damage: [55, 60.5, 71.5, 77, 88], ap: 1, charges: 2, fear: 3, fearVel: 0.35,
     trailDur: 4.5, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
-  healthCost: [0.10, 0.035, 0.10],
+  healthCost: [0.10, 0.04, 0.10],
   healMark: 0.29,
-  clot: { health: 0.15, healDur: 1, dur: 9, radius: 1.8, stompRadius: 2.0 },
+  clot: { health: 0.2, healDur: 1, dur: 9, radius: 1.8, stompRadius: 1.6 },
 };
 defBalance('WARLOCK', WARLOCK, ['ball', 'detonate', 'jump']);

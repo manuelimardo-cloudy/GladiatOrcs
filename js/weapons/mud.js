@@ -186,7 +186,7 @@ function mudExposureDamage() {
 }
 // Charge goes from 0 (just pressed) to 1 (full).
 const mudChargeFraction = (pl) => (pl.chg && pl.chg.kind == 'mud_exposure' ? chargeK(pl) : 0);
-const mudExposureDurationMult = (charge) => 1 + (MUD.exposure.shieldMax - 1) * charge;
+const mudExposureDurationMult = (charge) => 1 + (MUD.exposure.durMax - 1) * charge;
 const mudExposureSlow = (charge) => MUD.exposure.slowMin + (MUD.exposure.slowMax - MUD.exposure.slowMin) * charge;
 const mudSpeedMultiplier = (pl) => (pl.mudCone ? MUD.tide.vel : 1);
 // Shield layer of the Mud Exposure that pl is charging (null when it is not charging one).
@@ -731,6 +731,7 @@ function mudExposureText() {
     mudDec(table.radiusMax),
     table.stackCost,
     table.stackCost * table.stackReturn,
+    mudDec(table.durMax),
   ]);
 }
 // Dirt Charge tooltip.
