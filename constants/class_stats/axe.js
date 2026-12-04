@@ -14,7 +14,7 @@ defClassBalance('axe', {
     105, // health per level
     20, // mana per level
     16.5, // AD per level
-    99, // AD
+    110, // AD
     4, // health regen
     6.5, // mana regen
     1.075, // health regen per level

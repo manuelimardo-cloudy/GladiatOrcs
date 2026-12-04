@@ -28,7 +28,7 @@ defClassBalance('druid', {
   abilities: [
     ['Entangling Roots',
       [5.16667, 4.8, 4.2, 3.8, 3.5], // cooldown
-      [130, 140, 150, 160, 170], // mana cost
+      [90, 100, 110, 120, 130], // mana cost
     ],
     ['Rejuvenate',
       [5, 4.5, 4, 3.5, 3], // cooldown
