@@ -33,10 +33,10 @@ function monTint(v,n,c){sat(c,.72);c.multiplyScalar(.92);const m=fbm(v.x*5+v.y*3
 function orcTint(v,n,c){sat(c,1.12);const m=fbm(v.x*4+3,v.z*4-v.y*3+9,2);c.multiplyScalar(.9+m*.2);c.multiplyScalar(n.y>0?1+n.y*.12:1+n.y*.3);c.multiplyScalar(.82+.28*Math.min(1,Math.max(0,v.y/1.7)))}
 const faceted=G=>{const F=G.toNonIndexed();F.computeVertexNormals();return F};
 // Merges every opaque piece of each bone into one painted mesh (plus one unlit mesh for glowing bits).
-function monBake(root,key,facet){const bones=[root];root.traverse(o=>{if(o.userData.bone)bones.push(o)});
+function monBake(root,key,facet,tint){const bones=[root];root.traverse(o=>{if(o.userData.bone)bones.push(o)});
  bones.forEach((bone,bi)=>{const lit=[],unlit=[];
   (function walk(o,mx){for(const ch of o.children){if(ch.userData.bone)continue;ch.updateMatrix();const m=mx.clone().multiply(ch.matrix);if(bakeable(ch))(ch.material.isMeshBasicMaterial?unlit:lit).push([ch,m]);walk(ch,m)}})(bone,new THREE.Matrix4());
-  for(const[parts,mat]of[[lit,facet?MPO:MPT],[unlit,VB]]){if(!parts.length)continue;const lm=mat!==VB;const G=memo('mon'+key+'_'+bi+mat.type+(facet?'F':''),()=>{const g=merge(parts,lm?(facet?orcTint:monTint):null);return facet==='f'&&lm?faceted(g):g});for(const[m]of parts)m.parent.remove(m);bone.add(casts(new THREE.Mesh(G,mat)))}})}
+  for(const[parts,mat]of[[lit,facet?MPO:MPT],[unlit,VB]]){if(!parts.length)continue;const lm=mat!==VB;const G=memo('mon'+key+'_'+bi+mat.type+(facet?'F':''),()=>{const g=merge(parts,lm?(tint||(facet?orcTint:monTint)):null);return facet==='f'&&lm?faceted(g):g});for(const[m]of parts)m.parent.remove(m);const baked=casts(new THREE.Mesh(G,mat));baked.userData.baked=1;bone.add(baked)}})}
 // A single translucent mesh made of many pieces (ghost robes, slime), so the whole shape fades together.
 function veil(key,pieces,opacity,emissive,tint,depthWrite=false){const G=memo('veil'+key,()=>{const parts=pieces().map(m=>{m.updateMatrix();return[m,m.matrix]});return merge(parts,tint||monTint)});
  const mat=own(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity,emissive,depthWrite}));mat.userData.em=emissive;return new THREE.Mesh(G,mat)}

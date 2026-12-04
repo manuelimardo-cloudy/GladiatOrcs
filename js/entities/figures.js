@@ -54,7 +54,7 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  const leg=x=>{const p=new THREE.Group();p.position.set(x,.72,0);p.userData.bone=1;
   if(ORC)orcLeg(p,SK,th,LE,BT,o.cls);else p.add(TC(.17*th,.135*th,.38,SK,0,-.19,0),SP(.135*th,SK,0,-.36,.01),TC(.14*th,.155*th,.17,o.skel?SK:LE,0,-.44,0),SP(.17,o.skel?SK:BT,0,-.6,.06,[1,.72,1.35]),SP(.1,o.skel?SK:BT,0,-.64,.24,[1.1,.6,1]));return p};
  const arm=x=>{const p=new THREE.Group();p.position.set(x,.87,0);p.userData.bone=1;
-  if(ORC)orcArm(p,Math.sign(x),SK,th,LE,ORC_SLEEVED[o.cls]);else p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
+  if(ORC)orcArm(p,Math.sign(x),SK,th,LE,ORC_SLEEVED[o.cls],ORC_NAKED[o.cls]);else p.add(SP(.16*th,SK,0,-.04,0),TC(.15*th,.12*th,.36,SK,0,-.2,0),SP(.12*th,SK,0,-.36,0),TC(.13*th,.175*th,.25,o.skel?SK:LE,0,-.47,0),SP(.17,SK,0,-.69,.01,[1,1.05,1.05]));return p};
  const ax=o.fem?(ORC?.5:.56):.62,lx=o.fem&&ORC?.25:.22,lL=leg(-lx),lR=leg(lx),aL=arm(-ax),wp=arm(ax);
  // The class decides how its weapon is held: in the hand, on a mount group (spear, guitar) and/or also in the other hand.
  const figureClass=classApi(o.cls);
@@ -101,7 +101,9 @@ function fig(o){const g=new THREE.Group(),up=new THREE.Group(),hd=new THREE.Grou
  if(o.quiver)boneQuiver(up);
  if(ORC&&figureClass.figureDone)figureClass.figureDone(g,o,LE);
  const fL=joint(aL,ELBOW),fR=joint(wp,ELBOW),sL=joint(lL,KNEE),sR=joint(lR,KNEE);
- g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0);g.userData={lL,lR,wp,aL,up,hd,...mountedParts,armS:wp.scale.y,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.06:.14):0};return g}
+ if(figureClass.coat)figureClass.coat(g,o,{up,hd,legs:[lL,lR],arms:[aL,wp]});
+ g.scale.setScalar(o.s);monBake(g,'fig'+JSON.stringify({...o,s:0}),ORC?'o':0,figureClass.bakeTint||null);
+ const skin=[];if(figureClass.bakeTint)g.traverse(m=>{if(m.userData.baked)skin.push(m)});g.userData={opts:o,skin,lL,lR,wp,aL,up,hd,...mountedParts,armS:wp.scale.y,ax,fL,fR,sL,sR,hunch:ORC?(o.fem?.06:.14):0};return g}
 // Elbows and knees: every limb bone is split at its joint once all its gear is on. Pieces below the cut (and the
 // weapon held in the hand) move to a child bone (forearm / shin) that pivots at the joint, so limbs can bend.
 const ELBOW={y:-.36,cut:-.33},KNEE={y:-.36,cut:-.28};

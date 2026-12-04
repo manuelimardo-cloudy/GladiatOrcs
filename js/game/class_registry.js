@@ -24,8 +24,9 @@
 //   aim(i)       aim preview spec of skill i (see aimSpec in js/input/aim.js), or null; runs with P = the local player
 //   basicAim()   aim spec of the basic attack when it lands on the cursor (touch controls)
 // Figure: mesh = weapon model id in ORC_WEAPONS; mount(model) returns the group that holds the model instead of the hand (saved in the figure's userData[mountKey]); offhand = the model is also held in the other hand;
-// weaponScale = size of the model; look = fig() flags (pad, hair, punk, shaman); dress(o,up) adds gear before CLASS_GEAR; onMake(g) / figureDone(g,o,leather) run when the
+// weaponScale = size of the model; look = fig() flags (pad, hair, punk, shaman); dress(o,up) adds gear before CLASS_GEAR; coat(g,o,parts) paints the figure before it is baked and bakeTint(vertex,normal,color,mesh) tints its vertices while baking (a class with bakeTint also gets userData.skin, the baked meshes); onMake(g) / figureDone(g,o,leather) run when the
 // orc figure is made / finished; anim = flags passed to anim() (dual, bow, shield).
+//   dashRedirect(direction)  runs when the dash key is pressed: return true when the class used the press for something else (no dash)
 //   holdAt()     hit-stop 'at' value of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e) runs when A (this class) hits e in the arena
 //   tipAlt(i)    tooltip of skill i while the class shows its alternate button set (return null for the normal one)
 //   noMana       the class has no mana bar (it pays in health); noRepeat(i) holding the key must not re-cast skill i (it toggles)

@@ -122,7 +122,7 @@ defStatus({fields:{slowH:0},timers:['slowH'],holds:['slowH'],override:true,slow:
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(8,{tips:({HAMMER,ARENA_SETTINGS,L,D,sk,f})=>[
 [tl('skill.electric_stomp'),tl('skill.stuns_enemies_in_radius_around_you',[rt(HAMMER.stomp.stun),HAMMER.stomp.r,nr(D(HAMMER.stomp.damage,HAMMER.stomp.ap)*sk),apTxt(HAMMER.stomp.ap*sk),nr(ARENA_SETTINGS.controls*100)])],
-[tl('skill.mace_strike'),tl('skill.strikes_in_toward_the_cursor_range',[HAMMER.mace.arc,HAMMER.mace.r,nr(maceDmg(HAMMER.mace)*sk),apTxt(HAMMER.mace.ap*sk),nr((1-HAMMER.mace.slow)*100),rt(HAMMER.mace.dur),HAMMER.mace.knockback,rt(HAMMER.mace.stunWall),nr(ARENA_SETTINGS.controls*100),dec(HAMMER.passive.damage*sk),dec(hammerBonus()*sk),nr(HAMMER.mace.ms*100),rt(HAMMER.mace.msDur)])],
+[tl('skill.mace_strike'),tl('skill.strikes_in_toward_the_cursor_range',[HAMMER.mace.arc,HAMMER.mace.r,nr(maceDmg(HAMMER.mace)*sk),apTxt(HAMMER.mace.ap*sk),nr((1-HAMMER.mace.slow)*100),rt(HAMMER.mace.dur),HAMMER.mace.knockback,rt(HAMMER.mace.stunWall),nr(ARENA_SETTINGS.controls*100),nr(HAMMER.mace.ms*100),rt(HAMMER.mace.msDur)])],
 [tl('skill.rupture'),tl('skill.strikes_in_a_straight_line_toward',[L(HAMMER.rupture.len),HAMMER.rupture.r,nr(D(HAMMER.rupture.damage,HAMMER.rupture.ap)*sk),apTxt(HAMMER.rupture.ap*sk),f(HAMMER.rupture.from),rt(HAMMER.rupture.wall),rt(HAMMER.rupture.stun),nr(HAMMER.rupture.ms*100),rt(HAMMER.rupture.msDur),HAMMER.rupture.breakStacks,nr(HAMMER.rupture.breakMs*100),rt(HAMMER.rupture.breakMsDur)])]]});
 defClass(8,{weaponName:'levelup.two_handed_hammer'});
 

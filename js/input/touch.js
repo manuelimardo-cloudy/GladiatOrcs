@@ -178,7 +178,7 @@ function tcDashTick(){const k=tcDsh;if(!k)return;if(!tcLive()){tcDashOff();retur
  const d=k.dir||tcWalkDir(),p=LP.p;if(!k.g){k.g=lInd(p,0,1,1,0x4fc3f7,.3);tcCancelOn()}
  k.g.position.set(p.x,.1,p.z);k.g.rotation.y=Math.atan2(d.x,d.z);k.g.scale.z=dashLen()}
 function tcDashUp(e,c){const k=tcDsh,aim=tcDashAiming(k),no=c||k.g&&tcOverCancel(e);tcDashOff();if(no||!tcLive())return;
- command(LP,'dash',aim?{dir:k.dir||tcWalkDir()}:undefined)}
+ command(LP,'dash',aim||LP.mudRolling?{dir:k.dir||tcWalkDir()}:undefined)}
 // --- Info mode: the "i" button arms it; while armed, tapping a skill, level-up arrow, the dash, an item or a buff shows its tooltip
 // (the same text the desktop shows on hover; skills show what they do at their next level, with the deltas) instead of using it.
 // Tapping anything else (the joystick, the canvas, another button) disarms it and goes through normally; "i" again disarms it.
@@ -228,6 +228,6 @@ function tcHud(who){if(!TOUCH())return;
  if(first&&tcFirst!==LP){tcFirst=LP;showMsg(tl('levelup.choose_your_first_ability'),2500)}
  css($('tc-chat'),'display',typeof gOn=='function'&&gOn()?'':'none');
  const st=$('tc-st'),n=Math.floor(who.st),v=n+'/'+who.sm;if(st._t!==v){st._t=v;st.textContent=n}
- const dash=$('tc-dash');dash.classList.toggle('off',who.st<1);dash.style.setProperty('--k',(who.st<who.sm?who.stt/stRT():0).toFixed(2));
+ const dash=$('tc-dash');dash.classList.toggle('off',who.mudRolling?dashBars(who)<MUD.charge.redirect.cost:who.st<1);dash.style.setProperty('--k',(who.st<who.sm?who.stt/stRT():0).toFixed(2));
  $('tc').classList.toggle('dead',!live||LP.down||state=='over');
  if(!live&&TOUCH_IN.joy)tcJoyOff();if(!live&&TOUCH_IN.ak)tcAtkOff()}

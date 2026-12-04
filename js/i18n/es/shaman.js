@@ -1,9 +1,5 @@
 // es texts of the shaman class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
- "skill.you_can_have_as_many_as": " Podés tener todos los que quieras a la vez. Si morís, desaparecen {1} s después.{0}",
- "skill.it_has_health_and_rivals_can": " Tiene <b>{0}</b> de vida y los rivales solo pueden dañarlo con el golpe básico (las habilidades, pasivas y daños con el tiempo no le hacen nada). Los rivales lo pueden atravesar, salvo que sea mejorado.",
- "skill.empowered_blocks": " En la arena además les bloquea el paso a los rivales.",
- "passive.in_arena_empowered_blocks": " En la arena, solo los tótems mejorados les bloquean el paso a los rivales.",
  "skill.lasts_s_fires_a_projectile_every": "Dura {0} s. Dispara un proyectil cada {1} s al enemigo más cercano que no tenga un pilar o muro en medio (alcance {2}): <b>{3}</b>{4} (los pilares y muros bloquean el disparo).{5}",
  "skill.lasts_s_heals_of_max_health": "Dura {0} s. Cura <b>{1}%</b> de la vida máx{2} por segundo a vos y a los aliados en radio {3}.{4}",
  "skill.lasts_s_each_ally_in_radius": "Dura {0} s. Cada aliado en radio {1} (vos incluido) que se quede dentro todo el tótem recibe un escudo de <b>{2}</b> puntos{3}, repartidos de a poco mientras dura. El escudo permanece al terminar el tótem. Se destruye si se abre el mercado.{4}",
@@ -11,7 +7,7 @@ Object.assign(I18N.dict.es,{
  "buff.healing_totem_you_heal_health_per": "<b>Tótem sanador</b><br>Curás <b>{0}</b> de vida por segundo dentro de su radio.<br>Curación restante: <b>{1}</b><br>Restante: {2} s",
  "buff.stone_claw": "Garra de piedra",
  "buff.stone_claw_totem_you_gain_shield": "<b>Tótem de garra de piedra</b><br>Ganás <b>{0}</b> de escudo por segundo dentro de su radio.<br>Escudo restante por ganar: <b>{1}</b><br>Restante: {2} s",
- "skill.empowered_totem": "<br><b>⚡ Mejorado</b> (Furia totémica, 1 de cada {0} tótems): {1} Además tiene ×{2} de vida{3}.{4}",
+ "skill.empowered_totem": "<br><b>⚡ Mejorado:</b> {0} Además tiene ×{1} de vida{2}.",
  "skill.matters_in_arena": " (importa en la arena, donde se pueden romper)",
  "skill.empowered_fire": "al colocarlo lanza una nova de fuego en radio {0}: <b>{1}</b>{2} de daño, y ralentiza <b>{3}%</b> durante {4} s a quienes alcanza (no atraviesa pilares). Mientras dura, sus disparos pegan <b>+{5}%</b> (<b>{6}</b>) y dispara <b>+{7}%</b> más rápido (cada {8} s).",
  "skill.empowered_healer": "al colocarlo cura al instante <b>{0}</b>{1} a vos y a los aliados en radio {2}, y mientras dura cura <b>+{3}%</b>.",
@@ -20,11 +16,14 @@ Object.assign(I18N.dict.es,{
  "buff.totemic_fury": "Furia totémica ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Furia totémica</b> ({0}/{1})<br>+<b>{2}%</b> de velocidad de movimiento ({3}% por tótem).<br>Cada acumulación dura mientras el tótem siga activo y {4} s más.",
  "passive.totemic_fury": "FURIA TOTÉMICA",
- "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems que invocás (cuenta cualquiera de los tres) sale <b>mejorado</b>: más grande, con corona dorada, sonido propio y un efecto especial al colocarlo (se detalla en cada tótem).{7} La cuenta se mantiene entre oleadas y se reinicia al caer y en cada ronda de arena.<br>Además ganás <b>+{1}%</b> de velocidad de movimiento por cada tótem tuyo activo, hasta {2} acumulaciones (+{3}%). Cuando un tótem desaparece (se termina, lo rompen o lo retira el mercado), su acumulación dura {4} s más. Al caer las perdés.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Actual:</span> {5} · <b class=\"tip-val\">+{6}%</b> de velocidad.",
+ "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems que invocás (cuenta cualquiera de los tres) sale <b>mejorado</b>: más grande, con corona dorada, sonido propio y un efecto especial al colocarlo (se detalla en cada tótem). La cuenta se mantiene entre oleadas y se reinicia al caer y en cada ronda de arena.<br>Además ganás <b>+{1}%</b> de velocidad de movimiento por cada tótem tuyo activo, hasta {2} acumulaciones (+{3}%). Cuando un tótem desaparece (se termina, lo rompen o lo retira el mercado), su acumulación dura {4} s más. Al caer las perdés.<br>Ahora: {5} · <b>+{6}%</b> de velocidad.<br>{7}",
  "passive.the_next_totem_is_empowered": "<b>el próximo tótem sale mejorado</b>",
  "passive.empowered_in_totems": "el mejorado sale en <b>{0}</b> tótems",
  "hud.next_totem_empowered": "¡Próximo tótem MEJORADO!",
  "hud.empowered_in_totems": "Mejorado en {0} tótems",
  "hud.totem_speed": "Velocidad +{0}% ({1}/{2})",
- "fx.totemic_fury": "¡Furia totémica!"
+ "fx.totemic_fury": "¡Furia totémica!",
+ "skill.arena_totem_health": " En la arena tiene <b>{0}</b> de vida.",
+ "passive.totem_rules": "Podés tener todos los tótems que quieras a la vez. Si morís, desaparecen {0} s después.{1}",
+ "passive.arena_totem_rules": " En la arena tienen vida y los rivales solo pueden dañarlos con el golpe básico (las habilidades, pasivas y daños con el tiempo no les hacen nada). Los rivales los pueden atravesar, pero los tótems mejorados les bloquean el paso."
 });

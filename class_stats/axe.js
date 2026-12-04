@@ -3,7 +3,7 @@ defClassBalance('axe', {
   kind: {},
   difficulty: 'easy',
   // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,  0,   1,     0,  0,  0,   0.76,  145,  85,    16,       4,      3,       18,       0,   2,     1.5,    0.25,         0.35 ],
+  stats: ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,  0,   1,     0,  0,  0,   0.76,  150,  80,    19,       4,      3,       18,       0,   2,     1.5,    0.25,         0.35 ],
   abilities: [
     ['Whirlwind',                 6,                               [22.5, 26, 29, 33, 37]   ],
     ['War Trance',                20,                              [20, 23, 26, 29, 33]     ],

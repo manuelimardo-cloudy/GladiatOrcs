@@ -38,7 +38,7 @@ const figTint=(v,n,c)=>{sat(c,.85);c.multiplyScalar((.9+hsh(v.x*97|0,(v.y*131+v.
 function merge(parts,tint,uvFn){const pos=[],nor=[],col=[],idx=[],uv=[],t2={x:0,y:0},v=V(),n=V(),nm=new THREE.Matrix3(),c=new THREE.Color(),
   dye=parts.some(([m])=>m.userData.dye)?[]:null; // per-vertex dye zone (see priestDyeMarks)
  for(const[m,mx]of parts){const g=m.geometry,p=g.attributes.position,q=g.attributes.normal,base=pos.length/3;nm.getNormalMatrix(mx);
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mx);n.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();c.copy(m.material.color);if(tint)tint(v,n,c);if(uvFn){uvFn(v,t2);uv.push(t2.x,t2.y)}pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b);if(dye)dye.push(m.userData.dye||0)}
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mx);n.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();c.copy(m.material.color);if(tint)tint(v,n,c,m);if(uvFn){uvFn(v,t2);uv.push(t2.x,t2.y)}pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b);if(dye)dye.push(m.userData.dye||0)}
   if(g.index)for(const k of g.index.array)idx.push(base+k);else for(let i=0;i<p.count;i++)idx.push(base+i)}
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));if(uvFn)G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(dye)G.setAttribute('dye',new THREE.Float32BufferAttribute(dye,1));G.setIndex(idx);return G}
 const bakeable=m=>m.isMesh&&!m.userData.dyn&&!m.material.transparent&&!(m.material.emissive&&m.material.emissive.getHex());

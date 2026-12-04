@@ -111,10 +111,10 @@ function totHurt(e,d,crit,q,hk){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;d
 classHooks({end:totemEnd,down:totemOrphan});
 defClass(1,{skill:totem,pose:['raise','raise','raise']});
 defSpeed(pl=>1+totemMs(pl));
-// Common end of the three totem tooltips.
-const totemTip=()=>tl('skill.you_can_have_as_many_as',[ARENA.on?tl('skill.it_has_health_and_rivals_can',[nr(totemHp())]):'',dec(TOTEMS.deathDelay)]);
+// Arena health shown at the end of the three totem tooltips (the general totem rules are in the passive).
+const totemTip=()=>ARENA.on?tl('skill.arena_totem_health',[nr(totemHp())]):'';
 // Empowered version of a totem (Totemic fury passive), c = its level block.
-const furyTip=(c,text)=>tl('skill.empowered_totem',[TOTEMS.passive.every,text,dec(c.empowered.health),ARENA.on?' (<b>'+nr(totemHpMul(c,1))+'</b>)':tl('skill.matters_in_arena'),ARENA.on?tl('skill.empowered_blocks'):'']);
+const furyTip=(c,text)=>tl('skill.empowered_totem',[text,dec(c.empowered.health),ARENA.on?' (<b>'+nr(totemHpMul(c,1))+'</b>)':tl('skill.matters_in_arena')]);
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1,{tips:({TOTEMS,ARENA_SETTINGS,D,f,apx})=>[
 [tl('skill.fire_totem'),tl('skill.lasts_s_fires_a_projectile_every',[f(TOTEMS.fire.dur),rt(TOTEMS.fire.every),f(TOTEMS.fire.range),nr(D(TOTEMS.fire.damage,TOTEMS.fire.ap)),apTxt(TOTEMS.fire.ap),totemTip()+furyTip(TOTEMS.fire,tl('skill.empowered_fire',[f(TOTEMS.fire.empowered.novaRadius),nr(D(TOTEMS.fire.empowered.novaDamage,TOTEMS.fire.empowered.apNova)),apTxt(TOTEMS.fire.empowered.apNova),nr(100*TOTEMS.fire.empowered.slow),rt(TOTEMS.fire.empowered.slowDur),nr(100*TOTEMS.fire.empowered.damage),nr(fireTotemDmg(TOTEMS.fire,1)),nr(100*TOTEMS.fire.empowered.speed),dec(fireTotemRate(TOTEMS.fire,1))]))])],
@@ -144,7 +144,7 @@ defClass(1, {
   aim: totemAimSpec,
 });
 // Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
-defClass(1,{passive:{ic:'🗿',n:tl('passive.totemic_fury'),d:()=>{const c=TOTEMS.passive;return tl('passive.every_nth_totem_comes_out_empowered',[c.every,dec(100*c.speed),c.maxStacks,dec(100*c.speed*c.maxStacks),c.speedDur,totemNext(P)?tl('passive.the_next_totem_is_empowered'):tl('passive.empowered_in_totems',[c.every-(P.tfN|0)]),dec(100*totemMs(P)),ARENA.on?tl('passive.in_arena_empowered_blocks'):''])},st:p=>p.tfS>0||p.tfN>0?{v:(totemNext(p)?'⚡':'')+(p.tfS>0?'×'+p.tfS:''),f:((p.tfN|0)+1)/TOTEMS.passive.every}:null}});
+defClass(1,{passive:{ic:'🗿',n:tl('passive.totemic_fury'),d:()=>{const c=TOTEMS.passive;return tl('passive.every_nth_totem_comes_out_empowered',[c.every,dec(100*c.speed),c.maxStacks,dec(100*c.speed*c.maxStacks),c.speedDur,totemNext(P)?tl('passive.the_next_totem_is_empowered'):tl('passive.empowered_in_totems',[c.every-(P.tfN|0)]),dec(100*totemMs(P)),tl('passive.totem_rules',[dec(TOTEMS.deathDelay),ARENA.on?tl('passive.arena_totem_rules'):''])])},st:p=>p.tfS>0||p.tfN>0?{v:(totemNext(p)?'⚡':'')+(p.tfS>0?'×'+p.tfS:''),f:((p.tfN|0)+1)/TOTEMS.passive.every}:null}});
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
 defBuffs(9,(L,s,f1)=>{
  if(P.w==1&&P.tfS>0){const c=TOTEMS.passive,v=dec(100*totemMs(P));L.push({id:'tf',ic:'🗿',n:tl('buff.totemic_fury',[P.tfS]),v:'+'+v+'%',t:null,c:'#ffd860',tip:tl('buff.totemic_fury_movement_speed_per_totem',[P.tfS,c.maxStacks,v,dec(100*c.speed),c.speedDur])})}

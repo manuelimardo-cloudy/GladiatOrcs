@@ -113,7 +113,11 @@ function invTick(){const box=$('inv-slots');if(!box||!LP)return;const who=viewPl
   css(u,'height',(Math.max(0,Math.min(1,cd/(it.act.cd*TS)))*100).toFixed(0)+'%');
   txt(em,cd>TS?''+Math.ceil(cd/TS):it.act.k=='charges'?'×'+(who.chrg||0):'')}}
 function skillDmgMult(){return P.skillDmg||1}
-function stRT(pl=P){return CHARACTER.dashCooldown*TS/(1+(pl.stR||0))}
+// Dash bars available, counting the partial one being recharged.
+const dashBars=(pl=P)=>pl.st+(pl.st<pl.sm?pl.stt/stRT(pl):0);
+// Takes a share of bars (it may be a fraction) from the acting player.
+function spendDash(n){const left=Math.max(0,dashBars()-n),full=Math.floor(left+1e-9);P.stt=Math.max(0,left-full)*stRT();P.st=full}
+function stRT(pl=P){return CHARACTER.dashCooldown*(pl.w==18?MUD.dash.cooldownMult:1)*TS/(1+(pl.stR||0))}
 
 // --- Texts ---
 const pct=v=>Math.round(v*100)+'%',decN=v=>String(v).replace('.',I18N.dec);

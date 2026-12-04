@@ -1,9 +1,5 @@
 // en texts of the shaman class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
- "skill.you_can_have_as_many_as": " You can have as many as you want at once. If you die, they vanish {1} s later.{0}",
- "skill.it_has_health_and_rivals_can": " It has <b>{0}</b> health and rivals can only damage it with basic attacks (abilities, passives and damage over time do nothing to it). Rivals can walk through it unless it is empowered.",
- "skill.empowered_blocks": " In the arena it also blocks the way for rivals.",
- "passive.in_arena_empowered_blocks": " In the arena, only empowered totems block the way for rivals.",
  "skill.lasts_s_fires_a_projectile_every": "Lasts {0} s. Fires a projectile every {1} s at the nearest enemy with no pillar or wall in between (range {2}): <b>{3}</b>{4} (pillars and walls block the shot).{5}",
  "skill.lasts_s_heals_of_max_health": "Lasts {0} s. Heals <b>{1}%</b> of max health{2} per second to you and allies in radius {3}.{4}",
  "skill.lasts_s_each_ally_in_radius": "Lasts {0} s. Each ally in radius {1} (you included) who stays inside for the whole totem gets a shield of <b>{2}</b> points{3}, granted gradually while it lasts. The shield remains after the totem ends. It is destroyed if the market opens.{4}",
@@ -11,7 +7,7 @@ Object.assign(I18N.dict.en,{
  "buff.healing_totem_you_heal_health_per": "<b>Healing Totem</b><br>You heal <b>{0}</b> health per second within its radius.<br>Healing remaining: <b>{1}</b><br>Remaining: {2} s",
  "buff.stone_claw": "Stone Claw",
  "buff.stone_claw_totem_you_gain_shield": "<b>Stone Claw Totem</b><br>You gain <b>{0}</b> shield per second within its radius.<br>Shield left to gain: <b>{1}</b><br>Remaining: {2} s",
- "skill.empowered_totem": "<br><b>⚡ Empowered</b> (Totemic Fury, 1 in every {0} totems): {1} It also has ×{2} health{3}.{4}",
+ "skill.empowered_totem": "<br><b>⚡ Empowered:</b> {0} It also has ×{1} health{2}.",
  "skill.matters_in_arena": " (matters in the arena, where totems can be broken)",
  "skill.empowered_fire": "on placement it casts a fire nova of radius {0}: <b>{1}</b>{2} damage that slows <b>{3}%</b> for {4} s those it reaches (pillars block it). While it lasts, its shots hit <b>+{5}%</b> harder (<b>{6}</b>) and it fires <b>+{7}%</b> faster (every {8} s).",
  "skill.empowered_healer": "on placement it instantly heals <b>{0}</b>{1} to you and allies in radius {2}, and while it lasts it heals <b>+{3}%</b>.",
@@ -20,11 +16,14 @@ Object.assign(I18N.dict.en,{
  "buff.totemic_fury": "Totemic Fury ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Totemic Fury</b> ({0}/{1})<br>+<b>{2}%</b> movement speed ({3}% per totem).<br>Each stack lasts while its totem is active and {4} s more.",
  "passive.totemic_fury": "TOTEMIC FURY",
- "passive.every_nth_totem_comes_out_empowered": "1 in every <b>{0}</b> totems you summon (any of the three counts) comes out <b>empowered</b>: bigger, with a golden crown, its own sound and a special effect on placement (detailed on each totem).{7} The count carries over between waves and resets when you fall and every arena round.<br>You also gain <b>+{1}%</b> movement speed per active totem of yours, up to {2} stacks (+{3}%). When a totem disappears (it expires, gets broken or the market removes it), its stack lasts {4} s more. You lose them when you fall.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Current:</span> {5} · <b class=\"tip-val\">+{6}%</b> speed.",
+ "passive.every_nth_totem_comes_out_empowered": "1 in every <b>{0}</b> totems you summon (any of the three counts) comes out <b>empowered</b>: bigger, with a golden crown, its own sound and a special effect on placement (detailed on each totem). The count carries over between waves and resets when you fall and every arena round.<br>You also gain <b>+{1}%</b> movement speed per active totem of yours, up to {2} stacks (+{3}%). When a totem disappears (it expires, gets broken or the market removes it), its stack lasts {4} s more. You lose them when you fall.<br>Now: {5} · <b>+{6}%</b> speed.<br>{7}",
  "passive.the_next_totem_is_empowered": "<b>your next totem comes out empowered</b>",
  "passive.empowered_in_totems": "the empowered one comes in <b>{0}</b> totems",
  "hud.next_totem_empowered": "Next totem EMPOWERED!",
  "hud.empowered_in_totems": "Empowered in {0} totems",
  "hud.totem_speed": "Speed +{0}% ({1}/{2})",
- "fx.totemic_fury": "Totemic Fury!"
+ "fx.totemic_fury": "Totemic Fury!",
+ "skill.arena_totem_health": " In the arena it has <b>{0}</b> health.",
+ "passive.totem_rules": "You can have as many totems as you want at once. If you die, they vanish {0} s later.{1}",
+ "passive.arena_totem_rules": " In the arena they have health and rivals can only damage them with basic attacks (abilities, passives and damage over time do nothing to them). Rivals can walk through them, but empowered totems block their way."
 });

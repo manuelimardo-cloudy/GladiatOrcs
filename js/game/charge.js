@@ -22,7 +22,8 @@ const chargeCancel=pl=>{pl.chg=null};
 // Does the charge in progress stop skill i / basic attacks from being used?
 const chargeBlocks=i=>{const c=P.chg;if(!c)return false;const f=CHARGE[c.kind].free;return!(f===true||f&&f.includes(i))};
 const chargeLocksAttack=()=>!!P.chg&&!CHARGE[P.chg.kind].attack;
-function chargeStart(kind){const d=CHARGE[kind],x=d.start&&d.start();aimCur();P.chg={kind,slot:d.slot,t:0,mx:d.time()*TS,vel:d.vel?d.vel():1,btn:0,...x}}
+// extra = more state fields for this charge (merged after the ones start() returns).
+function chargeStart(kind,extra){const d=CHARGE[kind],x=d.start&&d.start();aimCur();P.chg={kind,slot:d.slot,t:0,mx:d.time()*TS,vel:d.vel?d.vel():1,btn:0,...x,...extra}}
 function chargeRelease(){const c=P.chg;if(!c)return;const k=chargeK(P);P.chg=null;CHARGE[c.kind].release(k,c)}
 function chargeTick(dt){const c=P.chg,d=CHARGE[c.kind],step=Math.min(dt,c.mx-c.t),e=P.pvpE;c.t+=step;aimCur(d.hold);if(d.tick)d.tick(c,step);
  if(d.cc&&e&&(e._st>0||e._fear>0||e._sil>0)){if(d.cc=='cancel'){P.chg=null;P.cast=null}else chargeRelease();return}

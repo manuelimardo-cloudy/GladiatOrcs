@@ -3,7 +3,7 @@ defClassBalance('guardian', {
   kind: { shield: 1 },
   difficulty: 'hard',
   // name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.1,   165,  90,    15,       12,      2.9,       4,        0,   1.9,     1.4,    0.3,         0.20 ],
+  stats: ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,    0,      1,     0,  0,  0,   1.1,   165,  90,    16,       12,      2.9,       4,        0,   1.9,     1.4,    0.3,         0.20 ],
   abilities: [
     ['Shield Bash',               [5, 4.8, 4.5, 4.2, 4],           [30, 34, 39, 44, 50]     ],
     ['Defensive Circle',          [7, 6.5, 6, 5.6, 5],             [25, 29, 32, 36, 41]     ],
