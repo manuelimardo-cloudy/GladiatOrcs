@@ -77,17 +77,11 @@ const STAT_ROWS = [
     0, // decimals
     '', // unit
   ],
-  ['✨', tl('stats.ability_power'), tl('stats.ability_power_desc'), (s) => s.ap, 0, ''],
   ['🛡️', tl('stats.armor'), tl('stats.armor_desc'), (s) => s.armor, 0, ''],
+  ['❤️', tl('stats.health_regen'), tl('stats.health_regen_desc'), (s) => s.hpTotal, 1, ''],
+  ['✨', tl('stats.ability_power'), tl('stats.ability_power_desc'), (s) => s.ap, 0, ''],
   ['🔮', tl('stats.magic_resist'), tl('stats.magic_resist_desc'), (s) => s.mr, 0, ''],
-  [
-    '🎯', // icon
-    tl('stats.crit'), // name
-    tl('stats.crit_desc', [String(CHARACTER.critMult).replace('.', I18N.dec)]), // tooltip description
-    (s) => s.crit * 100, // value(stats, weapon)
-    0, // decimals
-    '%', // unit
-  ],
+  ['💧', tl('stats.mana_regen'), tl('stats.mana_regen_desc'), (s) => s.mpTotal, 1, ''],
   [
     '🗡️', // icon
     tl('stats.attack_speed'), // name
@@ -98,6 +92,14 @@ const STAT_ROWS = [
       s.bardAs,
     2, // decimals
     '', // unit
+  ],
+  [
+    '🎯', // icon
+    tl('stats.crit'), // name
+    tl('stats.crit_desc', [String(CHARACTER.critMult).replace('.', I18N.dec)]), // tooltip description
+    (s) => s.crit * 100, // value(stats, weapon)
+    0, // decimals
+    '%', // unit
   ],
   [
     '👢', // icon
@@ -120,8 +122,6 @@ const STAT_ROWS = [
     0, // decimals
     '%', // unit
   ],
-  ['❤️', tl('stats.health_regen'), tl('stats.health_regen_desc'), (s) => s.hpTotal, 1, ''],
-  ['💧', tl('stats.mana_regen'), tl('stats.mana_regen_desc'), (s) => s.mpTotal, 1, ''],
 ];
 // One entry per window: container id, its rows, whether the name shows next to the value, fixed header.
 const STAT_BOXES = [{ id: 'stats', rows: STAT_ROWS, names: false, head: '<div class="inv-h">' + tl('ui.stats') + '</div>' }];

@@ -2,12 +2,43 @@ defClassBalance('warlock', {
   wire: 14,
   kind: { lock: 1 },
   difficulty: 'hard',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ["Warlock's Book",           1.1,     0,  14,      0,      0,        1,   0.55,  470,  500,    46.75,       40,      11,       5.5,        0,   6.6,     8,    1.65,         0 ],
+  stats: ["Warlock's Book",
+    1.1, // hits per second
+    0, // melee arc
+    14, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.55, // arena damage mult
+    470, // health
+    500, // mana
+    46.75, // health per level
+    40, // mana per level
+    11, // AD per level
+    5.5, // AD
+    0, // arena skill mult
+    6.6, // health regen
+    8, // mana regen
+    1.65, // health regen per level
+    0, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Blood Ball',                [7.5, 7, 6, 5, 4.5],         [100, 115, 130, 145, 165]     ],
-    ['Detonate Marks',            [16, 15, 14, 13, 12.1],          [125, 145, 160, 180, 205]     ],
-    ['Fear Leap',                 [11, 10.2, 9.5, 8.8, 7.9],       [175, 200, 230, 255, 290]     ],
+    ['Blood Ball',
+      [7.5, 7, 6, 5, 4.5], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
+    ['Detonate Marks',
+      [16, 15, 14, 13, 12.1], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
+    ['Fear Leap',
+      [11, 10.2, 9.5, 8.8, 7.9], // cooldown
+      [175, 200, 230, 255, 290], // mana cost
+    ],
   ],
 });
 

@@ -2,12 +2,43 @@ defClassBalance('alchemy', {
   wire: 7,
   kind: { alc: 1 },
   difficulty: 'easy',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Alchemy Potions',          1.327,     0,  13,      0,    0,      1,   1,   440,  500,    55,       50,      16.5,       71.5,       0,   8.25,     7,    0.825,         1.5 ],
+  stats: ['Alchemy Potions',
+    1.327, // hits per second
+    0, // melee arc
+    13, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    1, // arena damage mult
+    440, // health
+    500, // mana
+    55, // health per level
+    50, // mana per level
+    16.5, // AD per level
+    71.5, // AD
+    0, // arena skill mult
+    8.25, // health regen
+    7, // mana regen
+    0.825, // health regen per level
+    1.5, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Healing Potion',            [9, 8.4, 7.7, 7.2, 6.5],         [100, 115, 130, 145, 165]     ],
-    ['Stun Potion',               [9, 8.4, 7.7, 7.2, 6.5],         [100, 115, 130, 145, 165]     ],
-    ['War Potion',                [9, 8.4, 7.7, 7.2, 6.5],         [100, 115, 130, 145, 165]     ],
+    ['Healing Potion',
+      [9, 8.4, 7.7, 7.2, 6.5], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
+    ['Stun Potion',
+      [9, 8.4, 7.7, 7.2, 6.5], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
+    ['War Potion',
+      [9, 8.4, 7.7, 7.2, 6.5], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
   ],
 });
 

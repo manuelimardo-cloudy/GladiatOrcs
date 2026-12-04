@@ -192,6 +192,10 @@ const SFX = {
       sNoise(t, 0.55 * v, 700, 70, 0.17 * v, 'lowpass', 0.7);
     }
   },
+  allPicked: () => {
+    snd(660, 660, 0.1, 'sine', 0.06);
+    setTimeout(() => snd(880, 880, 0.18, 'sine', 0.06), 90);
+  },
   lvl: () => {
     snd(440, 440, 0.12, 'triangle', 0.1);
     setTimeout(() => snd(554, 554, 0.12, 'triangle', 0.1), 110);

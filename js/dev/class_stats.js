@@ -38,6 +38,10 @@ const STAT_LABELS = {
   manaRegen: 'Maná/s',
   hpRegenPerLevel: 'HP/s por nivel',
   manaRegenPerLevel: 'Maná/s por nivel',
+  armor: 'Armadura',
+  magicResist: 'Resist. mágica',
+  abilityPower: 'Poder de habilidad',
+  crit: 'Prob. crítico',
 };
 
 const KIND_LABELS = {

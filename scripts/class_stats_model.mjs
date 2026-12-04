@@ -26,6 +26,10 @@ export const STAT_COLUMNS = [
   'manaRegen', // mana per second
   'hpRegenPerLevel', // health regen per level
   'manaRegenPerLevel', // mana regen per level
+  'armor', // starting armor (physical damage reduction)
+  'magicResist', // starting magic resist
+  'abilityPower', // starting ability power
+  'crit', // starting crit chance (0.1 = 10 %)
 ];
 
 // Columns of one `abilities` entry, in file order.

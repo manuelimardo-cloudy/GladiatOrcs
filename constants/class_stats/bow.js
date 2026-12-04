@@ -2,12 +2,43 @@ defClassBalance('bow', {
   wire: 2,
   kind: { bow: 1 },
   difficulty: 'easy',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ["Hunter's Bow",             1.287,       0,  16,      0.1,    0.1,      2,   0.90,  500,  500,    55,       35,      20.9,       60.5,       1.3,   7.7,     1.2,    1.375,         2 ],
+  stats: ["Hunter's Bow",
+    1.287, // hits per second
+    0, // melee arc
+    16, // range
+    0.1, // extra move speed
+    0.1, // extra attack speed
+    2, // dash bars
+    0.90, // arena damage mult
+    500, // health
+    500, // mana
+    55, // health per level
+    35, // mana per level
+    20.9, // AD per level
+    60.5, // AD
+    1.3, // arena skill mult
+    7.7, // health regen
+    1.2, // mana regen
+    1.375, // health regen per level
+    2, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Arrow Rain',                [8, 7.4, 6.9, 6.4, 5.8],         [125, 145, 160, 180, 205]     ],
-    ['Piercing Arrow',            [4.6, 4.3, 4, 3.5, 3],           [60, 65, 70, 75, 80]      ],
-    ['Poisoned Arrows',           [35, 32.2, 29.4, 26.6, 22.8],    [157, 180, 205, 225, 260]  ],
+    ['Arrow Rain',
+      [8, 7.4, 6.9, 6.4, 5.8], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
+    ['Piercing Arrow',
+      [4.6, 4.3, 4, 3.5, 3], // cooldown
+      [60, 65, 70, 75, 80], // mana cost
+    ],
+    ['Poisoned Arrows',
+      [35, 32.2, 29.4, 26.6, 22.8], // cooldown
+      [157, 180, 205, 225, 260], // mana cost
+    ],
   ],
 });
 

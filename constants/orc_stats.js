@@ -87,8 +87,7 @@ const CHARACTER = {
 //             a new class takes the next free number (a repeated number stops the game at load).
 //  kind     = weapon flags the engine reads (not balance, do not tune).
 //  difficulty = shown in the class picker so new players know what to expect (it changes no stats): easy, normal, hard or expert.
-//  stats    = the columns explained above, in this order:
-//    name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
+//  stats    = one value per line, each with its own comment naming the column.
 //  abilities = the three skills: [name, cooldown (levels 1 to 5), mana (levels 1 to 5)]; each of the last two can be a number
 //             (same at all levels) or a list [level 1, 2, 3, 4, 5].
 const CLASS_BALANCE = {};
@@ -110,6 +109,8 @@ const ARENA_SETTINGS = {
   potionWarReduction: 0.25,
   frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
   frenzyDur: 9,
+  pickTime: 12,             // seconds at the start of a round to read and pick abilities
+  readyTime: 3,             // big 3-2-1 countdown that follows the pick time
   radius: 22,               // radius of the fighting ring (both maps)
   bigPlayers: 5,            // from this many players (bots included) the ring uses bigRadius
   bigRadius: 26,            // larger ring for big matches; past ~26 the ring starts swallowing the world's walls around the centre

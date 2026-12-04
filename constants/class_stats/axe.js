@@ -2,12 +2,43 @@ defClassBalance('axe', {
   wire: 0,
   kind: {},
   difficulty: 'easy',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Warrior Axe',              1.61,  130,   2.7,    0,  0,   1,   0.76,  825,  400,    105,       20,      16.5,       99,       0,   11,     7.5,    1.375,         1.75 ],
+  stats: ['Warrior Axe',
+    1.61, // hits per second
+    130, // melee arc
+    2.7, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.76, // arena damage mult
+    825, // health
+    400, // mana
+    105, // health per level
+    20, // mana per level
+    16.5, // AD per level
+    99, // AD
+    0, // arena skill mult
+    11, // health regen
+    7.5, // mana regen
+    1.375, // health regen per level
+    1.75, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Whirlwind',                 8,                               [113, 130, 145, 165, 185]   ],
-    ['War Trance',                20,                              [100, 115, 130, 145, 165]     ],
-    ['Shout',                     12,                              [125, 145, 160, 180, 205]     ],
+    ['Whirlwind',
+      8, // cooldown
+      [113, 130, 145, 165, 185], // mana cost
+    ],
+    ['War Trance',
+      20, // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
+    ['Shout',
+      12, // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
   ],
 });
 

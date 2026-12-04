@@ -2,12 +2,43 @@ defClassBalance('fire', {
   wire: 6,
   kind: { fire: 1 },
   difficulty: 'normal',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Fire Staff',               0.9009,    0,  11,      0,    0,      1,   0.58,  500,  550,    66,       50,      27.5,       171,       0,   5.5,     10,    1.375,         1.5 ],
+  stats: ['Fire Staff',
+    0.9009, // hits per second
+    0, // melee arc
+    11, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.58, // arena damage mult
+    500, // health
+    550, // mana
+    66, // health per level
+    50, // mana per level
+    27.5, // AD per level
+    171, // AD
+    0, // arena skill mult
+    5.5, // health regen
+    10, // mana regen
+    1.375, // health regen per level
+    1.5, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Fireball',                  [8, 7.4, 6.9, 6.4, 5.8],         [110, 125, 145, 160, 180]     ],
-    ['Fire Nova',                 [10, 9.3, 8.6, 8, 7.2],          [140, 160, 180, 205, 230]     ],
-    ['Flaming Feet',              1,                               0                        ],
+    ['Fireball',
+      [8, 7.4, 6.9, 6.4, 5.8], // cooldown
+      [110, 125, 145, 160, 180], // mana cost
+    ],
+    ['Fire Nova',
+      [10, 9.3, 8.6, 8, 7.2], // cooldown
+      [140, 160, 180, 205, 230], // mana cost
+    ],
+    ['Flaming Feet',
+      1, // cooldown
+      0, // mana cost
+    ],
   ],
 });
 

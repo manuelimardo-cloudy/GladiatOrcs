@@ -2,12 +2,43 @@ defClassBalance('bard', {
   wire: 16,
   kind: { bard: 1 },
   difficulty: 'expert',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Bard Guitar',              1.2,       0,  11,      0,    0,      1,   0.65,   340,  550,    51.5,       40,      15.5,       70,       0,   6.5,     4.95,    1.275,         1.35 ],
+  stats: ['Bard Guitar',
+    1.2, // hits per second
+    0, // melee arc
+    11, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.65, // arena damage mult
+    340, // health
+    550, // mana
+    51.5, // health per level
+    40, // mana per level
+    15.5, // AD per level
+    70, // AD
+    0, // arena skill mult
+    6.5, // health regen
+    4.95, // mana regen
+    1.275, // health regen per level
+    1.35, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Magic Song',                [4, 4, 4, 4, 3.3],             [110, 110, 110, 110, 110]     ],
-    ['War Drums',                 [16, 16, 16, 16, 16],        [125, 125, 125, 125, 125]     ],
-    ['Musical Leap',              [14, 14, 14, 14, 14],        [125, 125, 125, 125, 125]     ],
+    ['Magic Song',
+      [4, 4, 4, 4, 3.3], // cooldown
+      [110, 110, 110, 110, 110], // mana cost
+    ],
+    ['War Drums',
+      [16, 16, 16, 16, 16], // cooldown
+      [125, 125, 125, 125, 125], // mana cost
+    ],
+    ['Musical Leap',
+      [14, 14, 14, 14, 14], // cooldown
+      [125, 125, 125, 125, 125], // mana cost
+    ],
   ],
 });
 

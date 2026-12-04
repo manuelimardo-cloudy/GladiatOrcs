@@ -2,12 +2,43 @@ defClassBalance('windblade', {
   wire: 15,
   kind: { wind: 1 },
   difficulty: 'normal',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Windblade Master',         1.9,     100,   2.8,    0.1,    0,        2,   0.45,  410,  525,    66,       50,      23.1,       110,       0,   6.05,     1,    1.375,         1.15 ],
+  stats: ['Windblade Master',
+    1.9, // hits per second
+    100, // melee arc
+    2.8, // range
+    0.1, // extra move speed
+    0, // extra attack speed
+    2, // dash bars
+    0.45, // arena damage mult
+    410, // health
+    525, // mana
+    66, // health per level
+    50, // mana per level
+    23.1, // AD per level
+    110, // AD
+    0, // arena skill mult
+    6.05, // health regen
+    1, // mana regen
+    1.375, // health regen per level
+    1.15, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Cut Clone',                 [14, 10.2, 9.5, 8.8, 7.9],       [100, 125, 140, 145, 165]     ],
-    ['Wind Cuts',                 [9, 6.5, 6, 5.6, 5],             [100, 115, 125, 130, 150]     ],
-    ['Wind Leap',                 [16, 14.7, 13.4, 12.2, 10.4],    [150, 170, 200, 220, 250]     ],
+    ['Cut Clone',
+      [14, 10.2, 9.5, 8.8, 7.9], // cooldown
+      [100, 125, 140, 145, 165], // mana cost
+    ],
+    ['Wind Cuts',
+      [9, 6.5, 6, 5.6, 5], // cooldown
+      [100, 115, 125, 130, 150], // mana cost
+    ],
+    ['Wind Leap',
+      [16, 14.7, 13.4, 12.2, 10.4], // cooldown
+      [150, 170, 200, 220, 250], // mana cost
+    ],
   ],
 });
 

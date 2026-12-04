@@ -2,12 +2,43 @@ defClassBalance('guardian', {
   wire: 5,
   kind: { shield: 1 },
   difficulty: 'hard',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Guardian Shield',          3.0036,  140,   2.4,    0,    0,      1,   1.1,   900,  450,    88,       60,      15.95,       22,        0,   10.45,     7,    1.65,         1 ],
+  stats: ['Guardian Shield',
+    3.0036, // hits per second
+    140, // melee arc
+    2.4, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    1.1, // arena damage mult
+    900, // health
+    450, // mana
+    88, // health per level
+    60, // mana per level
+    15.95, // AD per level
+    22, // AD
+    0, // arena skill mult
+    10.45, // health regen
+    7, // mana regen
+    1.65, // health regen per level
+    1, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Shield Bash',               [5, 4.8, 4.5, 4.2, 4],           [150, 170, 195, 220, 250]     ],
-    ['Defensive Circle',          [7, 6.5, 6, 5.6, 5],             [125, 145, 160, 180, 205]     ],
-    ['Defensive Stance',          [15, 13.8, 12.6, 11.4, 9.8],     [200, 230, 260, 290, 330]     ],
+    ['Shield Bash',
+      [5, 4.8, 4.5, 4.2, 4], // cooldown
+      [150, 170, 195, 220, 250], // mana cost
+    ],
+    ['Defensive Circle',
+      [7, 6.5, 6, 5.6, 5], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
+    ['Defensive Stance',
+      [15, 13.8, 12.6, 11.4, 9.8], // cooldown
+      [200, 230, 260, 290, 330], // mana cost
+    ],
   ],
 });
 

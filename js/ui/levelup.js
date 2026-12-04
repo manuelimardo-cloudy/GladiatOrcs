@@ -110,8 +110,11 @@ function lvlSync() {
     return;
   }
   const up = $('up'),
+    pickTimer = $('upt'),
     shown = !up.classList.contains('h'),
     on = LP.pend > 0 && state != 'over' && state != 'menu';
+  const pickSeconds = ARENA.on ? Math.ceil(ARENA.pickLeft || 0) : 0;
+  pickTimer.textContent = pickSeconds > 0 ? pickSeconds : '';
   if (on) {
     const sg = LP.up.join() + LP.pend;
     if (!shown || up._sg != sg) {

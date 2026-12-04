@@ -2,12 +2,43 @@ defClassBalance('hammer', {
   wire: 8,
   kind: {},
   difficulty: 'hard',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Two-Handed Hammer',        0.98144, 150,   3,      0,    0,      1,   0.8,  600,  450,    49.5,       25,      22,       110,      0,   6.05,     8,    1.76,         1.25 ],
+  stats: ['Two-Handed Hammer',
+    0.98144, // hits per second
+    150, // melee arc
+    3, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.8, // arena damage mult
+    600, // health
+    450, // mana
+    49.5, // health per level
+    25, // mana per level
+    22, // AD per level
+    110, // AD
+    0, // arena skill mult
+    6.05, // health regen
+    8, // mana regen
+    1.76, // health regen per level
+    1.25, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Electric Stomp',            [9, 8.4, 7.7, 7.2, 6.5],         [85, 100, 110, 125, 140]     ],
-    ['Mace Strike',               [5, 4.8, 4.5, 4.2, 4],           [60, 70, 80, 85, 100]     ],
-    ['Rupture',                   [14, 12.9, 11.8, 10.6, 9.1],     [100, 115, 130, 145, 165]     ],
+    ['Electric Stomp',
+      [9, 8.4, 7.7, 7.2, 6.5], // cooldown
+      [85, 100, 110, 125, 140], // mana cost
+    ],
+    ['Mace Strike',
+      [5, 4.8, 4.5, 4.2, 4], // cooldown
+      [60, 70, 80, 85, 100], // mana cost
+    ],
+    ['Rupture',
+      [14, 12.9, 11.8, 10.6, 9.1], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
   ],
 });
 

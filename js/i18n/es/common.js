@@ -492,6 +492,7 @@ Object.assign(I18N.dict.es,{
  "arena.rivals_left": "Los rivales abandonaron la arena<br>",
  "arena.round_start": "Ronda {0}<br><small>{1}</small>",
  "arena.fight": "¡A luchar!",
+ "arena.countdown": "<span class=\"cd\">{0}</span>",
  "menu.resume": "Continuar",
  "menu.match_goes_on": "la partida sigue",
  "menu.leave_match": "Salir de la partida",
@@ -744,5 +745,9 @@ Object.assign(I18N.dict.es,{
  "balance.stat_15": "HP/s",
  "balance.stat_16": "Maná/s",
  "balance.stat_17": "HP/s por nivel",
- "balance.stat_18": "Maná/s por nivel"
+ "balance.stat_18": "Maná/s por nivel",
+ "balance.stat_19": "Armadura",
+ "balance.stat_20": "Resistencia mágica",
+ "balance.stat_21": "Poder de habilidad",
+ "balance.stat_22": "Prob. crítico"
 });

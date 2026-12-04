@@ -2,12 +2,43 @@ defClassBalance('claws', {
   wire: 4,
   kind: { claw: 1 },
   difficulty: 'easy',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Claws',                    1.8,      120,   3.2,    0.2,  0.1,      2,   0.70,  650,  550,    66,       25,      22,       99,       0,   9.35,     7.75,    1.65,         1.5 ],
+  stats: ['Claws',
+    1.8, // hits per second
+    120, // melee arc
+    3.2, // range
+    0.2, // extra move speed
+    0.1, // extra attack speed
+    2, // dash bars
+    0.70, // arena damage mult
+    650, // health
+    550, // mana
+    66, // health per level
+    25, // mana per level
+    22, // AD per level
+    99, // AD
+    0, // arena skill mult
+    9.35, // health regen
+    7.75, // mana regen
+    1.65, // health regen per level
+    1.5, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Bloodthirst',               [20, 18.4, 16.8, 15.2, 13],      [157, 180, 205, 225, 260]  ],
-    ['Rip',                       [6, 5.7, 5.4, 5.1, 4.8],         [94, 110, 120, 135, 155]  ],
-    ['Piercing Strike',           [5, 4, 3.5, 3.2, 3],         [103, 120, 125, 130, 140]   ],
+    ['Bloodthirst',
+      [20, 18.4, 16.8, 15.2, 13], // cooldown
+      [157, 180, 205, 225, 260], // mana cost
+    ],
+    ['Rip',
+      [6, 5.7, 5.4, 5.1, 4.8], // cooldown
+      [94, 110, 120, 135, 155], // mana cost
+    ],
+    ['Piercing Strike',
+      [5, 4, 3.5, 3.2, 3], // cooldown
+      [103, 120, 125, 130, 140], // mana cost
+    ],
   ],
 });
 

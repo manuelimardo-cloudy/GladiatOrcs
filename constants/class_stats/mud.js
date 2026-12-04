@@ -2,12 +2,43 @@ defClassBalance('mud', {
   wire: 18,
   kind: { mud: 1 },
   difficulty: 'hard',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Mud Cultist',              0.66,    360,  4.3,    0,    0,      1,   0.85,   440,   0,     60.5,        0,      16.5,       71.5,       0,   12.1,     0,       1.375,     0 ],
+  stats: ['Mud Cultist',
+    0.66, // hits per second
+    360, // melee arc
+    4.3, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.85, // arena damage mult
+    440, // health
+    0, // mana
+    60.5, // health per level
+    0, // mana per level
+    16.5, // AD per level
+    71.5, // AD
+    0, // arena skill mult
+    12.1, // health regen
+    0, // mana regen
+    1.375, // health regen per level
+    0, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Mud Exposure',              [10, 9, 8, 7, 6 ],      0                        ],
-    ['Dirt Charge',               [14, 12, 10, 8, 7],      0                        ],
-    ['Mud Tide',                  [14, 13, 12, 11, 10],    0                        ],
+    ['Mud Exposure',
+      [10, 9, 8, 7, 6], // cooldown
+      0, // mana cost
+    ],
+    ['Dirt Charge',
+      [14, 12, 10, 8, 7], // cooldown
+      0, // mana cost
+    ],
+    ['Mud Tide',
+      [14, 13, 12, 11, 10], // cooldown
+      0, // mana cost
+    ],
   ],
 });
 

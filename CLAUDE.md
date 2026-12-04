@@ -38,7 +38,7 @@ un bloque `defClassBalance(id,{wire,kind,difficulty,stats,abilities})` más las 
 con `defBalance(nombre,tabla,subtablasPorNivel)` justo debajo. `wire` es el número con el que viaja por red/logs/replays (nunca se
 cambia; una clase nueva toma el siguiente libre, y repetirlo o dejar huecos corta la carga). `CLASSES`, `ABILITIES`, `CLASS_DIFFICULTY`
 y `WPN_KIND` se derivan en `classes.js`, y el equipamiento visual es `CLASS_GEAR[id]`. Lo común a todas las clases (`CHARACTER`,
-`ARENA_SETTINGS`, la leyenda de columnas) sigue en `constants/orc_stats.js`.
+`ARENA_SETTINGS`, la explicación de las columnas) sigue en `constants/orc_stats.js`.
 La lista de clases está en un solo lugar: `js/class_manifest.js` (una línea por clase). De ahí se cargan `constants/class_stats/<id>.js`, el código
 de la clase y sus textos; `index.html` no se toca al agregar una clase. `yarn check:i18n` valida textos y manifiesto.
 
@@ -46,8 +46,23 @@ de la clase y sus textos; `index.html` no se toca al agregar una clase. `yarn ch
 
 Ahí van únicamente los valores de balance: rates, cooldowns, mana, stats, daños, radios, duraciones. PROHIBIDO escribir comentarios que
 expliquen qué hace una habilidad: eso vive en el código de la clase (`js/weapons/<clase>.js`, la fuente de verdad) y en su tooltip.
-Solo se permite un comentario si es MEGA INDISPENSABLE para no malinterpretar un número (por ejemplo, la leyenda de columnas de `stats`);
-ante la duda, no se comenta. Al tocar un archivo de `constants/class_stats/`, borrá cualquier comentario que describa mecánicas.
+Solo se permite un comentario si es MEGA INDISPENSABLE para no malinterpretar un número; ante la duda, no se comenta.
+Excepción obligatoria: los arrays posicionales `stats` y cada entrada de `abilities` se escriben UN VALOR POR LÍNEA, con su `// qué es` al lado
+(nunca una leyenda de columnas aparte ni todo en una sola línea):
+```js
+stats: ['Warrior Axe',
+  1.61, // hits per second
+  130, // melee arc
+  ...
+],
+abilities: [
+  ['Whirlwind',
+    8, // cooldown
+    [113, 130, 145, 165, 185], // mana cost
+  ],
+],
+```
+Un array nuevo de columnas en estos archivos sigue la misma forma. Al tocar un archivo de `constants/class_stats/`, borrá cualquier comentario que describa mecánicas.
 
 Pendientes conocidos que todavía nombran clases: `js/ui/stats.js` (fórmulas), `js/net/lobby.js` (descripciones),
 `js/fx/vfxplay.js` (bits de estado), y el camino reducido de `enemyStep` en `js/core/update.js`.

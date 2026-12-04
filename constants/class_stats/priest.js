@@ -2,12 +2,43 @@ defClassBalance('priest', {
   wire: 17,
   kind: { priest: 1 },
   difficulty: 'expert',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Priest Staff',             1.112,    0,  11,      0,    0,      1,   0.40,   385,  575,    49.5,       55,      16.5,       132,       0,   6.6,     7.75,    1.155,         1.25 ],
+  stats: ['Priest Staff',
+    1.112, // hits per second
+    0, // melee arc
+    11, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.40, // arena damage mult
+    385, // health
+    575, // mana
+    49.5, // health per level
+    55, // mana per level
+    16.5, // AD per level
+    132, // AD
+    0, // arena skill mult
+    6.6, // health regen
+    7.75, // mana regen
+    1.155, // health regen per level
+    1.25, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Holy Orb',                  [11, 10, 9, 8, 7],          [90, 100, 115, 130, 145]        ],
-    ['Power Shield',              [8.5, 8, 7.5, 7, 6.5],       [90, 100, 115, 130, 145]       ],
-    ['Holy Novas',                [8.5, 8, 7.5, 7, 6.5],        [90, 100, 115, 130, 145]       ],
+    ['Holy Orb',
+      [11, 10, 9, 8, 7], // cooldown
+      [90, 100, 115, 130, 145], // mana cost
+    ],
+    ['Power Shield',
+      [8.5, 8, 7.5, 7, 6.5], // cooldown
+      [90, 100, 115, 130, 145], // mana cost
+    ],
+    ['Holy Novas',
+      [8.5, 8, 7.5, 7, 6.5], // cooldown
+      [90, 100, 115, 130, 145], // mana cost
+    ],
   ],
 });
 
