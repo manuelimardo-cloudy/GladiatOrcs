@@ -649,7 +649,7 @@ const VX = {
     }
     quake(x, z, k == 2 ? 0.22 : 0.12);
   },
-  totemNova(x, z, r = NOVA_R) {
+  totemNova(x, z, r = novaRadius()) {
     explosion(x, z, 2, 0xff5a10, 0xffc040);
     decal('wave', x, z, r, 0xff7a20, { from: 0.1, life: 0.55, alpha: 0.4 });
   },

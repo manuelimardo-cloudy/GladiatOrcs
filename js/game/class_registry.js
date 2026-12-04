@@ -34,7 +34,7 @@
 //   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
-//   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onAttack(): every basic attack
+//   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])

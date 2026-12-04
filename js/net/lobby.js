@@ -196,7 +196,7 @@
       [
         tl('lobby.fast_melee_warrior_arc_strike_ideal', [ar(0)]),
         [
-          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [AXE.whirlwind.spins])],
+          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [R(AXE.whirlwind, 'spins')])],
           [tl('skill.war_trance'), tl('lobby.more_damage_movement_speed_and_attack')],
           [tl('skill.shout'), tl('lobby.stuns_and_pushes_nearby_enemies')],
         ],
@@ -2051,6 +2051,7 @@
     q.team = lessTeam();
     players.push({ slot, ...q, wait: NET.started ? 1 : 0 });
     pubLobby();
+    balanceSyncTo(NET.conns.get(slot));
     if (NET.started && state != 'menu') {
       showMsg(tl('lobby.is_waiting_in_the_lobby', [q.name.replace(/[<>&"']/g, '')]), 2500);
     }
@@ -2139,6 +2140,8 @@
         applySnap(m);
         recSnap(m);
       }
+    } else if (NET.role == 'guest' && m.t == 'bal') {
+      balanceReceive(m);
     } else if (NET.role == 'guest' && m.t == 'dvn') {
       if (NET.started) {
         devAnnRecv(m);

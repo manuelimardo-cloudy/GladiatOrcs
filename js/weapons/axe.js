@@ -106,7 +106,8 @@ defDamage({
 defSpeed((pl) => 1 + tranceMoveBonus(pl));
 defClass(0, {
   swingSfx: 'axeswing',
-  onAttack: () => {
+  // A basic swing that hit at least one enemy shortens the War Trance cooldown.
+  onSwingHit: () => {
     if (P.cd[1] > 0) {
       P.cd[1] = Math.max(0, P.cd[1] - nv(TRANCE, 1).cdCut * TS);
     }

@@ -229,6 +229,9 @@ const DEV_LOCAL = {
   lang() {
     setLang(I18N.lang == 'es' ? 'en' : 'es');
   },
+  balance() {
+    balanceToggle();
+  },
 };
 const DEV_TOG = ['god', 'noCd', 'mana', 'passive'];
 
@@ -362,6 +365,7 @@ function devBuild() {
     b('perf', 'FPS / ping') +
     b('prof', tl('dev.performance')) +
     b('lang', tl('dev.language')) +
+    b('balance', tl('balance.title')) +
     '</fieldset>' +
     '<fieldset><legend>' +
     tl('dev.flow') +
@@ -458,6 +462,7 @@ function devSync() {
     devEl.querySelector('[data-a="' + k + '"]').classList.toggle('on', !!DEV[k]);
   }
   devEl.querySelectorAll('[data-spd]').forEach((x) => x.classList.toggle('on', +x.dataset.spd == DEV.spd));
+  devEl.querySelector('[data-a="balance"]').hidden = NET.role == 'guest';
   $('dev-st').textContent =
     tl('dev.status', [state, wave || 0, NET.role]) + (LP ? tl('dev.status_player', [LP.gold, LP.lvl]) : '');
   const bots = state != 'menu' ? PL.filter((p) => p.bot) : [];

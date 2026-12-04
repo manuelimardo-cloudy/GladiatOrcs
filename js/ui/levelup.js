@@ -2,7 +2,7 @@
 // part of a level-up button. A learned skill shows the cooldown and cost change (old -> new); a class can
 // hide the cost (noCost). Health-paying skills are labelled "health", the rest "mana".
 function levelUpCostText(player, skillIndex, level, cooldownAt) {
-  const cooldownChange = level ? tl('levelup.cooldown_change', [cooldownAt(level), cooldownAt(level + 1)]) : '';
+  const cooldownChange = level ? tl('levelup.cooldown_change', [cooldownAt(level), cooldownAt(level + 1)]) + '<br>' : '';
   const newCost = mtxt(player.w, skillIndex, level + 1);
   if (classHidesCost(player.w, skillIndex)) {
     return cooldownChange + newCost;
@@ -12,24 +12,24 @@ function levelUpCostText(player, skillIndex, level, cooldownAt) {
     return resource + newCost;
   }
   const oldCost = mtxt(player.w, skillIndex, level);
-  return cooldownChange + '<br>' + resource + oldCost + ' → ' + newCost;
+  return cooldownChange + resource + oldCost + ' → ' + newCost;
 }
 
-const lvBtn = (pl, t, i) => {
-  const u = pl.up[i],
-    max = u >= SK_MAX,
-    cdAt = (l) => rt(CD_LV[pl.w][i][lvClamp(l) - 1]);
-  return (
-    tl('levelup.button_data_i') +
-    i +
-    '"' +
-    (max ? tl('levelup.disabled_style_opacity_45_cursor_default') : '') +
-    '>' +
-    t +
-    '<small>' +
-    (max ? tl('levelup.lv_max', [u]) : tl('levelup.lv_next', [u, u + 1]) + ' · ' + levelUpCostText(pl, i, u, cdAt)) +
-    '</small></button>'
-  );
+// One level-up button for skill skillIndex of a player. Returns its HTML.
+const lvBtn = (player, title, skillIndex) => {
+  const level = player.up[skillIndex];
+  const isMaxed = level >= SK_MAX;
+  const cooldownAt = (atLevel) => rt(CD_LV[player.w][skillIndex][lvClamp(atLevel) - 1]);
+  const openTag = tl('levelup.button_data_i') + skillIndex + '"';
+  const disabledAttributes = isMaxed ? tl('levelup.disabled_style_opacity_45_cursor_default') : '';
+  let details;
+  if (isMaxed) {
+    details = tl('levelup.lv_max', [level]);
+  } else {
+    const levelChange = tl('levelup.lv_next', [level, level + 1]);
+    details = levelChange + '<br>' + levelUpCostText(player, skillIndex, level, cooldownAt);
+  }
+  return openTag + disabledAttributes + '>' + title + '<small>' + details + '</small></button>';
 };
 // Touch HUD: no modal, the level-up arrows over the skill buttons (js/input/touch.js) spend the points.
 function levelUp() {

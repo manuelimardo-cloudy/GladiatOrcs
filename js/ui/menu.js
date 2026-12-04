@@ -52,6 +52,8 @@ function showMenu(keepNet) {
   tmEnd('quit');
   if (NET.role != 'solo' && !keepNet) {
     netClose();
+  } else if (!keepNet) {
+    balanceDiscard();
   }
   exitMarket();
   state = 'menu';

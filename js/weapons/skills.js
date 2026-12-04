@@ -1,6 +1,6 @@
 // Druid skills and skill dispatch.
 // Skill numbers (STONESKIN, TRANCE, DRUID, AXE...) live in constants/orc_stats.js.
-const NOVA_R = TOTEMS.fire.empowered.novaRadius; // empowered fire totem nova radius
+const novaRadius = () => TOTEMS.fire.empowered.novaRadius; // empowered fire totem nova radius
 // Ally under the druid's cursor (within 16), otherwise the druid.
 function allyAim() {
   let target = P;
@@ -583,7 +583,7 @@ function skillButtons(w, alt = null) {
   $('s3').classList.toggle('nopas', !passive);
 }
 // Fire totem nova at (tx,tz): damages every enemy in radius r not behind a wall; onHit(e) runs first on each.
-function fireNova(tx, tz, dmg, r = NOVA_R, onHit) {
+function fireNova(tx, tz, dmg, r = novaRadius(), onHit) {
   V_('totemNova', tx, tz, r);
   eachE(tx, tz, r, (e) => {
     if (!blocked({ x: tx, z: tz }, e.g.position)) {

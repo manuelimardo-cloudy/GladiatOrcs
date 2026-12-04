@@ -99,10 +99,12 @@ const CLASSES = CLASS_IDS.map((id) => CLASS_BALANCE[id].stats);
 const CLASS_DIFFICULTY = CLASS_IDS.map((id) => CLASS_BALANCE[id].difficulty);
 const ABILITIES = CLASS_IDS.flatMap((id) => CLASS_BALANCE[id].abilities);
 const WPN_KIND = CLASS_IDS.map((id) => CLASS_BALANCE[id].kind);
-const WPN = CLASSES.map((c, i) => {
-  const [, aps, arc, rng, ms, as, sm] = c;
-  return { arc, rng, cd: TS / aps, ms, as, sm, ...WPN_KIND[i] };
-});
+// Weapon row the engine reads, built from the stats row of class w.
+function weaponRowOf(stats, w) {
+  const [, hitsPerSecond, arc, rng, ms, as, sm] = stats;
+  return { arc, rng, cd: TS / hitsPerSecond, ms, as, sm, ...WPN_KIND[w] };
+}
+const WPN = CLASSES.map(weaponRowOf);
 const DIFFICULTY_IDS = ['easy', 'normal', 'hard', 'expert'];
 if (CLASS_DIFFICULTY.length !== CLASSES.length || CLASS_DIFFICULTY.some((d) => !DIFFICULTY_IDS.includes(d))) {
   throw Error(
@@ -127,18 +129,22 @@ const CD_LV = byClass((h) => lvList(h[1], h[0] + ' (cooldown)')),
 const CDM_BASE = CD_LV.map((c) => c.map((l) => round4(l[0] * TS)));
 const ARENA_CLS = CLASSES.map((c) => c[7]),
   ARENA_SKL = CLASSES.map((c) => c[14]);
-const CLASS_BASE = CLASSES.map((c) => ({
-  hp: c[8],
-  mp: c[9],
-  hpLv: c[10],
-  mpLv: c[11],
-  dmgLv: c[12],
-  dmg: c[13],
-  hpR: c[15],
-  mpR: c[16],
-  hpRLv: c[17],
-  mpRLv: c[18],
-}));
+// Health, mana, damage and regeneration of a class, built from its stats row.
+function classBaseOf(stats) {
+  return {
+    hp: stats[8],
+    mp: stats[9],
+    hpLv: stats[10],
+    mpLv: stats[11],
+    dmgLv: stats[12],
+    dmg: stats[13],
+    hpR: stats[15],
+    mpR: stats[16],
+    hpRLv: stats[17],
+    mpRLv: stats[18],
+  };
+}
+const CLASS_BASE = CLASSES.map(classBaseOf);
 // Raises base regeneration by one level (HP/s and mana/s per class level).
 const regenLv = (pl) => {
   const b = CLASS_BASE[pl.w];

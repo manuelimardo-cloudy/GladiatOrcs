@@ -1,5 +1,5 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER = 20, // protocol version; a guest with another value is rejected
+const NET_VER = 21, // protocol version; a guest with another value is rejected
   NET_MAXP = 8, // max players (slots 0..7)
   NET_ID = 'orcg-v1-', // peer id prefix of rooms
   NET_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // room code alphabet (no look-alikes)
@@ -30,6 +30,7 @@ const NET_TYPES = new Set([
   'vote', // vote tally / answer
   'dev', // guest -> host: dev cheat
   'dvn', // host -> guests: cheat announcement
+  'bal', // host -> guests: live class balance change
   'succ', // host -> guests: host-migration order
 ]);
 const NET = {
@@ -371,6 +372,7 @@ function netStartWatch() {
   }, 2000);
 }
 function netClose() {
+  balanceDiscard();
   netForget();
   regSet(null);
   {

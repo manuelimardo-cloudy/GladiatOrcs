@@ -2,8 +2,9 @@
 // turns the per-level lists of every registered table into skill levels, and telemetry/tooltips walk the same registry.
 // levelledKeys = the sub-tables whose number lists are skill levels (omit it when the whole table is).
 const BALANCE_TABLES = {};
+let balanceOwner = null; // class id whose file is registering tables
 function defBalance(name, table, levelledKeys) {
-  BALANCE_TABLES[name] = { table, levelledKeys };
+  BALANCE_TABLES[name] = { table, levelledKeys, owner: balanceOwner };
 }
 
 // =====================================================================
@@ -93,6 +94,7 @@ const CHARACTER = {
 const CLASS_BALANCE = {};
 function defClassBalance(id, block) {
   CLASS_BALANCE[id] = block;
+  balanceOwner = id;
 }
 
 // ===== ARENA (PvP) =====

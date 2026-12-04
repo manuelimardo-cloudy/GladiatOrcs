@@ -107,30 +107,35 @@ function slash(w) {
   c.m.position.y = 0.03;
   SL.push({ f, c, t: 0, a: P.g.rotation.y, ar, ow: P });
 }
+// Damages every enemy inside the swing arc in front of the player. Returns how many were hit.
 function arcHit(arc, rng, dmg, spread, kb, onHit, basic) {
+  let hitCount = 0;
   for (const e of E) {
     if (e.dead) {
       continue;
     }
-    const dx = e.g.position.x - P.p.x,
-      dz = e.g.position.z - P.p.z;
+    const dx = e.g.position.x - P.p.x;
+    const dz = e.g.position.z - P.p.z;
     if (Math.hypot(dx, dz) >= rng + e.cr) {
       continue;
     }
     const a = Math.atan2(dx, dz) - P.g.rotation.y;
-    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= (arc * PI) / 360) {
-      const hitDamage = dmg * rnd(1 - spread, 1 + spread);
-      if (basic) {
-        basicHurt(e, hitDamage, true);
-      } else {
-        hurt(e, hitDamage);
-      }
-      if (onHit) {
-        onHit(e);
-      }
-      knock(e, P.p, kb);
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > (arc * PI) / 360) {
+      continue;
     }
+    const hitDamage = dmg * rnd(1 - spread, 1 + spread);
+    if (basic) {
+      basicHurt(e, hitDamage, true);
+    } else {
+      hurt(e, hitDamage);
+    }
+    if (onHit) {
+      onHit(e);
+    }
+    knock(e, P.p, kb);
+    hitCount++;
   }
+  return hitCount;
 }
 function eachE(x, z, r, fn, withBody) {
   for (const e of E) {
@@ -168,9 +173,6 @@ function attack() {
     attackSpeedMult(P) /
     (1 + (w.as || 0));
   tmOf(P).atk++;
-  if (cl.onAttack) {
-    cl.onAttack();
-  }
   P.sw = w.shield ? 0.16 : 0.3;
   aimCur(Math.max(0.3, P.atk + 0.1));
   if (cl.attack) {
@@ -182,7 +184,10 @@ function attack() {
   if (cl.onSwing) {
     cl.onSwing();
   }
-  arcHit(w.arc, w.rng, atkDmg(), 0.15, w.shield ? 0.4 : 0.8, null, true);
+  const hitCount = arcHit(w.arc, w.rng, atkDmg(), 0.15, w.shield ? 0.4 : 0.8, null, true);
+  if (hitCount > 0 && cl.onSwingHit) {
+    cl.onSwingHit();
+  }
 }
 function blocked(a, b) {
   const vx = b.x - a.x,

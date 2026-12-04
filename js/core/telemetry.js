@@ -148,7 +148,9 @@ function tmTick(dt) {
   if (!TM.on) {
     return;
   }
-  if (DEV.god || DEV.noCd || DEV.mana || DEV.spd != 1 || (typeof devOpen == 'function' && devOpen())) {
+  const hasDevCheat = DEV.god || DEV.noCd || DEV.mana || DEV.spd != 1;
+  const isDevOpen = typeof devOpen == 'function' && devOpen();
+  if (hasDevCheat || isDevOpen || BAL_EDITS.size) {
     TM.dev = true;
   }
   if (state != 'play' || (ARENA.on && (ARENA.frz > 0 || ARENA.next > 0))) {
