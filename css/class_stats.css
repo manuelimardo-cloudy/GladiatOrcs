@@ -25,3 +25,5 @@ td input:disabled { opacity: .35; cursor: default; }
 td .edited { border-color: var(--accent); background: rgba(212, 160, 23, .18); }
 td .conflict { border-color: var(--bad); background: rgba(229, 83, 75, .22); }
 td input.invalid { border-color: var(--bad); color: var(--bad); }
+td .cell { display: inline-flex; align-items: center; gap: 2px; }
+td button.revert { padding: 1px 5px; line-height: 1; }

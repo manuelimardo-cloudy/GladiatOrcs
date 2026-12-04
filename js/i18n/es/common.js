@@ -719,6 +719,7 @@ Object.assign(I18N.dict.es,{
  "balance.class": "Clase",
  "balance.export": "Exportar JSON",
  "balance.reset": "Restaurar todo",
+ "balance.revert": "Volver al valor por defecto",
  "balance.stats": "Stats base",
  "balance.abilities": "Habilidades (niveles 1 a 5)",
  "balance.values": "Daños y valores",

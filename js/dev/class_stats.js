@@ -185,6 +185,23 @@ function markInput(input, classId, path, level) {
   if (isEdited && state.isConflict) {
     input.title += '\nEl código cambió después de tu edición';
   }
+  if (input.revertButton) {
+    input.revertButton.disabled = !isEdited;
+  }
+}
+
+// Input plus a button that puts this field (or level) back to the value in the code; the button is always visible.
+function withRevertButton(input, classId, path, level, onReverted) {
+  const button = node('button', { type: 'button', className: 'revert', textContent: '↺', title: 'Volver al valor del código' });
+  button.addEventListener('click', () => {
+    const state = fieldState(classId, path);
+    const sourceValue = levelValue(state.source, level);
+    setField(classId, path, withTypedValue(state.value, level, sourceValue));
+    onReverted();
+  });
+  input.revertButton = button;
+  markInput(input, classId, path, level);
+  return node('span', { className: 'cell' }, [input, button]);
 }
 
 // Editable cell for a field, or for one level of it.
@@ -198,8 +215,12 @@ function editorCell(classId, path, level = null) {
       setField(classId, path, select.value);
       markInput(select, classId, path, level);
     });
-    markInput(select, classId, path, level);
-    return { content: select, sortValue: DIFFICULTIES.indexOf(shown) };
+    const revertSelect = () => {
+      select.value = levelValue(fieldState(classId, path).value, level);
+      markInput(select, classId, path, level);
+    };
+    const selectCell = withRevertButton(select, classId, path, level, revertSelect);
+    return { content: selectCell, sortValue: DIFFICULTIES.indexOf(shown) };
   }
   const input = node('input', { value: String(shown) });
   if (typeof shown === 'string') {
@@ -222,8 +243,8 @@ function editorCell(classId, path, level = null) {
     input.classList.remove('invalid');
     markInput(input, classId, path, level);
   };
-  markInput(input, classId, path, level);
-  return { content: input, sortValue: shown };
+  const inputCell = withRevertButton(input, classId, path, level, () => refreshRowInputs(input.closest('tr')));
+  return { content: inputCell, sortValue: shown };
 }
 
 // Re-reads every input of a row (editing one level can turn a single value into a list).

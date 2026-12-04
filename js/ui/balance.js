@@ -67,6 +67,10 @@ function balanceFill(id, path, inputs) {
     input.classList.remove('invalid');
     input.title = 'source: ' + original;
   });
+  const isEdited = JSON.stringify(value) !== JSON.stringify(source);
+  if (inputs[0].revertButton) {
+    inputs[0].revertButton.disabled = !isEdited;
+  }
 }
 
 // One labelled field: a single input, or one per skill level.
@@ -84,8 +88,15 @@ function balanceRow(id, path, label) {
       balanceStatus();
     });
   }
+  const revert = balanceNode('button', { className: 'bal-revert', textContent: '↺', title: tl('balance.revert') });
+  revert.addEventListener('click', () => {
+    balanceSet(id, path, balanceSourceValue(id, path));
+    balanceFill(id, path, inputs);
+    balanceStatus();
+  });
+  inputs[0].revertButton = revert;
   balanceFill(id, path, inputs);
-  return balanceNode('div', { className: 'bal-row' }, [balanceNode('span', { textContent: label }), ...inputs]);
+  return balanceNode('div', { className: 'bal-row' }, [balanceNode('span', { textContent: label }), ...inputs, revert]);
 }
 
 // Rows of the three sections of the selected class.
