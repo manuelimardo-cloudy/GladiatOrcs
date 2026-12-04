@@ -3,9 +3,9 @@ defClassBalance('bard', {
   kind: { bard: 1 },
   difficulty: 'expert',
   // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Bard Guitar',              1.3,       0,  11,      0,    0,      2,   0.65,   420,  550,    49.5,       45,      16.5,       77,       0,   5.5,     6.75,    1.375,         1.25 ],
+  stats: ['Bard Guitar',              1.2,       0,  11,      0,    0,      1,   0.65,   340,  550,    51.5,       40,      15.5,       70,       0,   6.5,     4.95,    1.275,         1.35 ],
   abilities: [
-    ['Magic Song',                [4, 4, 4, 4, 4],             [110, 110, 110, 110, 110]     ],
+    ['Magic Song',                [4, 4, 4, 4, 3.3],             [110, 110, 110, 110, 110]     ],
     ['War Drums',                 [16, 16, 16, 16, 16],        [125, 125, 125, 125, 125]     ],
     ['Musical Leap',              [14, 14, 14, 14, 14],        [125, 125, 125, 125, 125]     ],
   ],
