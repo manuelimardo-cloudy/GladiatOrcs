@@ -57,4 +57,8 @@ Pulling needs a secret key (`sb_secret_...`, Supabase > Project Settings > API K
 ```bash
 echo 'SUPABASE_SERVICE_KEY=<sb_secret_... key>' > .env.local
 ```
+On Windows PowerShell 5.1 that `>` writes UTF-16, which the script cannot read. Use this instead:
+```powershell
+Set-Content .env.local 'SUPABASE_SERVICE_KEY=<sb_secret_... key>' -Encoding ascii
+```
 To test the logger with bots, set `FL.bots=true` in a page opened with `?sim=1&tm=1` (see the column list in `FL_COLS`).
