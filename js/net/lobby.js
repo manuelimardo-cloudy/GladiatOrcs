@@ -761,12 +761,18 @@
           )
         );
         const audio = el('div', null, 'set-audio', [mus, vol].filter(Boolean));
+        // Opened on click, not through btn(): a touch pointerdown can't open a new tab.
+        const classStats = el('button', tl('ui.class_stats'));
+        classStats.addEventListener('click', () => {
+          window.open('class_stats.html', '_blank', 'noopener');
+        });
         const box = el('div', null, 'cls-box lang-box', [
           el('h2', tl('ui.settings')),
           el('h3', tl('ui.language')),
           el('div', null, 'lang-list', ls),
           el('h3', tl('ui.music') + ' / ' + tl('ui.volume')),
           audio,
+          classStats,
           btn(tl('lobby.close'), close, 'cls-close'),
         ]);
         bg.appendChild(box);

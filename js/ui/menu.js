@@ -88,9 +88,6 @@ $('m-back').addEventListener('pointerdown', () => {
   $('menu').classList.add('h');
   $('main').classList.remove('h');
 });
-$('m-stats').addEventListener('click', () => {
-  window.open('class_stats.html', '_blank', 'noopener');
-});
 let GENDER = 'm';
 document.querySelectorAll('#gsel [data-g]').forEach((b) =>
   b.addEventListener('pointerdown', (e) => {
