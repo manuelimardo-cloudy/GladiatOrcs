@@ -17,7 +17,7 @@ try{for(const l of fs.readFileSync(path.join(ROOT,'.env.local'),'utf8').split('\
 const key=process.env.SUPABASE_SERVICE_KEY;
 if(!key){console.error('Missing SUPABASE_SERVICE_KEY (a secret key sb_secret_..., from Supabase > Project Settings > API Keys).\nPut it in .env.local: SUPABASE_SERVICE_KEY=sb_secret_...');process.exit(1)}
 // Project URL: SUPABASE_URL, or the one the game already uses (TM_CFG in js/core/telemetry.js).
-const url=(process.env.SUPABASE_URL||(fs.readFileSync(path.join(ROOT,'js/core/telemetry.js'),'utf8').match(/url:'([^']+)'/)||[])[1]||'').replace(/\/+$/,'');
+const url=(process.env.SUPABASE_URL||(fs.readFileSync(path.join(ROOT,'js/core/telemetry.js'),'utf8').match(/url:\s*'([^']+)'/)||[])[1]||'').replace(/\/+$/,'');
 if(!url){console.error('Missing SUPABASE_URL.');process.exit(1)}
 const out=path.resolve(arg('out',path.join(ROOT,'sim/out/fight_logs'))),file=path.join(out,'rounds.jsonl');
 fs.mkdirSync(out,{recursive:true});

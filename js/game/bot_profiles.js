@@ -8,20 +8,17 @@
 //   sk[i]   dmax: cast when the target is closer; hp: self-cast "when hurt" skills below this health fraction;
 //           cc/spent: chance to cast anyway while the opponent is NOT stunned/rooted/feared or still has a dash
 //           (humans wait for that moment); next {j,p}: right after it, cast skill j with chance p; lead: as above, per skill
-// Built 2026-12-04 from 61 rounds (11667 samples).
-const BOT_PROF = {
-  18: {
-    'rounds': 57,
-    'samples': 11185,
-    'keep': 5.57,
-    'kite': 6.08,
-    'sk': [
-      { 'n': 90, 'dmax': 7.76, 'hp': 0.84, 'lead': 0 },
-      { 'n': 85, 'dmax': 10.67, 'hp': 0.92, 'lead': 0 },
-      { 'n': 83, 'dmax': 12.08, 'hp': 0.92, 'spent': 0.45, 'lead': 0 },
-    ],
-    'lead': 0,
-    'strafe': 0.54,
-    'build': { '1': [1.55, 1.12, 2.3], '2': [1.93, 1.41, 2.49], '3': [2.04, 1.37, 3.43] },
-  },
+// Built 2026-12-04 from 132 rounds (54787 samples).
+const BOT_PROF={
+ 0:{"rounds":25,"samples":14827,"keep":8.36,"kite":9.69,"sk":[{"n":39,"dmax":3.38,"hp":0.76,"lead":0},{"n":52,"dmax":8.93,"hp":0.7,"lead":0},{"n":53,"dmax":8.77,"hp":0.73,"lead":0}],"lead":0,"dodge":{"p":0.04,"side":0.14},"strafe":0.33,"gap":{"min":5.64,"max":7.54}},
+ 1:{"rounds":10,"samples":5446,"keep":6.67,"kite":5.56,"sk":[{"n":34,"dmax":11.35,"hp":1,"spent":0.39,"next":{"j":2,"p":0.39},"lead":0.28},null,{"n":28,"dmax":15.3,"hp":1}],"lead":0,"strafe":0.48},
+ 3:{"rounds":17,"samples":6291,"keep":6.91,"kite":6.16,"sk":[{"n":66,"dmax":12.88,"hp":0.87,"lead":0.36},{"n":53,"dmax":10.58,"hp":0.8,"lead":0.14},{"n":53,"dmax":10.5,"hp":0.84,"lead":0.72}],"lead":0,"dodge":{"p":0.03,"side":0.35},"strafe":0.54},
+ 4:{"rounds":6,"samples":2487,"keep":10.03,"kite":7.27,"lead":0,"strafe":0.56},
+ 6:{"rounds":14,"samples":2257,"keep":9.7,"kite":7.47,"sk":[{"n":23,"dmax":13.36,"hp":1,"spent":0.34,"lead":0},null,null],"lead":0,"strafe":0.39},
+ 7:{"rounds":3,"samples":1836,"keep":11.28,"kite":11.22,"lead":0,"strafe":0.79},
+ 11:{"rounds":3,"samples":667,"keep":10.09,"kite":8.84,"lead":0},
+ 13:{"rounds":3,"samples":667,"keep":10.95,"kite":11.06,"lead":0},
+ 16:{"rounds":5,"samples":2948,"keep":6.47,"kite":6.23,"sk":[{"n":37,"dmax":9.92,"hp":0.96,"lead":0.04},null,null],"lead":0,"strafe":0.65},
+ 17:{"rounds":12,"samples":3050,"keep":8.4,"kite":6.45,"sk":[{"n":31,"dmax":11.66,"hp":1,"lead":0},{"n":30,"dmax":15.32,"hp":1,"lead":0.45},{"n":28,"dmax":16.36,"hp":1,"lead":0.1}],"lead":0,"strafe":0.62},
+ 18:{"rounds":66,"samples":13876,"keep":5.78,"kite":5.94,"sk":[{"n":113,"dmax":8.1,"hp":0.84,"lead":0},{"n":100,"dmax":10.87,"hp":0.88,"lead":0},{"n":96,"dmax":11.44,"hp":0.85,"lead":0}],"lead":0,"dodge":{"p":0.01,"side":0.41},"strafe":0.56,"gap":{"min":6.66,"max":10.05},"build":{"1":[1.61,1.11,2.24],"2":[2.28,1.31,2.27],"3":[2.33,1.31,3.22]}}
 };
