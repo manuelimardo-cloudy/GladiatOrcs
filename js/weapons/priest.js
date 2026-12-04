@@ -1080,6 +1080,9 @@ for (const [kind, slot] of [
     view: priestView, // aim preview
   });
 }
+// Particle rolls per frame of the shield bubble, and particles per second of each roll.
+const PR_BUBBLE_ROLLS = 10;
+const PR_BUBBLE_RATE = 25;
 // Power Shield bubble: white and gold; the empowered one is dark violet with green (heal), red (health), blue (mana) rings.
 function priestBubble(isEmpowered) {
   const group = new THREE.Group();
@@ -1107,6 +1110,9 @@ function priestBubble(isEmpowered) {
     [PI / 2, 0, isEmpowered ? PRIEST_REGEN_GREEN : PRIEST_YELLOW],
     [0.35, 0.5, isEmpowered ? PRIEST_REGEN_RED : PRIEST_WHITE],
     [-0.4, -0.6, isEmpowered ? PRIEST_REGEN_BLUE : PRIEST_GOLD],
+    [1.05, -0.25, isEmpowered ? PRIEST_REGEN_GREEN : PRIEST_YELLOW],
+    [-1.1, 0.35, isEmpowered ? PRIEST_REGEN_RED : PRIEST_WHITE],
+    [0.2, 1.2, isEmpowered ? PRIEST_REGEN_BLUE : PRIEST_GOLD],
   ];
   for (const [rotationX, rotationZ, ringColor] of ringSpecs) {
     const ring = mesh(geo('Torus', 1.26, 0.028, 5, 40), 0, 0, 0, 0, prMat(ringColor, 0.65));
@@ -1160,19 +1166,22 @@ function priestPlayerFx(pl, dt) {
     bubble.position.set(position.x, 0, position.z);
     bubble.userData.rings.rotation.y = seconds * 1.8;
     bubble.scale.setScalar(1 + 0.03 * Math.sin(seconds * 5));
-    if (often(16, dt)) {
-      const angle = rnd(0, PI * 2);
-      const radius = rnd(0.3, 1.2);
-      const glowX = position.x + Math.cos(angle) * radius;
-      const glowY = rnd(0.1, 1.4);
-      const glowZ = position.z + Math.sin(angle) * radius;
-      let glowColor;
-      if (hasEmpoweredShield) {
-        glowColor = [PRIEST_REGEN_GREEN, PRIEST_REGEN_RED, PRIEST_REGEN_BLUE, PRIEST_VIOLET][(Math.random() * 4) | 0];
-      } else {
-        glowColor = Math.random() < 0.5 ? PRIEST_WHITE : PRIEST_YELLOW;
+    // Several independent rolls, so the particle density holds even at low frame rates.
+    for (let roll = 0; roll < PR_BUBBLE_ROLLS; roll++) {
+      if (often(PR_BUBBLE_RATE, dt)) {
+        const angle = rnd(0, PI * 2);
+        const radius = rnd(0.3, 1.2);
+        const glowX = position.x + Math.cos(angle) * radius;
+        const glowY = rnd(0.1, 1.4);
+        const glowZ = position.z + Math.sin(angle) * radius;
+        let glowColor;
+        if (hasEmpoweredShield) {
+          glowColor = [PRIEST_REGEN_GREEN, PRIEST_REGEN_RED, PRIEST_REGEN_BLUE, PRIEST_VIOLET][(Math.random() * 4) | 0];
+        } else {
+          glowColor = Math.random() < 0.5 ? PRIEST_WHITE : PRIEST_YELLOW;
+        }
+        glow(glowX, glowY, glowZ, glowColor, { vy: rnd(1.4, 2.8), size: rnd(0.16, 0.3), life: rnd(0.6, 1) });
       }
-      glow(glowX, glowY, glowZ, glowColor, { vy: rnd(1.4, 2.8), size: rnd(0.16, 0.3), life: rnd(0.6, 1) });
     }
   } else if (playerFx.bubble) {
     kill(playerFx.bubble);
