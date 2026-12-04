@@ -23,7 +23,7 @@
 //  STATS (percentages are fractions: 0.25 = 25 %)
 //    damage              = attack damage (AD): added directly, the same for all classes
 //    power               = ability power (AP): improves ability damage
-//    strength, agility, intelligence = attribute points (what each one adds: ATTR_PER in balance_orcs.js)
+//    strength, agility, intelligence = attribute points (what each one adds: ATTR_PER in orc_stats.js)
 //    defense             = defense
 //    health, mana        = max health and mana
 //    moveSpeed           = % movement speed
@@ -32,7 +32,7 @@
 //    manaPerSecond       = mana regenerated per second
 //    regenMana           = % mana regeneration
 //    experience          = % extra experience
-//    block               = block chance (a block ignores the % of damage given by BLOCK_REDUCE in balance_orcs.js; in texts use {BLOCK_REDUCE%})
+//    block               = block chance (a block ignores the % of damage given by BLOCK_REDUCE in orc_stats.js; in texts use {BLOCK_REDUCE%})
 //    manaPerStrike       = mana recovered on each attack
 //    stealHealthAura     = % of damage nearby allies (and you) steal as health
 //    damageAura          = % extra damage for all allies

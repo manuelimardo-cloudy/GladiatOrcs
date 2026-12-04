@@ -1,90 +1,432 @@
 // Guardian shield skills, defensive buffs and the protective circle.
-// GCIR (defensive circle), DSTANCE (defensive stance) and SHIELD_BASH (shield bash) are defined in balance_orcs.js.
 // Damage cut of the defensive stance per damage kind: weaker in the arena.
-const stanceCut=()=>ARENA.on?nv(ARENA_SETTINGS,2).positionDefensive:nv(DSTANCE,2).cut;
-const bashDmg=()=>{const c=nv(SHIELD_BASH,0);return(P.max*c.healthMax+abilityDmg(c.damage,c.ap))*skillDmgMult()};
-function guardSkill(i){const p=P.p;
- if(i==0){const c=nv(SHIELD_BASH,0);P.bash={t:c.dash/c.dashVel,a:P.g.rotation.y,d:bashDmg()};P.dest=null;burst(p,0x6ab0ff,8)}
- if(i==1){const c=nv(GCIR,1);P.gcT=c.dur*TS;P.gcR=c.r;ring(p.x,p.z,P.gcR,0x6ab0ff);burst(p,0x6ab0ff,14)}
- if(i==2){const c=nv(DSTANCE,2);P.dstT=c.dur*TS;P.dstH=c.regen+apAdd(c.apHeal);ring(p.x,p.z,2,0xffd860);burst(p,0xffd860,14);pop(p,lk('float.defensive_stance'),'#ffd860')}}
+const stanceCut = () => (ARENA.on ? nv(ARENA_SETTINGS, 2).positionDefensive : nv(DSTANCE, 2).cut);
+// Shield bash damage: a share of max health plus the ability damage.
+const bashDmg = () => {
+  const balanceRow = nv(SHIELD_BASH, 0);
+  return (P.max * balanceRow.healthMax + abilityDmg(balanceRow.damage, balanceRow.ap)) * skillDmgMult();
+};
+// Skill hook: 0 shield bash, 1 defensive circle, 2 defensive stance.
+function guardSkill(skillIndex) {
+  const playerPos = P.p;
+  if (skillIndex == 0) {
+    const balanceRow = nv(SHIELD_BASH, 0);
+    P.bash = { t: balanceRow.dash / balanceRow.dashVel, a: P.g.rotation.y, d: bashDmg() };
+    P.dest = null;
+    burst(playerPos, 0x6ab0ff, 8);
+  }
+  if (skillIndex == 1) {
+    const balanceRow = nv(GCIR, 1);
+    P.gcT = balanceRow.dur * TS;
+    P.gcR = balanceRow.r;
+    ring(playerPos.x, playerPos.z, P.gcR, 0x6ab0ff);
+    burst(playerPos, 0x6ab0ff, 14);
+  }
+  if (skillIndex == 2) {
+    const balanceRow = nv(DSTANCE, 2);
+    P.dstT = balanceRow.dur * TS;
+    P.dstH = balanceRow.regen + apAdd(balanceRow.apHeal);
+    ring(playerPos.x, playerPos.z, 2, 0xffd860);
+    burst(playerPos, 0xffd860, 14);
+    pop(playerPos, lk('float.defensive_stance'), '#ffd860');
+  }
+}
 // --- Shield bash: a short dash (stops on the first body) and then the blow, which stuns ---
-function bashTick(dt){const b=P.bash,c=nv(SHIELD_BASH,0);if(ARENA.on&&P.pvpE&&P.pvpE._st>0){P.bash=null;return}
- const s=Math.min(dt,b.t)*c.dashVel,x=P.p.x+Math.sin(b.a)*s,z=P.p.z+Math.cos(b.a)*s,stop=blockedAt(x,z,P.p.x,P.p.z,PCR,P);b.t-=dt;P.g.rotation.y=b.a;
- if(!stop){P.p.x=x;P.p.z=z;solid(P.p,PCR)}
- if(stop||b.t<=0){P.bash=null;tmRun('s0',null,()=>bashHit(b))}}
-function bashHit(b){const w=WPN[P.w];P.g.rotation.y=b.a;slash(w);P.sw=.16;arcHit(nv(SHIELD_BASH,0).arc,w.rng,b.d,0,0,bashShove);V_('bash',pid())}
-// Knockback and stun. kbShove (knockback.js) throws the target and reports whether a wall, pillar or arena edge will stop it;
-// the longer wall stun lands when it crashes.
-function bashShove(e){const c=nv(SHIELD_BASH,0),free=!(e.dead||e.t.crate||e.pvp&&(e.pl.dash>0||e.pl.inv>0||ARENA.frz>0));
- const stun=s=>{const d=s*TS;e.stun=Math.max(e.stun||0,d);e.dz=Math.max(e.dz||0,d);e.ap=0};
- const wall=kbShove(e,P.p,c.knockback,()=>{if(!free)return;stun(c.wall);pop(e.g.position,lk('float.into_the_wall'),'#ffe860');burst(e.g.position,0xfff6a0,14)});
- if(free&&!wall)stun(c.stun)}
+function bashTick(dt) {
+  const bash = P.bash;
+  const balanceRow = nv(SHIELD_BASH, 0);
+  if (ARENA.on && P.pvpE && P.pvpE._st > 0) {
+    P.bash = null;
+    return;
+  }
+  const stepDistance = Math.min(dt, bash.t) * balanceRow.dashVel;
+  const x = P.p.x + Math.sin(bash.a) * stepDistance;
+  const z = P.p.z + Math.cos(bash.a) * stepDistance;
+  const isBlocked = blockedAt(x, z, P.p.x, P.p.z, PCR, P);
+  bash.t -= dt;
+  P.g.rotation.y = bash.a;
+  if (!isBlocked) {
+    P.p.x = x;
+    P.p.z = z;
+    solid(P.p, PCR);
+  }
+  if (isBlocked || bash.t <= 0) {
+    P.bash = null;
+    tmRun('s0', null, () => bashHit(bash));
+  }
+}
+// The blow at the end of the dash: arc hit that shoves and stuns.
+function bashHit(bash) {
+  const weapon = WPN[P.w];
+  P.g.rotation.y = bash.a;
+  slash(weapon);
+  P.sw = 0.16;
+  arcHit(nv(SHIELD_BASH, 0).arc, weapon.rng, bash.d, 0, 0, bashShove);
+  V_('bash', pid());
+}
+// Knockback and stun. kbShove (knockback.js) reports whether a wall, pillar or arena edge stops the target;
+// if so, the longer wall stun lands on the crash.
+function bashShove(e) {
+  const balanceRow = nv(SHIELD_BASH, 0);
+  const isStunnable = !(e.dead || e.t.crate || (e.pvp && (e.pl.dash > 0 || e.pl.inv > 0 || ARENA.frz > 0)));
+  // Stuns the target for the given time units.
+  const applyStun = (stunTime) => {
+    const stunDuration = stunTime * TS;
+    e.stun = Math.max(e.stun || 0, stunDuration);
+    e.dz = Math.max(e.dz || 0, stunDuration);
+    e.ap = 0;
+  };
+  const hitWall = kbShove(e, P.p, balanceRow.knockback, () => {
+    if (!isStunnable) {
+      return;
+    }
+    applyStun(balanceRow.wall);
+    pop(e.g.position, lk('float.into_the_wall'), '#ffe860');
+    burst(e.g.position, 0xfff6a0, 14);
+  });
+  if (isStunnable && !hitWall) {
+    applyStun(balanceRow.stun);
+  }
+}
 // --- Parry: a click while the defensive circle is up sends back the projectiles that enter it at that moment ---
-function guardParry(){if(P.w!=5||!(P.gcR>0)||P.down||P.cube>0||ARENA.on&&(ARENA.frz>0||P.pvpE&&P.pvpE._st>0))return;
- if(P.parryT!=null&&T-P.parryT<nv(DEFLECT,1).wait*TS)return;P.parryT=T}
-// true when projectile a entered g's circle close enough (before or after) to g's click.
-function parried(a,g,tol){const p=a.m.position;if(Math.hypot(p.x-g.p.x,p.z-g.p.z)>g.gcR){if(a.gcIn)a.gcIn.delete(g);return false}
- const m=a.gcIn||(a.gcIn=new Map());if(!m.has(g))m.set(g,T);return g.parryT!=null&&Math.abs(g.parryT-m.get(g))<=tol}
-// Unit direction and distance from p back to the shooter; straight back if the shooter is gone.
-function backDir(p,to,vx,vz){const dx=to?to.x-p.x:-vx,dz=to?to.z-p.z:-vz,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l,d:to?l:10}}
-// Projectiles with a velocity vector: monster shots (AW) and rival arrows, orbs, fireballs, ice and stars.
-function turnBack(a,to){const p=a.m.position,s=a.v.length(),u=backDir(p,to,a.v.x,a.v.z);a.v.set(u.x*s,0,u.z*s);a.life=u.d/s+.3;a.m.rotation.y=Math.atan2(u.x,u.z)}
-function parryDone(a,g){a.gcIn=null;g.gcT+=nv(DEFLECT,1,g).extra*TS;const p=a.m.position;ring(p.x,p.z,1.2,0xbfe0ff);burst(p,0xbfe0ff,10);pop(g.p,lk('float.reflected'),'#bfe0ff');SFX.hit()}
-// Host/solo, before any projectile moves.
-function reflectTick(){for(const g of PL){if(g.w!=5||!(g.gcR>0)||g.down||g.gone)continue;
- const dv=nv(DEFLECT,1,g),tol=(dv.window+(g===LP||g.bot?0:dv.onlineMargin))*TS,rival=a=>ARENA.on&&a.ow&&!ally(a.ow,g),from=a=>a.ow.down||a.ow.gone?null:a.ow.p;
- for(const a of AW)if(!a.back&&parried(a,g,tol)){turnBack(a,a.src&&!a.src.dead?a.src.g.position:null);a.back=g;a.d*=dv.dm;parryDone(a,g)}
- for(const L of[PA,FB,FBL,IBL,ISS,BDW,PRB])for(const a of L)if(rival(a)&&parried(a,g,tol)){turnBack(a,from(a));a.ow=g;a.d*=dv.dm;if(a.db)a.db*=dv.dm;a.src='s1';if(a.h)a.h=a.h instanceof Set?new Set():[];if(L===FB){a.tg=null;a.tot=0}parryDone(a,g)}
- // Potions (only the harmful ones) are lobbed back to their thrower.
- for(const a of PTL)if((a.k==0||a.k==2)&&rival(a)&&parried(a,g,tol)){const p=a.m.position,to=a.ow.p,l=Math.hypot(to.x-p.x,to.z-p.z);
-  a.fx=p.x;a.fz=p.z;a.tx=to.x;a.tz=to.z;a.t=0;a.dur=Math.max(.3,l/ALC.sp);a.h=1+l*.18;a.ow=g;parryDone(a,g)}
- // Hooks and blades advance along a line from their origin.
- for(const L of[NHK,DKN])for(const a of L)if(rival(a)&&parried(a,g,tol)){const p=a.m.position,u=backDir(p,from(a),a.sx,a.sz);
-  a.x=p.x;a.z=p.z;a.sx=u.x;a.sz=u.z;a.s=0;a.ow=g;a.m.rotation.y=Math.atan2(u.x,u.z);parryDone(a,g)}}}
+// Click while the circle is up: records the parry time (respecting the wait between parries).
+function guardParry() {
+  const isArenaLocked = ARENA.on && (ARENA.frz > 0 || (P.pvpE && P.pvpE._st > 0));
+  if (P.w != 5 || !(P.gcR > 0) || P.down || P.cube > 0 || isArenaLocked) {
+    return;
+  }
+  if (P.parryT != null && T - P.parryT < nv(DEFLECT, 1).wait * TS) {
+    return;
+  }
+  P.parryT = T;
+}
+// True when the projectile entered guardian's circle close enough (before or after) to the guardian's click.
+function parried(projectile, guardian, tolerance) {
+  const position = projectile.m.position;
+  if (Math.hypot(position.x - guardian.p.x, position.z - guardian.p.z) > guardian.gcR) {
+    if (projectile.gcIn) {
+      projectile.gcIn.delete(guardian);
+    }
+    return false;
+  }
+  if (!projectile.gcIn) {
+    projectile.gcIn = new Map();
+  }
+  const entryTimes = projectile.gcIn;
+  if (!entryTimes.has(guardian)) {
+    entryTimes.set(guardian, T);
+  }
+  return guardian.parryT != null && Math.abs(guardian.parryT - entryTimes.get(guardian)) <= tolerance;
+}
+// Unit direction and distance from position back to the shooter; straight back if the shooter is gone.
+function backDir(position, shooterPos, velocityX, velocityZ) {
+  const dx = shooterPos ? shooterPos.x - position.x : -velocityX;
+  const dz = shooterPos ? shooterPos.z - position.z : -velocityZ;
+  const length = Math.hypot(dx, dz) || 1;
+  return { x: dx / length, z: dz / length, d: shooterPos ? length : 10 };
+}
+// Projectiles with a velocity vector: monster shots (AW) and rival arrows, orbs, fireballs, ice, stars.
+function turnBack(projectile, shooterPos) {
+  const position = projectile.m.position;
+  const speed = projectile.v.length();
+  const backDirection = backDir(position, shooterPos, projectile.v.x, projectile.v.z);
+  projectile.v.set(backDirection.x * speed, 0, backDirection.z * speed);
+  projectile.life = backDirection.d / speed + 0.3;
+  projectile.m.rotation.y = Math.atan2(backDirection.x, backDirection.z);
+}
+// Finishes a parry: clears the entry record, extends the circle and plays the feedback.
+function parryDone(projectile, guardian) {
+  projectile.gcIn = null;
+  guardian.gcT += nv(DEFLECT, 1, guardian).extra * TS;
+  const position = projectile.m.position;
+  ring(position.x, position.z, 1.2, 0xbfe0ff);
+  burst(position, 0xbfe0ff, 10);
+  pop(guardian.p, lk('float.reflected'), '#bfe0ff');
+  SFX.hit();
+}
+// Host/solo, before any projectile moves: sends back every parried projectile of every guardian's circle.
+function reflectTick() {
+  for (const guardian of PL) {
+    if (guardian.w != 5 || !(guardian.gcR > 0) || guardian.down || guardian.gone) {
+      continue;
+    }
+    const deflectRow = nv(DEFLECT, 1, guardian);
+    const isLocalOrBot = guardian === LP || guardian.bot;
+    const tolerance = (deflectRow.window + (isLocalOrBot ? 0 : deflectRow.onlineMargin)) * TS;
+    const isRivalShot = (projectile) => ARENA.on && projectile.ow && !ally(projectile.ow, guardian);
+    const shooterPosOf = (projectile) => {
+      if (projectile.ow.down || projectile.ow.gone) {
+        return null;
+      }
+      return projectile.ow.p;
+    };
+    for (const shot of AW) {
+      if (!shot.back && parried(shot, guardian, tolerance)) {
+        const hasLiveSource = shot.src && !shot.src.dead;
+        turnBack(shot, hasLiveSource ? shot.src.g.position : null);
+        shot.back = guardian;
+        shot.d *= deflectRow.dm;
+        parryDone(shot, guardian);
+      }
+    }
+    for (const projectileList of [PA, FB, FBL, IBL, ISS, BDW, PRB]) {
+      for (const projectile of projectileList) {
+        if (isRivalShot(projectile) && parried(projectile, guardian, tolerance)) {
+          turnBack(projectile, shooterPosOf(projectile));
+          projectile.ow = guardian;
+          projectile.d *= deflectRow.dm;
+          if (projectile.db) {
+            projectile.db *= deflectRow.dm;
+          }
+          projectile.src = 's1';
+          if (projectile.h) {
+            projectile.h = projectile.h instanceof Set ? new Set() : [];
+          }
+          if (projectileList === FB) {
+            projectile.tg = null;
+            projectile.tot = 0;
+          }
+          parryDone(projectile, guardian);
+        }
+      }
+    }
+    // Potions (only the harmful ones) are lobbed back to their thrower.
+    for (const potion of PTL) {
+      if ((potion.k == 0 || potion.k == 2) && isRivalShot(potion) && parried(potion, guardian, tolerance)) {
+        const position = potion.m.position;
+        const throwerPos = potion.ow.p;
+        const distance = Math.hypot(throwerPos.x - position.x, throwerPos.z - position.z);
+        potion.fx = position.x;
+        potion.fz = position.z;
+        potion.tx = throwerPos.x;
+        potion.tz = throwerPos.z;
+        potion.t = 0;
+        potion.dur = Math.max(0.3, distance / ALC.sp);
+        potion.h = 1 + distance * 0.18;
+        potion.ow = guardian;
+        parryDone(potion, guardian);
+      }
+    }
+    // Hooks and blades advance along a line from their origin.
+    for (const lineProjectiles of [NHK, DKN]) {
+      for (const projectile of lineProjectiles) {
+        if (isRivalShot(projectile) && parried(projectile, guardian, tolerance)) {
+          const position = projectile.m.position;
+          const backDirection = backDir(position, shooterPosOf(projectile), projectile.sx, projectile.sz);
+          projectile.x = position.x;
+          projectile.z = position.z;
+          projectile.sx = backDirection.x;
+          projectile.sz = backDirection.z;
+          projectile.s = 0;
+          projectile.ow = guardian;
+          projectile.m.rotation.y = Math.atan2(backDirection.x, backDirection.z);
+          parryDone(projectile, guardian);
+        }
+      }
+    }
+  }
+}
 // A returned monster shot hits monsters instead of players. Returns true when it is spent.
-function backShot(a,dt){return withPS(a.back,'s1',()=>{const p=a.m.position,n=Math.max(1,Math.ceil(a.v.length()*dt/.4));a.life-=dt;let x=false,hit=null;
- for(let s=0;s<n&&!x;s++){p.addScaledVector(a.v,dt/n);hit=E.find(e=>!e.dead&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<.25+e.cr);x=!!hit||inPillar(p)}
- x=x||a.life<=0;
- if(x&&a.r){ring(p.x,p.z,a.r,0xa040ff);V_('shadowboom',p.x,p.z,a.r);SFX.shadowboom();eachE(p.x,p.z,a.r,e=>hurt(e,a.d,false))}else if(hit)hurt(hit,a.d,false);
- return x})}
-function guardTick(dt){
- if(P.bash)bashTick(dt);
- if(P.gcT>0){P.gcT-=dt;if(P.gcT<=0)P.gcR=0}
- if(P.dstT>0){const t=Math.min(dt,P.dstT);P.dstT-=dt;tmHeal(P,P.dstH*arHeal()*t/TS,'s2')}}
-function guardEnd(pl){pl.gcT=pl.gcR=pl.dstT=0;pl.bash=pl.parryT=null}
+function backShot(shot, dt) {
+  return withPS(shot.back, 's1', () => {
+    const position = shot.m.position;
+    const subSteps = Math.max(1, Math.ceil((shot.v.length() * dt) / 0.4));
+    shot.life -= dt;
+    let isSpent = false;
+    let hitEnemy = null;
+    for (let subStep = 0; subStep < subSteps && !isSpent; subStep++) {
+      position.addScaledVector(shot.v, dt / subSteps);
+      hitEnemy = E.find((e) => !e.dead && Math.hypot(position.x - e.g.position.x, position.z - e.g.position.z) < 0.25 + e.cr);
+      isSpent = !!hitEnemy || inPillar(position);
+    }
+    isSpent = isSpent || shot.life <= 0;
+    if (isSpent && shot.r) {
+      ring(position.x, position.z, shot.r, 0xa040ff);
+      V_('shadowboom', position.x, position.z, shot.r);
+      SFX.shadowboom();
+      eachE(position.x, position.z, shot.r, (e) => hurt(e, shot.d, false));
+    } else if (hitEnemy) {
+      hurt(hitEnemy, shot.d, false);
+    }
+    return isSpent;
+  });
+}
+// Per-frame for each guardian: runs the bash dash, the circle timer and the stance regeneration.
+function guardTick(dt) {
+  if (P.bash) {
+    bashTick(dt);
+  }
+  if (P.gcT > 0) {
+    P.gcT -= dt;
+    if (P.gcT <= 0) {
+      P.gcR = 0;
+    }
+  }
+  if (P.dstT > 0) {
+    const healTime = Math.min(dt, P.dstT);
+    P.dstT -= dt;
+    tmHeal(P, (P.dstH * arHeal() * healTime) / TS, 's2');
+  }
+}
+// Class end hook: clears circle, stance, bash and parry state.
+function guardEnd(pl) {
+  pl.gcT = 0;
+  pl.gcR = 0;
+  pl.dstT = 0;
+  pl.bash = null;
+  pl.parryT = null;
+}
 // true if the player stands inside any living guardian's circle (circles do not stack).
-const inGuardCircle=pl=>PL.some(g=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR);
-// Block of a guardian's circle (grows with its AP); the best of the circles covering pl, 0 outside all of them.
-const circleBlock=g=>{const c=nv(GCIR,1,g);return Math.min(1,c.block+apAdd(c.apBlock,g))};
-const guardBlock=pl=>PL.reduce((m,g)=>ally(g,pl)&&g.gcR>0&&!g.down&&dist(g.p,pl.p)<=g.gcR?Math.max(m,circleBlock(g)):m,0);
+const inGuardCircle = (pl) => PL.some((g) => ally(g, pl) && g.gcR > 0 && !g.down && dist(g.p, pl.p) <= g.gcR);
+// Block of a guardian's circle (grows with its AP): best circle covering pl, 0 outside all.
+const circleBlock = (guardian) => {
+  const balanceRow = nv(GCIR, 1, guardian);
+  return Math.min(1, balanceRow.block + apAdd(balanceRow.apBlock, guardian));
+};
+// Best circle block covering the player (0 outside all circles).
+const guardBlock = (pl) => {
+  let bestBlock = 0;
+  for (const guardian of PL) {
+    const isCovering = ally(guardian, pl) && guardian.gcR > 0 && !guardian.down && dist(guardian.p, pl.p) <= guardian.gcR;
+    if (isCovering) {
+      bestBlock = Math.max(bestBlock, circleBlock(guardian));
+    }
+  }
+  return bestBlock;
+};
 // Damage multiplier for the acting player; kind is 'melee', 'proj' or 'skill'.
-function guardMult(kind){let m=1;if(P.dstT>0)m*=1-(stanceCut()[kind]||0);return m*(1-guardBlock(P))}
+function guardMult(kind) {
+  let multiplier = 1;
+  if (P.dstT > 0) {
+    multiplier *= 1 - (stanceCut()[kind] || 0);
+  }
+  return multiplier * (1 - guardBlock(P));
+}
 // Circle visual, driven by pl.gcR so host and guests draw it the same way.
-function guardFx(){skinFx();for(const pl of PL){const on=pl.gcR>0&&!pl.down&&!pl.gone;
- if(on&&!pl.gcm)pl.gcm=marker(pl.p.x,pl.p.z,1,.06,0x6ab0ff,.85,.18);
- if(!pl.gcm)continue;pl.gcm.visible=on;
- if(on){pl.gcm.position.set(pl.p.x,.08,pl.p.z);pl.gcm.scale.setScalar(pl.gcR)}}}
+function guardFx() {
+  skinFx();
+  for (const pl of PL) {
+    const isActive = pl.gcR > 0 && !pl.down && !pl.gone;
+    if (isActive && !pl.gcm) {
+      pl.gcm = marker(pl.p.x, pl.p.z, 1, 0.06, 0x6ab0ff, 0.85, 0.18);
+    }
+    if (!pl.gcm) {
+      continue;
+    }
+    pl.gcm.visible = isActive;
+    if (isActive) {
+      pl.gcm.position.set(pl.p.x, 0.08, pl.p.z);
+      pl.gcm.scale.setScalar(pl.gcR);
+    }
+  }
+}
 // Stoneskin visual, driven by pl.skinOn so host and guests draw it the same way.
-// skinStone is also what the break effect (VX.rocks) throws, so the stones fly off from where they were orbiting.
-const SKIN_N=28,SKIN_R=.85,SKIN_SPIN=2,SKIN_FAST=5; // SKIN_FAST: extra spin multiplier reached at the moment of explosion
-const skinStone=j=>{const a=j*PI*2/SKIN_N;return I(j%2?.22:.3,j%2?0x8a8e98:0x6a6e76,Math.cos(a)*SKIN_R,.6+(j%3)*.55,Math.sin(a)*SKIN_R)};
-function skinFx(){for(const pl of PL){const on=pl.skinOn&&!pl.down&&!pl.gone;
- if(on&&!pl.skm){const g=pl.skm=new THREE.Group();for(let j=0;j<SKIN_N;j++)g.add(skinStone(j));S.add(g)}
- if(!pl.skm)continue;pl.skm.visible=on;
- if(on){const u=pl.skm.userData,k=pl.skin,w=STONESKIN.warning*TS,fast=k&&k.t<w?1+SKIN_FAST*(1-Math.max(0,k.t)/w):1;
-  u.a=(u.a||0)+(u.T0==null?0:Math.max(0,T-u.T0))*SKIN_SPIN*fast;u.T0=T;
-  pl.skm.position.set(pl.p.x,0,pl.p.z);pl.skm.rotation.y=u.a}else pl.skm.userData.T0=null}}
-classHooks({end:guardEnd,playerTick:guardTick});
-defClass(5,{skill:guardSkill,pose:[0,'raise','shout']});
-defDamage({in:(pl,kind)=>guardMult(kind)});
-defShield(hpShield('skin',{order:4,color:'#d8d0b8'}));
-defClass(5,{noAttack:()=>!!P.bash,onDash:()=>{P.bash=null}});
-// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
-defClass(5,{tips:({SHIELD_BASH,DEFLECT,GCIR,DSTANCE,ARENA_SETTINGS,D,sk,f})=>[
-[tl('skill.shield_bash'),tl('skill.dash_of_toward_the_cursor_stops',[f(SHIELD_BASH.dash),SHIELD_BASH.arc,f(WPN[5].rng),f(SHIELD_BASH.knockback),rt(SHIELD_BASH.stun),rt(SHIELD_BASH.wall),nr(ARENA_SETTINGS.controls*100),nr(bashDmg()),dec(100*SHIELD_BASH.healthMax*sk),nr(D(SHIELD_BASH.damage,SHIELD_BASH.ap)*sk),apTxt(SHIELD_BASH.ap*sk)])],
-[tl('skill.defensive_circle'),tl('skill.for_s_a_circle_of_radius',[rt(GCIR.dur),f(GCIR.r),nr(circleBlock(P)*100),apPt(GCIR.apBlock),nr((DEFLECT.dm-1)*100),rt(DEFLECT.wait),dec(DEFLECT.extra)])],
-[tl('skill.defensive_stance'),tl('skill.for_s_you_take_melee_damage',[rt(DSTANCE.dur),nr(stanceCut().melee*100),nr(stanceCut().proj*100),nr(stanceCut().skill*100),f((DSTANCE.regen+apAdd(DSTANCE.apHeal))*arHeal()),apTxt(DSTANCE.apHeal*arHeal())])]]});
-defClass(5,{weaponName:'levelup.guardian_shield'});
+// skinStone is also what the break effect (VX.rocks) throws, so stones fly off from their orbit.
+const SKIN_N = 28; // stones orbiting
+const SKIN_R = 0.85; // orbit radius
+const SKIN_SPIN = 2; // spin speed (radians per second)
+const SKIN_FAST = 5; // extra spin multiplier reached at the moment of explosion
+// Builds stone number stoneIndex of the orbiting ring.
+const skinStone = (stoneIndex) => {
+  const orbitAngle = (stoneIndex * PI * 2) / SKIN_N;
+  return I(
+    stoneIndex % 2 ? 0.22 : 0.3,
+    stoneIndex % 2 ? 0x8a8e98 : 0x6a6e76,
+    Math.cos(orbitAngle) * SKIN_R,
+    0.6 + (stoneIndex % 3) * 0.55,
+    Math.sin(orbitAngle) * SKIN_R
+  );
+};
+// Per-frame: creates, shows, spins (faster when about to break) and hides each player's stone ring.
+function skinFx() {
+  for (const pl of PL) {
+    const isActive = pl.skinOn && !pl.down && !pl.gone;
+    if (isActive && !pl.skm) {
+      const stoneGroup = new THREE.Group();
+      pl.skm = stoneGroup;
+      for (let stoneIndex = 0; stoneIndex < SKIN_N; stoneIndex++) {
+        stoneGroup.add(skinStone(stoneIndex));
+      }
+      S.add(stoneGroup);
+    }
+    if (!pl.skm) {
+      continue;
+    }
+    pl.skm.visible = isActive;
+    if (isActive) {
+      const userData = pl.skm.userData;
+      const skin = pl.skin;
+      const warningTime = STONESKIN.warning * TS;
+      const isBreaking = skin && skin.t < warningTime;
+      const spinBoost = isBreaking ? 1 + SKIN_FAST * (1 - Math.max(0, skin.t) / warningTime) : 1;
+      userData.a = (userData.a || 0) + (userData.T0 == null ? 0 : Math.max(0, T - userData.T0)) * SKIN_SPIN * spinBoost;
+      userData.T0 = T;
+      pl.skm.position.set(pl.p.x, 0, pl.p.z);
+      pl.skm.rotation.y = userData.a;
+    } else {
+      pl.skm.userData.T0 = null;
+    }
+  }
+}
+// Class lifecycle: end and per-player tick.
+classHooks({ end: guardEnd, playerTick: guardTick });
+defClass(5, { skill: guardSkill, pose: [0, 'raise', 'shout'] });
+// Incoming damage multiplier from the stance and any covering circle.
+defDamage({ in: (pl, kind) => guardMult(kind) });
+defShield(hpShield('skin', { order: 4, color: '#d8d0b8' }));
+defClass(5, {
+  // Cannot attack while bashing.
+  noAttack: () => !!P.bash,
+  // Dashing cancels the bash.
+  onDash: () => {
+    P.bash = null;
+  },
+});
+// Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
+defClass(5, {
+  tips: ({ SHIELD_BASH, DEFLECT, GCIR, DSTANCE, ARENA_SETTINGS, D, sk, f }) => [
+    [
+      tl('skill.shield_bash'),
+      tl('skill.dash_of_toward_the_cursor_stops', [
+        f(SHIELD_BASH.dash),
+        SHIELD_BASH.arc,
+        f(WPN[5].rng),
+        f(SHIELD_BASH.knockback),
+        rt(SHIELD_BASH.stun),
+        rt(SHIELD_BASH.wall),
+        nr(ARENA_SETTINGS.controls * 100),
+        nr(bashDmg()),
+        dec(100 * SHIELD_BASH.healthMax * sk),
+        nr(D(SHIELD_BASH.damage, SHIELD_BASH.ap) * sk),
+        apTxt(SHIELD_BASH.ap * sk),
+      ]),
+    ],
+    [
+      tl('skill.defensive_circle'),
+      tl('skill.for_s_a_circle_of_radius', [
+        rt(GCIR.dur),
+        f(GCIR.r),
+        nr(circleBlock(P) * 100),
+        apPt(GCIR.apBlock),
+        nr((DEFLECT.dm - 1) * 100),
+        rt(DEFLECT.wait),
+        dec(DEFLECT.extra),
+      ]),
+    ],
+    [
+      tl('skill.defensive_stance'),
+      tl('skill.for_s_you_take_melee_damage', [
+        rt(DSTANCE.dur),
+        nr(stanceCut().melee * 100),
+        nr(stanceCut().proj * 100),
+        nr(stanceCut().skill * 100),
+        f((DSTANCE.regen + apAdd(DSTANCE.apHeal)) * arHeal()),
+        apTxt(DSTANCE.apHeal * arHeal()),
+      ]),
+    ],
+  ],
+});
+defClass(5, { weaponName: 'levelup.guardian_shield' });
 
 // Aim preview: the cone and dash of the shield bash. Returns null for the other skills.
 function guardianAimSpec(skillIndex) {
@@ -102,12 +444,56 @@ defClass(5, {
   // Melee hits of the guardian freeze the screen with the shield's own hit-stop value.
   holdAt: () => HIT_FX.hold.shieldAt,
 });
-// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
-defBuffs(12,(L,s,f1)=>{
- if(P.skin&&P.skin.hp>0){const k=P.skin;L.push({id:'ss',ic:'🪨',n:tl('skill.stoneskin'),v:''+nr(k.hp),t:k.t,T:k.dur,c:'#c8b890',tip:tl('buff.stoneskin_absorbs_the_next_damage_when',[nr(k.hp),rt(STONESKIN.warning),s(k.t)])})}});
-// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
-defBuffs(20,(L,s,f1)=>{
- if(P.dstT>0){const c=stanceCut(),h=f1(P.dstH*arHeal());L.push({id:'ds',ic:'🛡️',n:tl('skill.defensive_stance'),v:'+'+h+'/s',t:P.dstT,T:nv(DSTANCE,2).dur*TS,c:'#ffd860',tip:tl('buff.defensive_stance_melee_damage_projectile_damage',[nr(c.melee*100),nr(c.proj*100),nr(c.skill*100),h,s(P.dstT)])})}});
-// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
-defBuffs(57,(L,s,f1)=>{
- if(inGuardCircle(P))L.push({id:'gc',ic:'🔵',n:tl('skill.defensive_circle'),v:'−'+nr(guardBlock(P)*100)+'%',t:null,c:'#6ab0ff',tip:tl('buff.defensive_circle_blocks_of_the_damage',[nr(guardBlock(P)*100)])});});
+// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
+defBuffs(12, (L, s, f1) => {
+  if (P.skin && P.skin.hp > 0) {
+    const skin = P.skin;
+    L.push({
+      id: 'ss',
+      ic: '🪨',
+      n: tl('skill.stoneskin'),
+      v: '' + nr(skin.hp),
+      t: skin.t,
+      T: skin.dur,
+      c: '#c8b890',
+      tip: tl('buff.stoneskin_absorbs_the_next_damage_when', [nr(skin.hp), rt(STONESKIN.warning), s(skin.t)]),
+    });
+  }
+});
+// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
+defBuffs(20, (L, s, f1) => {
+  if (P.dstT > 0) {
+    const cut = stanceCut();
+    const healPerSecond = f1(P.dstH * arHeal());
+    L.push({
+      id: 'ds',
+      ic: '🛡️',
+      n: tl('skill.defensive_stance'),
+      v: '+' + healPerSecond + '/s',
+      t: P.dstT,
+      T: nv(DSTANCE, 2).dur * TS,
+      c: '#ffd860',
+      tip: tl('buff.defensive_stance_melee_damage_projectile_damage', [
+        nr(cut.melee * 100),
+        nr(cut.proj * 100),
+        nr(cut.skill * 100),
+        healPerSecond,
+        s(P.dstT),
+      ]),
+    });
+  }
+});
+// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
+defBuffs(57, (L, s, f1) => {
+  if (inGuardCircle(P)) {
+    L.push({
+      id: 'gc',
+      ic: '🔵',
+      n: tl('skill.defensive_circle'),
+      v: '−' + nr(guardBlock(P) * 100) + '%',
+      t: null,
+      c: '#6ab0ff',
+      tip: tl('buff.defensive_circle_blocks_of_the_damage', [nr(guardBlock(P) * 100)]),
+    });
+  }
+});

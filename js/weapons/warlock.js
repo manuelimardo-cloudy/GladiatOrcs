@@ -1,318 +1,1688 @@
 // Warlock grimoire (weapon 14): piercing blood bolt, curse stacks, blood orb, mark detonation and dread leap (fear).
-// WARLOCK is defined in balance_orcs.js. Times there are in seconds (multiplied by TS when used); "damage" is the damage (a list per level for skills).
+// WARLOCK is in class_stats/warlock.js (times in seconds, x TS when used; "damage" is a list per level for skills).
 // Curses live on the target, one entry per warlock: e.cu=[{ow,n,t,nx}]. The blood orb's damage over time is e.bdot.
 // Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer. The Priest's empowered shield uses it too.
-// BRB: blood shots in flight, BRT: blood trails (host/solo only). BRV: per player visuals, BRS: skulls over targets (everyone).
-const BRB=[],BRT=[],BRV=new Map(),BRS=new Map();
-// Blood clots dropped by detonated targets. BLB: simulation (host/solo), BLV: meshes (everyone, created and removed by effects).
-const BLB=[],BLV=new Map(),BLJ=.55,BLB2=.28,BLSC=1.6;let BLID=0;
-// Heals the warlock (scaled in the arena like every heal).
-const wlkHeal=(pl,h,src)=>pl.down||pl.gone?0:tmHeal(pl,h*arHeal(),src,pl);
-const BLOOD=0xc01020,BLOODL=0xff4050,BLOODD=0x5a0410,VIOLET=0x3a1250;
+// BRB: blood shots in flight. BLOOD_TRAILS: blood trails (host/solo only).
+// WARLOCK_VISUALS: per player visuals. CURSE_MARKERS: skulls over targets (everyone).
+// Network projectile kinds (wire ids) of the basic bolt and the blood orb.
+const BLOOD_BOLT_KIND = 22;
+const BLOOD_ORB_KIND = 23;
+const BRB = [];
+const BLOOD_TRAILS = [];
+const WARLOCK_VISUALS = new Map();
+const CURSE_MARKERS = new Map();
+// Blood clots dropped by detonated targets.
+// BLOOD_CLOTS: simulation (host/solo). CLOT_VIEWS: meshes (everyone, created and removed by effects).
+const BLOOD_CLOTS = [];
+const CLOT_VIEWS = new Map();
+const CLOT_HOP_SECONDS = 0.55; // seconds a clot hops out of the corpse
+const CLOT_BOUNCE_SECONDS = 0.28; // seconds of its landing bounce
+const CLOT_SCALE = 1.6; // clot mesh scale
+let lastClotId = 0;
+// Why a clot disappeared (the `how` argument of endBloodClot / wlkblobend).
+const CLOT_EXPIRED = 0;
+const CLOT_PICKED_UP = 1; // collected by its warlock
+const CLOT_STOMPED = 2; // destroyed by an enemy orc
+// Heals the warlock (scaled in the arena like every heal); returns the amount healed.
+function warlockHeal(player, amount, source) {
+  if (player.down || player.gone) {
+    return 0;
+  }
+  return tmHeal(player, amount * arHeal(), source, player);
+}
+const BLOOD = 0xc01020;
+const BLOOD_LIGHT = 0xff4050;
+const BLOOD_DARK = 0x5a0410;
+const VIOLET = 0x3a1250;
 
 // Skill damage ("damage" already at the skill's level) plus AP, for the acting player.
-const wlkDmg=(base,ap)=>(base+(P.ap||0)*ap)*skillDmgMult();
+const warlockSkillDamage = (base, ap) => (base + (P.ap || 0) * ap) * skillDmgMult();
 // A rival dashing, invulnerable or frozen by the countdown isn't hit by anything.
-const wlkDodged=e=>!!(e.pvp&&e.pl&&(e.pl.dash>0||e.pl.inv>0||e.pl.cube>0||ARENA.frz>0));
+function wlkDodged(target) {
+  if (!target.pvp || !target.pl) {
+    return false;
+  }
+  const rival = target.pl;
+  const isUntouchable = rival.dash > 0 || rival.inv > 0 || rival.cube > 0;
+  return isUntouchable || ARENA.frz > 0;
+}
 
 // --- Passive: warlock's curse ---
-function curseAdd(e,k=1){if(e.dead||e.t.crate||wlkDodged(e))return;const c=WARLOCK.curse,L=e.cu||(e.cu=[]);let q=L.find(o=>o.ow===P);
- if(!q)L.push(q={ow:P,n:0,t:0,nx:c.tick*TS});q.n=Math.min(c.max,q.n+k);q.t=c.dur*TS}
-const curseOf=(e,pl)=>{const q=e.cu&&e.cu.find(o=>o.ow===pl);return q?q.n:0};
-const curseMax=e=>e.cu?e.cu.reduce((m,q)=>Math.max(m,q.n),0):0;
+// Adds curse stacks from the acting player P to a target (capped), refreshing the duration.
+function curseAdd(target, stacks = 1) {
+  if (target.dead || target.t.crate || wlkDodged(target)) {
+    return;
+  }
+  const curseRow = WARLOCK.curse;
+  if (!target.cu) {
+    target.cu = [];
+  }
+  let curse = target.cu.find((entry) => entry.ow === P);
+  if (!curse) {
+    curse = { ow: P, n: 0, t: 0, nx: curseRow.tick * TS };
+    target.cu.push(curse);
+  }
+  curse.n = Math.min(curseRow.max, curse.n + stacks);
+  curse.t = curseRow.dur * TS;
+}
+// Curse stacks that a given warlock has on a target (0 if none).
+function curseOf(target, warlock) {
+  const curse = target.cu && target.cu.find((entry) => entry.ow === warlock);
+  if (!curse) {
+    return 0;
+  }
+  return curse.n;
+}
+// Highest curse stack count on a target from any warlock (0 if none).
+function curseMax(target) {
+  if (!target.cu) {
+    return 0;
+  }
+  return target.cu.reduce((highest, curse) => Math.max(highest, curse.n), 0);
+}
 // Progress (1..15) of a detonation being channelled on e, 0 if none (or if the channel was cancelled).
-const wlkDetK=e=>{const d=e.det;return d&&d.ow.chan===d?1+Math.floor(14*Math.max(0,Math.min(1,1-d.t/d.dur))):0};
+function wlkDetK(target) {
+  const detonation = target.det;
+  if (!detonation || detonation.ow.chan !== detonation) {
+    return 0;
+  }
+  const progress = Math.max(0, Math.min(1, 1 - detonation.t / detonation.dur));
+  return 1 + Math.floor(14 * progress);
+}
 // Per target, per frame (enemyStep / arenaTick): fear and trail slow timers, orb damage and curse ticks.
-function wlkStatus(e,dt){if(e.slowW>0)e.slowW-=dt;
- if(e.pvp){if(e._fear>0)e._fear=Math.max(0,e._fear-dt)}else if(e.fear>0)e.fear-=dt;
- if(e.bdot&&e.bdot.length){for(const o of e.bdot){o.t-=dt;while(o.t<=1e-6&&o.n>0){o.n--;o.t+=o.iv;withPS(o.ow,'s0',()=>hurt(e,o.per,false,1));if(!e.pvp&&e.dead)return}}e.bdot=e.bdot.filter(o=>o.n>0)}
- if(!e.cu||!e.cu.length)return;const c=WARLOCK.curse;
- for(const q of e.cu){q.t-=dt;q.nx-=dt;
-  // Marks being detonated don't run out before the channel ends.
-  if(wlkDetK(e)&&e.det.ow===q.ow)q.t=Math.max(q.t,c.tick*TS);
-  if(q.nx<=1e-6){q.nx+=c.tick*TS;const d=(c.damage+(q.ow.ap||0)*c.ap)*c.tick/c.dur*q.n;withPS(q.ow,'p',()=>hurt(e,d,false,1));if(!e.pvp&&e.dead)return}}
- e.cu=e.cu.filter(q=>q.t>1e-6)}
+function warlockStatusTick(target, dt) {
+  if (target.slowW > 0) {
+    target.slowW -= dt;
+  }
+  if (target.pvp) {
+    if (target._fear > 0) {
+      target._fear = Math.max(0, target._fear - dt);
+    }
+  } else if (target.fear > 0) {
+    target.fear -= dt;
+  }
+  if (target.bdot && target.bdot.length) {
+    for (const orbDot of target.bdot) {
+      orbDot.t -= dt;
+      while (orbDot.t <= 1e-6 && orbDot.n > 0) {
+        orbDot.n--;
+        orbDot.t += orbDot.iv;
+        withPS(orbDot.ow, 's0', () => hurt(target, orbDot.per, false, 1));
+        if (!target.pvp && target.dead) {
+          return;
+        }
+      }
+    }
+    target.bdot = target.bdot.filter((orbDot) => orbDot.n > 0);
+  }
+  if (!target.cu || !target.cu.length) {
+    return;
+  }
+  const curseRow = WARLOCK.curse;
+  for (const curse of target.cu) {
+    curse.t -= dt;
+    curse.nx -= dt;
+    // Marks being detonated don't run out before the channel ends.
+    if (wlkDetK(target) && target.det.ow === curse.ow) {
+      curse.t = Math.max(curse.t, curseRow.tick * TS);
+    }
+    if (curse.nx <= 1e-6) {
+      curse.nx += curseRow.tick * TS;
+      const ownerDamage = curseRow.damage + (curse.ow.ap || 0) * curseRow.ap;
+      const tickDamage = ((ownerDamage * curseRow.tick) / curseRow.dur) * curse.n;
+      withPS(curse.ow, 'p', () => hurt(target, tickDamage, false, 1));
+      if (!target.pvp && target.dead) {
+        return;
+      }
+    }
+  }
+  target.cu = target.cu.filter((curse) => curse.t > 1e-6);
+}
 
 // --- Blood shots: both pierce every enemy but stop at walls and pillars ---
-function bloodMesh(x,y,z,big){const g=new THREE.Group(),r=big?.72:.2;
- g.add(mesh(geo('Sphere',r,10,8),0,0,0,0,MB(big?0x8a0612:BLOOD)),mesh(geo('Sphere',r*.55,8,6),0,r*.3,r*.35,r*.4,MB(BLOODL)));
- for(let i=0;i<(big?7:3);i++){const a=i*2.4;g.add(mesh(geo('Sphere',r*(.38-i*.03),6,5),0,Math.cos(a)*r*.8,Math.sin(a*1.7)*r*.6,Math.sin(a)*r*.8-r*.4,MB(i%2?BLOOD:BLOODD)))}
- // Translucent liquid shell, glowing halo and droplets orbiting the core (spun by wlkShotFx).
- // Shared materials: guests drop shot meshes without disposing them.
- const veil=(rad,c,op)=>mesh(geo('Sphere',rad,14,10),0,0,0,0,memo('veil'+c+'_'+op,()=>new THREE.MeshBasicMaterial({color:c,opacity:op,transparent:true,depthWrite:false})));
- g.add(veil(r*1.3,0xc01020,.35),veil(r*1.7,0xff2030,.13));
- const orb=new THREE.Group();orb.name='orbit';
- for(let i=0;i<(big?9:3);i++){const a=i/(big?9:3)*PI*2;orb.add(mesh(geo('Sphere',r*(.12+(i%3)*.05),6,5),Math.cos(a)*r*1.45,Math.sin(a*2)*r*.5,Math.sin(a)*r*1.45,0,MB(i%2?BLOODL:BLOOD)))}
- g.add(orb);g.position.set(x,y,z);return g}
-function wlkShot(big,d){const c=big?nv(WARLOCK.ball,0):WARLOCK.orb,a=P.g.rotation.y,m=bloodMesh(P.p.x,1.4,P.p.z,big);m.rotation.y=a;S.add(m);
- BRB.push({m,k:big?23:22,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.range/c.vel,r:c.radius,big,d,c,h:new Set(),ow:P,src:big?'s0':'b',tx:m.position.x,tz:m.position.z})}
+// Builds the mesh of a blood shot at (x, y, z): the big blood orb or the small basic bolt.
+function bloodMesh(x, y, z, isBloodOrb) {
+  const group = new THREE.Group();
+  const radius = isBloodOrb ? 0.72 : 0.2;
+  const coreColor = isBloodOrb ? 0x8a0612 : BLOOD;
+  const clotCount = isBloodOrb ? 7 : 3;
+  const dropletCount = isBloodOrb ? 9 : 3;
+  group.add(
+    mesh(geo('Sphere', radius, 10, 8), 0, 0, 0, 0, MB(coreColor)),
+    mesh(geo('Sphere', radius * 0.55, 8, 6), 0, radius * 0.3, radius * 0.35, radius * 0.4, MB(BLOOD_LIGHT))
+  );
+  for (let clotIndex = 0; clotIndex < clotCount; clotIndex++) {
+    const angle = clotIndex * 2.4;
+    group.add(
+      mesh(
+        geo('Sphere', radius * (0.38 - clotIndex * 0.03), 6, 5),
+        0,
+        Math.cos(angle) * radius * 0.8,
+        Math.sin(angle * 1.7) * radius * 0.6,
+        Math.sin(angle) * radius * 0.8 - radius * 0.4,
+        MB(clotIndex % 2 ? BLOOD : BLOOD_DARK)
+      )
+    );
+  }
+  // Translucent liquid shell, glowing halo and droplets orbiting the core (spun by bloodShotFx).
+  // Shared materials: guests drop shot meshes without disposing them.
+  const veil = (veilRadius, color, opacity) =>
+    mesh(
+      geo('Sphere', veilRadius, 14, 10),
+      0,
+      0,
+      0,
+      0,
+      memo(
+        'veil' + color + '_' + opacity,
+        () => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false })
+      )
+    );
+  group.add(veil(radius * 1.3, 0xc01020, 0.35), veil(radius * 1.7, 0xff2030, 0.13));
+  const orbit = new THREE.Group();
+  orbit.name = 'orbit';
+  for (let dropletIndex = 0; dropletIndex < dropletCount; dropletIndex++) {
+    const angle = (dropletIndex / dropletCount) * PI * 2;
+    orbit.add(
+      mesh(
+        geo('Sphere', radius * (0.12 + (dropletIndex % 3) * 0.05), 6, 5),
+        Math.cos(angle) * radius * 1.45,
+        Math.sin(angle * 2) * radius * 0.5,
+        Math.sin(angle) * radius * 1.45,
+        0,
+        MB(dropletIndex % 2 ? BLOOD_LIGHT : BLOOD)
+      )
+    );
+  }
+  group.add(orbit);
+  group.position.set(x, y, z);
+  return group;
+}
+// Fires a warlock projectile from the player: the blood orb (skill) or the basic bolt, with the given damage.
+function fireWarlockBolt(isBloodOrb, damage) {
+  const balanceRow = isBloodOrb ? nv(WARLOCK.ball, 0) : WARLOCK.orb;
+  const facingAngle = P.g.rotation.y;
+  const mesh = bloodMesh(P.p.x, 1.4, P.p.z, isBloodOrb);
+  mesh.rotation.y = facingAngle;
+  S.add(mesh);
+  BRB.push({
+    m: mesh,
+    k: isBloodOrb ? BLOOD_ORB_KIND : BLOOD_BOLT_KIND,
+    v: V(Math.sin(facingAngle) * balanceRow.vel, 0, Math.cos(facingAngle) * balanceRow.vel),
+    life: balanceRow.range / balanceRow.vel,
+    r: balanceRow.radius, // hit radius
+    big: isBloodOrb, // blood orb (skill) instead of the basic bolt
+    d: damage, // damage
+    c: balanceRow, // balance table row
+    h: new Set(), // targets already hit
+    ow: P, // owner
+    src: isBloodOrb ? 's0' : 'b', // damage source tag
+    tx: mesh.position.x, // where the last trail stretch ended
+    tz: mesh.position.z,
+  });
+}
 // Stretch of blood on the floor. It always slows; it only curses (once per target) when given a "hit" set.
 // caps: which rounded ends the area indicator draws (1 = start, 2 = end, 3 = both).
-function wlkTrail(x0,z0,x1,z1,hit,caps){const c=nv(WARLOCK.jump,2);BRT.push({x0,z0,x1,z1,t:c.trailDur*TS,c,hit,ow:P});V_('wlktrail',x0,z0,x1,z1,c.trailDur,caps,c.trailWidth)}
-function wlkAttack(){wlkShot(0,atkDmg());V_('wlklit',pid(),.35);SFX.wlkshot()}
-function wlkHit(f,e){const p=e.g.position;V_('wlkhit',p.x,p.z,f.big);
- if(f.big){wlkClot(p.x,p.z);const c=f.c,iv=c.dur*TS/c.pulses;(e.bdot||(e.bdot=[])).push({n:c.pulses,iv,t:iv,per:f.d/c.pulses,ow:f.ow});curseAdd(e,c.charges)}
- else{const crit=Math.random()<CHARACTER.crit;curseAdd(e,1);basicHurt(e,f.d*rnd(.9,1.1)*(crit?CHARACTER.critMult:1),crit)}}
+function spawnBloodTrail(startX, startZ, endX, endZ, hitSet, caps) {
+  const leapRow = nv(WARLOCK.jump, 2);
+  BLOOD_TRAILS.push({ x0: startX, z0: startZ, x1: endX, z1: endZ, t: leapRow.trailDur * TS, c: leapRow, hit: hitSet, ow: P });
+  V_('wlktrail', startX, startZ, endX, endZ, leapRow.trailDur, caps, leapRow.trailWidth);
+}
+// Basic attack hook: throws the blood bolt and lights the grimoire.
+function warlockAttack() {
+  fireWarlockBolt(false, atkDmg());
+  V_('wlklit', pid(), 0.35);
+  SFX.wlkshot();
+}
+// A blood shot hit a target: the orb applies its damage over time and curse, the bolt hits and curses once.
+function warlockShotHit(shot, target) {
+  const position = target.g.position;
+  V_('wlkhit', position.x, position.z, shot.big);
+  if (shot.big) {
+    dropBloodClot(position.x, position.z);
+    const orbRow = shot.c;
+    const pulseInterval = (orbRow.dur * TS) / orbRow.pulses;
+    if (!target.bdot) {
+      target.bdot = [];
+    }
+    target.bdot.push({ n: orbRow.pulses, iv: pulseInterval, t: pulseInterval, per: shot.d / orbRow.pulses, ow: shot.ow });
+    curseAdd(target, orbRow.charges);
+    return;
+  }
+  const isCrit = Math.random() < CHARACTER.crit;
+  curseAdd(target, 1);
+  const critFactor = isCrit ? CHARACTER.critMult : 1;
+  basicHurt(target, shot.d * rnd(0.9, 1.1) * critFactor, isCrit);
+}
 
 // --- Skills ---
-const wlkMarked=pl=>E.filter(e=>!e.dead&&curseOf(e,pl)>0);
-function wlkSkill(i){
- if(i==0){const c=nv(WARLOCK.ball,0);wlkShot(1,wlkDmg(c.damage,c.ap));return}
- if(i==1){const c=nv(WARLOCK.detonate,1),dur=c.channel*TS,ch={k:'deton',t:dur,dur,ow:P,list:wlkMarked(P),extra:c.extra,d:wlkDmg(c.damage,c.ap)};
-  for(const e of ch.list)e.det=ch;P.chan=ch;P.dest=null;pop(P.p,lk('float.channeling'),'#ff5060');return}
- const c=nv(WARLOCK.jump,2),a=P.g.rotation.y;P.wj={sx:Math.sin(a),sz:Math.cos(a),left:c.dist,x0:P.p.x,z0:P.p.z,d:wlkDmg(c.damage,c.ap)};P.dest=null;P.dash=0;V_('wlklit',pid(),.6)}
+// Living enemies carrying at least one curse from the given warlock.
+const warlockMarkedTargets = (warlock) => E.filter((enemy) => !enemy.dead && curseOf(enemy, warlock) > 0);
+// Skill hook: 0 = blood ball, 1 = detonate marks (starts the channel), 2 = dread leap.
+function warlockSkill(skillIndex) {
+  if (skillIndex == 0) {
+    const ballRow = nv(WARLOCK.ball, 0);
+    fireWarlockBolt(true, warlockSkillDamage(ballRow.damage, ballRow.ap));
+    return;
+  }
+  if (skillIndex == 1) {
+    const detonateRow = nv(WARLOCK.detonate, 1);
+    const channelTime = detonateRow.channel * TS;
+    const channel = {
+      k: 'deton',
+      t: channelTime,
+      dur: channelTime,
+      ow: P,
+      list: warlockMarkedTargets(P),
+      extra: detonateRow.extra,
+      d: warlockSkillDamage(detonateRow.damage, detonateRow.ap),
+    };
+    for (const target of channel.list) {
+      target.det = channel;
+    }
+    P.chan = channel;
+    P.dest = null;
+    pop(P.p, lk('float.channeling'), '#ff5060');
+    return;
+  }
+  const leapRow = nv(WARLOCK.jump, 2);
+  const facingAngle = P.g.rotation.y;
+  P.wj = {
+    sx: Math.sin(facingAngle),
+    sz: Math.cos(facingAngle),
+    left: leapRow.dist,
+    x0: P.p.x,
+    z0: P.p.z,
+    d: warlockSkillDamage(leapRow.damage, leapRow.ap),
+  };
+  P.dest = null;
+  P.dash = 0;
+  V_('wlklit', pid(), 0.6);
+}
 
 // Detonation channel (called from chanTick). Dashing doesn't cancel it; falling or being feared does.
-function detonTick(dt){const ch=P.chan;ch.t-=dt;P.cast={k:'raise',t:Math.max(ch.dur*.5,ch.t),d:ch.dur};if(ch.t>0)return;
- P.chan=null;P.cast=null;let any=false,dealt=0;
- for(const e of ch.list){if(e.det===ch)e.det=null;const n=curseOf(e,P);
-  // Dodged: the marks stay on the target.
-  if(!n||e.dead||wlkDodged(e))continue;
-  const p=e.g.position,d=ch.d*(1+ch.extra*(n-1));V_('wlkdet',p.x,p.z,n);e.cu=e.cu.filter(q=>q.ow!==P);any=true;dealt+=d;hurt(e,d,false);for(let k=0;k<n;k++)wlkClot(p.x,p.z)}
- // Part of the damage dealt by the explosion heals the warlock.
- if(dealt>0)wlkHeal(P,dealt*WARLOCK.healMark,'s1');
- if(any)SFX.wlkboom()}
+function detonTick(dt) {
+  const channel = P.chan;
+  channel.t -= dt;
+  P.cast = { k: 'raise', t: Math.max(channel.dur * 0.5, channel.t), d: channel.dur };
+  if (channel.t > 0) {
+    return;
+  }
+  P.chan = null;
+  P.cast = null;
+  let anyDetonated = false;
+  let totalDamage = 0;
+  for (const target of channel.list) {
+    if (target.det === channel) {
+      target.det = null;
+    }
+    const stacks = curseOf(target, P);
+    // Dodged: the marks stay on the target.
+    if (!stacks || target.dead || wlkDodged(target)) {
+      continue;
+    }
+    const position = target.g.position;
+    const damage = channel.d * (1 + channel.extra * (stacks - 1));
+    V_('wlkdet', position.x, position.z, stacks);
+    target.cu = target.cu.filter((curse) => curse.ow !== P);
+    anyDetonated = true;
+    totalDamage += damage;
+    hurt(target, damage, false);
+    for (let clotIndex = 0; clotIndex < stacks; clotIndex++) {
+      dropBloodClot(position.x, position.z);
+    }
+  }
+  // Part of the damage dealt by the explosion heals the warlock.
+  if (totalDamage > 0) {
+    warlockHeal(P, totalDamage * WARLOCK.healMark, 's1');
+  }
+  if (anyDetonated) {
+    SFX.wlkboom();
+  }
+}
 
-// --- Blood clots: each detonated target leaves one on the floor. The warlock picks it up to heal over time; an enemy orc destroys it by stepping on it ---
-function wlkClot(x,z){const c=WARLOCK.clot,id=++BLID,a=rnd(0,PI*2),d=rnd(1.4,2.8),sx=x,sz=z;x+=Math.cos(a)*d;z+=Math.sin(a)*d;
- BLB.push({id,x,z,t:c.dur*TS,ow:P});V_('wlkblob',id,x,z,sx,sz)}
-function wlkClotEnd(i,how){const b=BLB[i];BLB.splice(i,1);V_('wlkblobend',b.id,b.x,b.z,how)}
+// --- Blood clots: each detonated target leaves one; the warlock heals over time by picking it up, an enemy orc destroys it ---
+// Drops a clot that hops out from (originX, originZ) to a random spot around it; owner is the acting player P.
+function dropBloodClot(originX, originZ) {
+  const clotRow = WARLOCK.clot;
+  const id = ++lastClotId;
+  const angle = rnd(0, PI * 2);
+  const distance = rnd(1.4, 2.8);
+  const landX = originX + Math.cos(angle) * distance;
+  const landZ = originZ + Math.sin(angle) * distance;
+  BLOOD_CLOTS.push({ id, x: landX, z: landZ, t: clotRow.dur * TS, ow: P });
+  V_('wlkblob', id, landX, landZ, originX, originZ);
+}
+// Removes clot number clotIndex; how is one of the CLOT_* end reasons.
+function endBloodClot(clotIndex, how) {
+  const clot = BLOOD_CLOTS[clotIndex];
+  BLOOD_CLOTS.splice(clotIndex, 1);
+  V_('wlkblobend', clot.id, clot.x, clot.z, how);
+}
 // Arena: whether a rival orc is standing on a clot. One still flying out of the corpse can't be stepped on.
-const wlkStomped=b=>{const c=WARLOCK.clot;return ARENA.on&&c.dur*TS-b.t>=BLJ*TS&&PL.some(pl=>!pl.down&&!pl.gone&&pl!==b.ow&&pl.team!==b.ow.team&&Math.hypot(pl.p.x-b.x,pl.p.z-b.z)<c.stompRadius+PCR)};
+function isClotStomped(clot) {
+  const clotRow = WARLOCK.clot;
+  if (!ARENA.on) {
+    return false;
+  }
+  const isStillHopping = clotRow.dur * TS - clot.t < CLOT_HOP_SECONDS * TS;
+  if (isStillHopping) {
+    return false;
+  }
+  return PL.some((rival) => {
+    if (rival.down || rival.gone || rival === clot.ow || rival.team === clot.ow.team) {
+      return false;
+    }
+    return Math.hypot(rival.p.x - clot.x, rival.p.z - clot.z) < clotRow.stompRadius + PCR;
+  });
+}
 // Host/solo: lifetime, pick-up by the warlock that dropped it, and the heal over time that follows.
-function wlkClotTick(dt){const c=WARLOCK.clot;
- for(let i=BLB.length-1;i>=0;i--){const b=BLB[i],o=b.ow;b.t-=dt;
-  if(b.t<=0){wlkClotEnd(i,0);continue}
-  if(!o.down&&!o.gone&&PL.includes(o)&&Math.hypot(o.p.x-b.x,o.p.z-b.z)<c.radius+PCR){(o.bhl||(o.bhl=[])).push({t:c.healDur*TS,rate:o.max*c.health/(c.healDur*TS)});wlkClotEnd(i,1);continue}
-  if(wlkStomped(b))wlkClotEnd(i,2)}
- for(const pl of PL){if(!pl.bhl||!pl.bhl.length)continue;
-  for(const r of pl.bhl){const k=Math.min(dt,r.t);r.t-=dt;wlkHeal(pl,r.rate*k,'p')}
-  pl.bhl=pl.bhl.filter(r=>r.t>0)}}
+function bloodClotTick(dt) {
+  const clotRow = WARLOCK.clot;
+  for (let clotIndex = BLOOD_CLOTS.length - 1; clotIndex >= 0; clotIndex--) {
+    const clot = BLOOD_CLOTS[clotIndex];
+    const owner = clot.ow;
+    clot.t -= dt;
+    if (clot.t <= 0) {
+      endBloodClot(clotIndex, CLOT_EXPIRED);
+      continue;
+    }
+    const ownerIsActive = !owner.down && !owner.gone && PL.includes(owner);
+    const ownerIsOnClot = Math.hypot(owner.p.x - clot.x, owner.p.z - clot.z) < clotRow.radius + PCR;
+    if (ownerIsActive && ownerIsOnClot) {
+      if (!owner.bhl) {
+        owner.bhl = [];
+      }
+      owner.bhl.push({ t: clotRow.healDur * TS, rate: (owner.max * clotRow.health) / (clotRow.healDur * TS) });
+      endBloodClot(clotIndex, CLOT_PICKED_UP);
+      continue;
+    }
+    if (isClotStomped(clot)) {
+      endBloodClot(clotIndex, CLOT_STOMPED);
+    }
+  }
+  for (const player of PL) {
+    if (!player.bhl || !player.bhl.length) {
+      continue;
+    }
+    for (const healing of player.bhl) {
+      const healTime = Math.min(dt, healing.t);
+      healing.t -= dt;
+      warlockHeal(player, healing.rate * healTime, 'p');
+    }
+    player.bhl = player.bhl.filter((healing) => healing.t > 0);
+  }
+}
 
-// Dread leap: a fast charge that bursts on the first enemy or wall; if it touches nothing it just stops at full range.
-function wlkLeapTick(dt){const j=P.wj,c=nv(WARLOCK.jump,2),p=P.p,step=Math.min(j.left,CHARACTER.speed*c.vel*dt),n=Math.max(1,Math.ceil(step/.25));let hit=false;
- for(let s=0;s<n&&!hit;s++){p.x+=j.sx*step/n;p.z+=j.sz*step/n;
-  hit=E.some(e=>!e.dead&&!e.t.crate&&!wlkDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<e.cr+PCR+.15);
-  const q={x:p.x,z:p.z};pushOut(nWL(q.x,q.z),q,.45);pushOut(nOB(q.x,q.z),q,.45);
-  if(Math.hypot(q.x-p.x,q.z-p.z)>.02){p.x=q.x;p.z=q.z;hit=true}
-  if(state!='shop'){const lim=ARENA.on?ARENA.R-PCR:AR-1,r=Math.hypot(p.x,p.z);if(r>lim){p.x*=lim/r;p.z*=lim/r;hit=true}}}
- j.left-=step;if(hit)wlkBlast(j.d);if(hit||j.left<=1e-6)wlkLand()}
-function wlkLand(){const j=P.wj,{x,z}=P.p;P.wj=null;
- wlkTrail(j.x0,j.z0,x,z,new Set(),3)}
-function wlkBlast(d){const c=nv(WARLOCK.jump,2),{x,z}=P.p;V_('wlkblast',x,z,c.radius);SFX.wlkblast();
- eachE(x,z,c.radius,e=>{if(wlkDodged(e))return;curseAdd(e,c.charges);hurt(e,d,false);if(!e.dead)fearApply(e,P,c.fear);const q=e.g.position;wlkClot(q.x,q.z);wlkClot(q.x,q.z)},true)}
+// Dread leap: fast charge that bursts on the first enemy or wall, or just stops at full range.
+function wlkLeapTick(dt) {
+  const leap = P.wj;
+  const leapRow = nv(WARLOCK.jump, 2);
+  const position = P.p;
+  const stepLength = Math.min(leap.left, CHARACTER.speed * leapRow.vel * dt);
+  const subSteps = Math.max(1, Math.ceil(stepLength / 0.25));
+  let hasHit = false;
+  for (let subStep = 0; subStep < subSteps && !hasHit; subStep++) {
+    position.x += (leap.sx * stepLength) / subSteps;
+    position.z += (leap.sz * stepLength) / subSteps;
+    hasHit = E.some((enemy) => {
+      if (enemy.dead || enemy.t.crate || wlkDodged(enemy)) {
+        return false;
+      }
+      const distance = Math.hypot(position.x - enemy.g.position.x, position.z - enemy.g.position.z);
+      return distance < enemy.cr + PCR + 0.15;
+    });
+    const pushed = { x: position.x, z: position.z };
+    pushOut(nWL(pushed.x, pushed.z), pushed, 0.45);
+    pushOut(nOB(pushed.x, pushed.z), pushed, 0.45);
+    if (Math.hypot(pushed.x - position.x, pushed.z - position.z) > 0.02) {
+      position.x = pushed.x;
+      position.z = pushed.z;
+      hasHit = true;
+    }
+    if (state != 'shop') {
+      const limit = ARENA.on ? ARENA.R - PCR : AR - 1;
+      const distanceFromCenter = Math.hypot(position.x, position.z);
+      if (distanceFromCenter > limit) {
+        position.x *= limit / distanceFromCenter;
+        position.z *= limit / distanceFromCenter;
+        hasHit = true;
+      }
+    }
+  }
+  leap.left -= stepLength;
+  if (hasHit) {
+    warlockLeapBlast(leap.d);
+  }
+  if (hasHit || leap.left <= 1e-6) {
+    landWarlockLeap();
+  }
+}
+// Ends the leap and paints the blood trail along the whole path.
+function landWarlockLeap() {
+  const leap = P.wj;
+  const { x, z } = P.p;
+  P.wj = null;
+  spawnBloodTrail(leap.x0, leap.z0, x, z, new Set(), 3);
+}
+// Leap impact: damages, curses and frightens everything in the radius, and drops two clots on each.
+function warlockLeapBlast(damage) {
+  const leapRow = nv(WARLOCK.jump, 2);
+  const { x, z } = P.p;
+  V_('wlkblast', x, z, leapRow.radius);
+  SFX.wlkblast();
+  eachE(
+    x,
+    z,
+    leapRow.radius,
+    (target) => {
+      if (wlkDodged(target)) {
+        return;
+      }
+      curseAdd(target, leapRow.charges);
+      hurt(target, damage, false);
+      if (!target.dead) {
+        fearApply(target, P, leapRow.fear);
+      }
+      const position = target.g.position;
+      dropBloodClot(position.x, position.z);
+      dropBloodClot(position.x, position.z);
+    },
+    true
+  );
+}
 
 // --- Fear ---
-const feared=pl=>!!(pl&&pl.pvpE&&pl.pvpE._fear>0);
-function fearApply(e,src,secs,vel){if(e.dead||e.t.crate)return;e.fear=Math.max(e.fear||0,secs*TS);e.fearSrc=src;e.fearK=vel??nv(WARLOCK.jump,2,src).fearVel;const p=e.g.position;V_('wlkfear',p.x,p.z);SFX.wlkfear();pop(p,lk('float.fear'),'#c070ff');
- // Whatever the target was doing is interrupted.
- if(e.pvp){withP(e.pl,()=>{P.chan=null;P.cast=null;P.chg=null;P.rg=null;P.flur=null;P.bash=null;P.wh=null;P.wj=null;P.spin=0;P.dash=0;P.dest=null;P.aimT=0});return}
- e.ap=0;e.apT=null;if(e.ls==1)endLeap(e,NPC_ABILITIES.slimeJump.cooldownInterrupted*TS);
- if(e.ws){if(e.t.mino)minoEnd(e);else{cancelW(e);e.wc=TS}}}
+// Whether a player is currently feared (arena only: the fear lives on its enemy-side entity).
+function feared(player) {
+  return !!(player && player.pvpE && player.pvpE._fear > 0);
+}
+// Frightens a target for secs seconds, fleeing from src at the given speed factor, and interrupts what it was doing.
+function fearApply(target, source, secs, speedFactor) {
+  if (target.dead || target.t.crate) {
+    return;
+  }
+  target.fear = Math.max(target.fear || 0, secs * TS);
+  target.fearSrc = source;
+  target.fearK = speedFactor ?? nv(WARLOCK.jump, 2, source).fearVel;
+  const position = target.g.position;
+  V_('wlkfear', position.x, position.z);
+  SFX.wlkfear();
+  pop(position, lk('float.fear'), '#c070ff');
+  // Whatever the target was doing is interrupted.
+  if (target.pvp) {
+    withP(target.pl, () => {
+      P.chan = null;
+      P.cast = null;
+      P.chg = null;
+      P.rg = null;
+      P.flur = null;
+      P.bash = null;
+      P.wh = null;
+      P.wj = null;
+      P.spin = 0;
+      P.dash = 0;
+      P.dest = null;
+      P.aimT = 0;
+    });
+    return;
+  }
+  target.ap = 0;
+  target.apT = null;
+  if (target.ls == 1) {
+    endLeap(target, NPC_ABILITIES.slimeJump.cooldownInterrupted * TS);
+  }
+  if (target.ws) {
+    if (target.t.mino) {
+      minoEnd(target);
+    } else {
+      cancelW(target);
+      target.wc = TS;
+    }
+  }
+}
 // A feared monster runs from the source of the fear, slowed. Returns whether it moved.
-function wlkFlee(e,dt){const p=e.g.position,s=e.fearSrc.p,dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||.01,u=steer(e,dx/d,dz/d),sp=e.t.sp*e.fearK*(e.root>0?0:1)*dt;
- e.g.rotation.y=Math.atan2(u.x,u.z);return sp>0&&tryMove(e,p,e.cr,u.x*sp,u.z*sp)}
+function wlkFlee(monster, dt) {
+  const position = monster.g.position;
+  const source = monster.fearSrc.p;
+  const awayX = position.x - source.x;
+  const awayZ = position.z - source.z;
+  const awayLength = Math.hypot(awayX, awayZ) || 0.01;
+  const direction = steer(monster, awayX / awayLength, awayZ / awayLength);
+  const rootFactor = monster.root > 0 ? 0 : 1;
+  const stepLength = monster.t.sp * monster.fearK * rootFactor * dt;
+  monster.g.rotation.y = Math.atan2(direction.x, direction.z);
+  return stepLength > 0 && tryMove(monster, position, monster.cr, direction.x * stepLength, direction.z * stepLength);
+}
 
-function wlkEnd(pl){pl.wj=null;pl.bhl=null}
+// Clears the warlock's per-player state (class end hook).
+function warlockEnd(player) {
+  player.wj = null;
+  player.bhl = null;
+}
 
-// Host/solo simulation: blood shots and trails.
-function wlkTick(dt){wlkClotTick(dt);
- for(let i=BRB.length-1;i>=0;i--){const f=BRB[i];withPS(f.ow,f.src,()=>{const p=f.m.position,t=Math.min(dt,Math.max(0,f.life)),n=Math.max(1,Math.ceil(f.v.length()*t/.4));let wall=false;
-  for(let s=0;s<n&&!wall;s++){p.addScaledVector(f.v,t/n);wall=inGround(p);
-   for(const e of E)if(!e.dead&&!f.h.has(e)&&!wlkDodged(e)&&Math.hypot(p.x-e.g.position.x,p.z-e.g.position.z)<f.r+e.cr){f.h.add(e);wlkHit(f,e)}}
-  f.life-=dt;const end=wall||f.life<=0;
-  // The blood orb paints a slow-only trail behind it (same look as the leap's), in short stretches as it advances.
-  if(f.big&&(end||Math.hypot(p.x-f.tx,p.z-f.tz)>=1.6)){wlkTrail(f.tx,f.tz,p.x,p.z,null,(f.joined?0:1)|(end?2:0));f.tx=p.x;f.tz=p.z;f.joined=true}
-  if(end){kill(f.m);BRB.splice(i,1)}})}
- for(let i=BRT.length-1;i>=0;i--){const q=BRT[i],c=q.c;withPS(q.ow,'s2',()=>{const vx=q.x1-q.x0,vz=q.z1-q.z0,l2=vx*vx+vz*vz||1;
-  for(const e of E){if(e.dead||e.t.crate||wlkDodged(e))continue;const ex=e.g.position.x,ez=e.g.position.z,u=Math.max(0,Math.min(1,((ex-q.x0)*vx+(ez-q.z0)*vz)/l2));
-   if(Math.hypot(ex-q.x0-vx*u,ez-q.z0-vz*u)>c.trailWidth+e.cr)continue;
-   e.slowW=c.trailSlowDur*TS;e.slowWk=c.trailSlow;
-   // One curse stack per target and trail; the slow is refreshed while it stays on the blood.
-   if(q.hit&&!q.hit.has(e)){q.hit.add(e);curseAdd(e,c.trailCharges)}}});
-  q.t-=dt;if(q.t<=0)BRT.splice(i,1)}}
-function wlkReset(){for(const f of BRB)kill(f.m);for(const m of BRS.values())kill(m);for(const v of BLV.values())kill(v.m);BRB.length=BRT.length=BLB.length=0;BRS.clear();BLV.clear();for(const pl of PL)pl.bhl=null}
+// Host/solo simulation: clots, blood shots and trails.
+function warlockTick(dt) {
+  bloodClotTick(dt);
+  for (let shotIndex = BRB.length - 1; shotIndex >= 0; shotIndex--) {
+    const shot = BRB[shotIndex];
+    withPS(shot.ow, shot.src, () => {
+      const position = shot.m.position;
+      const stepTime = Math.min(dt, Math.max(0, shot.life));
+      const subSteps = Math.max(1, Math.ceil((shot.v.length() * stepTime) / 0.4));
+      let hitWall = false;
+      for (let subStep = 0; subStep < subSteps && !hitWall; subStep++) {
+        position.addScaledVector(shot.v, stepTime / subSteps);
+        hitWall = inGround(position);
+        for (const target of E) {
+          if (target.dead || shot.h.has(target) || wlkDodged(target)) {
+            continue;
+          }
+          const distance = Math.hypot(position.x - target.g.position.x, position.z - target.g.position.z);
+          if (distance < shot.r + target.cr) {
+            shot.h.add(target);
+            warlockShotHit(shot, target);
+          }
+        }
+      }
+      shot.life -= dt;
+      const isEnding = hitWall || shot.life <= 0;
+      // The blood orb paints a slow-only trail (same look as the leap's) in short stretches as it advances.
+      const hasAdvancedEnough = Math.hypot(position.x - shot.tx, position.z - shot.tz) >= 1.6;
+      if (shot.big && (isEnding || hasAdvancedEnough)) {
+        const startCap = shot.joined ? 0 : 1;
+        const endCap = isEnding ? 2 : 0;
+        spawnBloodTrail(shot.tx, shot.tz, position.x, position.z, null, startCap | endCap);
+        shot.tx = position.x;
+        shot.tz = position.z;
+        shot.joined = true;
+      }
+      if (isEnding) {
+        kill(shot.m);
+        BRB.splice(shotIndex, 1);
+      }
+    });
+  }
+  for (let trailIndex = BLOOD_TRAILS.length - 1; trailIndex >= 0; trailIndex--) {
+    const trail = BLOOD_TRAILS[trailIndex];
+    const leapRow = trail.c;
+    withPS(trail.ow, 's2', () => {
+      const trailDx = trail.x1 - trail.x0;
+      const trailDz = trail.z1 - trail.z0;
+      const trailLengthSq = trailDx * trailDx + trailDz * trailDz || 1;
+      for (const target of E) {
+        if (target.dead || target.t.crate || wlkDodged(target)) {
+          continue;
+        }
+        const targetX = target.g.position.x;
+        const targetZ = target.g.position.z;
+        const alongTrail = ((targetX - trail.x0) * trailDx + (targetZ - trail.z0) * trailDz) / trailLengthSq;
+        const clamped = Math.max(0, Math.min(1, alongTrail));
+        const distance = Math.hypot(targetX - trail.x0 - trailDx * clamped, targetZ - trail.z0 - trailDz * clamped);
+        if (distance > leapRow.trailWidth + target.cr) {
+          continue;
+        }
+        target.slowW = leapRow.trailSlowDur * TS;
+        target.slowWk = leapRow.trailSlow;
+        // One curse stack per target and trail; the slow is refreshed while it stays on the blood.
+        if (trail.hit && !trail.hit.has(target)) {
+          trail.hit.add(target);
+          curseAdd(target, leapRow.trailCharges);
+        }
+      }
+    });
+    trail.t -= dt;
+    if (trail.t <= 0) {
+      BLOOD_TRAILS.splice(trailIndex, 1);
+    }
+  }
+}
+// Arena/wave reset: removes every blood shot, skull and clot and the pending heals.
+function warlockReset() {
+  for (const shot of BRB) {
+    kill(shot.m);
+  }
+  for (const skullMesh of CURSE_MARKERS.values()) {
+    kill(skullMesh);
+  }
+  for (const clotView of CLOT_VIEWS.values()) {
+    kill(clotView.m);
+  }
+  BRB.length = 0;
+  BLOOD_TRAILS.length = 0;
+  BLOOD_CLOTS.length = 0;
+  CURSE_MARKERS.clear();
+  CLOT_VIEWS.clear();
+  for (const player of PL) {
+    player.bhl = null;
+  }
+}
 
 // --- Visuals (host and guests) ---
 // What travels in the snapshot for each warlock: 100 while leaping, 1..99 channel progress, else 0.
-const wlkStateOf=pl=>pl.wj?100:pl.chan&&pl.chan.k=='deton'?1+Math.floor(98*Math.max(0,Math.min(1,1-pl.chan.t/pl.chan.dur))):0;
+function wlkStateOf(player) {
+  if (player.wj) {
+    return 100;
+  }
+  const channel = player.chan;
+  if (!channel || channel.k != 'deton') {
+    return 0;
+  }
+  const progress = Math.max(0, Math.min(1, 1 - channel.t / channel.dur));
+  return 1 + Math.floor(98 * progress);
+}
+// Swaps a mesh's material for an unlit one of the same colour; returns the mesh.
+function toUnlitMaterial(partMesh) {
+  partMesh.material = MB(partMesh.material.color.getHex());
+  return partMesh;
+}
 // Red skull orbiting a cursed target, one per stack.
-const BRSK=new THREE.Group();{const RD=0xe01828,DK=0x1a0206,glo=m=>(m.material=MB(m.material.color.getHex()),m);
- BRSK.add(glo(SP(.17,RD,0,.02,0,[1,.95,.95])),glo(B(.17,.09,.13,RD,0,-.14,.04)),glo(SP(.052,DK,.065,.01,.135)),glo(SP(.052,DK,-.065,.01,.135)),glo(CN(.028,.06,3,DK,0,-.06,.16).rotateX(PI)));
- for(let i=-1;i<=1;i++)BRSK.add(glo(B(.016,.06,.02,DK,i*.045,-.15,.11)));bake(BRSK,'bruSkull')}
+const CURSE_SKULL_MODEL = new THREE.Group();
+{
+  const skullRed = 0xe01828;
+  const skullDark = 0x1a0206;
+  CURSE_SKULL_MODEL.add(
+    toUnlitMaterial(SP(0.17, skullRed, 0, 0.02, 0, [1, 0.95, 0.95])),
+    toUnlitMaterial(B(0.17, 0.09, 0.13, skullRed, 0, -0.14, 0.04)),
+    toUnlitMaterial(SP(0.052, skullDark, 0.065, 0.01, 0.135)),
+    toUnlitMaterial(SP(0.052, skullDark, -0.065, 0.01, 0.135)),
+    toUnlitMaterial(CN(0.028, 0.06, 3, skullDark, 0, -0.06, 0.16).rotateX(PI))
+  );
+  for (let toothIndex = -1; toothIndex <= 1; toothIndex++) {
+    CURSE_SKULL_MODEL.add(toUnlitMaterial(B(0.016, 0.06, 0.02, skullDark, toothIndex * 0.045, -0.15, 0.11)));
+  }
+  bake(CURSE_SKULL_MODEL, 'bruSkull');
+}
 // Big skull of the detonation: its jaw starts wide open and closes while the warlock channels.
-const BRBIG=new THREE.Group();{const RD=0xe0121e,RL=0xff5a50,DK=0x120104,glo=m=>(m.material=MB(m.material.color.getHex()),m),jaw=new THREE.Group();jaw.name='jaw';jaw.userData.bone=1;jaw.position.set(0,-.28,0);
- BRBIG.add(glo(SP(.55,RD,0,.2,0,[1.05,.95,.95])),glo(B(.62,.24,.42,RD,0,-.14,.18)),glo(SP(.17,DK,.21,.14,.43)),glo(SP(.17,DK,-.21,.14,.43)),glo(SP(.06,RL,.21,.14,.58)),glo(SP(.06,RL,-.21,.14,.58)),glo(CN(.09,.17,3,DK,0,-.07,.52).rotateX(PI)));
- for(let i=-2;i<=2;i++){BRBIG.add(glo(CN(.045,.17,4,0xffe0d0,i*.12,-.31,.35).rotateX(PI)));jaw.add(glo(CN(.045,.17,4,0xffe0d0,i*.12,.06,.35)))}
- jaw.add(glo(B(.6,.15,.45,0xa80c18,0,-.08,.15)),glo(B(.34,.1,.2,0xa80c18,0,-.17,.28)));BRBIG.add(jaw);bake(BRBIG,'bruBig');
- // Drawn over the target's body (no depth test) so the moment to dodge is always readable.
- const ov=new Map();BRBIG.traverse(o=>{if(o.isMesh){let c=ov.get(o.material);if(!c){c=o.material.clone();c.depthTest=false;ov.set(o.material,c)}o.material=c;o.renderOrder=15}})}
+const DETONATION_SKULL_MODEL = new THREE.Group();
+{
+  const skullRed = 0xe0121e;
+  const skullLight = 0xff5a50;
+  const skullDark = 0x120104;
+  const jaw = new THREE.Group();
+  jaw.name = 'jaw';
+  jaw.userData.bone = 1;
+  jaw.position.set(0, -0.28, 0);
+  DETONATION_SKULL_MODEL.add(
+    toUnlitMaterial(SP(0.55, skullRed, 0, 0.2, 0, [1.05, 0.95, 0.95])),
+    toUnlitMaterial(B(0.62, 0.24, 0.42, skullRed, 0, -0.14, 0.18)),
+    toUnlitMaterial(SP(0.17, skullDark, 0.21, 0.14, 0.43)),
+    toUnlitMaterial(SP(0.17, skullDark, -0.21, 0.14, 0.43)),
+    toUnlitMaterial(SP(0.06, skullLight, 0.21, 0.14, 0.58)),
+    toUnlitMaterial(SP(0.06, skullLight, -0.21, 0.14, 0.58)),
+    toUnlitMaterial(CN(0.09, 0.17, 3, skullDark, 0, -0.07, 0.52).rotateX(PI))
+  );
+  for (let toothIndex = -2; toothIndex <= 2; toothIndex++) {
+    DETONATION_SKULL_MODEL.add(toUnlitMaterial(CN(0.045, 0.17, 4, 0xffe0d0, toothIndex * 0.12, -0.31, 0.35).rotateX(PI)));
+    jaw.add(toUnlitMaterial(CN(0.045, 0.17, 4, 0xffe0d0, toothIndex * 0.12, 0.06, 0.35)));
+  }
+  jaw.add(
+    toUnlitMaterial(B(0.6, 0.15, 0.45, 0xa80c18, 0, -0.08, 0.15)),
+    toUnlitMaterial(B(0.34, 0.1, 0.2, 0xa80c18, 0, -0.17, 0.28))
+  );
+  DETONATION_SKULL_MODEL.add(jaw);
+  bake(DETONATION_SKULL_MODEL, 'bruBig');
+  // Drawn over the target's body (no depth test) so the moment to dodge is always readable.
+  const overlayMaterials = new Map();
+  DETONATION_SKULL_MODEL.traverse((part) => {
+    if (!part.isMesh) {
+      return;
+    }
+    let overlayMaterial = overlayMaterials.get(part.material);
+    if (!overlayMaterial) {
+      overlayMaterial = part.material.clone();
+      overlayMaterial.depthTest = false;
+      overlayMaterials.set(part.material, overlayMaterial);
+    }
+    part.material = overlayMaterial;
+    part.renderOrder = 15;
+  });
+}
 // Blood clot on the floor: dark wet blob with a bright core and droplets.
-const BLOBM=new THREE.Group();{const glo=m=>(m.material=MB(m.material.color.getHex()),m);
- BLOBM.add(glo(SP(.34,0x9a0a1a,0,.22,0,[1.15,.7,1.15])),glo(SP(.18,0xff4050,.06,.34,.08,[1,.8,1])),glo(SP(.1,0xffb0b8,.12,.42,.12)),glo(SP(.12,0x6a0612,.4,.08,.1,[1,.6,1])),glo(SP(.09,0x6a0612,-.34,.07,-.18,[1,.6,1])),glo(SP(.07,0xc01020,.1,.06,-.4,[1,.6,1])));bake(BLOBM,'bruBlob')}
-const TAT_DIM=new THREE.Color(0x6a1038),TAT_HOT=new THREE.Color(0xff3050);
-// Body turns redder with k (0..1); cloned materials are per player so only that warlock glows.
-function wlkTint(pl,v,k){if(!k&&!v.tinted)return;v.mats||(v.mats=new Map());
- pl.g.traverse(m=>{if(!m.isMesh||m===pl.g.userData.sel||m.userData.tat||m.material.transparent)return;const u=m.userData;
-  if(k){if(!u.wlkSrc){u.wlkSrc=m.material;let r=v.mats.get(m.material);if(!r){r=m.material.clone();r.onBeforeCompile=m.material.onBeforeCompile;r.customProgramCacheKey=m.material.customProgramCacheKey;r.userData={base:r.color.clone()};v.mats.set(m.material,r)}m.material=r}}
-  else if(u.wlkSrc){m.material=u.wlkSrc;delete u.wlkSrc}});
- // Green and blue are dimmed too: just adding red light to green skin would look golden.
- for(const r of v.mats.values()){const b=r.userData.base;r.color.setRGB(b.r,b.g*(1-.85*k),b.b*(1-.75*k));if(r.emissive)r.emissive.setRGB(.45*k,0,.03*k)}v.tinted=!!k}
+const CLOT_MODEL = new THREE.Group();
+{
+  CLOT_MODEL.add(
+    toUnlitMaterial(SP(0.34, 0x9a0a1a, 0, 0.22, 0, [1.15, 0.7, 1.15])),
+    toUnlitMaterial(SP(0.18, 0xff4050, 0.06, 0.34, 0.08, [1, 0.8, 1])),
+    toUnlitMaterial(SP(0.1, 0xffb0b8, 0.12, 0.42, 0.12)),
+    toUnlitMaterial(SP(0.12, 0x6a0612, 0.4, 0.08, 0.1, [1, 0.6, 1])),
+    toUnlitMaterial(SP(0.09, 0x6a0612, -0.34, 0.07, -0.18, [1, 0.6, 1])),
+    toUnlitMaterial(SP(0.07, 0xc01020, 0.1, 0.06, -0.4, [1, 0.6, 1]))
+  );
+  bake(CLOT_MODEL, 'bruBlob');
+}
+const TAT_DIM = new THREE.Color(0x6a1038);
+const TAT_HOT = new THREE.Color(0xff3050);
+// Body turns redder with glowAmount (0..1); cloned materials are per player so only that warlock glows.
+function tintWarlockBody(player, view, glowAmount) {
+  if (!glowAmount && !view.tinted) {
+    return;
+  }
+  if (!view.mats) {
+    view.mats = new Map();
+  }
+  player.g.traverse((part) => {
+    if (!part.isMesh || part === player.g.userData.sel || part.userData.tat || part.material.transparent) {
+      return;
+    }
+    const userData = part.userData;
+    if (glowAmount) {
+      if (!userData.wlkSrc) {
+        userData.wlkSrc = part.material;
+        let tintedMaterial = view.mats.get(part.material);
+        if (!tintedMaterial) {
+          tintedMaterial = part.material.clone();
+          tintedMaterial.onBeforeCompile = part.material.onBeforeCompile;
+          tintedMaterial.customProgramCacheKey = part.material.customProgramCacheKey;
+          tintedMaterial.userData = { base: tintedMaterial.color.clone() };
+          view.mats.set(part.material, tintedMaterial);
+        }
+        part.material = tintedMaterial;
+      }
+    } else if (userData.wlkSrc) {
+      part.material = userData.wlkSrc;
+      delete userData.wlkSrc;
+    }
+  });
+  // Green and blue are dimmed too: just adding red light to green skin would look golden.
+  for (const tintedMaterial of view.mats.values()) {
+    const base = tintedMaterial.userData.base;
+    tintedMaterial.color.setRGB(base.r, base.g * (1 - 0.85 * glowAmount), base.b * (1 - 0.75 * glowAmount));
+    if (tintedMaterial.emissive) {
+      tintedMaterial.emissive.setRGB(0.45 * glowAmount, 0, 0.03 * glowAmount);
+    }
+  }
+  view.tinted = !!glowAmount;
+}
 // Feared targets (monsters and players) turn dark violet. Materials are swapped only while the frame is drawn
 // (fearTint before the render, fearUntint after), so it stacks with hit flashes, rage, stealth, etc.
-const FEARM=new WeakMap(),FEARSW=[],FEARC=new THREE.Color(.5,.22,.8),FEARE=new THREE.Color(0x24064a);
-function fearMat(src){let r=FEARM.get(src);
- if(!r){r=src.clone();r.userData={};r.onBeforeCompile=src.onBeforeCompile;r.customProgramCacheKey=src.customProgramCacheKey;FEARM.set(src,r);src.addEventListener('dispose',()=>r.dispose())}
- if(r.color)r.color.copy(src.color).multiply(FEARC);if(r.emissive)r.emissive.copy(src.emissive).add(FEARE);r.opacity=src.opacity;return r}
-function fearTintOne(g){g.traverse(m=>{if(!m.isMesh||m===g.userData.sel||m.material===SHADOW_MAT)return;FEARSW.push(m,m.material);m.material=fearMat(m.material)})}
-function fearTint(){if(state=='menu')return;
- for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible&&(NET.role=='guest'?e.vst|0:enemyBits(e))&1<<13)fearTintOne(e.g);
- for(const pl of PL){if(pl.down||pl.gone||stlHidden(pl))continue;const code=NET.role=='guest'?pl.wlkE|0:pl.pvpE?enemyBits(pl.pvpE)>>10:0;if(code&8)fearTintOne(pl.g)}}
-function fearUntint(){for(let i=0;i<FEARSW.length;i+=2)FEARSW[i].material=FEARSW[i+1];FEARSW.length=0}
+const FEAR_MATERIALS = new WeakMap();
+const FEAR_SWAPS = []; // flat list of [mesh, original material] pairs to restore after the frame
+const FEAR_COLOR = new THREE.Color(0.5, 0.22, 0.8);
+const FEAR_EMISSIVE = new THREE.Color(0x24064a);
+// Returns the (cached) violet clone of a material, refreshed from its source colours.
+function fearMat(sourceMaterial) {
+  let fearMaterial = FEAR_MATERIALS.get(sourceMaterial);
+  if (!fearMaterial) {
+    fearMaterial = sourceMaterial.clone();
+    fearMaterial.userData = {};
+    fearMaterial.onBeforeCompile = sourceMaterial.onBeforeCompile;
+    fearMaterial.customProgramCacheKey = sourceMaterial.customProgramCacheKey;
+    FEAR_MATERIALS.set(sourceMaterial, fearMaterial);
+    sourceMaterial.addEventListener('dispose', () => fearMaterial.dispose());
+  }
+  if (fearMaterial.color) {
+    fearMaterial.color.copy(sourceMaterial.color).multiply(FEAR_COLOR);
+  }
+  if (fearMaterial.emissive) {
+    fearMaterial.emissive.copy(sourceMaterial.emissive).add(FEAR_EMISSIVE);
+  }
+  fearMaterial.opacity = sourceMaterial.opacity;
+  return fearMaterial;
+}
+// Swaps every mesh material of a figure for its violet version, remembering the originals.
+function fearTintOne(figure) {
+  figure.traverse((part) => {
+    if (!part.isMesh || part === figure.userData.sel || part.material === SHADOW_MAT) {
+      return;
+    }
+    FEAR_SWAPS.push(part, part.material);
+    part.material = fearMat(part.material);
+  });
+}
+// Before drawing the frame: tints every feared monster and player.
+function fearTint() {
+  if (state == 'menu') {
+    return;
+  }
+  const isGuest = NET.role == 'guest';
+  for (const enemy of E) {
+    if (enemy.dead || enemy.pvp || !enemy.g.visible) {
+      continue;
+    }
+    const statusBits = isGuest ? enemy.vst | 0 : enemyBits(enemy);
+    if (statusBits & (1 << 13)) {
+      fearTintOne(enemy.g);
+    }
+  }
+  for (const player of PL) {
+    if (player.down || player.gone || stlHidden(player)) {
+      continue;
+    }
+    let code = 0;
+    if (isGuest) {
+      code = player.wlkE | 0;
+    } else if (player.pvpE) {
+      code = enemyBits(player.pvpE) >> 10;
+    }
+    if (code & 8) {
+      fearTintOne(player.g);
+    }
+  }
+}
+// After drawing the frame: restores the original materials.
+function fearUntint() {
+  for (let swapIndex = 0; swapIndex < FEAR_SWAPS.length; swapIndex += 2) {
+    FEAR_SWAPS[swapIndex].material = FEAR_SWAPS[swapIndex + 1];
+  }
+  FEAR_SWAPS.length = 0;
+}
 // Terrified face floating over a feared target.
-const FEARFACE=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,depthWrite:false,transparent:true,opacity:.65,map:canvasTex(128,(g,r)=>{
- const oval=(x,y,rx,ry,fill,line)=>{g.beginPath();g.ellipse(x*r,y*r,rx*r,ry*r,0,0,Math.PI*2);g.fillStyle=fill;g.fill();if(line){g.lineWidth=line*r;g.strokeStyle='#1c0630';g.stroke()}};
- oval(0,0,.84,.9,'#b78ae8',.09);
- // Wide eyes with tiny pupils, raised worried brows and a gaping mouth.
- for(const s of[-1,1]){oval(s*.33,-.17,.23,.28,'#ffffff',.06);oval(s*.3,-.15,.06,.07,'#1c0630');
-  g.beginPath();g.moveTo(s*.1*r,-.67*r);g.quadraticCurveTo(s*.28*r,-.5*r,s*.6*r,-.48*r);g.lineWidth=.09*r;g.lineCap='round';g.strokeStyle='#1c0630';g.stroke()}
- oval(0,.46,.25,.31,'#2a0440',.07);oval(0,.62,.15,.1,'#8a2a6a');
- // Cold sweat drop.
- g.beginPath();g.moveTo(.72*r,-.78*r);g.quadraticCurveTo(.98*r,-.38*r,.76*r,-.32*r);g.quadraticCurveTo(.52*r,-.38*r,.72*r,-.78*r);g.fillStyle='#8ad8ff';g.fill();g.lineWidth=.05*r;g.stroke()})}));
-noMip(FEARFACE.material.map);FEARFACE.renderOrder=20;
+const FEAR_FACE = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0.65,
+    map: canvasTex(128, (context, scale) => {
+      const oval = (centerX, centerY, radiusX, radiusY, fillColor, lineWidth) => {
+        context.beginPath();
+        context.ellipse(centerX * scale, centerY * scale, radiusX * scale, radiusY * scale, 0, 0, Math.PI * 2);
+        context.fillStyle = fillColor;
+        context.fill();
+        if (lineWidth) {
+          context.lineWidth = lineWidth * scale;
+          context.strokeStyle = '#1c0630';
+          context.stroke();
+        }
+      };
+      oval(0, 0, 0.84, 0.9, '#b78ae8', 0.09);
+      // Wide eyes with tiny pupils, raised worried brows and a gaping mouth.
+      for (const side of [-1, 1]) {
+        oval(side * 0.33, -0.17, 0.23, 0.28, '#ffffff', 0.06);
+        oval(side * 0.3, -0.15, 0.06, 0.07, '#1c0630');
+        context.beginPath();
+        context.moveTo(side * 0.1 * scale, -0.67 * scale);
+        context.quadraticCurveTo(side * 0.28 * scale, -0.5 * scale, side * 0.6 * scale, -0.48 * scale);
+        context.lineWidth = 0.09 * scale;
+        context.lineCap = 'round';
+        context.strokeStyle = '#1c0630';
+        context.stroke();
+      }
+      oval(0, 0.46, 0.25, 0.31, '#2a0440', 0.07);
+      oval(0, 0.62, 0.15, 0.1, '#8a2a6a');
+      // Cold sweat drop.
+      context.beginPath();
+      context.moveTo(0.72 * scale, -0.78 * scale);
+      context.quadraticCurveTo(0.98 * scale, -0.38 * scale, 0.76 * scale, -0.32 * scale);
+      context.quadraticCurveTo(0.52 * scale, -0.38 * scale, 0.72 * scale, -0.78 * scale);
+      context.fillStyle = '#8ad8ff';
+      context.fill();
+      context.lineWidth = 0.05 * scale;
+      context.stroke();
+    }),
+  })
+);
+noMip(FEAR_FACE.material.map);
+FEAR_FACE.renderOrder = 20;
 // Floating grimoire, tattoos that light up and the channel / leap look.
-function wlkPlayerFx(pl,dt){let v=BRV.get(pl);
- if(!v){v={lit:0,tat:own(new THREE.MeshBasicMaterial({color:TAT_DIM.getHex()})),tats:[]};BRV.set(pl,v);
-  pl.g.traverse(o=>{if(o.userData.book){v.book=o;v.by=o.position.y}if(o.userData.tat){o.material=v.tat;v.tats.push(o)}if(o.userData.page)(v.pages||(v.pages=[])).push(o)})}
- const p=pl.p,t=T/TS,st=NET.role=='guest'?pl.wlkSt|0:wlkStateOf(pl),alive=!pl.down&&!pl.gone,leap=alive&&st==100,ch=alive&&st>0&&st<100?st/99:0;
- if(v.lit>0)v.lit-=dt;
- const hot=!alive?0:leap?1:ch?.35+.65*ch:v.lit>0?Math.min(1,v.lit*3):.08+.06*Math.sin(t*2);
- v.tat.color.copy(TAT_DIM).lerp(TAT_HOT,hot);
- if(v.book){v.book.position.y=v.by+Math.sin(t*2.6)*.1;v.book.rotation.z=Math.sin(t*1.7)*.12;
-  if(v.pages)v.pages.forEach((q,i)=>q.rotation.z=(i-1)*.35+Math.sin(t*(ch?22:3)+i*2)*.22)}
- wlkTint(pl,v,leap?1:ch);
- if(!alive||stlHidden(pl))return;
- if(v.book&&often(hot>.5?24:7,dt))glow(p.x+Math.sin(pl.g.rotation.y+.7)*.9+rnd(-.2,.2),rnd(1,1.7),p.z+Math.cos(pl.g.rotation.y+.7)*.9+rnd(-.2,.2),Math.random()<.5?BLOODL:0x9040d0,{vy:.7,size:.25,life:.45});
- if(ch){
-  // Red energy drawn in from all around, thicker and brighter as the channel advances.
-  for(let i=Math.floor(dt*(25+110*ch)+Math.random());i>0;i--){const a=rnd(0,PI*2),d=rnd(2,4.5),life=rnd(.25,.45),y=rnd(.1,2.6);
-   glow(p.x+Math.cos(a)*d,y,p.z+Math.sin(a)*d,Math.random()<.3?BLOODD:BLOOD,{vx:-Math.cos(a)*d/life,vz:-Math.sin(a)*d/life,vy:(1.2-y)/life,size:rnd(.25,.5),life,grow:-.4})}
-  if(often(30,dt))glow(p.x,1.2,p.z,BLOOD,{size:1.2+2.6*ch,life:.12,alpha:.25+.4*ch})}
- if(leap){for(let i=0;i<5;i++)glow(p.x+rnd(-.5,.5),rnd(.2,2),p.z+rnd(-.5,.5),i%2?BLOOD:BLOODD,{size:rnd(.6,1.2),life:rnd(.25,.5),alpha:.9});spray(p.x,1,p.z,BLOOD,2,4)}}
-function wlkFxTick(dtGame){const dt=dtGame/TS,t=T/TS,seen=new Set(),yaw=Math.atan2(off.x,off.z);
- for(const pl of PL)if(pl.w==14)wlkPlayerFx(pl,dt);
- for(const pl of BRV.keys())if(!PL.includes(pl))BRV.delete(pl);
- const put=(key,base)=>{let m=BRS.get(key);if(!m){m=base.clone();S.add(m);BRS.set(key,m)}seen.add(key);return m};
- // code = enemyBits>>10: curse stacks (3 bits), feared (1 bit), detonation progress (4 bits).
- const marks=(key,p,code,r,y,top)=>{const n=code&7,det=code>>4&15;
-  for(let i=0;i<n;i++){const m=put(key.bs?key.bs[i]:(key.bs=Array.from({length:6},()=>({})))[i],BRSK),a=t*2.2+i*PI*2/n;
-   m.position.set(p.x+Math.cos(a)*r,y+Math.sin(t*5+i)*.08,p.z+Math.sin(a)*r);m.rotation.y=yaw;m.scale.setScalar(1.15);
-   if(often(14,dt))glow(m.position.x,m.position.y,m.position.z,Math.random()<.5?BLOOD:BLOODD,{vy:.5,size:rnd(.25,.45),life:.35,alpha:.6})}
-  // The big skull grows with the stacks: 1 stack = small, 6 = huge.
-  if(det){const k=(det-1)/14,m=put(key.bb||(key.bb={}),BRBIG),open=1-k,jaw=m.getObjectByName('jaw'),sz=(.5+.2*Math.max(1,n))*(1+.25*k),hy=top-1.1+(sz-1)*.45,u=m.userData;
-   m.position.set(p.x+(k>.7?rnd(-.06,.06):0),hy,p.z);m.rotation.y=yaw;m.scale.setScalar(sz);jaw.position.y=-.28-.55*open;jaw.rotation.x=.55*open;
-   glow(p.x,hy,p.z,0x8a0612,{size:2.2*sz,life:.1,alpha:.25+.3*k});
-   if(often(14+30*k,dt))glow(p.x+rnd(-.8,.8)*sz,hy+rnd(-.7,.7)*sz,p.z+rnd(-.8,.8)*sz,BLOOD,{vy:.5,size:rnd(.3,.7)*sz,life:.35});
-   // Blood spiralling up from the ground into the skull, over a shrinking summoning circle.
-   for(let i=0;i<2;i++){const h=(t*1.4+i*.5)%1,a=t*7+i*PI,rr=(1-h)*(.6+.12*n);glow(p.x+Math.cos(a)*rr,.15+h*(hy-.5),p.z+Math.sin(a)*rr,i?BLOODL:BLOOD,{size:.45,life:.3})}
-   if(!(t<u.nx&&u.nx-t<1)){u.nx=t+.3;decal('rune',p.x,p.z,1.1+.22*n,0xb00818,{life:.45,spin:5,from:1.25,alpha:.75})}}
-  // Feared: trembling face of terror above the head (higher while the detonation skull is there).
-  if(code&8){const m=put(key.ff||(key.ff={}),FEARFACE),s=.95*(1+Math.sin(t*14)*.07);
-   m.position.set(p.x+Math.sin(t*37)*.07,top+(det?1.6:-.35)+Math.sin(t*6)*.08,p.z);m.scale.set(s,s,1);
-   if(often(16,dt))glow(p.x+rnd(-.4,.4),y+.5,p.z+rnd(-.4,.4),Math.random()<.5?0xc070ff:0x30104a,{vy:1.6,size:rnd(.3,.55),life:.45})}};
- for(const e of E)if(!e.dead&&!e.pvp&&e.g.visible){const code=(NET.role=='guest'?e.vst|0:enemyBits(e))>>10;if(code)marks(e,e.g.position,code,e.cr+.55,1.3*e.t.s+.4,2.4*e.t.s+1.7)}
- for(const pl of PL){if(pl.down||pl.gone||stlHidden(pl))continue;const code=NET.role=='guest'?pl.wlkE|0:pl.pvpE?enemyBits(pl.pvpE)>>10:0;if(code)marks(pl,pl.p,code,1.15,2,4.3)}
- for(const[key,m]of BRS)if(!seen.has(key)){kill(m);BRS.delete(key)}
- // Blood clots: bob, pulse, blink when about to vanish; guests also drop them on their own timer.
- for(const[id,v]of BLV){v.t-=dtGame;if(v.t<=0){kill(v.m);BLV.delete(id);continue}
-  const left=v.t/TS,blink=left<1.5&&Math.sin(t*22)>0;v.jt+=dt;
-  // Hop out of the corpse to the side, land, bounce once and settle; a sound on each take-off and landing.
-  if(v.jt<0){v.m.visible=false;continue}
-  let y=.05+Math.sin(t*3+id)*.05,px=v.x,pz=v.z;
-  if(v.jt<BLJ){if(v.ph<1){v.ph=1;SFX.wlkhop()}const k=v.jt/BLJ;px=v.sx+(v.x-v.sx)*k;pz=v.sz+(v.z-v.sz)*k;y=.05+4*2.2*k*(1-k)}
-  else if(v.jt<BLJ+BLB2){if(v.ph<2){v.ph=2;SFX.wlkland();glow(v.x,.2,v.z,BLOODL,{size:1.3,life:.2});wlkGore(v.x,v.z,.5,2)}const k=(v.jt-BLJ)/BLB2;y=.05+4*.55*k*(1-k)}
-  else if(v.ph<3){v.ph=3;SFX.wlkland()}
-  v.m.visible=!blink;
-  v.m.position.set(px,y,pz);v.m.rotation.y=t*.8+id;v.m.scale.setScalar(BLSC*(1+Math.sin(t*6+id)*.07));
-  if(v.jt>=BLJ+BLB2&&often(5,dt))glow(v.x+rnd(-.2,.2),.3,v.z+rnd(-.2,.2),Math.random()<.5?BLOOD:BLOODL,{vy:rnd(.6,1.2),size:rnd(.18,.3),life:.6,alpha:.7})}
- wlkShotFx(dt,t)}
+function warlockPlayerFx(player, dt) {
+  let view = WARLOCK_VISUALS.get(player);
+  if (!view) {
+    view = { lit: 0, tat: own(new THREE.MeshBasicMaterial({ color: TAT_DIM.getHex() })), tats: [] };
+    WARLOCK_VISUALS.set(player, view);
+    player.g.traverse((part) => {
+      if (part.userData.book) {
+        view.book = part;
+        view.by = part.position.y;
+      }
+      if (part.userData.tat) {
+        part.material = view.tat;
+        view.tats.push(part);
+      }
+      if (part.userData.page) {
+        if (!view.pages) {
+          view.pages = [];
+        }
+        view.pages.push(part);
+      }
+    });
+  }
+  const position = player.p;
+  const seconds = T / TS;
+  const snapshotState = NET.role == 'guest' ? player.wlkSt | 0 : wlkStateOf(player);
+  const isAlive = !player.down && !player.gone;
+  const isLeaping = isAlive && snapshotState == 100;
+  const isChanneling = isAlive && snapshotState > 0 && snapshotState < 100;
+  const channelProgress = isChanneling ? snapshotState / 99 : 0;
+  if (view.lit > 0) {
+    view.lit -= dt;
+  }
+  const tattooHeat = warlockTattooHeat(view, isAlive, isLeaping, channelProgress, seconds);
+  view.tat.color.copy(TAT_DIM).lerp(TAT_HOT, tattooHeat);
+  if (view.book) {
+    view.book.position.y = view.by + Math.sin(seconds * 2.6) * 0.1;
+    view.book.rotation.z = Math.sin(seconds * 1.7) * 0.12;
+    if (view.pages) {
+      view.pages.forEach((page, pageIndex) => {
+        const flutterSpeed = channelProgress ? 22 : 3;
+        page.rotation.z = (pageIndex - 1) * 0.35 + Math.sin(seconds * flutterSpeed + pageIndex * 2) * 0.22;
+      });
+    }
+  }
+  tintWarlockBody(player, view, isLeaping ? 1 : channelProgress);
+  if (!isAlive || stlHidden(player)) {
+    return;
+  }
+  if (view.book && often(tattooHeat > 0.5 ? 24 : 7, dt)) {
+    const bookAngle = player.g.rotation.y + 0.7;
+    glow(
+      position.x + Math.sin(bookAngle) * 0.9 + rnd(-0.2, 0.2),
+      rnd(1, 1.7),
+      position.z + Math.cos(bookAngle) * 0.9 + rnd(-0.2, 0.2),
+      Math.random() < 0.5 ? BLOOD_LIGHT : 0x9040d0,
+      { vy: 0.7, size: 0.25, life: 0.45 }
+    );
+  }
+  if (channelProgress) {
+    // Red energy drawn in from all around, thicker and brighter as the channel advances.
+    for (let wisps = Math.floor(dt * (25 + 110 * channelProgress) + Math.random()); wisps > 0; wisps--) {
+      const angle = rnd(0, PI * 2);
+      const distance = rnd(2, 4.5);
+      const life = rnd(0.25, 0.45);
+      const height = rnd(0.1, 2.6);
+      const wispColor = Math.random() < 0.3 ? BLOOD_DARK : BLOOD;
+      glow(position.x + Math.cos(angle) * distance, height, position.z + Math.sin(angle) * distance, wispColor, {
+        vx: (-Math.cos(angle) * distance) / life,
+        vz: (-Math.sin(angle) * distance) / life,
+        vy: (1.2 - height) / life,
+        size: rnd(0.25, 0.5),
+        life,
+        grow: -0.4,
+      });
+    }
+    if (often(30, dt)) {
+      glow(position.x, 1.2, position.z, BLOOD, {
+        size: 1.2 + 2.6 * channelProgress,
+        life: 0.12,
+        alpha: 0.25 + 0.4 * channelProgress,
+      });
+    }
+  }
+  if (isLeaping) {
+    for (let puffIndex = 0; puffIndex < 5; puffIndex++) {
+      const puffColor = puffIndex % 2 ? BLOOD : BLOOD_DARK;
+      glow(position.x + rnd(-0.5, 0.5), rnd(0.2, 2), position.z + rnd(-0.5, 0.5), puffColor, {
+        size: rnd(0.6, 1.2),
+        life: rnd(0.25, 0.5),
+        alpha: 0.9,
+      });
+    }
+    spray(position.x, 1, position.z, BLOOD, 2, 4);
+  }
+}
+// How brightly the tattoos glow (0..1): leaping is full, channelling ramps up, a recent cast flashes, else a faint pulse.
+function warlockTattooHeat(view, isAlive, isLeaping, channelProgress, seconds) {
+  if (!isAlive) {
+    return 0;
+  }
+  if (isLeaping) {
+    return 1;
+  }
+  if (channelProgress) {
+    return 0.35 + 0.65 * channelProgress;
+  }
+  if (view.lit > 0) {
+    return Math.min(1, view.lit * 3);
+  }
+  return 0.08 + 0.06 * Math.sin(seconds * 2);
+}
+// Per-frame visuals (host and guests): warlock fx, curse skulls, fear faces, detonation skulls, clots and blood shots.
+function wlkFxTick(dtGame) {
+  const dt = dtGame / TS;
+  const seconds = T / TS;
+  const seenKeys = new Set();
+  const cameraYaw = Math.atan2(off.x, off.z);
+  for (const player of PL) {
+    if (player.w == 14) {
+      warlockPlayerFx(player, dt);
+    }
+  }
+  for (const player of WARLOCK_VISUALS.keys()) {
+    if (!PL.includes(player)) {
+      WARLOCK_VISUALS.delete(player);
+    }
+  }
+  // Returns the (cloned on first use) mesh stored under key in CURSE_MARKERS, and marks it as seen this frame.
+  const markerFor = (key, baseModel) => {
+    let marker = CURSE_MARKERS.get(key);
+    if (!marker) {
+      marker = baseModel.clone();
+      S.add(marker);
+      CURSE_MARKERS.set(key, marker);
+    }
+    seenKeys.add(key);
+    return marker;
+  };
+  // code = enemyBits>>10: curse stacks (3 bits), feared (1 bit), detonation progress (4 bits).
+  const drawMarks = (owner, position, code, orbitRadius, orbitHeight, headHeight) => {
+    const stacks = code & 7;
+    const detonationProgress = (code >> 4) & 15;
+    for (let stackIndex = 0; stackIndex < stacks; stackIndex++) {
+      if (!owner.bs) {
+        owner.bs = Array.from({ length: 6 }, () => ({}));
+      }
+      const skull = markerFor(owner.bs[stackIndex], CURSE_SKULL_MODEL);
+      const angle = seconds * 2.2 + (stackIndex * PI * 2) / stacks;
+      skull.position.set(
+        position.x + Math.cos(angle) * orbitRadius,
+        orbitHeight + Math.sin(seconds * 5 + stackIndex) * 0.08,
+        position.z + Math.sin(angle) * orbitRadius
+      );
+      skull.rotation.y = cameraYaw;
+      skull.scale.setScalar(1.15);
+      if (often(14, dt)) {
+        glow(skull.position.x, skull.position.y, skull.position.z, Math.random() < 0.5 ? BLOOD : BLOOD_DARK, {
+          vy: 0.5,
+          size: rnd(0.25, 0.45),
+          life: 0.35,
+          alpha: 0.6,
+        });
+      }
+    }
+    // The big skull grows with the stacks: 1 stack = small, 6 = huge.
+    if (detonationProgress) {
+      const progress = (detonationProgress - 1) / 14;
+      if (!owner.bb) {
+        owner.bb = {};
+      }
+      const bigSkull = markerFor(owner.bb, DETONATION_SKULL_MODEL);
+      const jawOpen = 1 - progress;
+      const jaw = bigSkull.getObjectByName('jaw');
+      const skullSize = (0.5 + 0.2 * Math.max(1, stacks)) * (1 + 0.25 * progress);
+      const skullHeight = headHeight - 1.1 + (skullSize - 1) * 0.45;
+      const userData = bigSkull.userData;
+      const shakeX = progress > 0.7 ? rnd(-0.06, 0.06) : 0;
+      bigSkull.position.set(position.x + shakeX, skullHeight, position.z);
+      bigSkull.rotation.y = cameraYaw;
+      bigSkull.scale.setScalar(skullSize);
+      jaw.position.y = -0.28 - 0.55 * jawOpen;
+      jaw.rotation.x = 0.55 * jawOpen;
+      glow(position.x, skullHeight, position.z, 0x8a0612, {
+        size: 2.2 * skullSize,
+        life: 0.1,
+        alpha: 0.25 + 0.3 * progress,
+      });
+      if (often(14 + 30 * progress, dt)) {
+        glow(
+          position.x + rnd(-0.8, 0.8) * skullSize,
+          skullHeight + rnd(-0.7, 0.7) * skullSize,
+          position.z + rnd(-0.8, 0.8) * skullSize,
+          BLOOD,
+          { vy: 0.5, size: rnd(0.3, 0.7) * skullSize, life: 0.35 }
+        );
+      }
+      // Blood spiralling up from the ground into the skull, over a shrinking summoning circle.
+      for (let spiralIndex = 0; spiralIndex < 2; spiralIndex++) {
+        const rise = (seconds * 1.4 + spiralIndex * 0.5) % 1;
+        const angle = seconds * 7 + spiralIndex * PI;
+        const spiralRadius = (1 - rise) * (0.6 + 0.12 * stacks);
+        glow(
+          position.x + Math.cos(angle) * spiralRadius,
+          0.15 + rise * (skullHeight - 0.5),
+          position.z + Math.sin(angle) * spiralRadius,
+          spiralIndex ? BLOOD_LIGHT : BLOOD,
+          { size: 0.45, life: 0.3 }
+        );
+      }
+      const isRuneStillFresh = seconds < userData.nx && userData.nx - seconds < 1;
+      if (!isRuneStillFresh) {
+        userData.nx = seconds + 0.3;
+        decal('rune', position.x, position.z, 1.1 + 0.22 * stacks, 0xb00818, {
+          life: 0.45,
+          spin: 5,
+          from: 1.25,
+          alpha: 0.75,
+        });
+      }
+    }
+    // Feared: trembling face of terror above the head (higher while the detonation skull is there).
+    if (code & 8) {
+      if (!owner.ff) {
+        owner.ff = {};
+      }
+      const face = markerFor(owner.ff, FEAR_FACE);
+      const faceScale = 0.95 * (1 + Math.sin(seconds * 14) * 0.07);
+      const faceHeight = headHeight + (detonationProgress ? 1.6 : -0.35) + Math.sin(seconds * 6) * 0.08;
+      face.position.set(position.x + Math.sin(seconds * 37) * 0.07, faceHeight, position.z);
+      face.scale.set(faceScale, faceScale, 1);
+      if (often(16, dt)) {
+        glow(
+          position.x + rnd(-0.4, 0.4),
+          orbitHeight + 0.5,
+          position.z + rnd(-0.4, 0.4),
+          Math.random() < 0.5 ? 0xc070ff : 0x30104a,
+          { vy: 1.6, size: rnd(0.3, 0.55), life: 0.45 }
+        );
+      }
+    }
+  };
+  const isGuest = NET.role == 'guest';
+  for (const enemy of E) {
+    if (enemy.dead || enemy.pvp || !enemy.g.visible) {
+      continue;
+    }
+    const statusBits = isGuest ? enemy.vst | 0 : enemyBits(enemy);
+    const code = statusBits >> 10;
+    if (code) {
+      const scale = enemy.t.s;
+      drawMarks(enemy, enemy.g.position, code, enemy.cr + 0.55, 1.3 * scale + 0.4, 2.4 * scale + 1.7);
+    }
+  }
+  for (const player of PL) {
+    if (player.down || player.gone || stlHidden(player)) {
+      continue;
+    }
+    let code = 0;
+    if (isGuest) {
+      code = player.wlkE | 0;
+    } else if (player.pvpE) {
+      code = enemyBits(player.pvpE) >> 10;
+    }
+    if (code) {
+      drawMarks(player, player.p, code, 1.15, 2, 4.3);
+    }
+  }
+  for (const [key, marker] of CURSE_MARKERS) {
+    if (!seenKeys.has(key)) {
+      kill(marker);
+      CURSE_MARKERS.delete(key);
+    }
+  }
+  // Blood clots: bob, pulse, blink when about to vanish; guests also drop them on their own timer.
+  for (const [id, clotView] of CLOT_VIEWS) {
+    clotView.t -= dtGame;
+    if (clotView.t <= 0) {
+      kill(clotView.m);
+      CLOT_VIEWS.delete(id);
+      continue;
+    }
+    const secondsLeft = clotView.t / TS;
+    const isBlinkedOut = secondsLeft < 1.5 && Math.sin(seconds * 22) > 0;
+    clotView.jt += dt;
+    // Hop out of the corpse to the side, land, bounce once and settle; a sound on each take-off and landing.
+    if (clotView.jt < 0) {
+      clotView.m.visible = false;
+      continue;
+    }
+    let height = 0.05 + Math.sin(seconds * 3 + id) * 0.05;
+    let clotX = clotView.x;
+    let clotZ = clotView.z;
+    if (clotView.jt < CLOT_HOP_SECONDS) {
+      if (clotView.ph < 1) {
+        clotView.ph = 1;
+        SFX.wlkhop();
+      }
+      const hopProgress = clotView.jt / CLOT_HOP_SECONDS;
+      clotX = clotView.sx + (clotView.x - clotView.sx) * hopProgress;
+      clotZ = clotView.sz + (clotView.z - clotView.sz) * hopProgress;
+      height = 0.05 + 4 * 2.2 * hopProgress * (1 - hopProgress);
+    } else if (clotView.jt < CLOT_HOP_SECONDS + CLOT_BOUNCE_SECONDS) {
+      if (clotView.ph < 2) {
+        clotView.ph = 2;
+        SFX.wlkland();
+        glow(clotView.x, 0.2, clotView.z, BLOOD_LIGHT, { size: 1.3, life: 0.2 });
+        spawnGore(clotView.x, clotView.z, 0.5, 2);
+      }
+      const bounceProgress = (clotView.jt - CLOT_HOP_SECONDS) / CLOT_BOUNCE_SECONDS;
+      height = 0.05 + 4 * 0.55 * bounceProgress * (1 - bounceProgress);
+    } else if (clotView.ph < 3) {
+      clotView.ph = 3;
+      SFX.wlkland();
+    }
+    clotView.m.visible = !isBlinkedOut;
+    clotView.m.position.set(clotX, height, clotZ);
+    clotView.m.rotation.y = seconds * 0.8 + id;
+    clotView.m.scale.setScalar(CLOT_SCALE * (1 + Math.sin(seconds * 6 + id) * 0.07));
+    if (clotView.jt >= CLOT_HOP_SECONDS + CLOT_BOUNCE_SECONDS && often(5, dt)) {
+      glow(
+        clotView.x + rnd(-0.2, 0.2),
+        0.3,
+        clotView.z + rnd(-0.2, 0.2),
+        Math.random() < 0.5 ? BLOOD : BLOOD_LIGHT,
+        { vy: rnd(0.6, 1.2), size: rnd(0.18, 0.3), life: 0.6, alpha: 0.7 }
+      );
+    }
+  }
+  bloodShotFx(dt, seconds);
+}
 // Living look of the blood shots in flight: spinning droplets, a throbbing core and drips falling to the floor.
-function wlkShotFx(dt,t){for(const[k,m]of liveShots()){if(k!=22&&k!=23)continue;const big=k==23,p=m.position,o=m.getObjectByName('orbit');
- if(o){o.rotation.y=t*(big?9:14);o.rotation.x=Math.sin(t*5)*.5}m.scale.setScalar(1+Math.sin(t*18)*(big?.08:.12));
- if(often(big?40:10,dt))streak(p.x+rnd(-.5,.5),p.y,p.z+rnd(-.5,.5),Math.random()<.5?BLOOD:BLOODD,rnd(-1,1),rnd(-1,2),rnd(-1,1),{grav:18,life:.35,w:big?.1:.06});
- if(big){for(let i=0;i<2;i++){const a=t*12+i*PI;glow(p.x+Math.cos(a)*1.1,p.y+Math.sin(a)*.5,p.z+Math.sin(a)*1.1,BLOODL,{size:.45,life:.3})}
-  if(often(14,dt))smoke(p.x,p.y,p.z,0x2a0208,{size:1,life:.5})}}}
+function bloodShotFx(dt, seconds) {
+  for (const [kind, shotMesh] of liveShots()) {
+    if (kind != BLOOD_BOLT_KIND && kind != BLOOD_ORB_KIND) {
+      continue;
+    }
+    const isBloodOrb = kind == BLOOD_ORB_KIND;
+    const position = shotMesh.position;
+    const orbit = shotMesh.getObjectByName('orbit');
+    if (orbit) {
+      orbit.rotation.y = seconds * (isBloodOrb ? 9 : 14);
+      orbit.rotation.x = Math.sin(seconds * 5) * 0.5;
+    }
+    shotMesh.scale.setScalar(1 + Math.sin(seconds * 18) * (isBloodOrb ? 0.08 : 0.12));
+    if (often(isBloodOrb ? 40 : 10, dt)) {
+      streak(
+        position.x + rnd(-0.5, 0.5),
+        position.y,
+        position.z + rnd(-0.5, 0.5),
+        Math.random() < 0.5 ? BLOOD : BLOOD_DARK,
+        rnd(-1, 1),
+        rnd(-1, 2),
+        rnd(-1, 1),
+        { grav: 18, life: 0.35, w: isBloodOrb ? 0.1 : 0.06 }
+      );
+    }
+    if (isBloodOrb) {
+      for (let haloIndex = 0; haloIndex < 2; haloIndex++) {
+        const angle = seconds * 12 + haloIndex * PI;
+        glow(
+          position.x + Math.cos(angle) * 1.1,
+          position.y + Math.sin(angle) * 0.5,
+          position.z + Math.sin(angle) * 1.1,
+          BLOOD_LIGHT,
+          { size: 0.45, life: 0.3 }
+        );
+      }
+      if (often(14, dt)) {
+        smoke(position.x, position.y, position.z, 0x2a0208, { size: 1, life: 0.5 });
+      }
+    }
+  }
+}
 
 // --- Painted blood and spell meshes (cosmetic) ---
 // Irregular pool: dark clotted rim, wet red centre, droplets around it and a few glints.
-const BRPOOL=[0,1,2].map(v=>canvasTex(256,(g,r)=>{
- const blob=(x,y,rad,col,wob,s)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<=40;i++){const a=i%40/40*Math.PI*2,q=rad*(1-wob+wob*2*hsh(i%40+v*50,s));g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()};
- blob(0,0,r*.74,'rgba(48,0,4,.92)',.2,1);blob(0,0,r*.6,'rgba(110,4,12,.95)',.18,2);blob(r*.08,-r*.05,r*.36,'rgba(165,10,22,.9)',.25,3);
- for(let i=0;i<16;i++){const a=hsh(i,v+4)*Math.PI*2,d=r*(.68+.24*hsh(i,v+5));blob(Math.cos(a)*d,Math.sin(a)*d,r*(.025+.06*hsh(i,v+6)),'rgba(80,2,8,.9)',.15,i+7)}
- for(let i=0;i<7;i++){g.fillStyle='rgba(255,150,150,'+(.25+.35*hsh(i,v+8))+')';g.beginPath();g.arc((hsh(i,v+9)-.5)*r*.8,(hsh(i,v+10)-.5)*r*.8,r*(.012+.022*hsh(i,v+11)),0,7);g.fill()}}));
+const BLOOD_POOL_TEXTURES = [0, 1, 2].map((variant) =>
+  canvasTex(256, (context, size) => {
+    // Draws a wobbly blob of the given radius; wobble is the radius jitter, seed varies the outline.
+    const blob = (centerX, centerY, radius, color, wobble, seed) => {
+      context.fillStyle = color;
+      context.beginPath();
+      for (let pointIndex = 0; pointIndex <= 40; pointIndex++) {
+        const angle = ((pointIndex % 40) / 40) * Math.PI * 2;
+        const jitter = hsh((pointIndex % 40) + variant * 50, seed);
+        const pointRadius = radius * (1 - wobble + wobble * 2 * jitter);
+        context.lineTo(centerX + Math.cos(angle) * pointRadius, centerY + Math.sin(angle) * pointRadius);
+      }
+      context.fill();
+    };
+    blob(0, 0, size * 0.74, 'rgba(48,0,4,.92)', 0.2, 1);
+    blob(0, 0, size * 0.6, 'rgba(110,4,12,.95)', 0.18, 2);
+    blob(size * 0.08, -size * 0.05, size * 0.36, 'rgba(165,10,22,.9)', 0.25, 3);
+    for (let dropletIndex = 0; dropletIndex < 16; dropletIndex++) {
+      const angle = hsh(dropletIndex, variant + 4) * Math.PI * 2;
+      const distance = size * (0.68 + 0.24 * hsh(dropletIndex, variant + 5));
+      const dropletRadius = size * (0.025 + 0.06 * hsh(dropletIndex, variant + 6));
+      blob(Math.cos(angle) * distance, Math.sin(angle) * distance, dropletRadius, 'rgba(80,2,8,.9)', 0.15, dropletIndex + 7);
+    }
+    for (let glintIndex = 0; glintIndex < 7; glintIndex++) {
+      context.fillStyle = 'rgba(255,150,150,' + (0.25 + 0.35 * hsh(glintIndex, variant + 8)) + ')';
+      context.beginPath();
+      context.arc(
+        (hsh(glintIndex, variant + 9) - 0.5) * size * 0.8,
+        (hsh(glintIndex, variant + 10) - 0.5) * size * 0.8,
+        size * (0.012 + 0.022 * hsh(glintIndex, variant + 11)),
+        0,
+        7
+      );
+      context.fill();
+    }
+  })
+);
 // Trail on the floor: pools plus a translucent strip (and rounded ends) that marks exactly where it takes effect.
-function wlkTrailMesh(x0,z0,x1,z1,dur,caps,wid=WARLOCK.jump.trailWidth){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),w=wid,g=new THREE.Group();
- g.position.set((x0+x1)/2,0,(z0+z1)/2);g.rotation.y=Math.atan2(dx,dz);
- const mat=(c,op,extra)=>fx(c,op,{depthWrite:false,...extra}),fill=mat(0xff2438,.28),edge=mat(0xffd0d8,.85),pools=BRPOOL.map(map=>mat(0xffffff,1,{map}));
- const add=(ge,m,x,y,z,order,sx=1,sy=1)=>{const q=flat(ge,m,x,y,z);q.scale.set(sx,sy,1);q.renderOrder=order;g.add(q);return q};
- const n=Math.max(1,Math.ceil(l/.55));
- for(let i=0;i<n;i++){const s=w*rnd(.66,.84);add(geo('Plane',2,2),pools[(Math.random()*3)|0],rnd(-.15,.15),.045+Math.random()*.01,-l/2+(i+.5)*l/n,1,s,s).rotation.z=rnd(0,PI*2)}
- add(geo('Plane',1,1),fill,0,.12,0,2,w*2,l);
- for(const sx of[-1,1])add(geo('Plane',1,1),edge,sx*(w-.04),.13,0,2,.08,l);
- for(const[bit,a,z]of[[1,0,-l/2],[2,PI,l/2]])if(caps&bit){add(geo('Circle',w,20,a,PI),fill,0,.12,z,2);add(geo('Ring',w-.08,w,20,1,a,PI),edge,0,.13,z,2)}
- let last=0,acc=0;
- vobj(g,dur,(q,k)=>{const left=Math.min(1,(1-k)*12),pulse=.75+.25*Math.sin(q.t*6);
-  fill.opacity=.28*pulse*left;edge.opacity=.85*pulse*left;for(const m of pools)m.opacity=Math.min(1,(1-k)*3);
-  // Bubbles and red vapour while the blood is fresh.
-  acc+=(q.t-last)*l*1.6;last=q.t;
-  for(;acc>=1;acc--){const u=Math.random(),side=rnd(-w,w)*.7,x=x0+dx*u+dz/(l||1)*side,z=z0+dz*u-dx/(l||1)*side;
-   glow(x,.12,z,Math.random()<.6?BLOOD:BLOODL,{vy:rnd(.3,1.1),size:rnd(.16,.38),life:rnd(.4,.8),alpha:.7*(1-k)})}})}
+function bloodTrailMesh(x0, z0, x1, z1, duration, caps, halfWidth = WARLOCK.jump.trailWidth) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const length = Math.hypot(dx, dz);
+  const group = new THREE.Group();
+  group.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  group.rotation.y = Math.atan2(dx, dz);
+  const makeMaterial = (color, opacity, extra) => fx(color, opacity, { depthWrite: false, ...extra });
+  const fillMaterial = makeMaterial(0xff2438, 0.28);
+  const edgeMaterial = makeMaterial(0xffd0d8, 0.85);
+  const poolMaterials = BLOOD_POOL_TEXTURES.map((map) => makeMaterial(0xffffff, 1, { map }));
+  // Adds a flat quad to the group at (x, y, z) with the given draw order and x/y scale; returns it.
+  const addFlat = (geometry, material, x, y, z, renderOrder, scaleX = 1, scaleY = 1) => {
+    const quad = flat(geometry, material, x, y, z);
+    quad.scale.set(scaleX, scaleY, 1);
+    quad.renderOrder = renderOrder;
+    group.add(quad);
+    return quad;
+  };
+  const poolCount = Math.max(1, Math.ceil(length / 0.55));
+  for (let poolIndex = 0; poolIndex < poolCount; poolIndex++) {
+    const poolScale = halfWidth * rnd(0.66, 0.84);
+    const pool = addFlat(
+      geo('Plane', 2, 2),
+      poolMaterials[(Math.random() * 3) | 0],
+      rnd(-0.15, 0.15),
+      0.045 + Math.random() * 0.01,
+      -length / 2 + ((poolIndex + 0.5) * length) / poolCount,
+      1,
+      poolScale,
+      poolScale
+    );
+    pool.rotation.z = rnd(0, PI * 2);
+  }
+  addFlat(geo('Plane', 1, 1), fillMaterial, 0, 0.12, 0, 2, halfWidth * 2, length);
+  for (const side of [-1, 1]) {
+    addFlat(geo('Plane', 1, 1), edgeMaterial, side * (halfWidth - 0.04), 0.13, 0, 2, 0.08, length);
+  }
+  const capDefinitions = [
+    [1, 0, -length / 2], // start cap: bit, arc start, z
+    [2, PI, length / 2], // end cap
+  ];
+  for (const [capBit, arcStart, capZ] of capDefinitions) {
+    if (caps & capBit) {
+      addFlat(geo('Circle', halfWidth, 20, arcStart, PI), fillMaterial, 0, 0.12, capZ, 2);
+      addFlat(geo('Ring', halfWidth - 0.08, halfWidth, 20, 1, arcStart, PI), edgeMaterial, 0, 0.13, capZ, 2);
+    }
+  }
+  let lastTime = 0;
+  let bubbleBudget = 0;
+  vobj(group, duration, (view, progress) => {
+    const fadeOut = Math.min(1, (1 - progress) * 12);
+    const pulse = 0.75 + 0.25 * Math.sin(view.t * 6);
+    fillMaterial.opacity = 0.28 * pulse * fadeOut;
+    edgeMaterial.opacity = 0.85 * pulse * fadeOut;
+    for (const poolMaterial of poolMaterials) {
+      poolMaterial.opacity = Math.min(1, (1 - progress) * 3);
+    }
+    // Bubbles and red vapour while the blood is fresh.
+    bubbleBudget += (view.t - lastTime) * length * 1.6;
+    lastTime = view.t;
+    for (; bubbleBudget >= 1; bubbleBudget--) {
+      const along = Math.random();
+      const sideOffset = rnd(-halfWidth, halfWidth) * 0.7;
+      const bubbleX = x0 + dx * along + (dz / (length || 1)) * sideOffset;
+      const bubbleZ = z0 + dz * along - (dx / (length || 1)) * sideOffset;
+      glow(bubbleX, 0.12, bubbleZ, Math.random() < 0.6 ? BLOOD : BLOOD_LIGHT, {
+        vy: rnd(0.3, 1.1),
+        size: rnd(0.16, 0.38),
+        life: rnd(0.4, 0.8),
+        alpha: 0.7 * (1 - progress),
+      });
+    }
+  });
+}
 // Big spectral skull that surges upwards, snapping its jaw, and fades into the air.
-function wlkSoul(x,z,size,y,rise,life){const m=BRBIG.clone(),jaw=m.getObjectByName('jaw');
- vobj(m,life,(q,k)=>{m.position.set(x,y+rise*(1-(1-k)*(1-k)),z);m.rotation.y=Math.atan2(off.x,off.z);m.scale.setScalar(size*Math.min(1,k*6+.3)*(1-k*k*k));jaw.position.y=-.28-.45*Math.abs(Math.sin(q.t*14))})}
+function spawnSoulSkull(x, z, size, startHeight, rise, life) {
+  const skull = DETONATION_SKULL_MODEL.clone();
+  const jaw = skull.getObjectByName('jaw');
+  vobj(skull, life, (view, progress) => {
+    skull.position.set(x, startHeight + rise * (1 - (1 - progress) * (1 - progress)), z);
+    skull.rotation.y = Math.atan2(off.x, off.z);
+    skull.scale.setScalar(size * Math.min(1, progress * 6 + 0.3) * (1 - progress * progress * progress));
+    jaw.position.y = -0.28 - 0.45 * Math.abs(Math.sin(view.t * 14));
+  });
+}
 // Ring of blood-crystal spikes bursting out of the ground.
-function wlkSpikes(x,z,r,n,h,life){const g=new THREE.Group();g.position.set(x,0,z);
- for(let i=0;i<n;i++){const a=i/n*PI*2+rnd(-.2,.2),d=r*rnd(.8,1.05),s=h*rnd(.6,1.25),m=new THREE.Group();m.position.set(Math.sin(a)*d,0,Math.cos(a)*d);m.rotation.set(.4,a,0,'YXZ');
-  m.add(mesh(geo('Cone',.22,1,5),0,0,.5,0,MB(i%2?0x8a0612:BLOODD)),mesh(geo('Cone',.09,.55,4),0,0,.85,0,MB(BLOODL)));m.userData.s=s;g.add(m)}
- vobj(g,life,(q,k)=>{const up=Math.min(1,q.t/.12)*Math.min(1,(1-k)*3);for(const m of g.children)m.scale.set(up,m.userData.s*up+.001,up)})}
+function spawnBloodSpikes(x, z, ringRadius, count, height, life) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  for (let spikeIndex = 0; spikeIndex < count; spikeIndex++) {
+    const angle = (spikeIndex / count) * PI * 2 + rnd(-0.2, 0.2);
+    const distance = ringRadius * rnd(0.8, 1.05);
+    const spikeHeight = height * rnd(0.6, 1.25);
+    const spike = new THREE.Group();
+    spike.position.set(Math.sin(angle) * distance, 0, Math.cos(angle) * distance);
+    spike.rotation.set(0.4, angle, 0, 'YXZ');
+    spike.add(
+      mesh(geo('Cone', 0.22, 1, 5), 0, 0, 0.5, 0, MB(spikeIndex % 2 ? 0x8a0612 : BLOOD_DARK)),
+      mesh(geo('Cone', 0.09, 0.55, 4), 0, 0, 0.85, 0, MB(BLOOD_LIGHT))
+    );
+    spike.userData.s = spikeHeight;
+    group.add(spike);
+  }
+  vobj(group, life, (view, progress) => {
+    const growth = Math.min(1, view.t / 0.12) * Math.min(1, (1 - progress) * 3);
+    for (const spike of group.children) {
+      spike.scale.set(growth, spike.userData.s * growth + 0.001, growth);
+    }
+  });
+}
 // Droplets thrown in an arc that leave small pools where they land.
-function wlkGore(x,z,r,n){spray(x,1.2,z,BLOOD,n*3,4+r*2,{grav:20,life:.6,w:.1});spray(x,1,z,BLOODD,n*2,3+r*1.5,{grav:22,life:.7,w:.13});
- for(let i=0;i<n;i++){const a=rnd(0,PI*2),d=r*rnd(.35,1.1);decal('splat',x+Math.cos(a)*d,z+Math.sin(a)*d,rnd(.25,.6),0x5a040c,{life:rnd(2,3.5),alpha:.85,from:.4})}}
+function spawnGore(x, z, radius, count) {
+  spray(x, 1.2, z, BLOOD, count * 3, 4 + radius * 2, { grav: 20, life: 0.6, w: 0.1 });
+  spray(x, 1, z, BLOOD_DARK, count * 2, 3 + radius * 1.5, { grav: 22, life: 0.7, w: 0.13 });
+  for (let splatIndex = 0; splatIndex < count; splatIndex++) {
+    const angle = rnd(0, PI * 2);
+    const distance = radius * rnd(0.35, 1.1);
+    decal('splat', x + Math.cos(angle) * distance, z + Math.sin(angle) * distance, rnd(0.25, 0.6), 0x5a040c, {
+      life: rnd(2, 3.5),
+      alpha: 0.85,
+      from: 0.4,
+    });
+  }
+}
 
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
-Object.assign(VX,{
- wlkblob(id,x,z,sx,sz){if(BLV.has(id))return;if(sx==null){sx=x;sz=z}const m=BLOBM.clone();m.position.set(sx,.05,sz);m.visible=false;S.add(m);BLV.set(id,{m,x,z,sx,sz,jt:-rnd(0,.2),t:WARLOCK.clot.dur*TS,ph:0});
-  glow(sx,.4,sz,BLOODL,{size:1.2,life:.25});decal('splat',sx,sz,.7,BLOODD,{life:1.2,alpha:.7,from:.3})},
- // how: 0 expired, 1 picked up by the warlock, 2 stomped by an enemy.
- wlkblobend(id,x,z,how){const v=BLV.get(id);if(v){kill(v.m);BLV.delete(id)}
-  if(how==1){glow(x,.6,z,0xff7080,{size:2.4,life:.3});decal('wave',x,z,1.3,0xff4050,{from:.2,life:.35});for(let i=0;i<6;i++)glow(x+rnd(-.3,.3),.3,z+rnd(-.3,.3),i%2?BLOODL:BLOOD,{vy:rnd(1.5,3),size:rnd(.25,.45),life:.5})}
-  else if(how==2){wlkGore(x,z,.8,3);glow(x,.5,z,BLOODL,{size:1.6,life:.2})}
-  else puff(x,z,.3,0x4a0810,4)},
- wlklit(i,dur){const pl=PL[i],v=pl&&BRV.get(pl);if(v)v.lit=Math.max(v.lit,dur)},
- wlkhit(x,z,big){glow(x,1.2,z,BLOODL,{size:big?2.6:1.2,life:.18});decal('wave',x,z,big?1.8:.9,0xff3040,{from:.2,life:.25});
-  wlkGore(x,z,big?1.5:.7,big?6:2);if(big){pillar(x,z,BLOOD,{r:.55,h:3,life:.3});puff(x,z,.5,0x4a0810,6)}},
- wlkdet(x,z,n){const r=1.8+n*.22;explosion(x,z,r,0xd01020,0xff6050);pillar(x,z,BLOOD,{r:.8+n*.1,h:4+n*.9,life:.7});pillar(x,z,0xffb0a0,{r:.35,h:5+n,life:.35});
-  decal('splat',x,z,r,BLOODD,{life:3,alpha:.85});decal('crack',x,z,r*1.1,0x1a0204,{life:3.5,alpha:.85,from:.5});decal('rune',x,z,r,0xff2030,{life:.9,spin:-6,from:.4});
-  wlkSoul(x,z,.5+.2*n,2.2,2.5,.9);wlkSpikes(x,z,r*.6,5+n,.7+n*.14,.9);wlkGore(x,z,r,5+n);
-  for(let i=0;i<12;i++){const a=i*PI/6;streak(x,2.6,z,i%2?0xffe0d0:BLOODL,Math.cos(a)*12,rnd(-2,7),Math.sin(a)*12,{life:.45,w:.11})}quake(x,z,.2+n*.06)},
- wlkblast(x,z,r){explosion(x,z,r,0xb00818,0xff5060);decal('splat',x,z,r*.75,BLOODD,{life:3,alpha:.8});decal('crack',x,z,r*.9,0x1a0204,{life:3.5,alpha:.85,from:.4});
-  decal('rune',x,z,r,0x9030c0,{life:1.1,spin:7,from:.3});decal('wave',x,z,r*1.1,0xc070ff,{from:.05,life:.7,alpha:.8});
-  wlkSpikes(x,z,r*.45,9,1.3,.9);wlkSpikes(x,z,r*.85,16,1,1.1);wlkSoul(x,z,1.7,1.8,2.2,.9);wlkGore(x,z,r*.7,10);
-  puff(x,z,r*.4,0x4a0810,26);for(let i=0;i<26;i++){const a=i/26*PI*2;smoke(x+Math.cos(a)*r*.3,.4,z+Math.sin(a)*r*.3,i%2?0x2a0630:0x3a040a,{vx:Math.cos(a)*r*1.2,vz:Math.sin(a)*r*1.2,size:1.2,life:.65,vy:.8})}quake(x,z,.4)},
- wlktrail(x0,z0,x1,z1,dur,caps,wid){wlkTrailMesh(x0,z0,x1,z1,dur,caps,wid);spray((x0+x1)/2,.3,(z0+z1)/2,BLOOD,5,4,{grav:18})},
- wlkfear(x,z){implode(V(x,0,z),0x7030a0,18,1.8);glow(x,2.4,z,0xc070ff,{size:2,life:.35});wlkSoul(x,z,.6,2.4,1.3,.8);decal('rune',x,z,1.3,0x9030c0,{life:.8,spin:-8,from:1.5})}});
-classHooks({end:wlkEnd,tick:wlkTick,reset:wlkReset});
-defClass(14,{skill:wlkSkill,pose:['raise',0,0],payHp:()=>true,guard:i=>{if(i==1&&P.up[i]&&!wlkMarked(P).length){if(P===LP)pop(P.p,lk('passive.no_marks'),'#c9a0ff');return true}}});
-defSpeed(pl=>pl.chan&&pl.chan.k=='deton'?nv(WARLOCK.detonate,1).vel:1);
-defStatus({fields:{slowW:0,_fear:0,fearSrc:null,cu:null,bdot:null,det:null},holds:['slowW'],tick:wlkStatus,slow:e=>e.slowW>0?e.slowWk??WARLOCK.jump.trailSlow:null});
-defClass(14,{attack:wlkAttack,busy:()=>!!P.wj,noDash:()=>!!P.wj});
+Object.assign(VX, {
+  // A clot appears at its corpse (startX, startZ) and hops to (x, z); the start defaults to the landing spot.
+  wlkblob(id, x, z, startX, startZ) {
+    if (CLOT_VIEWS.has(id)) {
+      return;
+    }
+    const originX = startX ?? x;
+    const originZ = startX == null ? z : startZ;
+    const clotMesh = CLOT_MODEL.clone();
+    clotMesh.position.set(originX, 0.05, originZ);
+    clotMesh.visible = false;
+    S.add(clotMesh);
+    CLOT_VIEWS.set(id, {
+      m: clotMesh,
+      x,
+      z,
+      sx: originX,
+      sz: originZ,
+      jt: -rnd(0, 0.2),
+      t: WARLOCK.clot.dur * TS,
+      ph: 0,
+    });
+    glow(originX, 0.4, originZ, BLOOD_LIGHT, { size: 1.2, life: 0.25 });
+    decal('splat', originX, originZ, 0.7, BLOOD_DARK, { life: 1.2, alpha: 0.7, from: 0.3 });
+  },
+  // how: CLOT_EXPIRED, CLOT_PICKED_UP or CLOT_STOMPED.
+  wlkblobend(id, x, z, how) {
+    const clotView = CLOT_VIEWS.get(id);
+    if (clotView) {
+      kill(clotView.m);
+      CLOT_VIEWS.delete(id);
+    }
+    if (how == CLOT_PICKED_UP) {
+      glow(x, 0.6, z, 0xff7080, { size: 2.4, life: 0.3 });
+      decal('wave', x, z, 1.3, 0xff4050, { from: 0.2, life: 0.35 });
+      for (let sparkIndex = 0; sparkIndex < 6; sparkIndex++) {
+        glow(x + rnd(-0.3, 0.3), 0.3, z + rnd(-0.3, 0.3), sparkIndex % 2 ? BLOOD_LIGHT : BLOOD, {
+          vy: rnd(1.5, 3),
+          size: rnd(0.25, 0.45),
+          life: 0.5,
+        });
+      }
+    } else if (how == CLOT_STOMPED) {
+      spawnGore(x, z, 0.8, 3);
+      glow(x, 0.5, z, BLOOD_LIGHT, { size: 1.6, life: 0.2 });
+    } else {
+      puff(x, z, 0.3, 0x4a0810, 4);
+    }
+  },
+  // Lights the tattoos of player number playerIndex for dur seconds.
+  wlklit(playerIndex, dur) {
+    const player = PL[playerIndex];
+    const view = player && WARLOCK_VISUALS.get(player);
+    if (view) {
+      view.lit = Math.max(view.lit, dur);
+    }
+  },
+  // A blood shot lands; isBloodOrb picks the big version.
+  wlkhit(x, z, isBloodOrb) {
+    glow(x, 1.2, z, BLOOD_LIGHT, { size: isBloodOrb ? 2.6 : 1.2, life: 0.18 });
+    decal('wave', x, z, isBloodOrb ? 1.8 : 0.9, 0xff3040, { from: 0.2, life: 0.25 });
+    spawnGore(x, z, isBloodOrb ? 1.5 : 0.7, isBloodOrb ? 6 : 2);
+    if (isBloodOrb) {
+      pillar(x, z, BLOOD, { r: 0.55, h: 3, life: 0.3 });
+      puff(x, z, 0.5, 0x4a0810, 6);
+    }
+  },
+  // Mark detonation explosion on a target that carried stacks curse stacks.
+  wlkdet(x, z, stacks) {
+    const radius = 1.8 + stacks * 0.22;
+    explosion(x, z, radius, 0xd01020, 0xff6050);
+    pillar(x, z, BLOOD, { r: 0.8 + stacks * 0.1, h: 4 + stacks * 0.9, life: 0.7 });
+    pillar(x, z, 0xffb0a0, { r: 0.35, h: 5 + stacks, life: 0.35 });
+    decal('splat', x, z, radius, BLOOD_DARK, { life: 3, alpha: 0.85 });
+    decal('crack', x, z, radius * 1.1, 0x1a0204, { life: 3.5, alpha: 0.85, from: 0.5 });
+    decal('rune', x, z, radius, 0xff2030, { life: 0.9, spin: -6, from: 0.4 });
+    spawnSoulSkull(x, z, 0.5 + 0.2 * stacks, 2.2, 2.5, 0.9);
+    spawnBloodSpikes(x, z, radius * 0.6, 5 + stacks, 0.7 + stacks * 0.14, 0.9);
+    spawnGore(x, z, radius, 5 + stacks);
+    for (let streakIndex = 0; streakIndex < 12; streakIndex++) {
+      const angle = (streakIndex * PI) / 6;
+      const streakColor = streakIndex % 2 ? 0xffe0d0 : BLOOD_LIGHT;
+      streak(x, 2.6, z, streakColor, Math.cos(angle) * 12, rnd(-2, 7), Math.sin(angle) * 12, {
+        life: 0.45,
+        w: 0.11,
+      });
+    }
+    quake(x, z, 0.2 + stacks * 0.06);
+  },
+  // Dread leap impact of the given radius.
+  wlkblast(x, z, radius) {
+    explosion(x, z, radius, 0xb00818, 0xff5060);
+    decal('splat', x, z, radius * 0.75, BLOOD_DARK, { life: 3, alpha: 0.8 });
+    decal('crack', x, z, radius * 0.9, 0x1a0204, { life: 3.5, alpha: 0.85, from: 0.4 });
+    decal('rune', x, z, radius, 0x9030c0, { life: 1.1, spin: 7, from: 0.3 });
+    decal('wave', x, z, radius * 1.1, 0xc070ff, { from: 0.05, life: 0.7, alpha: 0.8 });
+    spawnBloodSpikes(x, z, radius * 0.45, 9, 1.3, 0.9);
+    spawnBloodSpikes(x, z, radius * 0.85, 16, 1, 1.1);
+    spawnSoulSkull(x, z, 1.7, 1.8, 2.2, 0.9);
+    spawnGore(x, z, radius * 0.7, 10);
+    puff(x, z, radius * 0.4, 0x4a0810, 26);
+    for (let smokeIndex = 0; smokeIndex < 26; smokeIndex++) {
+      const angle = (smokeIndex / 26) * PI * 2;
+      const smokeColor = smokeIndex % 2 ? 0x2a0630 : 0x3a040a;
+      smoke(x + Math.cos(angle) * radius * 0.3, 0.4, z + Math.sin(angle) * radius * 0.3, smokeColor, {
+        vx: Math.cos(angle) * radius * 1.2,
+        vz: Math.sin(angle) * radius * 1.2,
+        size: 1.2,
+        life: 0.65,
+        vy: 0.8,
+      });
+    }
+    quake(x, z, 0.4);
+  },
+  // Blood trail on the floor between two points, lasting dur seconds; halfWidth is the trail's half width.
+  wlktrail(x0, z0, x1, z1, dur, caps, halfWidth) {
+    bloodTrailMesh(x0, z0, x1, z1, dur, caps, halfWidth);
+    spray((x0 + x1) / 2, 0.3, (z0 + z1) / 2, BLOOD, 5, 4, { grav: 18 });
+  },
+  // Fear is applied at (x, z).
+  wlkfear(x, z) {
+    implode(V(x, 0, z), 0x7030a0, 18, 1.8);
+    glow(x, 2.4, z, 0xc070ff, { size: 2, life: 0.35 });
+    spawnSoulSkull(x, z, 0.6, 2.4, 1.3, 0.8);
+    decal('rune', x, z, 1.3, 0x9030c0, { life: 0.8, spin: -8, from: 1.5 });
+  },
+});
+classHooks({ end: warlockEnd, tick: warlockTick, reset: warlockReset });
+// Guard hook: blocks the detonation (and warns the local player) when there is nothing marked; true = blocked.
+function warlockSkillGuard(skillIndex) {
+  const isDetonation = skillIndex == 1;
+  if (!isDetonation || !P.up[skillIndex] || warlockMarkedTargets(P).length) {
+    return undefined;
+  }
+  if (P === LP) {
+    pop(P.p, lk('passive.no_marks'), '#c9a0ff');
+  }
+  return true;
+}
+// Speed hook: movement multiplier while channelling the detonation.
+function warlockSpeedFactor(player) {
+  if (player.chan && player.chan.k == 'deton') {
+    return nv(WARLOCK.detonate, 1).vel;
+  }
+  return 1;
+}
+// Slow hook: speed factor from the blood trail, or null when the target isn't on one.
+function warlockTrailSlow(target) {
+  if (target.slowW > 0) {
+    return target.slowWk ?? WARLOCK.jump.trailSlow;
+  }
+  return null;
+}
+defClass(14, {
+  skill: warlockSkill,
+  pose: ['raise', 0, 0],
+  payHp: () => true,
+  guard: warlockSkillGuard,
+});
+defSpeed(warlockSpeedFactor);
+defStatus({
+  fields: { slowW: 0, _fear: 0, fearSrc: null, cu: null, bdot: null, det: null },
+  holds: ['slowW'],
+  tick: warlockStatusTick,
+  slow: warlockTrailSlow,
+});
+defClass(14, { attack: warlockAttack, busy: () => !!P.wj, noDash: () => !!P.wj });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
-defClass(14,{tips:({WARLOCK,ARENA_SETTINGS,sk})=>[
-[tl('skill.blood_ball'),tl('skill.thick_blood_ball_toward_the_cursor',[WARLOCK.ball.range,nr((WARLOCK.ball.damage+(P.ap||0)*WARLOCK.ball.ap)*sk),apTxt(WARLOCK.ball.ap*sk),WARLOCK.ball.pulses,rt(WARLOCK.ball.dur),WARLOCK.ball.charges,rt(WARLOCK.jump.trailDur),nr((1-WARLOCK.jump.trailSlow)*100)])],
-[tl('skill.detonate_marks'),tl('skill.you_channel_for_s_while_moving',[rt(WARLOCK.detonate.channel),nr(WARLOCK.detonate.vel*100),nr((WARLOCK.detonate.damage+(P.ap||0)*WARLOCK.detonate.ap)*sk),apTxt(WARLOCK.detonate.ap*sk),nr(WARLOCK.detonate.extra*100),nr(WARLOCK.healMark*100*arHeal()),nr(WARLOCK.clot.health*100*arHeal()),rt(WARLOCK.clot.healDur),rt(WARLOCK.clot.dur)])],
-[tl('skill.fear_leap'),tl('skill.you_charge_toward_the_cursor_on',[WARLOCK.jump.dist,WARLOCK.jump.radius,nr((WARLOCK.jump.damage+(P.ap||0)*WARLOCK.jump.ap)*sk),apTxt(WARLOCK.jump.ap*sk),WARLOCK.jump.charges,rt(WARLOCK.jump.fear),ARENA.on?tl('skill.against_rival_orcs_s',[rt(WARLOCK.jump.fear*ARENA_SETTINGS.controls)]):'',nr((1-WARLOCK.jump.fearVel)*100),rt(WARLOCK.jump.trailDur),WARLOCK.jump.trailCharges,nr((1-WARLOCK.jump.trailSlow)*100)])]]});
-defClass(14,{basicTip:()=>tl('levelup.throws_a_blood_ball_toward_the',[WARLOCK.orb.range,nr(WARLOCK.curse.damage+(P.ap||0)*WARLOCK.curse.ap),apTxt(WARLOCK.curse.ap),WARLOCK.curse.dur,WARLOCK.curse.max])});
-defClass(14,{weaponName:'levelup.warlock_s_book'});
+defClass(14, {
+  tips: ({ WARLOCK, ARENA_SETTINGS, sk }) => [
+    [
+      tl('skill.blood_ball'),
+      tl('skill.thick_blood_ball_toward_the_cursor', [
+        WARLOCK.ball.range,
+        nr((WARLOCK.ball.damage + (P.ap || 0) * WARLOCK.ball.ap) * sk),
+        apTxt(WARLOCK.ball.ap * sk),
+        WARLOCK.ball.pulses,
+        rt(WARLOCK.ball.dur),
+        WARLOCK.ball.charges,
+        rt(WARLOCK.jump.trailDur),
+        nr((1 - WARLOCK.jump.trailSlow) * 100),
+      ]),
+    ],
+    [
+      tl('skill.detonate_marks'),
+      tl('skill.you_channel_for_s_while_moving', [
+        rt(WARLOCK.detonate.channel),
+        nr(WARLOCK.detonate.vel * 100),
+        nr((WARLOCK.detonate.damage + (P.ap || 0) * WARLOCK.detonate.ap) * sk),
+        apTxt(WARLOCK.detonate.ap * sk),
+        nr(WARLOCK.detonate.extra * 100),
+        nr(WARLOCK.healMark * 100 * arHeal()),
+        nr(WARLOCK.clot.health * 100 * arHeal()),
+        rt(WARLOCK.clot.healDur),
+        rt(WARLOCK.clot.dur),
+      ]),
+    ],
+    [
+      tl('skill.fear_leap'),
+      tl('skill.you_charge_toward_the_cursor_on', [
+        WARLOCK.jump.dist,
+        WARLOCK.jump.radius,
+        nr((WARLOCK.jump.damage + (P.ap || 0) * WARLOCK.jump.ap) * sk),
+        apTxt(WARLOCK.jump.ap * sk),
+        WARLOCK.jump.charges,
+        rt(WARLOCK.jump.fear),
+        ARENA.on ? tl('skill.against_rival_orcs_s', [rt(WARLOCK.jump.fear * ARENA_SETTINGS.controls)]) : '',
+        nr((1 - WARLOCK.jump.fearVel) * 100),
+        rt(WARLOCK.jump.trailDur),
+        WARLOCK.jump.trailCharges,
+        nr((1 - WARLOCK.jump.trailSlow) * 100),
+      ]),
+    ],
+  ],
+});
+defClass(14, {
+  basicTip: () =>
+    tl('levelup.throws_a_blood_ball_toward_the', [
+      WARLOCK.orb.range,
+      nr(WARLOCK.curse.damage + (P.ap || 0) * WARLOCK.curse.ap),
+      apTxt(WARLOCK.curse.ap),
+      WARLOCK.curse.dur,
+      WARLOCK.curse.max,
+    ]),
+});
+defClass(14, { weaponName: 'levelup.warlock_s_book' });
 
 // Aim preview: the blood ball is a line, the jump is a thin line. Returns null for the curse detonation.
 function warlockAimSpec(skillIndex) {
@@ -346,8 +1716,32 @@ defClass(14, {
   cost: warlockSkillCost,
   botSkip: warlockBotShouldSkip,
 });
-// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
-defClass(14,{passive:{ic:'☠️',n:tl('passive.curse'),d:()=>tl('passive.your_basic_attack_blood_ball_and',[nr(WARLOCK.curse.damage+(P.ap||0)*WARLOCK.curse.ap),apTxt(WARLOCK.curse.ap),WARLOCK.curse.dur,WARLOCK.curse.max])}});
+// Passive slot (#s3): ic icon, n name, d() description.
+defClass(14, {
+  passive: {
+    ic: '☠️',
+    n: tl('passive.curse'),
+    d: () =>
+      tl('passive.your_basic_attack_blood_ball_and', [
+        nr(WARLOCK.curse.damage + (P.ap || 0) * WARLOCK.curse.ap),
+        apTxt(WARLOCK.curse.ap),
+        WARLOCK.curse.dur,
+        WARLOCK.curse.max,
+      ]),
+  },
+});
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
-defBuffs(32,(L,s,f1)=>{
- if(P.fearT>0)L.push({id:'fear',ic:'😱',n:tl('buff.feared'),v:'',t:P.fearT,T:Math.max(P.fearT,WARLOCK.jump.fear*TS),c:'#c070ff',tip:tl('buff.feared_desc',[nr((1-(P.pvpE&&P.pvpE.fearK||WARLOCK.jump.fearVel))*100),s(P.fearT)])});});
+defBuffs(32, (L, s, f1) => {
+  if (P.fearT > 0) {
+    L.push({
+      id: 'fear',
+      ic: '😱',
+      n: tl('buff.feared'),
+      v: '',
+      t: P.fearT,
+      T: Math.max(P.fearT, WARLOCK.jump.fear * TS),
+      c: '#c070ff',
+      tip: tl('buff.feared_desc', [nr((1 - ((P.pvpE && P.pvpE.fearK) || WARLOCK.jump.fearVel)) * 100), s(P.fearT)]),
+    });
+  }
+});

@@ -1,46 +1,52 @@
-// Class registry: the one place where the engine learns about classes. Every class file registers itself at the bottom with defClass(w,{...})
-// (skills, basic attack, tooltips, passive), classHooks({...}) (lifecycle), defBuffs(...), and the engine only ever loops these lists, so it never
-// names a class. Related registries: charge.js (hold-to-cast skills), damage_mods.js (damage and speed), shields.js, status.js (slows and CC).
-// Lifecycle hooks (classHooks) kinds:
+// Class registry: the only place where the engine learns about classes. Class files register at the bottom with
+// defClass(w,{...}), classHooks({...}), defBuffs(...); the engine only loops these lists and never names a class.
+// Related registries: charge.js (hold-to-cast), damage_mods.js (damage/speed), shields.js, status.js (slows/CC).
+//
+// classHooks lifecycle kinds (a value is one function or an array; hooks run in script load order):
 //   end(pl)         drop the player's class state (death, respawn, new arena round)
-//   down(pl)        extra work only when the player goes down (runs after end)
-//   reset()         wipe a class's world objects (new game, new arena round)
+//   down(pl)        extra work when the player goes down (runs after end)
+//   reset()         wipe the class's world objects (new game, new arena round)
 //   tick(dt)        per-frame world update, early phase
-//   fxTick(dt)      visual-only per-frame update; also runs on guests (which do not simulate)
+//   fxTick(dt)      visual-only per-frame update; also runs on guests (which don't simulate)
 //   lateTick(dt)    per-frame world update, after enemies/collisions
 //   playerTick(dt)  per-frame update of the current player P (alive only)
-// A value can be one function or an array of them. Hooks run in script load order.
-// defClass(w, {...}) registers what the engine needs to cast a class's skills (w = weapon index; calls for the same w merge):
-//   skill(i)     casts skill i (after the common checks and the mana/health payment)
-//   pose[3]      cast animation per skill: 'raise' | 'shout' | 'bow' | 0
-//   early(i)     runs before the silence check; return true to swallow the key press (e.g. cancelling a running ability)
-//   guard(i)     class-specific reasons the skill cannot start; return true to refuse (and pop its own message)
-//   payHp(i)     the cost of skill i is paid in health instead of mana
-//   cost(i,lv)   cost of skill i at level lv when it is not the table's mana value (return null/undefined to use the table)
-//   costText(i,lv) label shown instead of the cost (e.g. a per-second drain); noCost(i): the skill shows no cost at all
-//   dim(i)       the skill button is greyed out for a class-specific reason (besides cooldown/mana)
-//   glow(i)      CSS box-shadow of skill button i while it is active (return a string, or '' for none)
-//   altKit(pl)   keys of 'skill_short.*' replacing the three skill labels while pl has an alternate button set (null = normal); costs show as free
-//   aim(i)       aim preview spec of skill i (see aimSpec in js/input/aim.js), or null; runs with P = the local player
-//   basicAim()   aim spec of the basic attack when it lands on the cursor (touch controls)
-// Figure: mesh = weapon model id in ORC_WEAPONS; mount(model) returns the group that holds the model instead of the hand (saved in the figure's userData[mountKey]); offhand = the model is also held in the other hand;
-// weaponScale = size of the model; look = fig() flags (pad, hair, punk, shaman); dress(o,up) adds gear before CLASS_GEAR; coat(g,o,parts) paints the figure before it is baked and bakeTint(vertex,normal,color,mesh) tints its vertices while baking (a class with bakeTint also gets userData.skin, the baked meshes); onMake(g) / figureDone(g,o,leather) run when the
-// orc figure is made / finished; anim = flags passed to anim() (dual, bow, shield).
-//   dashRedirect(direction)  runs when the dash key is pressed: return true when the class used the press for something else (no dash)
-//   holdAt()     hit-stop 'at' value of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e) runs when A (this class) hits e in the arena
-//   tipAlt(i)    tooltip of skill i while the class shows its alternate button set (return null for the normal one)
-//   noMana       the class has no mana bar (it pays in health); noRepeat(i) holding the key must not re-cast skill i (it toggles)
-//   statAtkMul(snap) attack-interval multiplier shown in the stats panel (same effect as atkInterval, from a stat snapshot)
-//   bot(me,tg,td)  replaces the generic bot skill logic for the class; botSkip(me,i,tg) true = the generic bot holds skill i back
-//   cdFree(i)    skill i can be pressed even while its cooldown runs
-//   busy()       the class is in a state that blocks skills, basic attacks and dashing (rolling, leaping, an ice cube...)
-//   noDash()     reasons the player cannot dash
-//   noAttack()   extra reasons it cannot basic-attack right now
-//   attack()     the class's basic attack (omit for the plain arc swing); attackCost() mana per basic attack; atkInterval() multiplier on the attack cooldown
-//   onSwing()    extra effect of the plain arc swing; swingSfx: name of its sound in SFX; onAttack(): runs on every basic attack
-//   onDash()     clean-up when the player dashes; swingVel: movement multiplier while swinging (default CHARACTER.velOnAttack)
-const CLASS_API=[];
-function defClass(w,d){CLASS_API[w]=Object.assign(CLASS_API[w]||{},d)}
+//
+// defClass(w, {...}) hooks (w = weapon index; calls for the same w merge):
+//   skill(i)       casts skill i (after the common checks and payment)
+//   pose[3]        cast animation per skill: 'raise' | 'shout' | 'bow' | 0
+//   early(i)       runs before the silence check; return true to swallow the key press
+//   guard(i)       return true to refuse starting skill i (and pop its own message)
+//   payHp(i)       skill i is paid in health instead of mana
+//   cost(i,lv)     cost of skill i at level lv; null/undefined = use the table
+//   costText(i,lv) label shown instead of the cost; noCost(i): the skill shows no cost at all
+//   dim(i)         greys out the skill button for a class-specific reason (besides cooldown/mana)
+//   glow(i)        CSS box-shadow of skill button i while active ('' = none)
+//   altKit(pl)     'skill_short.*' keys replacing the three skill labels while pl has an alternate button set (null = normal)
+//   aim(i)         aim preview spec of skill i (see aimSpec in js/input/aim.js) or null; runs with P = local player
+//   basicAim()     aim spec of the basic attack when it lands on the cursor (touch controls)
+//   tipAlt(i)      tooltip of skill i while the alternate button set shows (null = normal)
+//   dashRedirect(direction)  on dash key: return true if the class used the press for something else (no dash)
+//   holdAt()       hit-stop 'at' of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e): A hits e in the arena
+//   noMana         no mana bar (pays in health); noRepeat(i): holding the key must not re-cast skill i (it toggles)
+//   statAtkMul(snap) attack-interval multiplier for the stats panel (same as atkInterval, from a stat snapshot)
+//   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
+//   cdFree(i)      skill i can be pressed while its cooldown runs
+//   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
+//   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
+//   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
+//   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onAttack(): every basic attack
+//   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
+// Figure hooks:
+//   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
+//   offhand        model also held in the other hand; weaponScale: model size; look: fig() flags (pad, hair, punk, shaman)
+//   dress(o,up)    adds gear before CLASS_GEAR; coat(g,o,parts): paints the figure before baking
+//   bakeTint(vertex,normal,color,mesh)  tints vertices while baking (also gives userData.skin = the baked meshes)
+//   onMake(g) / figureDone(g,o,leather)  run when the orc figure is made / finished
+//   anim           flags passed to anim() (dual, bow, shield)
+const CLASS_API = [];
+function defClass(w, d) {
+  CLASS_API[w] = Object.assign(CLASS_API[w] || {}, d);
+}
 
 // The hooks registered for class w; an empty object when the class has none, so callers never check for undefined.
 function classApi(w) {
@@ -82,13 +88,13 @@ function classButtonGlow(w, skillIndex) {
   return (glow && glow(skillIndex)) || '';
 }
 
-// Label keys that replace the three skill labels while player has an alternate button set (the bard choosing a song); null otherwise.
+// Label keys replacing the three skill labels while the player has an alternate button set; null otherwise.
 function classAltKit(player) {
   const altKit = classApi(player.w).altKit;
   return (altKit && altKit(player)) || null;
 }
 
-// Tooltip of skill `skillIndex` while the alternate button set is shown; null when the normal tooltip applies.
+// Tooltip of the skill while the alternate button set shows; null when the normal tooltip applies.
 function classAlternateTip(w, skillIndex) {
   const tipAlt = classApi(w).tipAlt;
   return (tipAlt && tipAlt(skillIndex)) || null;
@@ -119,7 +125,7 @@ function classArenaHit(attacker, enemy) {
   }
 }
 
-// Attack-interval multiplier shown in the stats panel for class w, read from a stat snapshot; 1 when the class has none.
+// Attack-interval multiplier for the stats panel, from a stat snapshot; 1 when the class has none.
 function classStatAttackMult(w, stats) {
   const statAtkMul = classApi(w).statAtkMul;
   return statAtkMul ? statAtkMul(stats) : 1;
@@ -130,16 +136,57 @@ function classBotSkipsSkill(bot, skillIndex, target) {
   const botSkip = classApi(bot.w).botSkip;
   return Boolean(botSkip && botSkip(bot, skillIndex, target));
 }
-const CLASS_HOOKS={end:[],down:[],reset:[],tick:[],fxTick:[],lateTick:[],playerTick:[]};
-function classHooks(h){for(const k in h){if(!CLASS_HOOKS[k])throw new Error('classHooks: unknown kind '+k);CLASS_HOOKS[k].push(...[].concat(h[k]))}}
-const classEnd=pl=>{chargeCancel(pl);for(const f of CLASS_HOOKS.end)f(pl)};
-const classDown=pl=>{classEnd(pl);for(const f of CLASS_HOOKS.down)f(pl)};
-const classReset=()=>{for(const f of CLASS_HOOKS.reset)f()};
-const classFxTick=dt=>{for(const f of CLASS_HOOKS.fxTick)f(dt)};
-const classTick=dt=>{for(const f of CLASS_HOOKS.tick)f(dt);classFxTick(dt)};
-const classLateTick=dt=>{for(const f of CLASS_HOOKS.lateTick)f(dt)};
-const classPlayerTick=dt=>{for(const f of CLASS_HOOKS.playerTick)f(dt)};
-// Buff icons: defBuffs(order, (L,s,f1)=>{...}) adds entries to the list L (s formats seconds, f1 = rt). Every registered function runs for the
-// acting player and shows what it carries, whatever the class (allies can hold each other's shields); order keeps the on-screen order.
-const BUFFS=[];
-function defBuffs(order,fn){BUFFS.push({order,fn});BUFFS.sort((a,b)=>a.order-b.order)}
+const CLASS_HOOKS = { end: [], down: [], reset: [], tick: [], fxTick: [], lateTick: [], playerTick: [] };
+function classHooks(h) {
+  for (const k in h) {
+    if (!CLASS_HOOKS[k]) {
+      throw new Error('classHooks: unknown kind ' + k);
+    }
+    CLASS_HOOKS[k].push(...[].concat(h[k]));
+  }
+}
+const classEnd = (pl) => {
+  chargeCancel(pl);
+  for (const f of CLASS_HOOKS.end) {
+    f(pl);
+  }
+};
+const classDown = (pl) => {
+  classEnd(pl);
+  for (const f of CLASS_HOOKS.down) {
+    f(pl);
+  }
+};
+const classReset = () => {
+  for (const f of CLASS_HOOKS.reset) {
+    f();
+  }
+};
+const classFxTick = (dt) => {
+  for (const f of CLASS_HOOKS.fxTick) {
+    f(dt);
+  }
+};
+const classTick = (dt) => {
+  for (const f of CLASS_HOOKS.tick) {
+    f(dt);
+  }
+  classFxTick(dt);
+};
+const classLateTick = (dt) => {
+  for (const f of CLASS_HOOKS.lateTick) {
+    f(dt);
+  }
+};
+const classPlayerTick = (dt) => {
+  for (const f of CLASS_HOOKS.playerTick) {
+    f(dt);
+  }
+};
+// Buff icons: defBuffs(order, (L,s,f1)=>{...}) adds entries to list L (s formats seconds, f1 = rt).
+// Every function runs for the acting player whatever the class (allies can hold each other's shields); order = on-screen order.
+const BUFFS = [];
+function defBuffs(order, fn) {
+  BUFFS.push({ order, fn });
+  BUFFS.sort((a, b) => a.order - b.order);
+}

@@ -1,7 +1,7 @@
 // =====================================================================
 //  MONSTER BALANCE
 //  Enemies, their abilities, the waves and general settings.
-//  Orcs and their weapons are in balance_orcs.js.
+//  Orcs and their weapons are in orc_stats.js.
 //  Change the numbers, save the file and reload the game (F5).
 //  Decimals use a DOT (1.5, not 1,5). Do not delete commas or brackets.
 // =====================================================================

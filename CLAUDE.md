@@ -3,7 +3,7 @@
 ## Regla: la skill es la fuente de verdad, el tooltip la refleja
 
 El comportamiento REAL de una habilidad (lo que hace el código en `js/weapons/*.js`, `js/game/*.js` y los valores de
-`balance_orcs.js` / `balance_monsters.js` / `shop.js`) es la única fuente de verdad. Los tooltips jamás se
+`orc_stats.js` / `mob_stats.js` / `shop.js`) es la única fuente de verdad. Los tooltips jamás se
 escriben "de memoria": se derivan de eso.
 
 Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambio:
@@ -31,14 +31,14 @@ Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para e
 - `defStatus` (`status.js`): campos de estado de una clase (slows, silencio, miedo...), su tick, y qué limpia una purga.
 - `defBuffs(order,fn)`: íconos de buffs.
 
-Para agregar o cambiar una clase solo se toca su archivo y `balance_orcs.js` (más sus textos en `js/i18n/en/<clase>.js` y `js/i18n/es/<clase>.js`). Si para eso hay que editar un archivo
+Para agregar o cambiar una clase solo se toca su archivo y `orc_stats.js` (más sus textos en `js/i18n/en/<clase>.js` y `js/i18n/es/<clase>.js`). Si para eso hay que editar un archivo
 del motor, falta una abstracción: agregala al registro correspondiente en vez de poner un `if` por clase en el motor.
 Identidad de clase: cada clase se identifica por un id estable (`axe`, `mud`...). Su balance vive en SU archivo `class_stats/<id>.js`:
 un bloque `defClassBalance(id,{wire,kind,difficulty,stats,abilities})` más las tablas de la clase (`const AXE={...}`), cada una registrada
 con `defBalance(nombre,tabla,subtablasPorNivel)` justo debajo. `wire` es el número con el que viaja por red/logs/replays (nunca se
 cambia; una clase nueva toma el siguiente libre, y repetirlo o dejar huecos corta la carga). `CLASSES`, `ABILITIES`, `CLASS_DIFFICULTY`
 y `WPN_KIND` se derivan en `classes.js`, y el equipamiento visual es `CLASS_GEAR[id]`. Lo común a todas las clases (`CHARACTER`,
-`ATTR_PER`, `ARENA_SETTINGS`, la leyenda de columnas) sigue en `balance_orcs.js`.
+`ATTR_PER`, `ARENA_SETTINGS`, la leyenda de columnas) sigue en `orc_stats.js`.
 La lista de clases está en un solo lugar: `js/class_manifest.js` (una línea por clase). De ahí se cargan `class_stats/<id>.js`, el código
 de la clase y sus textos; `index.html` no se toca al agregar una clase. `yarn check:i18n` valida textos y manifiesto.
 
@@ -63,7 +63,9 @@ Todo código NUEVO o que se modifique se escribe para que otra persona lo entien
    una constante con nombre (`const isEmpowered = ...`).
 4. Cada hook de `defClass` (y cada función no obvia) lleva un comentario en inglés de una línea: qué hace, qué recibe y
    qué devuelve.
-5. Si tocás una línea ilegible que ya existía, reescribí esa función legible en el mismo cambio. No reformatees archivos
+5. Comentarios: lo más concisos posible, una línea si se puede, sin repetir lo que el código ya dice. En un array/tabla de
+   columnas o campos, cada ítem lleva su `// qué es` al lado, en la misma línea.
+6. Si tocás una línea ilegible que ya existía, reescribí esa función legible en el mismo cambio. No reformatees archivos
    enteros ni código que no tocás: mover líneas ajenas genera conflictos con el trabajo de otras personas.
 
 Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en inglés Y español:
@@ -94,7 +96,7 @@ Si un pedido del usuario las contradice, avisá y cumplí la regla igualmente. U
 3. Sin espacios, tildes, `#` ni caracteres especiales: solo `a-z`, `0-9`, `_` (snake_case) y la extensión.
 4. Descriptivos y sin timestamps ni ids de herramientas (ej. `warlock_fear_cast.ogg`, nunca `RUIDO AL LANZAR FEAR.ogg`
    ni `plant_thorns_growing_#1-1796170343761.ogg`). Variantes numeradas: `thorns_1.ogg`, `thorns_2.ogg`.
-5. Archivos de código: también snake_case en inglés (`class_gear.js`, `balance_orcs.js`, `shop.js`); nada de camelCase,
+5. Archivos de código: también snake_case en inglés (`class_gear.js`, `orc_stats.js`, `shop.js`); nada de camelCase,
    MAYÚSCULAS ni español en nombres de archivo. Los identificadores y comentarios NUEVOS en el código van en inglés
    (los textos que ve el jugador pueden estar en español).
    TODOS los comentarios de código (JS, CSS, HTML, SQL) y todos los README/documentación del repo van SIEMPRE en inglés,

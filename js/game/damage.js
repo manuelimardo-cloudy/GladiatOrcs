@@ -1,30 +1,296 @@
 // XP, damage, defeat and disconnects.
-function gain(x){for(const pl of PL)withP(pl,()=>gain1(x))}
-// Level-up gains as a localized spec (lk, js/net/sync.js): each client shows it in its own language.
-const lvlGainTxt=()=>{const c=CLASS_BASE[P.w];return lk('msg.level_gains',[c.hpLv,c.dmgLv,c.mpLv,c.hpRLv,c.mpRLv,Math.round(CHARACTER.healPerLevel*100)])};
-// Skill points: no skill goes past SK_MAX, and points that couldn't be spent anywhere are dropped (so the panel never gets stuck).
-const freeLv=pl=>pl.up.reduce((n,u)=>n+SK_MAX-u,0),capPend=pl=>{pl.pend=Math.max(0,Math.min(pl.pend,freeLv(pl)))};
-// Spends every pending point on random skills that aren't maxed (bots and players without a panel).
-// Random skill points; arena bots with a learned build (botBuild, js/game/bot.js) put each point where they lag furthest behind it.
-function autoSpend(pl){capPend(pl);const t=typeof botBuild=='function'&&botBuild(pl);
- while(pl.pend>0){const o=[0,1,2].filter(i=>pl.up[i]<SK_MAX),n=pl.up[0]+pl.up[1]+pl.up[2]+1;
-  const i=t&&o.length?o.reduce((a,b)=>t[b]-pl.up[b]/n>t[a]-pl.up[a]/n?b:a):o[Math.random()*o.length|0];pl.up[i]++;pl.pend--}}
-function gain1(x){if(ARENA.on)return;const B0=CHARACTER;P.xp+=x*(1+(P.xpB||0));while(P.xp>=P.nx){P.xp-=P.nx;P.nx=Math.round(P.nx*B0.xpGrowth);P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;const h=Math.min(P.max,P.hp+P.max*B0.healPerLevel)-P.hp;P.hp+=h;if(!P.down)healShow(P,h);P.dmg+=CLASS_BASE[P.w].dmgLv;P.pend++;capPend(P);V_('lvl',pid());P.mmp+=CLASS_BASE[P.w].mpLv;regenLv(P);P.mp=Math.min(P.mmp,P.mp+P.mmp*B0.healPerLevel);burst(P.p,0xffd24a,18);const lm=lk('msg.level_up',[P.lvl,lvlGainTxt()]);if(P===LP)localOnly(()=>{SFX.lvlUp();showMsg(lm,2400)});else if(!P.bot){emit('sfx',['lvlUp'],P.slot);emit('msg',[lm,2400],P.slot)}}
- if(P.pend){if(P!==LP){if(P.bot||!ONLINE())autoSpend(P)}else if(!paused)levelUp()}}
-function hurt(e,d,crit,q){const hk=q?0:HIT_KIND;HIT_KIND=0;if(e.tot)return totHurt(e,d,crit,q,hk);if(e.skel)return skelHurt(e,d,crit,q,hk);if(e.pvp)return pvpHurt(e,d,crit,q,hk);if(e.dead)return;if(enraged(e))d*=NPC_ABILITIES.bruteFury.damageReceived;d*=outMult(P,e,q);if(!SKHIT)necroFocus(e);if(!e.t.crate){const a=Math.min(d,Math.max(0,e.hp));P.dd=(P.dd||0)+a;tmDmg(a)}e.hp-=d;if(crit===true&&!q)V_('crit',e.g.position.x,e.g.position.z);if(!e.t.crate&&!P.down){const v=auraVal(P,'vamp');if(v)tmHeal(P,d*v,'x')}if(P.ls>0&&!e.t.crate)tmHeal(P,d*(P.lsr||0),'s0');if(vampOf(P)>0&&!e.t.crate&&!P.down)tmHeal(P,d*vampOf(P),'p');e.fl=.1;if(!q){burst(e.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,e.hp<=0);else SFX.hit()}pop(e.g.position,Math.round(d),q?'#8be04a':crit?'#ffd24a':'#fff',q?'dot':crit?'crit':'');
- if(e.hp<=0){e.dead=1;SFX.die();if(e.t.crate){const n=3+(Math.random()*4|0);for(let i=0;i<n;i++)drop(e.g.position.clone().add(V(rnd(-.8,.8),0,rnd(-.8,.8))));burst(e.g.position,0x9a6a3a,14);burst(e.g.position,0x5a3a1a,8);removeEnemy(e)}else{for(let i=0,n=coinsFor(e.ti);i<n;i++)drop(i?e.g.position.clone().add(V(rnd(-.8,.8),0,rnd(-.8,.8))):e.g.position);kills++;P.kills=(P.kills||0)+1;tmKill();gain(e.t.xp);burst(e.g.position,e.t.c);ragdoll(e);removeEnemy(e,true)}if(P.killHeal)tmHeal(P,P.killHeal||0,'x')}}
-// Timed shields (Stoneskin, Bone shield, war potion and Twin shield) and every shield together with the permanent pool.
-const tmpShield=pl=>SHIELDS.reduce((n,s)=>n+(s.timed?s.get(pl):0),0);
-const shieldOf=pl=>SHIELDS.reduce((n,s)=>n+s.get(pl),0);
-// Shatters every shield of the acting player at once. Stoneskin and Bone shield still set off their blast, as when damage breaks them.
-function breakShields(){for(const s of SHIELDS){if(s.get(P)>0&&s.broke)s.broke(P);s.clear(P)}V_('absorb',pid(),1);pop(P.p,lk('fx.shield_broken'),'#ffe040')}
-function hurtP(d,kind){if(airborne(P)||P.dash>0||P.inv>0||P.cube>0||P.down||(P.dv&&P.dv.god))return;onHurtMods(kind);SFX.hurt();d=d*(1-(P.dmgReduce||0))*(100/(100+(P.def||0)))*inMult(kind);if(P.block&&Math.random()<P.block){d*=1-BLOCK_REDUCE;V_('block',pid());pop(P.p,lk('float.block'),'#c9d4e0')}d=absorbDamage(d);if(d<=0)return;tmOf(P).taken+=Math.min(d,Math.max(0,P.hp));P.hp-=d;P.hit=.15;V_('hurt',pid());pop(P.p,Math.round(d),'#ff5a4a');
- if(P.hp<=0)pDown()}
-function pDown(){P.hp=0;P.down=true;P.downs=(P.downs||0)+1;tmOf(P).deaths++;P.rev=0;P.sh=0;P.soul=null;P.regs=[];P.unt=0;classDown(P);P.trT=0;P.warT=0;P.potSh=0;pDeath();
-  if(!defeatCheck()){const fm=lk('msg.downed_coop',[REVIVE_S]);if(P===LP)localOnly(()=>showMsg(fm,3000));else if(!P.bot)emit('msg',[fm,3000],P.slot)}}
-function defeatCheck(){if(ARENA.on)return arenaDown();if(state=='over'||state=='menu'||!PL.every(o=>o.down))return false;state='over';overT=T;tmEnd('lose');SFX.over();showMsg(lk('msg.defeat',[wave,kills,lk(ONLINE()?'msg.tap_to_continue':'msg.tap_to_retry')]),0,1);return true}
-function dropPlayer(slot){const pl=PL.find(o=>o.slot==slot&&!o.bot);if(!pl||pl.gone)return;pl.gone=true;pl.inp.mv.set(0,0,0);pl.inp.atk=false;
- if(!pl.down){pl.down=true;pl.hp=0}pl.g.visible=false;pl.bar.visible=false;if(pl.nt)pl.nt.style.display='none';chargeCancel(pl)
- showMsg(lk('msg.player_disconnected',[pl.name?String(pl.name).replace(/[<>&]/g,''):lk('lobby.a_player')]),2500);defeatCheck();checkShopGo()}
-function natBoom(p,d){const r=DRUID.orb.radius;ring(p.x,p.z,r,0x40e060);burst(p,0x40e060,10);eachE(p.x,p.z,r,e=>{basicHurt(e,d*rnd(.85,1.15),false);e.slow2=DRUID.orb.slowDur*TS},true)}
-function whirlTick(dt){const w=P.wh;if(!w)return;w.t-=dt;while(w.t<=0&&w.n>0){w.n--;w.t+=w.iv;V_('whirl',pid(),Math.min(w.r,8));ring(P.p.x,P.p.z,Math.min(w.r,22),0xff8a30);SFX.axewhirl();for(const e of E)if(!e.dead&&P.p.distanceTo(e.g.position)<w.r)hurt(e,w.d,1)}if(w.n<=0)P.wh=null}
+function gain(x) {
+  for (const pl of PL) {
+    withP(pl, () => gain1(x));
+  }
+}
+// Level-up gains as an lk spec (js/net/sync.js), so each client shows its own language.
+const lvlGainTxt = () => {
+  const c = CLASS_BASE[P.w];
+  return lk('msg.level_gains', [c.hpLv, c.dmgLv, c.mpLv, c.hpRLv, c.mpRLv, Math.round(CHARACTER.healPerLevel * 100)]);
+};
+// Skill points: no skill passes SK_MAX; points that can't be spent are dropped so the panel never gets stuck.
+const freeLv = (pl) => pl.up.reduce((n, u) => n + SK_MAX - u, 0),
+  capPend = (pl) => {
+    pl.pend = Math.max(0, Math.min(pl.pend, freeLv(pl)));
+  };
+// Spends pending points on random non-maxed skills (bots, panel-less players); arena bots follow botBuild instead.
+function autoSpend(pl) {
+  capPend(pl);
+  const t = typeof botBuild == 'function' && botBuild(pl);
+  while (pl.pend > 0) {
+    const o = [0, 1, 2].filter((i) => pl.up[i] < SK_MAX),
+      n = pl.up[0] + pl.up[1] + pl.up[2] + 1;
+    const i =
+      t && o.length
+        ? o.reduce((a, b) => (t[b] - pl.up[b] / n > t[a] - pl.up[a] / n ? b : a))
+        : o[(Math.random() * o.length) | 0];
+    pl.up[i]++;
+    pl.pend--;
+  }
+}
+function gain1(x) {
+  if (ARENA.on) {
+    return;
+  }
+  const B0 = CHARACTER;
+  P.xp += x * (1 + (P.xpB || 0));
+  while (P.xp >= P.nx) {
+    P.xp -= P.nx;
+    P.nx = Math.round(P.nx * B0.xpGrowth);
+    P.lvl++;
+    P.max += CLASS_BASE[P.w].hpLv;
+    const h = Math.min(P.max, P.hp + P.max * B0.healPerLevel) - P.hp;
+    P.hp += h;
+    if (!P.down) {
+      healShow(P, h);
+    }
+    P.dmg += CLASS_BASE[P.w].dmgLv;
+    P.pend++;
+    capPend(P);
+    V_('lvl', pid());
+    P.mmp += CLASS_BASE[P.w].mpLv;
+    regenLv(P);
+    P.mp = Math.min(P.mmp, P.mp + P.mmp * B0.healPerLevel);
+    burst(P.p, 0xffd24a, 18);
+    const lm = lk('msg.level_up', [P.lvl, lvlGainTxt()]);
+    if (P === LP) {
+      localOnly(() => {
+        SFX.lvlUp();
+        showMsg(lm, 2400);
+      });
+    } else if (!P.bot) {
+      emit('sfx', ['lvlUp'], P.slot);
+      emit('msg', [lm, 2400], P.slot);
+    }
+  }
+  if (P.pend) {
+    if (P !== LP) {
+      if (P.bot || !ONLINE()) {
+        autoSpend(P);
+      }
+    } else if (!paused) {
+      levelUp();
+    }
+  }
+}
+function hurt(e, d, crit, q) {
+  const hk = q ? 0 : HIT_KIND;
+  HIT_KIND = 0;
+  if (e.tot) {
+    return totHurt(e, d, crit, q, hk);
+  }
+  if (e.skel) {
+    return skelHurt(e, d, crit, q, hk);
+  }
+  if (e.pvp) {
+    return pvpHurt(e, d, crit, q, hk);
+  }
+  if (e.dead) {
+    return;
+  }
+  if (enraged(e)) {
+    d *= NPC_ABILITIES.bruteFury.damageReceived;
+  }
+  d *= outMult(P, e, q);
+  if (!SKHIT) {
+    necroFocus(e);
+  }
+  if (!e.t.crate) {
+    const a = Math.min(d, Math.max(0, e.hp));
+    P.dd = (P.dd || 0) + a;
+    tmDmg(a);
+  }
+  e.hp -= d;
+  if (crit === true && !q) {
+    V_('crit', e.g.position.x, e.g.position.z);
+  }
+  if (!e.t.crate && !P.down) {
+    const v = auraVal(P, 'vamp');
+    if (v) {
+      tmHeal(P, d * v, 'x');
+    }
+  }
+  if (P.ls > 0 && !e.t.crate) {
+    tmHeal(P, d * (P.lsr || 0), 's0');
+  }
+  if (vampOf(P) > 0 && !e.t.crate && !P.down) {
+    tmHeal(P, d * vampOf(P), 'p');
+  }
+  e.fl = 0.1;
+  if (!q) {
+    burst(e.g.position, 0xffd070, 3);
+    if (hk) {
+      hitFx(e, hk, crit === true, e.hp <= 0);
+    } else {
+      SFX.hit();
+    }
+  }
+  pop(e.g.position, Math.round(d), q ? '#8be04a' : crit ? '#ffd24a' : '#fff', q ? 'dot' : crit ? 'crit' : '');
+  if (e.hp <= 0) {
+    e.dead = 1;
+    SFX.die();
+    if (e.t.crate) {
+      const n = 3 + ((Math.random() * 4) | 0);
+      for (let i = 0; i < n; i++) {
+        drop(e.g.position.clone().add(V(rnd(-0.8, 0.8), 0, rnd(-0.8, 0.8))));
+      }
+      burst(e.g.position, 0x9a6a3a, 14);
+      burst(e.g.position, 0x5a3a1a, 8);
+      removeEnemy(e);
+    } else {
+      for (let i = 0, n = coinsFor(e.ti); i < n; i++) {
+        drop(i ? e.g.position.clone().add(V(rnd(-0.8, 0.8), 0, rnd(-0.8, 0.8))) : e.g.position);
+      }
+      kills++;
+      P.kills = (P.kills || 0) + 1;
+      tmKill();
+      gain(e.t.xp);
+      burst(e.g.position, e.t.c);
+      ragdoll(e);
+      removeEnemy(e, true);
+    }
+    if (P.killHeal) {
+      tmHeal(P, P.killHeal || 0, 'x');
+    }
+  }
+}
+// Timed shields (Stoneskin, Bone shield, war potion, Twin shield) and all shields plus the permanent pool.
+const tmpShield = (pl) => SHIELDS.reduce((n, s) => n + (s.timed ? s.get(pl) : 0), 0);
+const shieldOf = (pl) => SHIELDS.reduce((n, s) => n + s.get(pl), 0);
+// Shatters every shield of P at once; Stoneskin and Bone shield still set off their blast.
+function breakShields() {
+  for (const s of SHIELDS) {
+    if (s.get(P) > 0 && s.broke) {
+      s.broke(P);
+    }
+    s.clear(P);
+  }
+  V_('absorb', pid(), 1);
+  pop(P.p, lk('fx.shield_broken'), '#ffe040');
+}
+function hurtP(d, kind) {
+  if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
+    return;
+  }
+  onHurtMods(kind);
+  SFX.hurt();
+  d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + (P.def || 0))) * inMult(kind);
+  if (P.block && Math.random() < P.block) {
+    d *= 1 - BLOCK_REDUCE;
+    V_('block', pid());
+    pop(P.p, lk('float.block'), '#c9d4e0');
+  }
+  d = absorbDamage(d);
+  if (d <= 0) {
+    return;
+  }
+  tmOf(P).taken += Math.min(d, Math.max(0, P.hp));
+  P.hp -= d;
+  P.hit = 0.15;
+  V_('hurt', pid());
+  pop(P.p, Math.round(d), '#ff5a4a');
+  if (P.hp <= 0) {
+    pDown();
+  }
+}
+function pDown() {
+  P.hp = 0;
+  P.down = true;
+  P.downs = (P.downs || 0) + 1;
+  tmOf(P).deaths++;
+  P.rev = 0;
+  P.sh = 0;
+  P.soul = null;
+  P.regs = [];
+  P.unt = 0;
+  classDown(P);
+  P.trT = 0;
+  P.warT = 0;
+  P.potSh = 0;
+  pDeath();
+  if (!defeatCheck()) {
+    const fm = lk('msg.downed_coop', [REVIVE_S]);
+    if (P === LP) {
+      localOnly(() => showMsg(fm, 3000));
+    } else if (!P.bot) {
+      emit('msg', [fm, 3000], P.slot);
+    }
+  }
+}
+function defeatCheck() {
+  if (ARENA.on) {
+    return arenaDown();
+  }
+  if (state == 'over' || state == 'menu' || !PL.every((o) => o.down)) {
+    return false;
+  }
+  state = 'over';
+  overT = T;
+  tmEnd('lose');
+  SFX.over();
+  showMsg(lk('msg.defeat', [wave, kills, lk(ONLINE() ? 'msg.tap_to_continue' : 'msg.tap_to_retry')]), 0, 1);
+  return true;
+}
+function dropPlayer(slot) {
+  const pl = PL.find((o) => o.slot == slot && !o.bot);
+  if (!pl || pl.gone) {
+    return;
+  }
+  pl.gone = true;
+  pl.inp.mv.set(0, 0, 0);
+  pl.inp.atk = false;
+  if (!pl.down) {
+    pl.down = true;
+    pl.hp = 0;
+  }
+  pl.g.visible = false;
+  pl.bar.visible = false;
+  if (pl.nt) {
+    pl.nt.style.display = 'none';
+  }
+  chargeCancel(pl);
+  showMsg(
+    lk('msg.player_disconnected', [pl.name ? String(pl.name).replace(/[<>&]/g, '') : lk('lobby.a_player')]),
+    2500
+  );
+  defeatCheck();
+  checkShopGo();
+}
+function natBoom(p, d) {
+  const r = DRUID.orb.radius;
+  ring(p.x, p.z, r, 0x40e060);
+  burst(p, 0x40e060, 10);
+  eachE(
+    p.x,
+    p.z,
+    r,
+    (e) => {
+      basicHurt(e, d * rnd(0.85, 1.15), false);
+      e.slow2 = DRUID.orb.slowDur * TS;
+    },
+    true
+  );
+}
+function whirlTick(dt) {
+  const w = P.wh;
+  if (!w) {
+    return;
+  }
+  w.t -= dt;
+  while (w.t <= 0 && w.n > 0) {
+    w.n--;
+    w.t += w.iv;
+    V_('whirl', pid(), Math.min(w.r, 8));
+    ring(P.p.x, P.p.z, Math.min(w.r, 22), 0xff8a30);
+    SFX.axewhirl();
+    for (const e of E) {
+      if (!e.dead && P.p.distanceTo(e.g.position) < w.r) {
+        hurt(e, w.d, 1);
+      }
+    }
+  }
+  if (w.n <= 0) {
+    P.wh = null;
+  }
+}

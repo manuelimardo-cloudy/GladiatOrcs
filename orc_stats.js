@@ -8,7 +8,7 @@ function defBalance(name, table, levelledKeys) {
 
 // =====================================================================
 //  ORC AND WEAPON BALANCE
-//  Enemies and waves are in balance_monsters.js.
+//  Enemies and waves are in mob_stats.js.
 //  Change the numbers, save the file and reload the game (F5).
 //  Decimals use a DOT (1.5, not 1,5). Do not delete commas or brackets.
 // =====================================================================
