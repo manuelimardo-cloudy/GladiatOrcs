@@ -36,7 +36,7 @@ function aimSpec(i){const o=withP(LP,()=>{const w=LP.w;
  if(w==16&&LP.brSong)return i==0?{line:BARD.war.length,wide:BARD.war.width,free:1,c:0xff8a2a}:null;
  if(w==16&&i==2)return{ally:1,r:BARD.leap.radius,tg:bardLeapTarget,near:bardLeapNear,c:0xff8a2a};
  // Dirt Charge: the path of the ball.
- if(w==18&&i==1)return{line:MUD.charge.dist,wide:2*bodyR(LP),c:0xa8784a};
+ if(w==18&&i==1)return{line:MUD.charge.dist,wide:2*PCR,c:0xa8784a};
  // Priest: skills 1 and 2 charge on press (own preview, priestAimUpdate); the flags drive the touch drag.
  if(w==17&&i==0)return{charge:1,line:nv(PRIEST.orb,0).range};
  if(w==17&&i==1)return{charge:1,ally:1};

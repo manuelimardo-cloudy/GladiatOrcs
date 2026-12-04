@@ -21,7 +21,7 @@ function shadeOrb(e,to){const c=NPC_ABILITIES.sorcerer,ep=e.g.position,dx=to.x-e
  AW.push({m,v:V(dx/d*c.vel,0,dz/d*c.vel),d:e.dmg,r:c.radius,life:d/c.vel,src:e})}
 function shadeBoom(a){const{x,z}=a.m.position;ring(x,z,a.r,0xa040ff);V_('shadowboom',x,z,a.r);SFX.shadowboom();const d=a.d*consDmg(a.src);
  for(const s of NSK)if(s.hp>0&&Math.hypot(s.g.position.x-x,s.g.position.z-z)<a.r)skelDamage(s,d,'#fff');
- for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<a.r+bodyR(pl)-PCR)withP(pl,()=>{necroFocus(a.src);hurtP(d,'proj')})}
+ for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<a.r)withP(pl,()=>{necroFocus(a.src);hurtP(d,'proj')})}
 // Minotaur "Estampida": ws=1 casting (strip on the floor), ws=2 charging along it.
 function minoInd(p,ax,az){const g=lInd(p,ax,az,NPC_ABILITIES.stampede.len,0xff3b2f);g.children[0].scale.x=NPC_ABILITIES.stampede.width;return g}
 function minoEnd(e){if(e.ws){e.wc=NPC_ABILITIES.stampede.cooldown*TS/e.cdk;e.atk=Math.max(e.atk,.6*TS)}e.ws=0;if(e.ind){kill(e.ind);e.ind=null}}

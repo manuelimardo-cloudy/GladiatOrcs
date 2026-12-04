@@ -291,10 +291,35 @@ const CLASS_GEAR=[
   K.cape(WH,.95,.3);
   for(const a of K.arms)a.add(TC(.172*K.th,.172*K.th,.045,GD,0,-.17,0,8),TC(.158*K.th,.182*K.th,.16,WH,0,-.55,0,8),TC(.188*K.th,.188*K.th,.025,GD,0,-.48,0,8));
   for(const l of K.legs)l.add(TC(.112*K.th,.112*K.th,.035,GD,0,-.55,0,8))},
- // 18 · Mud Cultist — bare chested: a dark mud-soaked hood, slave collar, loincloth and caked mud on shoulders and shins.
- (K,o,up,hd)=>{const HG=0x3a2a1c,MD=0x6a4628,ML=0x9a6e44,Z=K.Z,W=K.W;
-  K.hood(HG,MD,.3,-1.1);K.slave(0x4a4238,false);K.mantle([MD,ML,HG],.15);
-  up.add(TC(.47*W,.46*W,.14,HG,0,.08,0,10,[1,1,.68]),B(.34,.6,.04,MD,0,-.27,.34),B(.46,.56,.04,HG,0,-.26,-.32),SP(.1,ML,.2,.62,.3*Z,[1,1.3,.5]),SP(.08,MD,-.22,.4,.28*Z,[1.2,1,.5]));
-  K.bracers(MD,-.5,.22);for(const l of K.legs)l.add(TC(.17*K.th,.19*K.th,.24,MD,0,-.46,0,8),SP(.09,ML,.08,-.34,.12))}];
+ // 18 · Mud Cultist — barefoot and bare headed: only a tiny loincloth; the mud on the body comes from mudCoat.
+ (K,o,up)=>{const CD=0x24180e,CM=0x3a2818,W=K.W;
+  // Cord on the hips and two short flaps.
+  up.add(TC(.345*W,.35*W,.05,CD,0,.04,0,12,[1.06,1,.8]),B(.24,.24,.04,CM,0,-.1,.27),B(.24,.2,.04,CM,0,-.08,-.26),SP(.05,CD,0,.04,.28,[1.2,.9,.6]))}];
+// Mud on a figure, from o.mud = 0..MUD.coat.steps: patches climb from the feet to the head and wet clumps stick to the
+// body; at the last step everything is covered. Weapons, glowing eyes and tusks stay clean. The stain itself is painted
+// per vertex while baking (see mudTint).
+const MUD_SKIN=[0x6a4628,0x4a301c,0x8a6038],MUD_TOP=2.4,MUD_EDGE=.08;
+const mudHeight=y=>Math.max(0,Math.min(1,y/MUD_TOP));
+function mudCoat(g,o,{up,hd,legs,arms}){const L=(o.mud|0)/MUD.coat.steps,keep=new Set([TUSK,0xd8ccaa]),at=new THREE.Vector3();
+ g.updateMatrixWorld(true);
+ (function walk(n,base){if(n.userData.hand)return;if(n.userData.bone)base=n.getWorldPosition(at).y;
+  if(n.isMesh&&!n.material.isMeshBasicMaterial&&!keep.has(n.material.color.getHex())){const k=Math.abs(Math.sin(n.position.x*37+n.position.y*53+n.position.z*71));
+   n.userData.mudMix=.8+k*.15;n.userData.mudBase=base;n.userData.mudL=L}
+  for(const ch of n.children)walk(ch,base)})(g,0);
+ // A clump shows once the mud reaches its height; those flagged "first" are there from the start.
+ const clump=(p,i,r,x,y,z,sc,first)=>{if(first||L>=.1+.85*mudHeight(p.getWorldPosition(at).y+y))p.add(oball(r,MUD_SKIN[i%3],x,y,z,sc))};
+ // Torso, shoulders and belly.
+ [[.12,-.4,1.03,.05,[1.2,.6,1],1],[.1,.42,1,-.08,[1.2,.7,1]],[.09,.22,.86,.3,[1.2,1,.35]],[.07,-.3,.72,.28,[1,1.3,.4]],[.08,-.1,.4,.23,[1.3,.9,.35],1],[.06,.16,.2,.23,[1,1.5,.35]],[.13,.1,.84,-.3,[1.3,1,.4]],[.1,-.22,.55,-.24,[1,1.4,.4]]]
+  .forEach(([r,x,y,z,sc,first],i)=>clump(up,i,r,x,y,z,sc,first));
+ // Crown of the head and drips down the brow and jaw.
+ clump(hd,1,.2,0,.27,-.07,[1.15,.55,1.1]);clump(hd,0,.09,-.13,.3,.08,[1,.6,1]);clump(hd,2,.06,.17,.26,.12,[1,.8,.8]);clump(hd,0,.035,.12,.19,.24,[.8,1.8,.5]);clump(hd,1,.05,-.2,-.09,.17,[1,1.2,.5]);
+ arms.forEach((a,s)=>{clump(a,s,.1,0,-.05,.13,[1.1,1,.6]);clump(a,s+1,.08,s?.1:-.1,-.45,.08,[.8,1.5,.8])});
+ legs.forEach((l,s)=>{clump(l,s+2,.09,0,-.2,.18,[1,1.3,.5]);clump(l,s,.1,0,-.48,.06,[1,1.2,.8]);clump(l,s+1,.14,0,-.67,.08,[1.1,.45,1.5],1)})}
+// Bake tint of the Mud Cultist: each vertex gets muddy once the level passes its threshold (height plus noise).
+const _mudC=new THREE.Color(MUD_SKIN[0]);
+function mudTint(v,n,c,m){const u=m.userData;if(u.mudMix){const y=v.y+u.mudBase,q=Math.max(0,Math.min(1,(fbm(v.x*6+y*2+5,v.z*6-y*5+3,2)-.25)*2)),
+  th=MUD_EDGE+(1-2*MUD_EDGE)*(.65*mudHeight(y)+.35*q),cov=Math.max(0,Math.min(1,(u.mudL-th)/MUD_EDGE));
+  if(cov)c.lerp(_mudC,u.mudMix*cov)}
+ orcTint(v,n,c)}
 // Classes fought as nearly-naked arena slaves: fig() leaves their belly bare instead of covering it with a tunic.
 const CLASS_BARE={5:1,9:1,14:1,15:1,17:1,18:1};

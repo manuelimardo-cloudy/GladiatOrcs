@@ -1,4 +1,4 @@
-// Mud Cultist (weapon 18): slow circular mud punches, permanent max health stacks that make him grow, and the Living
+// Mud Cultist (weapon 18): slow circular mud punches, permanent max health stacks that cake him in mud, and the Living
 // Shield every one of his abilities casts. No mana, and his dash recharges slower.
 // MUD is defined in balance_orcs.js (times in seconds). Player state: mudN (stacks), mudSh (total shield points left),
 // mudL (one layer per cast: points v, time left t, full duration d), mudShT / mudShD (time left / full duration of the
@@ -16,21 +16,17 @@ const MUDC=0x7a5230,MUDD=0x4a301c,MUDL=0xa8784a;
 const MUD_LINGER=.15;
 
 // --- Values shared by the code and the tooltips ---
-// Size multiplier from the stacks; it grows the figure, the body, the punch range and the aura.
-const mudK=pl=>pl.w==18?1+Math.min(MUD.growth.max,Math.floor((pl.mudN|0)/MUD.growth.every)*MUD.growth.pct):1;
-const bodyR=pl=>PCR*mudK(pl);
 const mudShieldVal=(pl=P)=>(MUD.shield.base+MUD.shield.perStack*(pl.mudN|0))*arHeal();
 const mudShieldDur=(pl=P)=>MUD.shield.dur+MUD.shield.durLv*pl.lvl;
-const mudRadius=(pl=P)=>MUD.shield.radius*mudK(pl);
-const mudRange=(pl=P)=>WPN[18].rng*mudK(pl);
+const mudRadius=()=>MUD.shield.radius;
+const mudRange=()=>WPN[18].rng;
 const mudHealK=()=>MUD.shield.heal*arHeal();
 
 // --- Stacks ---
 // The acting cultist hit enemy e: permanent max health. Crates, totems and skeletons give nothing.
 function mudStack(e){if(P.w!=18||e.t.crate||e.tot||e.skel||e.pvp&&(e.pl.dash>0||e.pl.inv>0))return false;mudGain(1);return true}
 // Adds n stacks to the acting cultist.
-function mudGain(n){if(!(n>0))return;const k=mudK(P);P.mudN=(P.mudN|0)+n;P.max+=MUD.stack.hp*n;if(!P.down)P.hp+=MUD.stack.hp*n;
- if(mudK(P)>k){pop(P.p,lk('float.mud_grows'),'#d8a870');burst(P.p,MUDC,16);ring(P.p.x,P.p.z,2*mudK(P),MUDL)}}
+function mudGain(n){if(!(n>0))return;P.mudN=(P.mudN|0)+n;P.max+=MUD.stack.hp*n;if(!P.down)P.hp+=MUD.stack.hp*n}
 // Removes up to n stacks (and their max health, never killing) and returns how many were taken.
 function mudSpend(n){n=Math.min(n,P.mudN|0);if(!(n>0))return 0;P.mudN-=n;P.max-=MUD.stack.hp*n;if(!P.down)P.hp=Math.max(1,P.hp-MUD.stack.hp*n);return n}
 
@@ -62,7 +58,7 @@ const mudInside=(e,x,z,r)=>!e.dead&&!wlkDodged(e)&&Math.hypot(e.g.position.x-x,e
 // --- Skill 1: Mud Exposure ---
 // It channels by itself; pressing the key again (see skillCast) releases it early. He can attack and cast Dirt Charge meanwhile.
 // The radius grows with the charge k (see mudChgK).
-const mudExpRadius=(k,pl=P)=>nv(MUD.exposure,0,pl).radius*mudK(pl)*(1+(MUD.exposure.radiusMax-1)*k);
+const mudExpRadius=(k,pl=P)=>nv(MUD.exposure,0,pl).radius*(1+(MUD.exposure.radiusMax-1)*k);
 const mudExpDmg=()=>{const c=nv(MUD.exposure,0);return abilityDmg(c.damage,c.ap)*skillDmgMult()};
 // Charge k goes from 0 (just pressed) to 1 (full).
 const mudChgK=pl=>pl.mudChg?Math.min(1,pl.mudChg.t/(MUD.exposure.charge*TS)):0;
@@ -96,7 +92,7 @@ function mudTick(dt){mudTideWaves(dt);for(let i=MUDZ.length-1;i>=0;i--){const q=
  withP(q.ow,()=>{for(const e of E)if(mudInside(e,q.x,q.z,q.r))mudSlowApply(e,q.lost)})}}
 
 // --- Skill 2: Dirt Charge ---
-const mudRollRadius=(wall,pl=P)=>MUD.charge.radius*(wall?1+MUD.charge.wall.radiusBonus:1)*mudK(pl);
+const mudRollRadius=wall=>MUD.charge.radius*(wall?1+MUD.charge.wall.radiusBonus:1);
 const mudRollDmg=wall=>{const c=nv(MUD.charge,1),d=wall?c.wall:c;return(abilityDmg(d.damage,d.ap)+d.perStack*(P.mudN|0))*skillDmgMult()};
 function mudCharge(){faceCur();P.mudRoll={a:P.g.rotation.y,left:MUD.charge.dist,turns:MUD.charge.redirect.max};P.dest=null;SFX.mudroll()}
 // Dash button while rolling: turns the ball (toward dir, else the cursor) and restarts the roll with its full distance.
@@ -110,10 +106,10 @@ function mudBreakOwn(x,z,sx,sz,r){for(let i=MUDW.length-1;i>=0;i--){const w=MUDW
 function mudRollTick(dt){const q=P.mudRoll,c=MUD.charge,e=P.pvpE;
  // A stun, a root or a fear stops the ball without exploding.
  if(e&&(e._st>0||e._rt>0||e._fear>0)){P.mudRoll=null;return}
- const sx=Math.sin(q.a),sz=Math.cos(q.a),len=Math.min(q.left,c.vel*dt/TS),n=Math.max(1,Math.ceil(len/.3)),s=len/n,body=bodyR(P);
+ const sx=Math.sin(q.a),sz=Math.cos(q.a),len=Math.min(q.left,c.vel*dt/TS),n=Math.max(1,Math.ceil(len/.3)),s=len/n;
  P.g.rotation.y=q.a;q.left-=len;
  for(let i=0;i<n;i++){
-  if(E.some(o=>!o.t.crate&&mudInside(o,P.p.x,P.p.z,body))){mudCrash(false);return}
+  if(E.some(o=>!o.t.crate&&mudInside(o,P.p.x,P.p.z,PCR))){mudCrash(false);return}
   const x=P.p.x+sx*s,z=P.p.z+sz*s;
   if(mudWall(x,z,sx,sz,PCR)){mudBreakOwn(x,z,sx,sz,PCR);mudCrash(true);return}
   if(Math.hypot(x,z)>(ARENA.on?ARENA.R-PCR:AR-1)){P.mudRoll=null;return}
@@ -124,7 +120,7 @@ function mudCrash(wall){P.mudRoll=null;P.cast={k:'shout',t:.38,d:.38};if(wall)P.
   for(const e of E)if(mudInside(e,x,z,r)){hurt(e,d,false);mudStack(e)}})}
 
 // --- Skill 3: Mud Tide ---
-const mudTideRange=(pl=P)=>MUD.tide.range*mudK(pl);
+const mudTideRange=()=>MUD.tide.range;
 const mudTideDmg=()=>{const c=nv(MUD.tide,2);return(abilityDmg(c.damage,c.ap)+c.perStack*(P.mudN|0))*skillDmgMult()};
 function mudTide(){P.mudCone={t:0};P.dest=null;aimCur(.2)}
 // The cultist keeps facing the cursor; the cone goes wherever they aim when the channel ends.
@@ -152,7 +148,7 @@ function mudWallCrumble(w){for(const o of w.pts){puff(o.x,o.z,.8,MUDC,5);for(let
 function mudWallTick(dtGame){for(let i=MUDW.length-1;i>=0;i--){const w=MUDW[i];w.t-=dtGame;w.age+=dtGame/TS;w.g.position.y=-1.6*Math.max(0,1-w.age/.18);if(w.t<=0)mudWallCrumble(mudWallDrop(i))}}
 
 // --- Per frame for the acting player (updPlayer) ---
-function mudPlayerTick(dt){if(P.w!=18)return;if(P.pvpE)P.pvpE.cr=bodyR(P);
+function mudPlayerTick(dt){if(P.w!=18)return;
  if(P.mudChg)mudChargeTick(dt);
  if(P.mudRoll)mudRollTick(dt);
  if(P.mudCone)mudTideTick(dt);
@@ -179,14 +175,14 @@ const mudDec=x=>String(+x.toFixed(2)).replace('.',I18N.dec);
 function mudShieldText(){const c=MUD.shield;return tl('passive.mud_shield_desc',[mudDec(c.base*arHeal()),mudDec(c.perStack*arHeal()),nr(mudShieldVal()),mudDec(c.dur),mudDec(c.durLv),mudDec(mudShieldDur()),mudDec(mudRadius()),mudDec(100*c.slow),mudDec(100*mudHealK()),mudDec(P.max*mudHealK())])}
 function mudTideText(){const x=MUD.tide,c=nv(x,2),sk=skillDmgMult(),d=mudTideDmg();
  return tl('skill.mud_tide_desc',[mudDec(x.channel),mudDec(100*x.vel),x.waves,mudDec(mudTideRange()),mudDec(x.angle),mudDec(x.gap),nr(d),mudDec(x.perStack*sk),P.mudN|0,apTxt(x.ap*sk),
-  nr(d*x.repeat),mudDec(100*x.repeat),mudDec(100*c.slow),mudDec(x.slowDur),mudDec(x.wall),MUD.stack.hp,mudShieldText()])}
+  nr(d*x.repeat),mudDec(100*x.repeat),mudDec(100*c.slow),mudDec(x.slowDur),mudDec(x.wall),MUD.stack.hp])}
 function mudExposureText(){const x=MUD.exposure,c=nv(x,0),sk=skillDmgMult();
  return tl('skill.mud_exposure_desc',[mudDec(100*x.hpCost),mudDec(x.charge),mudDec(100*x.vel),mudDec(x.shieldMax),mudDec(mudExpRadius(0)),mudDec(100*x.steal),
-  nr(mudExpDmg()),apTxt(x.ap*sk),mudDec(x.puddle),mudDec(100*x.slowMin),mudDec(100*x.slowMax),MUD.stack.hp,mudShieldText(),mudDec(mudExpRadius(1)),mudDec(x.radiusMax),x.stackCost,x.stackCost*x.stackReturn])}
+  nr(mudExpDmg()),apTxt(x.ap*sk),mudDec(x.puddle),mudDec(100*x.slowMin),mudDec(100*x.slowMax),MUD.stack.hp,mudDec(mudExpRadius(1)),mudDec(x.radiusMax),x.stackCost,x.stackCost*x.stackReturn])}
 function mudChargeText(){const x=MUD.charge,c=nv(x,1),w=c.wall,sk=skillDmgMult(),n=P.mudN|0;
  return tl('skill.mud_charge_desc',[x.dist,mudDec(x.vel),mudDec(mudRollRadius(false)),nr(mudRollDmg(false)),mudDec(x.perStack*sk),n,apTxt(x.ap*sk),
-  mudDec(mudRollRadius(true)),nr(mudRollDmg(true)),mudDec(x.wall.perStack*sk),apTxt(x.wall.ap*sk),mudDec(100*x.wall.cdCut),MUD.stack.hp,mudShieldText(),mudDec(c.puddle),mudDec(100*c.slow),x.redirect.max,mudDec(x.redirect.cost)])}
-function mudPassiveText(){const g=MUD.growth;return tl('passive.living_mud_desc',[MUD.stack.hp,g.every,mudDec(100*g.pct),mudDec(1+g.max),P.mudN|0,mudDec(100*(mudK(P)-1)),mudShieldText(),mudDec(MUD.dash.cooldownMult),mudDec(stRT()/TS)])}
+  mudDec(mudRollRadius(true)),nr(mudRollDmg(true)),mudDec(x.wall.perStack*sk),apTxt(x.wall.ap*sk),mudDec(100*x.wall.cdCut),MUD.stack.hp,mudDec(c.puddle),mudDec(100*c.slow),x.redirect.max,mudDec(x.redirect.cost)])}
+function mudPassiveText(){return tl('passive.living_mud_desc',[MUD.stack.hp,MUD.coat.full,P.mudN|0,mudDec(MUD.dash.cooldownMult),mudDec(stRT()/TS),mudShieldText()])}
 function mudBasicText(){return tl('levelup.mud_basic',[nr(atkDmg()),mudDec(mudRange()),MUD.stack.hp])}
 
 // --- Visuals (host and guests) ---
@@ -204,9 +200,9 @@ function mudCone(len){const g=new THREE.Group(),h=MUD.tide.angle*PI/360;g.add(fl
  for(let k=1;k<=MUD.tide.waves;k++){const r=len*k/MUD.tide.waves;g.add(flat(geo('Ring',.97,1,24,1,-PI/2-h,h*2),fx(MUDL,.9,{depthWrite:false}),0,.01,0));g.children[k].scale.set(r,r,1)}
  S.add(g);return g}
 // Rolls the ball along the path and leaves the ground muddy behind it. Returns true while it replaces the figure.
-function mudRollFx(pl,v,k){const on=!!pl.mudRolling&&!pl.down&&!pl.gone&&!stlHidden(pl),p=pl.p;
+function mudRollFx(pl,v){const on=!!pl.mudRolling&&!pl.down&&!pl.gone&&!stlHidden(pl),p=pl.p;
  if(!on){if(v.ball){kill(v.ball);v.ball=null;pl.g.visible=!pl.gone&&!stlHidden(pl)}return false}
- const r=1.1*k;if(!v.ball){v.ball=mudBall();v.last={x:p.x,z:p.z};v.trail=0;decal('splat',p.x,p.z,r*1.2,MUDD,{life:3,alpha:.9})}
+ const r=1.1;if(!v.ball){v.ball=mudBall();v.last={x:p.x,z:p.z};v.trail=0;decal('splat',p.x,p.z,r*1.2,MUDD,{life:3,alpha:.9})}
  const dx=p.x-v.last.x,dz=p.z-v.last.z,d=Math.hypot(dx,dz),b=v.ball;v.last={x:p.x,z:p.z};b.position.set(p.x,r,p.z);b.scale.setScalar(r);
  if(d>.001){b.rotation.y=Math.atan2(dx,dz);b.userData.core.rotation.x+=d/r;v.trail+=d}
  while(v.trail>.8){v.trail-=.8;decal('splat',p.x+rnd(-.3,.3),p.z+rnd(-.3,.3),r*rnd(.8,1.2),MUDD,{life:3,alpha:1});
@@ -229,25 +225,45 @@ function mudAura(){const g=new THREE.Group(),ground=new THREE.Group();g.add(grou
  const pulses=[0,1].map(()=>add(ground,ring(.9,1),MUDL,.35,.015));
  const balls=[];for(let i=0;i<MUD_BALLS;i++){const m=mudOrb(i);balls.push(m);g.add(m)}
  S.add(g);return{g,ground,spin,pulses,balls,age:0}}
-// r = reach of the aura, k = size of the cultist.
-function mudAuraStep(a,p,r,k,dt){const t=T/TS;a.age+=dt;const grow=Math.min(1,a.age/.22),orbit=r-.12;
+// r = reach of the aura.
+function mudAuraStep(a,p,r,dt){const t=T/TS;a.age+=dt;const grow=Math.min(1,a.age/.22),orbit=r-.12;
  a.g.position.set(p.x,.13,p.z);a.g.scale.set(grow,1,grow);a.ground.scale.set(r,1,r);
  a.spin.rotation.y=t*1.1;
  a.pulses.forEach((m,i)=>{const u=(t*.9+i*.5)%1,s=.15+.85*u;m.scale.set(s,s,1);m.material.opacity=m.userData.op*(1-u)});
  a.balls.forEach((m,i)=>{const q=t*1.2+i*PI*2/a.balls.length;
-  m.position.set(Math.cos(q)*orbit,.6+.25*Math.sin(t*3.5+i*1.9),Math.sin(q)*orbit);m.rotation.set(t*3+i,-q,t*2+i*2);m.scale.setScalar(k)});
+  m.position.set(Math.cos(q)*orbit,.6+.25*Math.sin(t*3.5+i*1.9),Math.sin(q)*orbit);m.rotation.set(t*3+i,-q,t*2+i*2)});
  // Drops falling off the balls.
  if(often(9,dt)){const m=a.balls[Math.floor(Math.random()*a.balls.length)].position;BITS.add(particle(p.x+m.x*grow,m.y,p.z+m.z*grow,Math.random()<.5?MUDC:MUDD,{size:rnd(.06,.11),vx:0,vy:0,vz:0}))}}
 const mudUnstick=m=>{if(m.parent)m.parent.remove(m)};
 function mudDropFx(v){if(v.cone)kill(v.cone);v.cone=null;v.clumps.forEach(mudUnstick);if(v.ball)kill(v.ball);v.ball=null;if(v.reach)kill(v.reach);v.reach=null;if(v.aura)kill(v.aura.g);v.clumps.length=0;v.aura=null}
-function mudPlayerFx(pl,dt){let v=MUDV.get(pl);if(!v){v={clumps:[],k:0,base:pl.g.scale.x};MUDV.set(pl,v);for(let i=0;i<MUD_VARIANTS;i++)mudTex(i)}
- const k=mudK(pl),n=pl.mudN|0,p=pl.p;
- if(v.k!==k){v.k=k;pl.g.scale.setScalar(v.base*k);if(pl.pvpE&&pl.pvpE.baseScale)pl.pvpE.baseScale.setScalar(v.base*k)}
+// Bare footprints left while walking, only for looks: one every MUD_FOOT_STEP of ground, MUD_FOOT_SIDE to each side
+// of the path, gone after MUD_FOOT_LIFE seconds. A longer move than MUD_FOOT_JUMP in one frame is a teleport.
+const MUD_FOOT_LIFE=2,MUD_FOOT_STEP=.6,MUD_FOOT_SIDE=.2,MUD_FOOT_JUMP=1.5;
+// Sole and toes pointing to the top of the canvas; painted white and tinted by the material.
+const mudFootTex=()=>memo('mudfoot',()=>canvasTex(64,g=>{g.fillStyle='#fff';const oval=(x,y,rx,ry)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,PI*2);g.fill()};
+ oval(0,-3,13,12);oval(0,8,9,11);oval(0,19,10,10);for(let i=0;i<4;i++)oval(-11+i*7.3,-21+Math.abs(i-1)*2.4,3.4,4.4)}));
+// a = heading; side = offset to the right (negative) or left of the path, which also mirrors the foot.
+function mudFootprint(x,z,a,side){const m=flat(geo('Plane',2,2),tintMat(MUDD,mudFootTex()),x+Math.cos(a)*side,.075,z-Math.sin(a)*side);
+ m.rotation.z=a+PI;m.scale.set(side<0?-.3:.3,.3,1);m.renderOrder=1;vobj(m,MUD_FOOT_LIFE,(q,u)=>{m.material.opacity=.85*Math.min(1,(1-u)*2.5)})}
+function mudFootFx(pl,v){const p=pl.p;
+ if(pl.down||pl.gone||stlHidden(pl)||pl.mudRolling||pl.dash>0||airborne(pl)){v.foot=null;return}
+ const f=v.foot;if(!f){v.foot={x:p.x,z:p.z,d:0,side:1};return}
+ const dx=p.x-f.x,dz=p.z-f.z,d=Math.hypot(dx,dz);f.x=p.x;f.z=p.z;
+ if(d>MUD_FOOT_JUMP){f.d=0;return}
+ f.d+=d;if(f.d<MUD_FOOT_STEP||d<.001)return;
+ f.d%=MUD_FOOT_STEP;f.side=-f.side;mudFootprint(p.x,p.z,Math.atan2(dx,dz),f.side*MUD_FOOT_SIDE)}
+// Swaps in the body meshes of the mud stage that matches the stacks. Only geometries change, so materials, bones and
+// gear stay as they are.
+function mudDress(pl){const u=pl.g.userData,c=MUD.coat,stage=Math.min(c.steps,Math.floor((pl.mudN|0)*c.steps/c.full));
+ if(!u.skin||stage===(u.mudStage|0))return;u.mudStage=stage;
+ const src=fig({...u.opts,mud:stage}).userData.skin;u.skin.forEach((m,i)=>m.geometry=src[i].geometry)}
+function mudPlayerFx(pl,dt){mudDress(pl);let v=MUDV.get(pl);if(!v){v={clumps:[]};MUDV.set(pl,v);for(let i=0;i<MUD_VARIANTS;i++)mudTex(i)}
+ const n=pl.mudN|0,p=pl.p;mudFootFx(pl,v);
  const want=Math.min(MUD.particles.max,n);
  while(v.clumps.length<want){const m=mudClump(v.clumps.length);pl.g.add(m);v.clumps.push(m)}
  while(v.clumps.length>want)mudUnstick(v.clumps.pop());
- const hidden=pl.down||pl.gone||stlHidden(pl),rolling=mudRollFx(pl,v,k),on=!hidden&&!rolling&&pl.mudSh>0;
- if(on){const r=mudRadius(pl);if(!v.aura)v.aura=mudAura();mudAuraStep(v.aura,p,r,k,dt);
+ const hidden=pl.down||pl.gone||stlHidden(pl),rolling=mudRollFx(pl,v),on=!hidden&&!rolling&&pl.mudSh>0;
+ if(on){const r=mudRadius(pl);if(!v.aura)v.aura=mudAura();mudAuraStep(v.aura,p,r,dt);
   if(often(18,dt)){const a=rnd(0,PI*2),d=rnd(.3,r);BITS.add(particle(p.x+Math.cos(a)*d,.15,p.z+Math.sin(a)*d,Math.random()<.5?MUDC:MUDL,{size:rnd(.08,.15),vy:rnd(1.5,3),vx:0,vz:0}))}}
  else if(v.aura){kill(v.aura.g);v.aura=null}
  // Reach of the Mud Exposure being charged, shown to everyone.
@@ -260,7 +276,7 @@ function mudPlayerFx(pl,dt){let v=MUDV.get(pl);if(!v){v={clumps:[],k:0,base:pl.g
  if(cl){if(!v.cone||v.cl!==cl){if(v.cone)kill(v.cone);v.cl=cl;v.cone=mudCone(cl)}v.cone.position.set(p.x,.13,p.z);v.cone.rotation.y=pl.g.rotation.y}
  else if(v.cone){kill(v.cone);v.cone=null}
  // Mud dripping off the body, more with every stack.
- if(!hidden&&n&&often(Math.min(MUD.particles.dripMax,n*MUD.particles.drip),dt)){const a=rnd(0,PI*2),d=rnd(.3,.6)*k;BITS.add(particle(p.x+Math.cos(a)*d,rnd(.6,1.9)*k,p.z+Math.sin(a)*d,Math.random()<.6?MUDC:MUDD,{size:rnd(.07,.13)*k,vy:0,vx:0,vz:0}))}}
+ if(!hidden&&n&&often(Math.min(MUD.particles.dripMax,n*MUD.particles.drip),dt)){const a=rnd(0,PI*2),d=rnd(.3,.6);BITS.add(particle(p.x+Math.cos(a)*d,rnd(.6,1.9),p.z+Math.sin(a)*d,Math.random()<.6?MUDC:MUDD,{size:rnd(.07,.13),vy:0,vx:0,vz:0}))}}
 function mudFxTick(dtGame){mudWallTick(dtGame);const dt=dtGame/TS;for(const pl of PL)if(pl.w==18)mudPlayerFx(pl,dt);
  for(const[pl,v]of MUDV)if(!PL.includes(pl)){mudDropFx(v);MUDV.delete(pl)}}
 function mudReset(){MUDZ.length=MUDQ.length=MUDS.length=0;while(MUDW.length)mudWallDrop(0);for(const v of MUDV.values())mudDropFx(v);MUDV.clear()}

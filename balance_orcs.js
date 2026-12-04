@@ -541,14 +541,14 @@ const PRIEST = {
       shield: { bonus: [20, 25, 30, 35, 40], ap: 0.25, radius: 4.0, fear: [1.3, 1.5, 1.7, 1.9, 2.1], fearVel: 0.3, hpRegen: 0.2, mpRegen: 0.25, regenDur: 2.5 } } },
 };
 
-// ===== MUD CULTIST (tank: grows without limit by stacking max health; no mana) =====
+// ===== MUD CULTIST (tank: stacks max health without limit; no mana) =====
 //  Punch damage, speed and range are in its row of CLASSES.
 const MUD = {
   basic: { spread: 0.15, knockback: 0.6 },   // spread = random damage variation
   stack: { hp: 1 },                          // permanent max health per enemy hit
   dash: { cooldownMult: 1.6 },               // multiplies the time to recover a dash bar (CHARACTER.dashCooldown)
-  // every = stacks per growth step; pct = size gained per step; max = most extra size (1 = double)
-  growth: { every: 10, pct: 0.055, max: 1.0 },
+  // Look only: the mud covers him in "steps" stages as he gathers stacks; at "full" stacks he is caked from head to toe.
+  coat: { full: 100, steps: 10 },
   // Living Shield, cast by every ability: points = base + perStack x stacks; duration = dur + durLv x hero level.
   // While it holds, enemies within radius are slowed (slow = speed removed) and the cultist heals
   // "heal" (share of max health per second) for each of them.
@@ -557,20 +557,20 @@ const MUD = {
   // "steal" (share) of each rival shield inside the radius (once per rival). On release it explodes and leaves a puddle
   // that slows from slowMin to slowMax (speed removed) by how long it was charged, which also multiplies how long the
   // shield lasts afterwards. vel = speed kept while charging; hpCost = share of max health paid. Radius (steal,
-  // explosion and puddle) grows with the cultist's size and, while charging, up to x radiusMax.
+  // explosion and puddle) grows while charging, up to x radiusMax.
   // stackCost = passive stacks removed when the channel starts; if the explosion hits an enemy, stackReturn times what was
   // removed comes back (once per cast).
   exposure: { stackCost: 1, stackReturn: 2, charge: 2, vel: 0.78, shieldMax: 4, radiusMax: 2, steal: 0.75, radius: [3.15, 3.25, 3.35, 3.45, 3.55], damage: [30, 35, 40, 45, 50], ap: 0.2,
     slowMin: 0.20, slowMax: 0.70, puddle: 3, hpCost: 0.1 },
   // Skill 2, Dirt Charge: rolls up to "dist" at "vel" and explodes on the first enemy; with nothing in the way it just stops.
   // damage = damage + perStack x stacks + AP x ap. Crashing into a wall or pillar uses the "wall" numbers, adds
-  // radiusBonus (share) to the radius and removes cdCut (share) of the remaining cooldown. Radius grows with size.
+  // radiusBonus (share) to the radius and removes cdCut (share) of the remaining cooldown.
   // The explosion leaves a mud puddle of its same radius for "puddle" seconds that removes "slow" of the speed.
   // While rolling, the dash button turns the ball toward the cursor and restarts its distance: max = turns per cast; cost = dash bars per turn.
   charge: { redirect: { max: 2, cost: 0.5 }, dist: 14, vel: 12, radius: 5, damage: [20, 25, 30, 35, 40], perStack: 1.5, ap: 0.35, slow: [0.30, 0.40, 0.50, 0.60, 0.70], puddle: 2,
     wall: { radiusBonus: 0.6, damage: [30, 35, 40, 45, 50], perStack: 2.5, ap: 0.45, cdCut: 0.5 } },
   // Skill 3, Mud Tide: channels "channel" seconds (vel = speed kept) and then releases "waves" waves, one every "gap"
-  // seconds, covering a cone of "range" (grows with size) and "angle" degrees from the inside out. damage = damage +
+  // seconds, covering a cone of "range" and "angle" degrees from the inside out. damage = damage +
   // perStack x stacks + AP x ap; waves after the first one that hits an enemy deal "repeat" of it. slow = speed removed
   // for slowDur seconds. The last wave raises a mud wall along the far edge of the cone for "wall" seconds.
   tide: { channel: 0.4, vel: 0.9, range: 6, angle: 45, waves: 3, gap: 0.35, damage: [15, 20, 25, 30, 35], perStack: 2, ap: 0.25,
