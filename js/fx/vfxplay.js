@@ -1573,39 +1573,6 @@ function enemyFx(e, dt) {
       life: 0.5,
     });
   }
-  {
-    const al = (bits >> 20) & 15;
-    if (al) {
-      const k = al / 15,
-        c = () => (Math.random() < 0.5 ? 0xb060ff : 0xc9a010);
-      const n = (10 + al * 3) * dt;
-      for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
-        const a = rnd(0, PI * 2),
-          d = e.cr * rnd(0.3, 1);
-        BUBBLES.add(
-          particle(p.x + Math.cos(a) * d, rnd(0.1, top * 0.7), p.z + Math.sin(a) * d, c(), {
-            size: rnd(0.16, 0.3) * (1 + k * 0.9),
-            vy: rnd(0.8, 1.8) / TS,
-            grav: 0,
-            fade: 1.3 / TS,
-          })
-        );
-        for (let m = 0; m < 6; m++) {
-          BITS.add(
-            particle(p.x + Math.cos(a) * d, rnd(0.3, top * 0.8), p.z + Math.sin(a) * d, c(), {
-              size: rnd(0.07, 0.14) * (1 + k * 0.8),
-              vx: Math.cos(a) * rnd(0.5, 1.5),
-              vy: rnd(1.5, 3.5),
-              vz: Math.sin(a) * rnd(0.5, 1.5),
-            })
-          );
-        }
-      }
-      if (often(1 + al * 0.6, dt)) {
-        glow(p.x, 0.15, p.z, c(), { size: e.cr * (1.2 + k * 1.2), life: 0.5, alpha: 0.2 + k * 0.3, grow: 0.3 });
-      }
-    }
-  }
   if (e.rage && often(10, dt)) {
     glow(p.x + rnd(-0.5, 0.5), rnd(0.2, top), p.z + rnd(-0.5, 0.5), 0xff2a10, {
       vy: 1.8,

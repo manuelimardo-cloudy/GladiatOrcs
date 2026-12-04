@@ -759,6 +759,16 @@ Object.entries({
     N(0.03, 0.3, 900, 200, 0.14);
     T(0, 2200, 1400, 0.08, 'triangle', 0.07);
   },
+  // Alchemy passive reaching its damage over time: fast rising bubbles and a sour dissonant chime.
+  alcDot: (T, N) => {
+    for (let bubbleIndex = 0; bubbleIndex < 6; bubbleIndex++) {
+      const pitch = 260 + bubbleIndex * 110;
+      T(bubbleIndex * 0.045, pitch, pitch * 2.1, 0.07, 'sine', 0.13, 0.004);
+    }
+    T(0.27, 1245, 1230, 0.55, 'triangle', 0.13, 0.004, 14);
+    T(0.27, 1319, 1300, 0.5, 'triangle', 0.1, 0.004, 17);
+    N(0.27, 0.35, 5200, 1800, 0.1, 'bandpass', 5);
+  },
   // Two-handed hammer: electric stomp, mace blow, rupture.
   w8_0: (T, N) => {
     T(0, 90, 30, 0.45, 'sine', 0.4);

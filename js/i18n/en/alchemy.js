@@ -14,7 +14,7 @@ Object.assign(I18N.dict.en,{
  "buff.alchemy_potions_charges_movement_speed_each": "<b>Alchemy Potions</b> ({0} charges)<br>−<b>{1}%</b> movement speed (each charge multiplies the slow).<br>{2}Remaining: {3} s",
  "buff.with_or_more_charges_you_take": "With {0} or more charges you take damage over time.<br>",
  "buff.with_or_more_charges_you_would": "With {0} or more charges you would take damage over time.<br>",
- "passive.each_attack_potion_that_hits_stacks": "Your attack potions stack charges (Stun Potion: {0}). Each charge slows {1}% for {2} s. At {3} or more: <b>{4}</b> <span class=\"tip-ap\">(+{5}% AP)</span> damage per second.",
+ "passive.each_attack_potion_that_hits_stacks": "Your attack potions stack charges (Stun Potion: {0}). Each charge slows {1}% for {2} s. At {3} or more: <b>{4}</b> <span class=\"tip-ap\">(+{5}% AP)</span> damage per second. The target also gives you <b>{6} + {7} per level</b> mana, again every {8} s while it keeps {3} or more charges (a circle around it shows the wait).",
  "buff.shield_absorbs_next": "Shield: absorbs the next <b>{0}</b> damage.",
  "buff.shield_already_broken": "The shield has already broken.",
  "fx.war_potion_shield": "War potion! +{0} shield"
