@@ -52,15 +52,12 @@ function gain1(x) {
     P.mmp += CLASS_BASE[P.w].mpLv;
     regenLv(P);
     P.mp = Math.min(P.mmp, P.mp + P.mmp * B0.healPerLevel);
-    burst(P.p, 0xffd24a, 18);
     const lm = lk('msg.level_up', [P.lvl, lvlGainTxt()]);
     if (P === LP) {
       localOnly(() => {
-        SFX.lvlUp();
         showMsg(lm, 2400);
       });
     } else if (!P.bot) {
-      emit('sfx', ['lvlUp'], P.slot);
       emit('msg', [lm, 2400], P.slot);
     }
   }

@@ -31,25 +31,58 @@ const lvBtn = (player, title, skillIndex) => {
   }
   return openTag + disabledAttributes + '>' + title + '<small>' + details + '</small></button>';
 };
+const LEVEL_PANEL_MIN_WAIT = 1; // seconds before the panel opens when no level-up animation is playing
+// Message shown while the panel is about to open.
+function levelPanelMessage() {
+  const hasNoSkill = P.up.every((level) => !level);
+  if (hasNoSkill) {
+    return lk('levelup.choose_your_first_ability');
+  }
+  return lk('levelup.level', [P.lvl - P.pend + 1, lvlGainTxt()]);
+}
+// Solo desktop: schedules the panel for when the level-up animation ends; the game keeps running meanwhile.
 // Touch HUD: no modal, the level-up arrows over the skill buttons (js/input/touch.js) spend the points.
 function levelUp() {
-  if (ONLINE() || TOUCH()) {
+  if (ONLINE() || TOUCH() || lvlWait > 0) {
     return;
   }
   capPend(P);
   if (!P.pend) {
     return;
   }
+  lvlWait = Math.max(LEVEL_PANEL_MIN_WAIT, levelUpFxLeft(P));
+  showMsg(levelPanelMessage(), 0);
+}
+// Pauses the game and shows the buttons to spend a point of player P.
+function openLevelPanel() {
+  capPend(P);
+  if (!P.pend) {
+    return;
+  }
   paused = chooseOn = true;
-  $('upb').innerHTML = SN[P.w].map((t, i) => lvBtn(P, t, i)).join('');
-  lvlWait = 1;
-  ring(P.p.x, P.p.z, 6, 0xffd24a);
-  showMsg(
-    P.up.every((u) => !u)
-      ? tl('levelup.choose_your_first_ability')
-      : tl('levelup.level', [P.lvl - P.pend + 1, lvlGainTxt()]),
-    0
-  );
+  $('upb').innerHTML = SN[P.w].map((title, skillIndex) => lvBtn(P, title, skillIndex)).join('');
+  $('msg').style.opacity = 0;
+  $('up').classList.remove('h');
+}
+// Counts down a scheduled panel in real seconds; it only advances while the match is being played.
+function levelPanelTick(dt) {
+  if (lvlWait <= 0) {
+    return;
+  }
+  if (state == 'over') {
+    lvlWait = 0;
+    return;
+  }
+  const isPlaying = state == 'play' || state == 'rest' || state == 'shop';
+  if (!isPlaying) {
+    return;
+  }
+  lvlWait -= dt;
+  if (lvlWait <= 0) {
+    lvlWait = 0;
+    P = LP;
+    openLevelPanel();
+  }
 }
 function applyLvl(i) {
   if (P.pend <= 0 || !(i >= 0 && i < 3) || P.up[i] >= SK_MAX) {
@@ -63,8 +96,9 @@ function applyLvl(i) {
     hideTip();
     $('msg').style.opacity = 0;
     paused = chooseOn = false;
+    lvlWait = 0;
     if (P.pend > 0) {
-      levelUp();
+      openLevelPanel();
     }
   }
 }

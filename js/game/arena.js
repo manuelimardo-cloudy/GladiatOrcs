@@ -306,7 +306,8 @@ function arenaRound() {
     return arenaEnd(left.length ? left[0] : 0, 'arena.rivals_left');
   }
   // From round 2 on, every orc levels up ARENA_LV_ROUND times: co-op level-up stat gains plus a skill point each.
-  if (ARENA.round > 0 && ARENA_LV_ROUND > 0) {
+  const isLevelUpRound = ARENA.round > 0 && ARENA_LV_ROUND > 0;
+  if (isLevelUpRound) {
     for (const pl of PL) {
       if (pl.gone) {
         continue;
@@ -417,6 +418,12 @@ function arenaRound() {
   dirty = true;
   SFX.wave();
   showMsg(lk('arena.round_start', [ARENA.round, scoreTxt()]), 1400);
+  // Played after respawning, so every client sees it on the orc's new spot.
+  if (isLevelUpRound) {
+    for (const pl of ffa) {
+      V_('lvl', pid(pl));
+    }
+  }
 }
 
 // Host tick replacing waveTick: countdown, between-round time, proxy status (CC timers, poison, DoTs).

@@ -49,6 +49,7 @@ const SREC = {},
     thorn2: 'thorns_2.ogg',
     thorn3: 'thorns_3.ogg',
     thorn4: 'thorns_4.ogg',
+    lvlup: 'level_up.ogg',
   };
 let WARB = null, // wave-start war drums (SFX.wave falls back to the synth until decoded)
   DASHB = null, // dash whoosh
@@ -297,6 +298,16 @@ SFX.lvlUp = () => {
   [523, 659, 784, 1047].forEach((f, i) => sTone(i * 0.09, f, f, 0.28, 'triangle', 0.13));
   sTone(0.36, 1568, 1568, 0.45, 'sine', 0.07, 0.01, 6);
 };
+// Recorded level-up of this client only (never sent to guests). useFallback: play the synth if not decoded.
+function levelUpSound(gain, useFallback) {
+  if (!AC || mute) {
+    return;
+  }
+  const played = recSnd('lvlup', gain);
+  if (!played && useFallback) {
+    localOnly(() => SFX.lvlUp());
+  }
+}
 // Shop closing soon: three double bell strikes, in step with the screen flashes (#shopflash).
 SFX.shopWarn = () => {
   if (!AC || mute) {

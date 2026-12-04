@@ -7,18 +7,10 @@ function step(now, draw) {
   if (draw) {
     devPerf(ms);
   }
-  if (lvlWait > 0) {
-    lvlWait -= dt;
-    vfx(dt * TS);
-    if (lvlWait <= 0) {
-      $('msg').style.opacity = 0;
-      $('up').classList.remove('h');
-    }
-  } else if (!paused && state != 'menu') {
+  if (!paused && state != 'menu') {
     if (!ONLINE() && !TOUCH() && LP && LP.pend > 0 && (state == 'play' || state == 'rest' || state == 'shop')) {
       P = LP;
       levelUp();
-      return;
     }
     if (draw && ptype == 'mouse') {
       rc.setFromCamera(mv, cam);
@@ -35,6 +27,7 @@ function step(now, draw) {
       upd(dt * TS * sm);
       devTick();
     }
+    levelPanelTick(dt);
     if (draw) {
       autoRes(ms);
     }

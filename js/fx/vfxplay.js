@@ -441,12 +441,10 @@ const VX = {
       puff(p.x, p.z, 0.5, 0x9a8868, 7);
     });
   },
+  // Level up of player i (see level_up_fx.js).
   lvl(i) {
-    onPl(i, (p) => {
-      pillar(p.x, p.z, 0xffd24a, { r: 1.2, h: 8, life: 1.1, follow: p });
-      decal('rune', p.x, p.z, 2.8, 0xffd24a, { life: 1.2, spin: 3, follow: p, from: 0.2 });
-      rise(p.x, p.z, 1.4, 0xffe890, 36, { v: 1.6 });
-      decal('wave', p.x, p.z, 5, 0xffd24a, { from: 0.1, life: 0.6 });
+    onPl(i, (p, pl) => {
+      levelUpFx(pl);
     });
   },
   revive(i) {
