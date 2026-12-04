@@ -21,8 +21,8 @@ defClassBalance('illusion', {
     6.65, // mana regen
     0.825, // health regen per level
     0.6, // mana regen per level
-    35, // armor
-    35, // magic resist
+    24, // armor
+    28, // magic resist
     0, // ability power
     0, // crit chance
   ],

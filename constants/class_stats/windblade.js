@@ -21,8 +21,8 @@ defClassBalance('windblade', {
     1, // mana regen
     1.375, // health regen per level
     1.15, // mana regen per level
-    35, // armor
-    35, // magic resist
+    24, // armor
+    20, // magic resist
     0, // ability power
     0, // crit chance
   ],

@@ -21,8 +21,8 @@ defClassBalance('shaman', {
     10.5, // mana regen
     1.375, // health regen per level
     1.75, // mana regen per level
-    35, // armor
-    35, // magic resist
+    30, // armor
+    29, // magic resist
     0, // ability power
     0, // crit chance
   ],

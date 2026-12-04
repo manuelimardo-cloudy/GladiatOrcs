@@ -21,8 +21,8 @@ defClassBalance('daggers', {
     9.5, // mana regen
     1.65, // health regen per level
     1.5, // mana regen per level
-    35, // armor
-    35, // magic resist
+    18, // armor
+    20, // magic resist
     0, // ability power
     0, // crit chance
   ],
