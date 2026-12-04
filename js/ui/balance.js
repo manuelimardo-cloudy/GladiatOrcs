@@ -99,11 +99,22 @@ function balanceRow(id, path, label) {
   return balanceNode('div', { className: 'bal-row' }, [balanceNode('span', { textContent: label }), ...inputs, revert]);
 }
 
+// Display order of the stat columns: each stat is followed by its per-level column.
+const BAL_STAT_ORDER = [1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 13, 15, 14, 16, 12, 11, 19, 21, 17, 18, 20];
+
+// Position of a stat column in the balance panel (unknown columns go last).
+function balanceStatRank(column) {
+  const rank = BAL_STAT_ORDER.indexOf(column);
+  return rank < 0 ? BAL_STAT_ORDER.length + column : rank;
+}
+
 // Rows of the three sections of the selected class.
 function balanceSections(id) {
   const w = classWire(id);
   const stats = CLASSES[w]
-    .map((_, column) => ['stats', column])
+    .map((_, column) => column)
+    .sort((a, b) => balanceStatRank(a) - balanceStatRank(b))
+    .map((column) => ['stats', column])
     .filter((path) => balanceSourceValue(id, path) !== undefined)
     .map((path) => balanceRow(id, path, tl('balance.stat_' + path[1])));
   const columns = [

@@ -750,5 +750,6 @@ Object.assign(I18N.dict.es,{
  "balance.stat_17": "Armadura",
  "balance.stat_18": "Resistencia mágica",
  "balance.stat_19": "Poder de habilidad",
- "balance.stat_20": "Prob. crítico"
+ "balance.stat_20": "Prob. crítico",
+ "balance.stat_21": "AP/nivel"
 });

@@ -750,5 +750,6 @@ Object.assign(I18N.dict.en,{
  "balance.stat_17": "Armor",
  "balance.stat_18": "Magic resist",
  "balance.stat_19": "Ability power",
- "balance.stat_20": "Crit chance"
+ "balance.stat_20": "Crit chance",
+ "balance.stat_21": "AP/level"
 });
