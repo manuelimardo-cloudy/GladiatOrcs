@@ -7,7 +7,7 @@ Object.assign(I18N.dict.en,{
  "buff.healing_totem_you_heal_health_per": "<b>Healing Totem</b><br>You heal <b>{0}</b> health per second within its radius.<br>Healing remaining: <b>{1}</b><br>Remaining: {2} s",
  "buff.stone_claw": "Stone Claw",
  "buff.stone_claw_totem_you_gain_shield": "<b>Stone Claw Totem</b><br>You gain <b>{0}</b> shield per second within its radius.<br>Shield left to gain: <b>{1}</b><br>Remaining: {2} s",
- "skill.empowered_totem": "<br><b>⚡ Empowered:</b> {0} It also has ×{1} health{2}.",
+ "skill.empowered_totem": "<br><b>⚡ Empowered:</b> {0} It also breaks after <b>{1}</b> basic-attack hit(s){2}.",
  "skill.matters_in_arena": " (matters in the arena, where totems can be broken)",
  "skill.empowered_fire": "on placement it casts a fire nova of radius {0}: <b>{1}</b>{2} damage that slows <b>{3}%</b> for {4} s those it reaches (pillars block it). While it lasts, its shots hit <b>+{5}%</b> harder (<b>{6}</b>) and it fires <b>+{7}%</b> faster (every {8} s).",
  "skill.empowered_healer": "on placement it instantly heals <b>{0}</b>{1} to you and allies in radius {2}, and while it lasts it heals <b>+{3}%</b>.",
@@ -23,7 +23,7 @@ Object.assign(I18N.dict.en,{
  "hud.empowered_in_totems": "Empowered in {0} totems",
  "hud.totem_speed": "Speed +{0}% ({1}/{2})",
  "fx.totemic_fury": "Totemic Fury!",
- "skill.arena_totem_health": " In the arena it has <b>{0}</b> health.",
+ "skill.arena_totem_health": " In the arena it breaks after <b>{0}</b> basic-attack hit(s), whatever their damage.",
  "passive.totem_rules": "You can have as many totems as you want at once. If you die, they vanish {0} s later.{1}",
  "passive.arena_totem_rules": " In the arena only basic attacks damage them; empowered ones block the way."
 });

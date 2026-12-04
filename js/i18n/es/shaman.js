@@ -7,7 +7,7 @@ Object.assign(I18N.dict.es,{
  "buff.healing_totem_you_heal_health_per": "<b>Tótem sanador</b><br>Curás <b>{0}</b> de vida por segundo dentro de su radio.<br>Curación restante: <b>{1}</b><br>Restante: {2} s",
  "buff.stone_claw": "Garra de piedra",
  "buff.stone_claw_totem_you_gain_shield": "<b>Tótem de garra de piedra</b><br>Ganás <b>{0}</b> de escudo por segundo dentro de su radio.<br>Escudo restante por ganar: <b>{1}</b><br>Restante: {2} s",
- "skill.empowered_totem": "<br><b>⚡ Mejorado:</b> {0} Además tiene ×{1} de vida{2}.",
+ "skill.empowered_totem": "<br><b>⚡ Mejorado:</b> {0} Además se rompe con <b>{1}</b> golpe(s) básico(s){2}.",
  "skill.matters_in_arena": " (importa en la arena, donde se pueden romper)",
  "skill.empowered_fire": "al colocarlo lanza una nova de fuego en radio {0}: <b>{1}</b>{2} de daño, y ralentiza <b>{3}%</b> durante {4} s a quienes alcanza (no atraviesa pilares). Mientras dura, sus disparos pegan <b>+{5}%</b> (<b>{6}</b>) y dispara <b>+{7}%</b> más rápido (cada {8} s).",
  "skill.empowered_healer": "al colocarlo cura al instante <b>{0}</b>{1} a vos y a los aliados en radio {2}, y mientras dura cura <b>+{3}%</b>.",
@@ -23,7 +23,7 @@ Object.assign(I18N.dict.es,{
  "hud.empowered_in_totems": "Mejorado en {0} tótems",
  "hud.totem_speed": "Velocidad +{0}% ({1}/{2})",
  "fx.totemic_fury": "¡Furia totémica!",
- "skill.arena_totem_health": " En la arena tiene <b>{0}</b> de vida.",
+ "skill.arena_totem_health": " En la arena se rompe con <b>{0}</b> golpe(s) básico(s), sin importar su daño.",
  "passive.totem_rules": "Podés tener todos los tótems que quieras a la vez. Si morís, desaparecen {0} s después.{1}",
  "passive.arena_totem_rules": " En la arena solo los daña el golpe básico; los mejorados bloquean el paso."
 });
