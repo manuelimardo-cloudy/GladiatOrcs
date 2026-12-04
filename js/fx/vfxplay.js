@@ -11,6 +11,61 @@ const pid = (pl = P) => PL.indexOf(pl),
       fn(pl.p, pl);
     }
   };
+// Adds to zone the small roots that sprout from the center outward during a cast of dur s; returns them.
+function rootSprouts(zone, radius, dur) {
+  const count = Math.max(10, Math.round(radius * radius * 2));
+  const sprouts = [];
+  for (let i = 0; i < count; i++) {
+    const distance = radius * 0.9 * Math.sqrt((i + 0.5) / count);
+    const angle = i * 2.4;
+    const model = ROOT_SPIKE.clone();
+    model.position.set(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+    model.rotation.y = rnd(0, PI * 2);
+    model.scale.setScalar(0.001);
+    zone.add(model);
+    sprouts.push({
+      model,
+      start: (distance / radius) * dur * 0.7 + rnd(0, 0.12 * dur),
+      size: rnd(0.25, 0.45),
+    });
+  }
+  return sprouts;
+}
+// Big roots that burst out of the ground over the whole radius, curling inward, then sink back.
+function rootEruption(x, z, radius) {
+  const life = 1.1;
+  const rimCount = Math.round(radius * 4);
+  const innerCount = Math.round(radius * 2.5);
+  const eruption = new THREE.Group();
+  const spikes = [];
+  eruption.position.set(x, 0, z);
+  for (let i = 0; i < rimCount + innerCount; i++) {
+    const isRim = i < rimCount;
+    let angle = (i / rimCount) * PI * 2;
+    let distance = radius * 0.94;
+    let size = rnd(0.95, 1.25);
+    if (!isRim) {
+      angle = i * 2.4;
+      distance = radius * 0.7 * Math.sqrt((i - rimCount + 0.5) / innerCount);
+      size = rnd(0.6, 1);
+    }
+    const model = ROOT_SPIKE.clone();
+    model.position.set(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+    model.rotation.y = PI - angle; // the spike curls toward the center
+    model.scale.setScalar(0.001);
+    eruption.add(model);
+    spikes.push({ model, size, delay: (distance / radius) * 0.1 });
+  }
+  vobj(eruption, life, (q) => {
+    const sink = Math.min(1, (life - q.t) / 0.35);
+    for (const spike of spikes) {
+      const progress = Math.max(0, Math.min(1, (q.t - spike.delay) / 0.2));
+      const width = Math.max(0.001, spike.size * Math.min(1, progress * 2));
+      const height = Math.max(0.001, spike.size * rootSnap(progress) * sink);
+      spike.model.scale.set(width, height, width);
+    }
+  });
+}
 // Melee swing color, indexed by weapon.
 const SWINGC = [
   0xff9a50, 0xffb050, 0xfff0c0, 0x80ff70, 0xff3a3a, 0x70b8ff, 0xff7a20, 0xc080ff, 0xffd080, 0xa0e8ff, 0x90d8ff,
@@ -556,65 +611,62 @@ const VX = {
   },
   // Root zone telegraph: ground marked at once, roots sprout until the cast ends (dur s); red for arena rivals.
   rootZone(x, z, r, dur, own) {
-    const o = PL[own],
-      foe = !!(ARENA.on && o && LP && o !== LP && o.team !== LP.team),
-      c = foe ? 0xff3030 : 0x58c040,
-      c2 = foe ? 0xff8040 : 0xb0ff70,
-      life = dur + 0.5,
-      n = Math.max(6, Math.round(r * r * 1.4)),
-      g = new THREE.Group();
-    const disc = flat(geo('Plane', 2, 2), tintMat(foe ? 0xc01818 : 0x2f7a24, TEX.glow), 0, 0.1, 0),
-      prog = flat(geo('Plane', 2, 2), tintMat(c, TEX.wave), 0, 0.12, 0),
-      edge = flat(geo('Plane', 2, 2), tintMat(c2, TEX.rune), 0, 0.13, 0);
+    const caster = PL[own];
+    const isFoe = !!(ARENA.on && caster && LP && caster !== LP && caster.team !== LP.team);
+    const life = dur + 0.15; // the eruption takes over right after the cast
+    const zone = new THREE.Group();
+    const disc = flat(geo('Plane', 2, 2), tintMat(isFoe ? 0xc01818 : 0x2f7a24, TEX.glow), 0, 0.1, 0);
+    const progressWave = flat(geo('Plane', 2, 2), tintMat(isFoe ? 0xff3030 : 0x58c040, TEX.wave), 0, 0.12, 0);
+    const edge = flat(geo('Plane', 2, 2), tintMat(isFoe ? 0xff8040 : 0xb0ff70, TEX.rune), 0, 0.13, 0);
     disc.renderOrder = 1;
-    prog.renderOrder = 2;
+    progressWave.renderOrder = 2;
     edge.renderOrder = 2;
     disc.scale.set(r, r, 1);
     edge.scale.set(r, r, 1);
-    g.add(disc, prog, edge);
-    g.position.set(x, 0, z);
-    const rs = [];
-    for (let i = 0; i < n; i++) {
-      const d = r * 0.88 * Math.sqrt((i + 0.5) / n),
-        a = i * 2.4,
-        m = ROOT.clone();
-      m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
-      m.rotation.y = rnd(0, PI * 2);
-      m.scale.set(0.001, 0.001, 0.001);
-      g.add(m);
-      rs.push({ m, t0: (d / r) * dur * 0.8 + rnd(0, 0.12 * dur), w: rnd(0.55, 0.85) });
-    }
-    vobj(g, life, (q, k) => {
-      const t = q.t,
-        fade = Math.min(1, (life - t) / 0.4),
-        pulse = 0.5 + 0.5 * Math.sin(t * (foe ? 14 : 7)),
-        pr = Math.min(1, t / dur);
-      disc.material.opacity = (foe ? 0.4 : 0.22) * (0.6 + 0.4 * pulse) * fade;
-      prog.scale.set(r * pr, r * pr, 1);
-      prog.material.opacity = 0.9 * fade * (1 - pr * 0.5);
-      edge.rotation.z = t * (foe ? 2.5 : 1);
-      edge.material.opacity = (foe ? 0.95 : 0.65) * fade * Math.min(1, t * 6);
-      for (const q2 of rs) {
-        const u = Math.max(0, Math.min(1, (t - q2.t0) / 0.45)),
-          e = 1 - (1 - u) * (1 - u),
-          sk = Math.min(1, fade * 1.5);
-        q2.m.scale.set(q2.w * e, Math.max(0.001, e * 0.9 * sk), q2.w * e);
+    zone.add(disc, progressWave, edge);
+    zone.position.set(x, 0, z);
+    const sprouts = rootSprouts(zone, r, dur);
+    vobj(zone, life, (q) => {
+      const time = q.t;
+      const fade = Math.min(1, (life - time) / 0.15);
+      const pulse = 0.5 + 0.5 * Math.sin(time * (isFoe ? 14 : 7));
+      const progress = Math.min(1, time / dur);
+      const isAboutToBurst = progress > 0.7;
+      disc.material.opacity = (isFoe ? 0.4 : 0.26) * (0.6 + 0.4 * pulse) * fade;
+      progressWave.scale.set(r * progress, r * progress, 1);
+      progressWave.material.opacity = 0.9 * fade * (1 - progress * 0.5);
+      edge.rotation.z = time * (isFoe ? 2.5 : 1);
+      edge.material.opacity = (isFoe ? 0.95 : 0.7) * fade * Math.min(1, time * 6);
+      for (const sprout of sprouts) {
+        const grown = Math.max(0, Math.min(1, (time - sprout.start) / 0.45));
+        const eased = 1 - (1 - grown) * (1 - grown);
+        sprout.model.scale.set(sprout.size * eased, Math.max(0.001, sprout.size * eased), sprout.size * eased);
+        sprout.model.rotation.z = isAboutToBurst ? Math.sin(time * 45 + sprout.start * 20) * 0.09 : 0;
       }
-      if (t < dur && Math.random() < (foe ? 0.6 : 0.3)) {
-        const a = rnd(0, PI * 2),
-          d = r * Math.sqrt(Math.random());
-        glow(x + Math.cos(a) * d, 0.15, z + Math.sin(a) * d, foe ? 0xff3a20 : 0x90e060, {
+      if (time < dur && Math.random() < (isFoe ? 0.6 : 0.4)) {
+        const angle = rnd(0, PI * 2);
+        const distance = r * Math.sqrt(Math.random());
+        glow(x + Math.cos(angle) * distance, 0.15, z + Math.sin(angle) * distance, isFoe ? 0xff3a20 : 0x90e060, {
           vy: rnd(0.8, 1.8),
-          size: foe ? 0.35 : 0.25,
+          size: isFoe ? 0.35 : 0.25,
           life: 0.5,
         });
       }
     });
   },
-  roots(x, z, r, life = 1.1) {
-    decal('rune', x, z, r, 0x58c040, { life, spin: 1, from: 0.2 });
-    puff(x, z, r * 0.8, 0x6a4a2a, Math.round(r * 8));
+  // Burst when the roots cast ends: shockwave, cracked ground, thorny roots erupting over radius r.
+  roots(x, z, r) {
+    decal('crack', x, z, r, 0x2a1a0a, { life: 2.2, alpha: 0.75 });
+    decal('wave', x, z, r * 1.15, 0xb0ff70, { from: 0.1, life: 0.5, alpha: 1 });
+    decal('wave', x, z, r, 0xffffff, { from: 0.05, life: 0.3, alpha: 0.8 });
+    decal('rune', x, z, r, 0x58c040, { life: 0.9, spin: 2, from: 0.6 });
+    glow(x, 0.6, z, 0xb0ff70, { size: r * 1.8, life: 0.25, grow: 0.5, alpha: 0.8 });
+    rootEruption(x, z, r);
+    puff(x, z, r, 0x6a4a2a, Math.round(r * 14));
+    spray(x, 0.3, z, 0x8a5a2a, Math.round(r * 8), r * 3, { lo: 0.5, hi: 1.5, life: 0.5, w: 0.12 });
+    spray(x, 0.8, z, 0x90e060, Math.round(r * 8), r * 2.5, { lo: 0.3, hi: 1.2, life: 0.55 });
     rise(x, z, r, 0x90e060, Math.round(r * 10));
+    quake(x, z, 0.3);
   },
   totem(k, x, z) {
     const c = [0xff7a20, 0x50ff80, 0xc8ccd4][k];

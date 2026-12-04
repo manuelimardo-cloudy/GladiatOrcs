@@ -654,6 +654,15 @@ Object.entries({
   rootgrab: (T, N) => {
     thornSnd(true);
   },
+  // Roots erupting when the cast ends: deep ground thump, dirt blast and cracking wood.
+  rootburst: (T, N) => {
+    T(0, 105, 30, 0.45, 'sine', 0.45);
+    N(0, 0.4, 1400, 100, 0.32);
+    T(0.02, 190, 60, 0.22, 'sawtooth', 0.1, 0.005, 24, 800);
+    for (let i = 0; i < 5; i++) {
+      N(0.03 + i * 0.045, 0.05, rnd(1800, 3400), 500, 0.14, 'bandpass', 6);
+    }
+  },
   // Stoneskin about to blow: dry stone tick + low knock, repeated faster as the time runs out.
   skinwarn: (T, N) => {
     T(0, 1500, 1100, 0.07, 'square', 0.07, 0.002, 0, 3000);

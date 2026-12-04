@@ -162,7 +162,8 @@ function rootsTick(dt) {
     }
     RTP.splice(zoneIndex, 1);
     const hitIds = [];
-    V_('roots', zone.tp.x, zone.tp.z, zone.r, 0.6);
+    V_('roots', zone.tp.x, zone.tp.z, zone.r);
+    SFX.rootburst();
     for (const e of E) {
       const isDead = withPS(zone.ow, 's0', () => e.dead);
       const isAlly = e.pl && ally(zone.ow, e.pl);
