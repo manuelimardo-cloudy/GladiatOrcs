@@ -22,11 +22,11 @@ function defBalance(name, table, levelledKeys) {
 //  - Percentages as fractions: 0.25 = 25 %.
 //  - Attack damage (AD) is NOT multiplied by class: it is the number in the "AD" column,
 //    and items and potions add to it directly.
-//  - Abilities: "damage" is the REAL damage of the ability; on hit, Ability Power (AP) x "ap" is added. They do not depend on AD.
+//  - Abilities: "damage" is the REAL damage of the ability; on hit, "ap" x the scaling stat is added: AD for physical skills (physicalSkills in the class file), AP for the rest.
 //  - "dm" (only on basic hits, clone and deflected projectiles) = multiplier.
 //
 //  AP % (everything starting with "ap")
-//  - The share of Ability Power each power adds, as a fraction: 1 = 100 % of AP, 0.5 = 50 %, 0 = adds nothing.
+//  - The share of the scaling stat (AP, or AD in physical skills) each power adds, as a fraction: 1 = 100 %, 0.5 = 50 %, 0 = adds nothing.
 //  - It sits next to the number it accompanies and counts the same way: if that number is per hit, per second, per pulse or
 //    total, so is the "ap".
 //  - ap, apNova, apBurn, apMin, apMax, apHit, apDot = damage.
@@ -74,11 +74,9 @@ const CHARACTER = {
 //            (the real shot range is in each class's block)
 //  mSpd / aSpd = extra movement / attack speed
 //  dashes  = dash bars
-//  arena   = class damage multiplier in the arena (PvP)
 //  hp / mana = initial max health and mana
-//  hp/lvl, mana/lvl, AD/lvl = max health, max mana and AD gained per level up
+//  hp/lvl, mana/lvl, AD/lvl, AP/lvl = max health, max mana, AD and ability power gained per level up
 //  AD      = attack damage at level 1 (what the basic hit deals, before items)
-//  arena skl = extra multiplier on ABILITY damage in the arena (stacks with "arena": they multiply)
 //  hp/s, mana/s = base health and mana regeneration per second at level 1 (items add on top)
 //  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
 // ===== CLASSES: STATS, DIFFICULTY AND ABILITY COOLDOWNS, ONE BLOCK PER CLASS =====
@@ -97,7 +95,6 @@ function defClassBalance(id, block) {
 }
 
 // ===== ARENA (PvP) =====
-//  Each class's damage multiplier is in the "arena" column of the stats row.
 const ARENA_SETTINGS = {
   damage: 0.58,                // multiplier of all damage between players
   healing: 0.61,             // multiplier of heals and shields

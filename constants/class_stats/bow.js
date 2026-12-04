@@ -9,14 +9,12 @@ defClassBalance('bow', {
     0.1, // extra move speed
     0.1, // extra attack speed
     2, // dash bars
-    0.90, // arena damage mult
     500, // health
     500, // mana
     55, // health per level
     35, // mana per level
     20.9, // AD per level
     60.5, // AD
-    1.3, // arena skill mult
     7.7, // health regen
     1.2, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('bow', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

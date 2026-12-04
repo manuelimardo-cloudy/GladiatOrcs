@@ -9,14 +9,12 @@ defClassBalance('daggers', {
     0.15, // extra move speed
     0, // extra attack speed
     3, // dash bars
-    0.32, // arena damage mult
     500, // health
     400, // mana
     60.5, // health per level
     50, // mana per level
     28.05, // AD per level
     132, // AD
-    0, // arena skill mult
     9.9, // health regen
     9.5, // mana regen
     1.65, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('daggers', {
     18, // armor
     20, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

@@ -9,14 +9,12 @@ defClassBalance('warlock', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.55, // arena damage mult
     470, // health
     500, // mana
     46.75, // health per level
     40, // mana per level
     11, // AD per level
     5.5, // AD
-    0, // arena skill mult
     6.6, // health regen
     8, // mana regen
     1.65, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('warlock', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

@@ -9,14 +9,12 @@ defClassBalance('fire', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.58, // arena damage mult
     500, // health
     550, // mana
     66, // health per level
     50, // mana per level
     27.5, // AD per level
     171, // AD
-    0, // arena skill mult
     5.5, // health regen
     10, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('fire', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

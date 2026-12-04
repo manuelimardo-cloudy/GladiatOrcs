@@ -9,14 +9,12 @@ defClassBalance('druid', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    1, // arena damage mult
     500, // health
     475, // mana
     50, // health per level
     50, // mana per level
     21, // AD per level
     95, // AD
-    0, // arena skill mult
     5.425, // health regen
     3, // mana regen
     1.075, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('druid', {
     25, // armor
     30, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

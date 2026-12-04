@@ -9,14 +9,12 @@ defClassBalance('axe', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.76, // arena damage mult
     825, // health
     400, // mana
     105, // health per level
     20, // mana per level
     16.5, // AD per level
     99, // AD
-    0, // arena skill mult
     11, // health regen
     7.5, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('axe', {
     35, // armor
     35, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

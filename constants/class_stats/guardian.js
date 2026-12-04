@@ -9,14 +9,12 @@ defClassBalance('guardian', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    1.1, // arena damage mult
     900, // health
     450, // mana
     88, // health per level
     60, // mana per level
     15.95, // AD per level
     22, // AD
-    0, // arena skill mult
     10.45, // health regen
     7, // mana regen
     1.65, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('guardian', {
     39, // armor
     39, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

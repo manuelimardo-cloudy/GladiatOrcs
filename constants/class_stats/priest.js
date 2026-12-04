@@ -9,14 +9,12 @@ defClassBalance('priest', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.40, // arena damage mult
     385, // health
     575, // mana
     49.5, // health per level
     55, // mana per level
     16.5, // AD per level
     132, // AD
-    0, // arena skill mult
     6.6, // health regen
     7.75, // mana regen
     1.155, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('priest', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

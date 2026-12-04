@@ -36,6 +36,7 @@
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
 //   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
+//   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
@@ -75,6 +76,16 @@ function classHasNoMana(w) {
 function classBlocksKeyRepeat(w, skillIndex) {
   const noRepeat = classApi(w).noRepeat;
   return Boolean(noRepeat && noRepeat(skillIndex));
+}
+
+// True when the damage tagged with source ('s0'..'s2', 'b', 'p'...) from a player of class w is physical (reduced by armor).
+// Basic hits are marked physical by the caller; here only skill slots declared in physicalSkills count.
+function classSourceIsPhysical(w, source) {
+  const physicalSkills = classApi(w).physicalSkills;
+  if (!physicalSkills || !/^s\d$/.test(source || '')) {
+    return false;
+  }
+  return Boolean(physicalSkills[Number(source[1])]);
 }
 
 // True when the skill button is greyed out for a class-specific reason.

@@ -69,10 +69,11 @@ $('pmb').addEventListener('pointerdown', (e) => {
     showMenu();
   }
 });
-// AP ratios in tooltips, in violet (.tip-ap); empty while the ratio is 0. k = effective fraction of AP (skill
-// level never changes it).
-const apSpan = (t) => ` <span class="tip-ap">(${t})</span>`,
-  apTxt = (k) => (k ? apSpan(`+${dec(100 * k)}% AP`) : ''),
+// Scaling ratios in tooltips, in violet (.tip-ap); empty while the ratio is 0. k = effective fraction of the stat
+// (skill level never changes it). The stat is AD for physical skill slots and AP otherwise (see skillScaleStat).
+const scaleStatLabel = (source = TSRC) => (classSourceIsPhysical(P.w, source) ? 'AD' : 'AP'),
+  apSpan = (t) => ` <span class="tip-ap">(${t})</span>`,
+  apTxt = (k, source = TSRC) => (k ? apSpan(`+${dec(100 * k)}% ${scaleStatLabel(source)}`) : ''),
   // Ratios that add to a percentage (apSteal, apBlock...): percentage points per point of AP.
   apPt = (k) => (k ? apSpan(tl('skill.per_ap_point', [String(+(100 * k).toFixed(3)).replace('.', I18N.dec)])) : '');
 // Every description is built with the skill blocks resolved at the skill's current level (params shadow the
@@ -98,7 +99,8 @@ function tipS2(i) {
       for (const k in T) {
         c[k] = L(T[k]);
       }
-      return CLASS_API[w].tips(c)[i];
+      return tmRun('s' + i, null, () => CLASS_API[w].tips(c)[i]);
     })();
-  return `<b class="tip-t">${A[0]}</b>${A[1]}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl('skill.mana')) + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
+  const physicalLine = classSourceIsPhysical(w, 's' + i) ? `<br><i>${tl('skill.physical_damage')}</i>` : '';
+  return `<b class="tip-t">${A[0]}</b>${A[1]}${physicalLine}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl('skill.mana')) + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
 }

@@ -13,6 +13,7 @@ const DEV = {
   noCd: !!DEV_SAVED.noCd, // no cooldowns
   mana: !!DEV_SAVED.mana, // infinite mana
   passive: false, // monsters don't attack
+  healClick: false, // clicking a target in the arena heals it (local only)
   spd: 1, // game speed multiplier
   prof: false, // performance panel open
   perf: new URLSearchParams(location.search).get('debug') == '1', // FPS/ping overlay (?debug=1)
@@ -99,6 +100,52 @@ function devGoWave(n) {
     nextWave();
   }
 }
+const DEV_CLICK_RADIUS = 2; // world units around the click that count as hitting a target
+
+// Finds the closest player or enemy within DEV_CLICK_RADIUS of the world point v = {x, z}.
+// Returns {player} or {enemy}, or null when nothing is there.
+function devTargetAt(v) {
+  let best = null;
+  let bestDist = DEV_CLICK_RADIUS;
+  const consider = (position, target) => {
+    const distance = Math.hypot(position.x - v.x, position.z - v.z);
+    if (distance < bestDist) {
+      bestDist = distance;
+      best = target;
+    }
+  };
+  for (const player of PL) {
+    if (!player.gone) {
+      consider(player.p, { player });
+    }
+  }
+  for (const enemy of E) {
+    const isHealable = !enemy.dead && !enemy.tot && !enemy.pvp && enemy.max > 0;
+    if (isHealable) {
+      consider(enemy.g.position, { enemy });
+    }
+  }
+  return best;
+}
+
+// Dev "heal on click": a click on a target heals it instead of attacking.
+R.domElement.addEventListener(
+  'pointerdown',
+  (ev) => {
+    if (!DEV.healClick || !devCan()) {
+      return;
+    }
+    ev.stopImmediatePropagation();
+    mv.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+    rc.setFromCamera(mv, cam);
+    const point = V();
+    if (rc.ray.intersectPlane(pl, point)) {
+      devRun('healAt', { x: point.x, z: point.z });
+    }
+  },
+  true
+);
+
 // i18n key of each cheat's label (panel and announcement).
 const DEV_LBL = {
   shop: 'dev.go_to_shop',
@@ -109,6 +156,7 @@ const DEV_LBL = {
   gold: 'dev.set_gold',
   gold1k: 'dev.gold_1000',
   heal: 'dev.heal_revive',
+  healAt: 'dev.heal_click',
   lvl: 'dev.level_up',
   spawn: 'dev.spawn_enemies',
   die: 'dev.go_down',
@@ -172,6 +220,18 @@ const DEV_ACT = {
       P.st = P.sm;
     });
   },
+  // Heals whatever player or enemy is under the world point v = {x, z}.
+  healAt(pl, v) {
+    const target = devTargetAt(v);
+    if (!target) {
+      return;
+    }
+    if (target.player) {
+      DEV_ACT.heal(target.player);
+    } else {
+      target.enemy.hp = target.enemy.max;
+    }
+  },
   lvl(pl) {
     withP(pl, () => gain1(P.nx - P.xp));
   },
@@ -220,6 +280,9 @@ const DEV_ACT = {
   },
 };
 const DEV_LOCAL = {
+  healClick() {
+    DEV.healClick = !DEV.healClick;
+  },
   perf() {
     devPerfShow(!DEV.perf);
   },
@@ -333,7 +396,13 @@ function devRecv(slot, m) {
     return;
   }
   let v = m.v;
-  if (a == 'spawn') {
+  if (a == 'healAt') {
+    const isPoint = v && Number.isFinite(v.x) && Number.isFinite(v.z);
+    if (!isPoint) {
+      return;
+    }
+    v = { x: +v.x, z: +v.z };
+  } else if (a == 'spawn') {
     v = v && typeof v == 'object' ? { t: v.t | 0, n: v.n | 0 } : null;
   } else if (typeof v != 'number') {
     v = 0;
@@ -362,6 +431,7 @@ function devBuild() {
     b('noCd', tl('dev.no_cooldowns_btn')) +
     b('mana', tl('dev.infinite_mana')) +
     b('passive', tl('dev.passive_mobs')) +
+    b('healClick', tl('dev.heal_click')) +
     b('perf', 'FPS / ping') +
     b('prof', tl('dev.performance')) +
     b('lang', tl('dev.language')) +
@@ -458,7 +528,7 @@ function devSync() {
   if (!devEl || devEl.style.display == 'none') {
     return;
   }
-  for (const k of ['god', 'noCd', 'mana', 'passive', 'perf', 'prof']) {
+  for (const k of ['god', 'noCd', 'mana', 'passive', 'healClick', 'perf', 'prof']) {
     devEl.querySelector('[data-a="' + k + '"]').classList.toggle('on', !!DEV[k]);
   }
   devEl.querySelectorAll('[data-spd]').forEach((x) => x.classList.toggle('on', +x.dataset.spd == DEV.spd));

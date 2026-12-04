@@ -26,14 +26,12 @@ const STAT_LABELS = {
   moveSpeed: 'Vel. mov. extra',
   attackSpeed: 'Vel. ataque extra',
   dashes: 'Dashes',
-  arena: 'Mult. arena',
   hp: 'HP',
   mana: 'Maná',
   hpPerLevel: 'HP/nivel',
   manaPerLevel: 'Maná/nivel',
   adPerLevel: 'AD/nivel',
   ad: 'AD (daño base)',
-  arenaSkill: 'Mult. skill arena',
   hpRegen: 'HP/s',
   manaRegen: 'Maná/s',
   hpRegenPerLevel: 'HP/s por nivel',
@@ -41,6 +39,7 @@ const STAT_LABELS = {
   armor: 'Armadura',
   magicResist: 'Resist. mágica',
   abilityPower: 'Poder de habilidad',
+  apPerLevel: 'AP/nivel',
   crit: 'Prob. crítico',
 };
 

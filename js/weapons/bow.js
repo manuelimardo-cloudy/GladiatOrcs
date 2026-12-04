@@ -25,14 +25,14 @@ function fireArrow(damage, pierce, slow, isBasicAttack, speed, life) {
     src: TSRC, // damage source tag
   });
 }
-// Poisoned arrows: extra damage on hit and total poison damage at the skill's level, plus AP.
+// Poisoned arrows: extra damage on hit and total poison damage at the skill's level, plus AD.
 const venomHit = () => {
   const balanceRow = nv(BOW.poison, 2);
-  return balanceRow.damageHit + apAdd(balanceRow.apHit);
+  return balanceRow.damageHit + scaleAdd(balanceRow.apHit, 's2');
 };
 const venomTot = () => {
   const balanceRow = nv(BOW.poison, 2);
-  return balanceRow.damageDot + apAdd(balanceRow.apDot);
+  return balanceRow.damageDot + scaleAdd(balanceRow.apDot, 's2');
 };
 const venomDot = () => {
   const duration = nv(BOW.poison, 2).dotDur * TS;
@@ -61,7 +61,7 @@ function bowSkill(skillIndex) {
       t: duration,
       dur: duration,
       sp: 0,
-      rate: abilityDmg(balanceRow.damage, balanceRow.ap) / duration,
+      rate: abilityDmg(balanceRow.damage, balanceRow.ap, 's0') / duration,
       m: zoneMarker,
       ow: P,
     });
@@ -148,6 +148,8 @@ defClass(2, {
       BOW.arrow.slowDur,
     ]),
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(2, { physicalSkills: [true, true, true] });
 defClass(2, { weaponName: 'levelup.hunter_s_bow' });
 
 // Aim preview: Rain of Arrows is a ground circle, Piercing Arrow a line. Returns null for other skills.
@@ -198,9 +200,9 @@ defBuffs(7, (buffList, formatSeconds, f1) => {
       c: '#6fe04a',
       tip: tl('buff.poisoned_arrows_your_arrows_deal_damage', [
         nr(venomHit()),
-        apTxt(c.apHit),
+        apTxt(c.apHit, 's2'),
         nr(venomTot()),
-        apTxt(c.apDot),
+        apTxt(c.apDot, 's2'),
         c.dotDur,
         formatSeconds(P.pois),
       ]),

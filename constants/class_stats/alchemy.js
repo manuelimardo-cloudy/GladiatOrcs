@@ -9,14 +9,12 @@ defClassBalance('alchemy', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    1, // arena damage mult
     440, // health
     500, // mana
     55, // health per level
     50, // mana per level
     16.5, // AD per level
     71.5, // AD
-    0, // arena skill mult
     8.25, // health regen
     7, // mana regen
     0.825, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('alchemy', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

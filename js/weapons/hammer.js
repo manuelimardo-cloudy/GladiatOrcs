@@ -7,7 +7,7 @@ const HWV = []; // wall visuals (everyone)
 const hammerStacks = (pl) => pl.hmS || 0;
 const hammerBonus = (pl = P) => hammerStacks(pl) * HAMMER.passive.damage;
 // Mace damage before the skill damage multiplier. Shared with the tooltip.
-const maceDmg = (balanceRow) => abilityDmg(balanceRow.damage, balanceRow.ap) + hammerBonus();
+const maceDmg = (balanceRow) => abilityDmg(balanceRow.damage, balanceRow.ap, 's1') + hammerBonus();
 // Extra move speed (fraction) after a mace blow that threw nobody into a wall. Shared with movement and stats.
 const maceMs = (pl) => (pl.maceT > 0 ? nv(HAMMER.mace, 1, pl).ms : 0);
 // Extra move speed (fraction) after a rupture that shattered a shield. Shared with movement and stats.
@@ -50,7 +50,7 @@ function hammerStomp() {
       if (hammerStun(e, balanceRow.stun)) {
         burst(e.g.position, 0xfff6a0, 4);
       }
-      hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05));
+      hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap, 's0') * skillDmgMult() * rnd(0.95, 1.05));
     },
     true
   );
@@ -120,7 +120,7 @@ function hammerRupture() {
     }
     hammerStun(e, balanceRow.stun, canBreakShield ? balanceRow.breakStacks : 1);
     const damageDealtBefore = P.dd || 0;
-    hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05));
+    hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap, 's2') * skillDmgMult() * rnd(0.95, 1.05));
     if (e.pl && (P.dd || 0) > damageDealtBefore) {
       hitRivalOrc = true;
     }
@@ -555,6 +555,8 @@ defClass(8, {
     ],
   ],
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(8, { physicalSkills: [true, true, true] });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
 
 // Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.

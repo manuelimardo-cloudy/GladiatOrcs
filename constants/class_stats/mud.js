@@ -9,14 +9,12 @@ defClassBalance('mud', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.85, // arena damage mult
     440, // health
     0, // mana
     60.5, // health per level
     0, // mana per level
     16.5, // AD per level
     71.5, // AD
-    0, // arena skill mult
     12.1, // health regen
     0, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('mud', {
     27, // armor
     36, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

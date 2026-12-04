@@ -458,7 +458,7 @@ function skelHurt(proxy, damage, crit, isDot, hitKind) {
     return;
   }
   const skeleton = proxy.skel;
-  damage *= ARENA_DMG * (ARENA_CLS[P.w] || 1) * outMult(P, skeleton, isDot, true);
+  damage *= ARENA_DMG * outMult(P, skeleton, isDot, true);
   const isKillingBlow = damage >= skeleton.hp;
   if (isKillingBlow) {
     skeleton.from = { x: P.p.x, z: P.p.z };

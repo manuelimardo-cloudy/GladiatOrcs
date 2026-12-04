@@ -128,7 +128,7 @@ function dagStab(mult) {
   const balanceRow = nv(DAGGERS.slash, 2);
   const { x, z } = P.p;
   const facingAngle = P.g.rotation.y;
-  const damage = abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * mult;
+  const damage = abilityDmg(balanceRow.damage, balanceRow.ap, 's2') * skillDmgMult() * mult;
   P.sw = 0.3;
   V_('slash', x, z, facingAngle, balanceRow.range, balanceRow.arc);
   let closestRival = null;
@@ -601,6 +601,8 @@ defClass(12, {
     return tl('levelup.cuts_in_a_arc_toward_the', [weapon.arc, weapon.rng, nr(DAGGERS.back.extra * 100)]);
   },
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(12, { physicalSkills: [false, false, true] });
 defClass(12, { weaponName: 'levelup.dual_daggers' });
 
 // Aim preview: the blade throw is a line, the slash is a cone. Returns null for the other skill.

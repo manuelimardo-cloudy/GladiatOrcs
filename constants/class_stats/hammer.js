@@ -9,14 +9,12 @@ defClassBalance('hammer', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.8, // arena damage mult
     600, // health
     450, // mana
     49.5, // health per level
     25, // mana per level
     22, // AD per level
     110, // AD
-    0, // arena skill mult
     6.05, // health regen
     8, // mana regen
     1.76, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('hammer', {
     35, // armor
     20, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

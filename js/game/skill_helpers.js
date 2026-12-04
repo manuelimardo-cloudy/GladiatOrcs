@@ -1,6 +1,16 @@
 // Helpers shared by every class skill: ability damage, AP scaling and aiming.
-// Skill damage: the level's "damage" plus Ability Power x ap; independent of attack damage.
-const abilityDmg = (damage, ap) => damage + (P.ap || 0) * ap;
+// Stat a skill scales with: attack damage (AD) for physical skills, Ability Power (AP) for the rest.
+// source is the skill slot tag ('s0'..'s2'); it defaults to the source of whatever is hitting now.
+function skillScaleStat(source = TSRC, pl = P) {
+  if (classSourceIsPhysical(pl.w, source)) {
+    return pl.dmg || 0;
+  }
+  return pl.ap || 0;
+}
+// Skill damage: the level's "damage" plus the scaling stat (AD or AP, see skillScaleStat) x ratio.
+const abilityDmg = (damage, ratio, source = TSRC) => damage + skillScaleStat(source) * ratio;
+// Share ratio of the skill's scaling stat added to a non-damage-table value (poison, extra strikes).
+const scaleAdd = (ratio, source = TSRC, pl = P) => skillScaleStat(source, pl) * ratio;
 // Share k of AP added to heals, shields and percentages.
 const apAdd = (k, pl = P) => (pl.ap || 0) * k;
 function faceCur() {

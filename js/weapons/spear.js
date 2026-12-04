@@ -59,7 +59,7 @@ function spearAttack() {
 // Casts skill number skillIndex (0 lunge, 1 multi thrust, 2 lancer's charge).
 function spearSkill(skillIndex) {
   const p = P.p;
-  const skillDamage = (balanceRow) => abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult();
+  const skillDamage = (balanceRow, source) => abilityDmg(balanceRow.damage, balanceRow.ap, source) * skillDmgMult();
   // The lunge uses the channel slot: no casting until it strikes. The caster can attack, and walk once the dash ends.
   // Dashing cancels it, and so does being stunned, rooted or feared (see ccSet).
   if (skillIndex == 0) {
@@ -74,7 +74,7 @@ function spearSkill(skillIndex) {
       z: distance ? dz / distance : 0,
       left: distance,
       t: balanceRow.delay * TS,
-      d: skillDamage(balanceRow),
+      d: skillDamage(balanceRow, 's0'),
     };
     P.dest = null;
     P.cast = null;
@@ -86,14 +86,14 @@ function spearSkill(skillIndex) {
       n: balanceRow.n,
       iv: (balanceRow.dur * TS) / balanceRow.n,
       t: 0.001,
-      d: skillDamage(balanceRow) / balanceRow.n,
+      d: skillDamage(balanceRow, 's1') / balanceRow.n,
       st: 0,
     };
   }
   if (skillIndex == 2) {
     const balanceRow = nv(SPEAR.charge, 2);
     P.emb = balanceRow.dur * TS;
-    P.embD = skillDamage(balanceRow);
+    P.embD = skillDamage(balanceRow, 's2');
     ring(p.x, p.z, 2, 0x60e0ff);
     burst(p, 0x60e0ff, 18);
     pop(p, lk('float.charge'), '#80e8ff');
@@ -599,6 +599,8 @@ defClass(9, {
       SPEAR.passive.max,
     ]),
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(9, { physicalSkills: [true, true, true] });
 defClass(9, { weaponName: 'levelup.two_handed_spear' });
 
 // Aim preview: the lunge is a line with a dash, the multi-thrust is a cone. Returns null for the last skill.

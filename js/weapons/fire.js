@@ -192,7 +192,7 @@ function chanTick(dt) {
       P.chan = null;
       P.cast = null;
       const arrowRow = channel.c;
-      fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel);
+      fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel);
     }
     return;
   }

@@ -9,14 +9,12 @@ defClassBalance('bard', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.65, // arena damage mult
     340, // health
     550, // mana
     51.5, // health per level
     40, // mana per level
     15.5, // AD per level
     70, // AD
-    0, // arena skill mult
     6.5, // health regen
     4.95, // mana regen
     1.275, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('bard', {
     19, // armor
     19, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

@@ -9,14 +9,12 @@ defClassBalance('claws', {
     0.2, // extra move speed
     0.1, // extra attack speed
     2, // dash bars
-    0.70, // arena damage mult
     650, // health
     550, // mana
     66, // health per level
     25, // mana per level
     22, // AD per level
     99, // AD
-    0, // arena skill mult
     9.35, // health regen
     7.75, // mana regen
     1.65, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('claws', {
     24, // armor
     24, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

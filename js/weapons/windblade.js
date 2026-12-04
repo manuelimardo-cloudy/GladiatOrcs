@@ -21,8 +21,8 @@ const WIND_CLONE_KIND = 26;
 const WIND_STOLEN_SPEED_BIT = 256;
 const WIND_BLEED_BIT = 512;
 
-// Ability damage from a base value plus the AP scaling, with the skill damage multiplier.
-const windAbilityDamage = (base, ap) => (base + (P.ap || 0) * ap) * skillDmgMult();
+// Ability damage from a base value plus the skill's scaling stat (AD for physical slots, AP otherwise), with the skill damage multiplier.
+const windAbilityDamage = (base, ratio, source) => abilityDmg(base, ratio, source) * skillDmgMult();
 // Total damage of one bleed stack; empowered cuts (skill 2) multiply it.
 const windBleedTot = (emp = false) => {
   const baseDamage = WINDBLADE.bleed.damage + (P.ap || 0) * WINDBLADE.bleed.ap;
@@ -402,7 +402,7 @@ function windSkill(skillIndex) {
       left: cloneRow.dist, // distance left
       x0: x, // start position
       z0: z,
-      d: windAbilityDamage(cloneRow.damage1, cloneRow.ap1), // damage
+      d: windAbilityDamage(cloneRow.damage1, cloneRow.ap1, 's0'), // damage
       hit: new Set(), // enemies already hit
     };
     P.dest = null;
@@ -412,7 +412,7 @@ function windSkill(skillIndex) {
     WBK.push({
       m: cloneFigure,
       t: cloneRow.delay * TS,
-      d: windAbilityDamage(cloneRow.damage2, cloneRow.ap2),
+      d: windAbilityDamage(cloneRow.damage2, cloneRow.ap2, 's0'),
       hit: new Set(),
       far: 0,
       ow: P,
@@ -453,9 +453,9 @@ function windSkill(skillIndex) {
     a: heading, // heading
     t: 0, // time in the air
     dur: jumpRow.air * TS, // total air time
-    d: windAbilityDamage(jumpRow.damage, jumpRow.ap), // damage
-    cd: windAbilityDamage(jumpRow.cloneDamage, jumpRow.cloneAp), // leap clone damage
-    hits: jumpRow.strikes + Math.floor((P.ap || 0) * jumpRow.apStrikes), // strikes
+    d: windAbilityDamage(jumpRow.damage, jumpRow.ap, 's2'), // damage
+    cd: windAbilityDamage(jumpRow.cloneDamage, jumpRow.cloneAp, 's2'), // leap clone damage
+    hits: jumpRow.strikes + Math.floor(scaleAdd(jumpRow.apStrikes, 's2')), // strikes
   };
   P.dest = null;
   P.dash = 0;
@@ -1365,12 +1365,12 @@ defClass(15, {
         rt(WINDBLADE.jump.air),
         WINDBLADE.jump.max,
         dec(WINDBLADE.jump.radius),
-        nr((WINDBLADE.jump.damage + (P.ap || 0) * WINDBLADE.jump.ap) * sk),
+        nr(abilityDmg(WINDBLADE.jump.damage, WINDBLADE.jump.ap, 's2') * sk),
         apTxt(WINDBLADE.jump.ap * sk),
         rt(WINDBLADE.jump.cloneHealth),
         nr(WINDBLADE.jump.velClone),
-        WINDBLADE.jump.strikes + Math.floor((P.ap || 0) * WINDBLADE.jump.apStrikes),
-        nr((WINDBLADE.jump.cloneDamage + (P.ap || 0) * WINDBLADE.jump.cloneAp) * sk),
+        WINDBLADE.jump.strikes + Math.floor(scaleAdd(WINDBLADE.jump.apStrikes, 's2')),
+        nr(abilityDmg(WINDBLADE.jump.cloneDamage, WINDBLADE.jump.cloneAp, 's2') * sk),
         apTxt(WINDBLADE.jump.cloneAp * sk),
         rt(WINDBLADE.jump.every),
       ]),
@@ -1400,6 +1400,8 @@ defClass(15, {
     ]);
   },
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(15, { physicalSkills: [false, false, true] });
 defClass(15, { weaponName: 'levelup.windblade_master' });
 
 // Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.

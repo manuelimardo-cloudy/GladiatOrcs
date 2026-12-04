@@ -9,14 +9,12 @@ defClassBalance('illusion', {
     0.05, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.75, // arena damage mult
     500, // health
     350, // mana
     49.5, // health per level
     75, // mana per level
     13.75, // AD per level
     110, // AD
-    0, // arena skill mult
     8.25, // health regen
     6.65, // mana regen
     0.825, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('illusion', {
     24, // armor
     28, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

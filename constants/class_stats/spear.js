@@ -9,14 +9,12 @@ defClassBalance('spear', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.8, // arena damage mult
     500, // health
     425, // mana
     55, // health per level
     25, // mana per level
     27.5, // AD per level
     132, // AD
-    0, // arena skill mult
     8.8, // health regen
     5, // mana regen
     1.65, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('spear', {
     29, // armor
     22, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

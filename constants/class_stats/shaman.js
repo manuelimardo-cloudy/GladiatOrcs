@@ -9,14 +9,12 @@ defClassBalance('shaman', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.85, // arena damage mult
     550, // health
     550, // mana
     60.5, // health per level
     50, // mana per level
     22, // AD per level
     82.5, // AD
-    0, // arena skill mult
     9.9, // health regen
     10.5, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('shaman', {
     30, // armor
     29, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

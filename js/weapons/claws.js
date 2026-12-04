@@ -17,7 +17,7 @@ function clawSkill(skillIndex) {
       n: balanceRow.strikes,
       iv: balanceRow.every * TS,
       t: 0.001,
-      d: abilityDmg(balanceRow.damage, balanceRow.ap) * skillMult,
+      d: abilityDmg(balanceRow.damage, balanceRow.ap, 's1') * skillMult,
     };
   }
 }
@@ -57,7 +57,7 @@ function clawRelease(chargeFraction) {
   const balanceRow = nv(CLAWS.stab, 2);
   const damageBase = balanceRow.damageMin + (balanceRow.damageMax - balanceRow.damageMin) * chargeFraction;
   const apBase = balanceRow.apMin + (balanceRow.apMax - balanceRow.apMin) * chargeFraction;
-  const damage = abilityDmg(damageBase, apBase) * skillDmgMult();
+  const damage = abilityDmg(damageBase, apBase, 's2') * skillDmgMult();
   const facingAngle = P.g.rotation.y;
   const dirX = Math.sin(facingAngle);
   const dirZ = Math.cos(facingAngle);
@@ -158,7 +158,7 @@ defClass(4, {
   tips: ({ CLAWS, D, sk, f }) => {
     let strikeApText = '';
     if (CLAWS.stab.apMin || CLAWS.stab.apMax) {
-      strikeApText = apSpan(`+${dec(100 * CLAWS.stab.apMin * sk)}–${dec(100 * CLAWS.stab.apMax * sk)}% AP`);
+      strikeApText = apSpan(`+${dec(100 * CLAWS.stab.apMin * sk)}–${dec(100 * CLAWS.stab.apMax * sk)}% ${scaleStatLabel()}`);
     }
     return [
       [
@@ -198,6 +198,8 @@ defClass(4, {
     ];
   },
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(4, { physicalSkills: [false, true, true] });
 defClass(4, { weaponName: 'levelup.claws' });
 
 // Aim preview: the cone of Rip. Returns null for the other skills.

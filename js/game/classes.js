@@ -127,25 +127,24 @@ const lvList = (v, name) => {
 const CD_LV = byClass((h) => lvList(h[1], h[0] + ' (cooldown)')),
   MC_LV = byClass((h) => lvList(h[2], h[0] + ' (mana)'));
 const CDM_BASE = CD_LV.map((c) => c.map((l) => round4(l[0] * TS)));
-const ARENA_CLS = CLASSES.map((c) => c[7]),
-  ARENA_SKL = CLASSES.map((c) => c[14]);
 // Health, mana, damage and regeneration of a class, built from its stats row.
 function classBaseOf(stats) {
   return {
-    hp: stats[8],
-    mp: stats[9],
-    hpLv: stats[10],
-    mpLv: stats[11],
-    dmgLv: stats[12],
-    dmg: stats[13],
-    hpR: stats[15],
-    mpR: stats[16],
-    hpRLv: stats[17],
-    mpRLv: stats[18],
-    armor: stats[19],
-    mr: stats[20],
-    ap: stats[21],
-    crit: stats[22],
+    hp: stats[7],
+    mp: stats[8],
+    hpLv: stats[9],
+    mpLv: stats[10],
+    dmgLv: stats[11],
+    dmg: stats[12],
+    hpR: stats[13],
+    mpR: stats[14],
+    hpRLv: stats[15],
+    mpRLv: stats[16],
+    armor: stats[17],
+    mr: stats[18],
+    ap: stats[19],
+    apLv: stats[20],
+    crit: stats[21],
   };
 }
 const CLASS_BASE = CLASSES.map(classBaseOf);

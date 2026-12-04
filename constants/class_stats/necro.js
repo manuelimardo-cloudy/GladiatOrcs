@@ -9,14 +9,12 @@ defClassBalance('necro', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    0.58, // arena damage mult
     385, // health
     525, // mana
     44, // health per level
     30, // mana per level
     11, // AD per level
     66, // AD
-    0, // arena skill mult
     7.15, // health regen
     9, // mana regen
     0.825, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('necro', {
     20, // armor
     26, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

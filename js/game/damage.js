@@ -46,6 +46,7 @@ function gain1(x) {
       healShow(P, h);
     }
     P.dmg += CLASS_BASE[P.w].dmgLv;
+    P.ap += CLASS_BASE[P.w].apLv;
     P.pend++;
     capPend(P);
     V_('lvl', pid());

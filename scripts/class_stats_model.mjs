@@ -14,14 +14,12 @@ export const STAT_COLUMNS = [
   'moveSpeed', // extra movement speed
   'attackSpeed', // extra attack speed
   'dashes', // dash bars
-  'arena', // arena damage multiplier
   'hp', // initial health
   'mana', // initial mana
   'hpPerLevel', // health per level
   'manaPerLevel', // mana per level
   'adPerLevel', // attack damage per level
   'ad', // attack damage at level 1
-  'arenaSkill', // extra arena ability multiplier
   'hpRegen', // health per second
   'manaRegen', // mana per second
   'hpRegenPerLevel', // health regen per level
@@ -29,6 +27,7 @@ export const STAT_COLUMNS = [
   'armor', // starting armor (physical damage reduction)
   'magicResist', // starting magic resist
   'abilityPower', // starting ability power
+  'apPerLevel', // ability power per level
   'crit', // starting crit chance (0.1 = 10 %)
 ];
 

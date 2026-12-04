@@ -4,11 +4,8 @@
 // A proxy reads as dead to its own team (P = acting player); hurt() hands its damage to pvpHurt, which applies it
 // to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from constants/orc_stats.js via classes.js.
 // ARENA_HEAL scales heals/shields in the arena (they are fractions of max health, so ~3x stronger than in waves; arHeal()).
-// ARENA_CLS: per-class outgoing damage multiplier (spear, ice, necromancer untuned), from the 1v1 duel simulation.
 // ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in waves.
 // ARENA_POIS_AS / ARENA_POIS_T: poisoned-arrows frenzy (attack-interval multiplier; seconds in game time units, x TS).
-// ARENA_SKL: extra multiplier for skill damage only (telemetry source s0..s2), to tune skills apart from basics.
-const arSkl = (w) => (/^s\d/.test(TSRC || '') ? ARENA_SKL[w] || 1 : 1);
 const arHeal = () => (ARENA.on ? ARENA_HEAL : 1);
 // A stun cancels everything pl is doing: charges, channels, spins, dashes and every class skill in progress.
 // Effects already launched (projectiles, zones, totems) and timed buffs stay.
@@ -125,7 +122,7 @@ function pvpHurt(e, d, crit, q, hk) {
     return;
   }
   if (!DGPURE) {
-    d *= ARENA_DMG * (ARENA_CLS[A.w] || 1) * arSkl(A.w) * outMult(A, e, q);
+    d *= ARENA_DMG * outMult(A, e, q);
   }
   if (!q) {
     e.src = A;
@@ -141,7 +138,8 @@ function pvpHurt(e, d, crit, q, hk) {
     if (!q) {
       necroFocus(A.pvpE);
     }
-    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isBasicHit);
+    const isPhysical = isBasicHit || classSourceIsPhysical(A.w, TSRC);
+    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isPhysical);
   });
   const dealt = Math.max(0, b - pool());
   if (!dealt) {
@@ -317,6 +315,7 @@ function arenaRound() {
           P.lvl++;
           P.max += CLASS_BASE[P.w].hpLv;
           P.dmg += CLASS_BASE[P.w].dmgLv;
+          P.ap += CLASS_BASE[P.w].apLv;
           P.mmp += CLASS_BASE[P.w].mpLv;
           regenLv(P);
           P.pend++;
@@ -688,6 +687,7 @@ function fortSet(on) {
       for (let i = 0; i < ARENA_LV; i++) {
         pl.max += CLASS_BASE[pl.w].hpLv;
         pl.dmg += CLASS_BASE[pl.w].dmgLv;
+        pl.ap += CLASS_BASE[pl.w].apLv;
         pl.mmp += CLASS_BASE[pl.w].mpLv;
         regenLv(pl);
       }

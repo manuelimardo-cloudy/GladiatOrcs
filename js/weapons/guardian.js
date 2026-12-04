@@ -4,7 +4,7 @@ const stanceCut = () => (ARENA.on ? nv(ARENA_SETTINGS, 2).positionDefensive : nv
 // Shield bash damage: a share of max health plus the ability damage.
 const bashDmg = () => {
   const balanceRow = nv(SHIELD_BASH, 0);
-  return (P.max * balanceRow.healthMax + abilityDmg(balanceRow.damage, balanceRow.ap)) * skillDmgMult();
+  return (P.max * balanceRow.healthMax + abilityDmg(balanceRow.damage, balanceRow.ap, 's0')) * skillDmgMult();
 };
 // Skill hook: 0 shield bash, 1 defensive circle, 2 defensive stance.
 function guardSkill(skillIndex) {
@@ -428,6 +428,8 @@ defClass(5, {
     ],
   ],
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(5, { physicalSkills: [true, false, false] });
 defClass(5, { weaponName: 'levelup.guardian_shield' });
 
 // Aim preview: the cone and dash of the shield bash. Returns null for the other skills.

@@ -51,7 +51,7 @@
     return btoa(s);
   };
 
-  SIM.info = () => ({ classes: TB_WN.map((c) => c[1]), bal: tmBal(), build: tmBuild(), arenaCls: ARENA_CLS.slice() });
+  SIM.info = () => ({ classes: TB_WN.map((c) => c[1]), bal: tmBal(), build: tmBuild() });
 
   // cfg (all optional except cls):
   //   cls: class per player; team: team per player (ignored in free-for-all)
@@ -60,7 +60,6 @@
   //   maxRoundS: a longer round is a draw; maxRounds: the match is cut as 'timeout' after this many rounds
   //   replay: return the .orcrep as base64; replayStall: return it only if a round stalled or the match timed out
   //   skills: false = bots only use basic attacks
-  //   mult: {class index: factor} scales that class's ARENA_CLS for this match (test balance without editing code)
   SIM.match = async (cfg) => {
     const c = {
         mode: 2, // 1 ffa / 2 teams
@@ -79,10 +78,6 @@
     const _bs = botSkills;
     if (c.skills === false) {
       botSkills = () => {};
-    }
-    const base = ARENA_CLS.slice();
-    for (const k in c.mult || {}) {
-      ARENA_CLS[k] = base[k] * c.mult[k];
     }
     try {
       Object.assign(NET, { role: 'solo', slot: 0, conn: null, started: false });
@@ -207,7 +202,6 @@
       return out;
     } finally {
       botSkills = _bs;
-      ARENA_CLS.splice(0, base.length, ...base);
     }
   };
   // Co-op against the AI mobs, bots only (menu background clips). cfg: cls (class per bot), wave (first

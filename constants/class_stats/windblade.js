@@ -9,14 +9,12 @@ defClassBalance('windblade', {
     0.1, // extra move speed
     0, // extra attack speed
     2, // dash bars
-    0.45, // arena damage mult
     410, // health
     525, // mana
     66, // health per level
     50, // mana per level
     23.1, // AD per level
     110, // AD
-    0, // arena skill mult
     6.05, // health regen
     1, // mana regen
     1.375, // health regen per level
@@ -24,6 +22,7 @@ defClassBalance('windblade', {
     24, // armor
     20, // magic resist
     0, // ability power
+    0, // ability power per level
     0, // crit chance
   ],
   abilities: [

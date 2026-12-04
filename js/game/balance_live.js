@@ -134,7 +134,7 @@ function balanceShiftPlayer(pl, before, after, dashDelta) {
   pl.mpBase = shifted(pl.mpBase || 0, 'mpR', 'mpRLv');
   pl.armor = shifted(pl.armor || 0, 'armor');
   pl.mr = shifted(pl.mr || 0, 'mr');
-  pl.ap = shifted(pl.ap || 0, 'ap');
+  pl.ap = shifted(pl.ap || 0, 'ap', 'apLv');
   pl.crit = shifted(pl.crit || 0, 'crit');
   pl.hp = pl.max * healthShare;
   pl.mp = pl.mmp * manaShare;
@@ -150,8 +150,6 @@ function balanceWriteStat(w, column, value) {
   const dashesBefore = WPN[w].sm;
   Object.assign(WPN[w], weaponRowOf(stats, w));
   Object.assign(CLASS_BASE[w], classBaseOf(stats));
-  ARENA_CLS[w] = stats[7];
-  ARENA_SKL[w] = stats[14];
   // Guests receive every player's stats from the host.
   if (NET.role === 'guest') {
     return;

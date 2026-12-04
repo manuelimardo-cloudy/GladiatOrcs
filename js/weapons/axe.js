@@ -177,6 +177,8 @@ defClass(0, {
   basicPassive: () =>
     tl('levelup.passive_hits_that_take_your_health', [dec(100 * AXE.passive.min), dec(100 * AXE.passive.max)]),
 });
+// Damaging skill slots that deal physical damage (armor) instead of magic.
+defClass(0, { physicalSkills: [true, false, false] });
 defClass(0, { weaponName: 'levelup.warrior_axe' });
 
 // Figure: berserker look (shoulder pads).
