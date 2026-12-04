@@ -1,8 +1,8 @@
 // es texts of the spear class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
- "skill.dash_of_up_to_toward_the": "Dash de hasta {0} hacia el cursor y, {1} s después de terminarlo, estocada recta de largo {2} y ancho {3} hacia el cursor: <b>{4}</b>{5} de daño. Mientras la preparás podés atacar (y moverte cuando termina el dash) pero no usar otros poderes; un nuevo dash, un aturdimiento, una inmovilización o el miedo la cancelan. Si daña a un orco rival da 1 stack de la pasiva.",
- "skill.for_s_you_launch_thrusts_in": "Durante {0} s lanzás {1} estocadas en un cono de {2}° (alcance {3}) hacia el cursor, podés moverte: <b>{4}</b>{5} de daño en total. Da como máximo {6} stacks de la pasiva por uso. Podés usar Lounge attack mientras dura, pero no el golpe básico.",
- "skill.for_s_you_gain_speed_with": "Durante {0} s ganás +{1}% de velocidad (+{2}% con un enemigo a menos de {3}{4}). Al chocar con uno mientras te movés girás la lanza {5} s: aturde <b>{6} s</b> en radio {7} y hace <b>{8}</b>{9} de daño (contra jugadores el aturdimiento dura {10}%). El giro consume el efecto. Si daña a un orco rival da 1 stack de la pasiva.",
+ "skill.dash_of_up_to_toward_the": "Dash de hasta {0} y, {1} s después, estocada (largo {2}, ancho {3}): <b>{4}</b>{5} de daño. Podés atacar mientras; otro dash o una inmovilización la cancela.",
+ "skill.for_s_you_launch_thrusts_in": "{1} estocadas en {0} s (cono {2}°, alcance {3}), podés moverte: <b>{4}</b>{5} en total. Máx. {6} stacks. Permite Lounge attack, no básicos.",
+ "skill.for_s_you_gain_speed_with": "{0} s: +{1}% de velocidad (+{2}% hacia enemigos a menos de {3}{4}). Al chocar girás {5} s: aturde <b>{6} s</b> en radio {7} y hace <b>{8}</b>{9}.",
  "skill.regardless_of_which_way_you_go": ", sin importar hacia dónde vayas",
  "skill.and_within_of_your_direction": " dentro de {0}° de tu dirección",
  "levelup.two_handed_spear": "Lanza a dos manos",
@@ -12,6 +12,6 @@ Object.assign(I18N.dict.es,{
  "buff.momentum": "Impulso ×",
  "buff.lancer_momentum_movement_speed_each_hit": "<b>Impulso del lancero</b> ({0}/{1})<br>+<b>{2}%</b> de velocidad de movimiento.<br>Cada golpe o poder que daña a un orco rival suma un stack y reinicia la duración.<br>Restante: {3} s",
  "passive.momentum": "Impulso",
- "passive.every_basic_attack_or_power_that": "Cada golpe o poder que daña a un orco rival te da +{0}% de velocidad de movimiento durante {1} s, acumulable hasta {2} veces (cada stack nuevo reinicia la duración). Todos ven una lanza pequeña girando a tu alrededor por cada stack.",
+ "passive.every_basic_attack_or_power_that": "Dañar orcos rivales da +{0}% de velocidad por {1} s, hasta {2} stacks.",
  "float.charge": "¡Embestida!"
 });

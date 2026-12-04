@@ -10,6 +10,23 @@
 // ARENA_SKL: extra multiplier for skill damage only (telemetry source s0..s2), to tune skills apart from basics.
 const arSkl = (w) => (/^s\d/.test(TSRC || '') ? ARENA_SKL[w] || 1 : 1);
 const arHeal = () => (ARENA.on ? ARENA_HEAL : 1);
+// A stun cancels everything pl is doing: charges, channels, spins, dashes and every class skill in progress.
+// Effects already launched (projectiles, zones, totems) and timed buffs stay.
+function interruptActions(pl) {
+  withP(pl, () => {
+    chargeCancel(P);
+    P.chan = null;
+    P.cast = null;
+    P.spin = 0;
+    P.wh = null;
+    P.dash = 0;
+    P.dest = null;
+    P.aimT = 0;
+    P.sw = 0;
+    P.rgSw = 0;
+    classInterrupt(P);
+  });
+}
 // CC lands at ARENA_CC strength (a 2 s stun on a monster is 1 s on a player).
 // A new stun/root/fear also cancels lunge and wind channels; re-applying while already rooted doesn't.
 const ccSet = (o, k, v) => {
@@ -20,6 +37,10 @@ const ccSet = (o, k, v) => {
     windCancel(o.pl);
   }
   o[k] = v > o[k] ? o[k] + (v - o[k]) * ARENA_CC * (o.pl && o.pl.brResT > 0 ? 1 - o.pl.brResK : 1) : v;
+  const isStun = k == '_st' && v > 0;
+  if (isStun && o.pl) {
+    interruptActions(o.pl);
+  }
 };
 function pvpProxy(pl) {
   return {

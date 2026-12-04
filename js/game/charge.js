@@ -5,7 +5,6 @@
 //   start()     optional, runs when the charge begins; may return extra state fields merged into P.chg
 //   tick(c,step)  optional, runs every frame with the time that was added     hold   seconds the character keeps facing the aim (default .3)
 //   release(k,c)  the skill itself, k = charge 0..1, c = the (already cleared) charge state
-//   cc          what a stun/fear/silence does to it: 'cancel' (lost) or 'release' (goes off early); omitted = ignored
 //   free        skill slots that may still be cast meanwhile (true = all, default none)     attack   basic attacks allowed meanwhile
 //   repress     pressing the same key again releases it     dashCancel  dashing cuts it     cdOnRelease  the cooldown starts on release
 //   color       ring/ember colour; also turns on the "fully charged" ring + sound and the charging pose/embers (omit for none)
@@ -58,21 +57,11 @@ function chargeRelease() {
 function chargeTick(dt) {
   const c = P.chg,
     d = CHARGE[c.kind],
-    step = Math.min(dt, c.mx - c.t),
-    e = P.pvpE;
+    step = Math.min(dt, c.mx - c.t);
   c.t += step;
   aimCur(d.hold);
   if (d.tick) {
     d.tick(c, step);
-  }
-  if (d.cc && e && (e._st > 0 || e._fear > 0 || e._sil > 0)) {
-    if (d.cc == 'cancel') {
-      P.chg = null;
-      P.cast = null;
-    } else {
-      chargeRelease();
-    }
-    return;
   }
   if (chargeK(P) >= 1) {
     if (d.color) {

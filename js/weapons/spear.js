@@ -533,6 +533,13 @@ function spearDrop(figure) {
   }
 }
 classHooks({ end: spearEnd });
+classHooks({
+  // A stun cancels the multi thrust and the lancer's charge.
+  interrupt: (pl) => {
+    pl.flur = null;
+    pl.emb = 0;
+  },
+});
 // Registers the skill, cast poses and the guard that blocks recasting the flurry while it runs.
 defClass(9, { skill: spearSkill, pose: [0, 0, 'shout'], guard: (skillIndex) => skillIndex == 1 && !!P.flur });
 defSpeed((pl) => 1 + spearMs(pl));

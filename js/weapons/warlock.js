@@ -1583,6 +1583,12 @@ Object.assign(VX, {
   },
 });
 classHooks({ end: warlockEnd, tick: warlockTick, reset: warlockReset });
+classHooks({
+  // A stun cancels the fear leap.
+  interrupt: (pl) => {
+    pl.wj = null;
+  },
+});
 // Guard hook: blocks the detonation (and warns the local player) when there is nothing marked; true = blocked.
 function warlockSkillGuard(skillIndex) {
   const isDetonation = skillIndex == 1;

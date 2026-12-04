@@ -5,6 +5,7 @@
 // classHooks lifecycle kinds (a value is one function or an array; hooks run in script load order):
 //   end(pl)         drop the player's class state (death, respawn, new arena round)
 //   down(pl)        extra work when the player goes down (runs after end)
+//   interrupt(pl)   a stun landed: cancel whatever skill the class has in progress (runs with P = pl)
 //   reset()         wipe the class's world objects (new game, new arena round)
 //   tick(dt)        per-frame world update, early phase
 //   fxTick(dt)      visual-only per-frame update; also runs on guests (which don't simulate)
@@ -136,7 +137,16 @@ function classBotSkipsSkill(bot, skillIndex, target) {
   const botSkip = classApi(bot.w).botSkip;
   return Boolean(botSkip && botSkip(bot, skillIndex, target));
 }
-const CLASS_HOOKS = { end: [], down: [], reset: [], tick: [], fxTick: [], lateTick: [], playerTick: [] };
+const CLASS_HOOKS = {
+  end: [],
+  down: [],
+  interrupt: [],
+  reset: [],
+  tick: [],
+  fxTick: [],
+  lateTick: [],
+  playerTick: [],
+};
 function classHooks(h) {
   for (const k in h) {
     if (!CLASS_HOOKS[k]) {
@@ -155,6 +165,12 @@ const classDown = (pl) => {
   classEnd(pl);
   for (const f of CLASS_HOOKS.down) {
     f(pl);
+  }
+};
+// Cancels the class skills pl has in progress; the caller makes pl the acting player.
+const classInterrupt = (pl) => {
+  for (const hook of CLASS_HOOKS.interrupt) {
+    hook(pl);
   }
 };
 const classReset = () => {

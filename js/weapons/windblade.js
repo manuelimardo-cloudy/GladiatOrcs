@@ -1300,6 +1300,13 @@ Object.assign(VX, {
   },
 });
 classHooks({ end: windEnd, tick: windTick, playerTick: windPlayerTick, reset: windReset });
+classHooks({
+  // A stun cancels the third-hit channel and the cut clone dash (the leap can't be stunned: it is untargetable).
+  interrupt: (pl) => {
+    windCancel(pl);
+    pl.wbd = null;
+  },
+});
 defClass(15, { skill: windSkill, pose: [0, 'raise', 0] });
 defSpeed((pl) => 1 + windMoveSpeedBonus(pl));
 defStatus({

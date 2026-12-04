@@ -347,8 +347,8 @@ function mudRollTick(dt) {
   const roll = P.mudRoll;
   const table = MUD.charge;
   const arenaProxy = P.pvpE;
-  // A stun, a root or a fear stops the ball without exploding.
-  if (arenaProxy && (arenaProxy._st > 0 || arenaProxy._rt > 0 || arenaProxy._fear > 0)) {
+  // A root or a fear stops the ball without exploding (a stun cancels it through the interrupt hook).
+  if (arenaProxy && (arenaProxy._rt > 0 || arenaProxy._fear > 0)) {
     P.mudRoll = null;
     return;
   }
@@ -428,8 +428,8 @@ function mudTideTick(dt) {
   channel.t += dt;
   aimCur(0.2);
   P.cast = { k: 'raise', t: 0.2, d: 0.38 };
-  // A stun, a fear or a silence sets it off early.
-  const isInterrupted = arenaProxy && (arenaProxy._st > 0 || arenaProxy._fear > 0 || arenaProxy._sil > 0);
+  // A fear or a silence sets it off early (a stun cancels it through the interrupt hook).
+  const isInterrupted = arenaProxy && (arenaProxy._fear > 0 || arenaProxy._sil > 0);
   if (channel.t >= maxTime || isInterrupted) {
     mudTideRelease();
   }
@@ -1631,7 +1631,14 @@ Object.assign(VX, {
   },
 });
 classHooks({ end: mudEnd, tick: mudTick, playerTick: mudPlayerTick, reset: mudReset });
-// Exposure: shield grows while held and rivals in reach lose part of theirs; key again or stun/fear/silence releases early.
+classHooks({
+  // A stun cancels the Dirt Charge ball and the Mud Tide channel.
+  interrupt: (pl) => {
+    pl.mudRoll = null;
+    pl.mudCone = null;
+  },
+});
+// Exposure: shield grows while held and rivals in reach lose part of theirs; key again releases early, stun/fear/silence cancels.
 // It does not use the charging pose.
 defCharge('mud_exposure', {
   w: MUD_WEAPON, // weapon index
@@ -1641,7 +1648,6 @@ defCharge('mud_exposure', {
   start: () => ({ base: mudShieldVal(), robbed: new Set() }), // extra charge state
   tick: mudChargeTick, // per-frame update
   release: mudRelease, // the skill itself
-  cc: 'release', // stun/fear/silence sets it off early
   repress: true, // pressing the key again releases
   free: [1], // skill slots castable meanwhile
   attack: true, // basic attacks allowed meanwhile

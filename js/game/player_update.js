@@ -157,8 +157,7 @@ function updPlayer(dt) {
       (1 + (WPN[P.w].ms || 0)) *
       (P.sw > 0 ? (CLASS_API[P.w] && CLASS_API[P.w].swingVel) || CHARACTER.velOnAttack : 1) *
       (P.chg ? P.chg.vel : 1) *
-      (fe ? P.pvpE.fearK : 1) *
-      moveMult(P);
+      (fe ? P.pvpE.fearK : 1);
     if (P.lzT > 0) {
       P.lzT -= dt;
     }
@@ -176,6 +175,7 @@ function updPlayer(dt) {
         dz = tgt.z - P.p.z,
         d = Math.hypot(dx, dz);
       if (d > 0.15) {
+        spd *= moveMult(P, dx / d, dz / d);
         spd *= 1 + chargeMs(dx / d, dz / d);
         tryMove(P, P.p, PCR, (dx / d) * spd * dt, (dz / d) * spd * dt);
         P.g.rotation.y = Math.atan2(dx, dz);

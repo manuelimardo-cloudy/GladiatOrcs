@@ -16,7 +16,7 @@ Object.assign(I18N.dict.en,{
  "buff.totemic_fury": "Totemic Fury ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Totemic Fury</b> ({0}/{1})<br>+<b>{2}%</b> movement speed ({3}% per totem).<br>Each stack lasts while its totem is active and {4} s more.",
  "passive.totemic_fury": "TOTEMIC FURY",
- "passive.every_nth_totem_comes_out_empowered": "1 in every <b>{0}</b> totems you summon (any of the three counts) comes out <b>empowered</b>: bigger, with a golden crown, its own sound and a special effect on placement (detailed on each totem). The count carries over between waves and resets when you fall and every arena round.<br>You also gain <b>+{1}%</b> movement speed per active totem of yours, up to {2} stacks (+{3}%). When a totem disappears (it expires, gets broken or the market removes it), its stack lasts {4} s more. You lose them when you fall.<br>Now: {5} · <b>+{6}%</b> speed.<br>{7}",
+ "passive.every_nth_totem_comes_out_empowered": "Every <b>{0}</b>th totem is <b>empowered</b>.<br>+<b>{1}%</b> speed per active totem (up to {2}, +{3}%); lingers {4} s after it is gone.<br>Now: {5} · <b>+{6}%</b>.<br>{7}",
  "passive.the_next_totem_is_empowered": "<b>your next totem comes out empowered</b>",
  "passive.empowered_in_totems": "the empowered one comes in <b>{0}</b> totems",
  "hud.next_totem_empowered": "Next totem EMPOWERED!",
@@ -25,5 +25,5 @@ Object.assign(I18N.dict.en,{
  "fx.totemic_fury": "Totemic Fury!",
  "skill.arena_totem_health": " In the arena it has <b>{0}</b> health.",
  "passive.totem_rules": "You can have as many totems as you want at once. If you die, they vanish {0} s later.{1}",
- "passive.arena_totem_rules": " In the arena they have health and rivals can only damage them with basic attacks (abilities, passives and damage over time do nothing to them). Rivals can walk through them, but empowered totems block their way."
+ "passive.arena_totem_rules": " In the arena only basic attacks damage them; empowered ones block the way."
 });

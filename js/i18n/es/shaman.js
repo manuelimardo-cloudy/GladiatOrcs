@@ -16,7 +16,7 @@ Object.assign(I18N.dict.es,{
  "buff.totemic_fury": "Furia totémica ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Furia totémica</b> ({0}/{1})<br>+<b>{2}%</b> de velocidad de movimiento ({3}% por tótem).<br>Cada acumulación dura mientras el tótem siga activo y {4} s más.",
  "passive.totemic_fury": "FURIA TOTÉMICA",
- "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems que invocás (cuenta cualquiera de los tres) sale <b>mejorado</b>: más grande, con corona dorada, sonido propio y un efecto especial al colocarlo (se detalla en cada tótem). La cuenta se mantiene entre oleadas y se reinicia al caer y en cada ronda de arena.<br>Además ganás <b>+{1}%</b> de velocidad de movimiento por cada tótem tuyo activo, hasta {2} acumulaciones (+{3}%). Cuando un tótem desaparece (se termina, lo rompen o lo retira el mercado), su acumulación dura {4} s más. Al caer las perdés.<br>Ahora: {5} · <b>+{6}%</b> de velocidad.<br>{7}",
+ "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems sale <b>mejorado</b>.<br>+<b>{1}%</b> de velocidad por tótem activo (hasta {2}, +{3}%); dura {4} s más al irse.<br>Ahora: {5} · <b>+{6}%</b>.<br>{7}",
  "passive.the_next_totem_is_empowered": "<b>el próximo tótem sale mejorado</b>",
  "passive.empowered_in_totems": "el mejorado sale en <b>{0}</b> tótems",
  "hud.next_totem_empowered": "¡Próximo tótem MEJORADO!",
@@ -25,5 +25,5 @@ Object.assign(I18N.dict.es,{
  "fx.totemic_fury": "¡Furia totémica!",
  "skill.arena_totem_health": " En la arena tiene <b>{0}</b> de vida.",
  "passive.totem_rules": "Podés tener todos los tótems que quieras a la vez. Si morís, desaparecen {0} s después.{1}",
- "passive.arena_totem_rules": " En la arena tienen vida y los rivales solo pueden dañarlos con el golpe básico (las habilidades, pasivas y daños con el tiempo no les hacen nada). Los rivales los pueden atravesar, pero los tótems mejorados les bloquean el paso."
+ "passive.arena_totem_rules": " En la arena solo los daña el golpe básico; los mejorados bloquean el paso."
 });

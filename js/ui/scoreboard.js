@@ -49,6 +49,14 @@ function tabName(pl, i) {
   }
   return pl === LP ? tl('score.you') : tl('score.gladiator', [i + 1]);
 }
+// Passive entry listed under the skills; empty for classes without a passive.
+function tabPassive(pl, playerIndex) {
+  const passive = CLASS_API[pl.w] && CLASS_API[pl.w].passive;
+  if (!passive) {
+    return '';
+  }
+  return '<span class="tb-ps" data-passive="' + playerIndex + '">✦ ' + tbEsc(passive.n) + '</span>';
+}
 function renderTab() {
   if (!tabOn) {
     return;
@@ -85,7 +93,7 @@ function renderTab() {
               '</i></span>'
             );
           })
-          .join(''),
+          .join('') + tabPassive(pl, i),
         items =
           inv(pl)
             .map((id) => {
@@ -245,6 +253,24 @@ $('tab').addEventListener('pointerover', (e) => {
 });
 $('tab').addEventListener('pointerout', (e) => {
   if (tbSk(e)) {
+    hideTip();
+  }
+});
+// Hover the passive to read it, with that player's current values.
+const tabPassiveEntry = (event) => {
+  const entry = event.target.closest('.tb-sk span[data-passive]');
+  return entry && PL[+entry.dataset.passive] ? entry : null;
+};
+$('tab').addEventListener('pointerover', (event) => {
+  const entry = tabPassiveEntry(event);
+  if (!entry) {
+    return;
+  }
+  const player = PL[+entry.dataset.passive];
+  showTipAt(entry, withP(player, tipD));
+});
+$('tab').addEventListener('pointerout', (event) => {
+  if (tabPassiveEntry(event)) {
     hideTip();
   }
 });

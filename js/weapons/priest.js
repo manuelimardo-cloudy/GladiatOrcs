@@ -1076,7 +1076,6 @@ for (const [kind, slot] of [
     start: priestChargeStart(slot), // extra charge state
     tick: priestChargeTick, // per-frame update
     release: priestRelease, // the skill itself
-    cc: 'cancel', // stun/fear/silence loses the charge
     dashCancel: true, // dashing cuts it
     view: priestView, // aim preview
   });
