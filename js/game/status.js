@@ -1,0 +1,26 @@
+// Status effects on units (monsters and the arena proxy of a player). Every class registers the statuses it applies with defStatus and the
+// engine loops them, so initialising, resetting, ticking, slowing and cleansing never name a class.
+//   fields    {name: default}: the status fields on the unit; they all go back to the default on a reset
+//   timers    fields counted down every frame (a field > 0 is "active")
+//   tick(e,dt)  extra per-frame work (damage over time, expiry...)
+//   holds     timer fields a cleanse removes (see clearHolds)       onClear(e)  extra clean-up when a cleanse runs
+//   slow(e)   movement multiplier while active, or null (the strongest of all wins)   override: it replaces the generic slows instead of competing
+//   mul(e)    a multiplier on top of the strongest slow (stacking slows)             pvp: only applies to the arena proxy of a player
+const STATUS=[];
+function defStatus(s){STATUS.push(s)}
+// Field defaults of every status, for a fresh arena proxy.
+function statusDefaults(){const o={};for(const s of STATUS)Object.assign(o,s.fields);return o}
+// Wipes every class status of e.
+function statusReset(e){for(const s of STATUS)Object.assign(e,s.fields)}
+function statusTick(e,dt){for(const s of STATUS){if(s.timers)for(const k of s.timers)if(e[k]>0)e[k]-=dt;if(s.tick)s.tick(e,dt)}}
+// Movement multiplier of e from all its slows (generic ones included).
+function moveSlow(e){let g=e.slow2>0?CHARACTER.slowMedium:e.slow>0?CHARACTER.slowLight:1,k=1,m=1;
+ for(const s of STATUS){if(s.slow){const f=s.slow(e);if(f!=null){if(s.override)g=f;else k=Math.min(k,f)}}if(s.mul&&(e.pvp||!s.pvp))m*=s.mul(e)}
+ return Math.min(g,k)*m}
+// Whether anything is slowing e right now.
+function isSlowed(e){if(e.slow>0||e.slow2>0)return true;for(const s of STATUS)if(s.holds)for(const k of s.holds)if(e[k]>0)return true;return false}
+// A cleanse: breaks every root (unless roots is false) and removes every slow on a unit; true if there was any.
+function clearHolds(e,roots=true){let had=false;if(roots&&e._rt>0){had=true;e._rt=0;for(const r of ROOTS)if(r.e===e)r.t=0}
+ for(const k of['slow','slow2']){if(e[k]>0)had=true;e[k]=0}
+ for(const s of STATUS){if(s.holds)for(const k of s.holds){if(e[k]>0)had=true;e[k]=0}if(s.onClear)s.onClear(e)}
+ return had}

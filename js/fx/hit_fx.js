@@ -36,7 +36,7 @@ function playHit(monster,x,z,dx,dz,flags,attacker,victim){
  const crit=!!(flags&HIT_CRIT),kill=!!(flags&HIT_KILL),melee=!!(flags&HIT_MELEE),skill=!!(flags&HIT_SKILL),pl=PL[attacker],mine=!!pl&&pl===LP,pvp=victim>=0;
  hitSparks(x,z,dx,dz,crit,kill,pvp&&!mine);
  if(monster){monster.fl=.1;if(!kill)hitSquashStart(monster,crit)}
- if(pl&&melee)pl.hs={ms:crit||kill?HIT_FX.hold.heavy:HIT_FX.hold.normal,at:pl.w==5?HIT_FX.hold.shieldAt:HIT_FX.hold.at,until:0};
+ if(pl&&melee)pl.hs={ms:crit||kill?HIT_FX.hold.heavy:HIT_FX.hold.normal,at:classHoldAt(pl.w)??HIT_FX.hold.at,until:0};
  if(mine&&pvp&&PL[victim])hitRival(PL[victim],crit,kill);
  if(mine){hitSound(melee,crit,kill,pvp?HIT_FX.pvp.volume:1);hitNudge(dx,dz,kill?HIT_FX.kick.kill:crit?HIT_FX.kick.crit:pvp?HIT_FX.kick.pvp:0,skill&&!kill)}
  // Other players' hits keep the plain blip. Arena hits on players stay silent for everyone but the attacker.

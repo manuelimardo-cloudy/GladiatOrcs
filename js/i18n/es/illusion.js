@@ -1,0 +1,13 @@
+// es texts of the illusion class (key -> text). {0},{1}... are filled in by T().
+Object.assign(I18N.dict.es,{
+ "skill.summon_at_the_cursor_max_an": "Invocás en el cursor (máx. {0}) un clon inmóvil e indestructible que no desaparece solo (en la arena se va al empezar cada ronda). Repite tu ataque básico, Estrella fugaz y Nova de magia hacia donde apuntás, con el <b>{1}%</b> del daño. Volvé a usarla para moverlo (<b>{2}</b> de maná; invocarlo cuesta <b>{3}</b>). Al moverlo (no al invocarlo) viaja hasta el punto nuevo a {4} unidades por segundo y golpea, en el momento en que los choca, a todos los enemigos de su camino (medio ancho {5}) y, al llegar, a los que están donde aterriza (radio {6}); se puede esquivar. Una sola vez a cada uno: <b>{7}</b>{8} de daño. Por cada orco rival al que ese golpe le saque vida recuperás el <b>{9}%</b> de tu maná máximo. Si ese golpe le saca vida o escudo a un orco rival, vos y los aliados a distancia {10} tuyo (el radio de Nova de magia) ganan durante {11} s un escudo de <b>{12}</b>{13} puntos (una vez por movimiento; uno nuevo reemplaza al anterior). No se puede lanzar en el mercado, donde el clon espera oculto.",
+ "skill.throws_a_star_at_the_cursor": "Lanza una estrella al cursor (alcance {0}) que explota al llegar, al tocar un enemigo o un pilar, en área (radio {1}): <b>{2}</b>{3} de daño. Marca durante {4} s: +<b>{5}%</b> de daño recibido, acumulable hasta {6} veces. El clon lanza otra con el {7}% del daño. Si un enemigo recibe la explosión de las dos estrellas, recuperás el <b>{8}%</b> de tu maná máximo (una vez por lanzamiento).",
+ "skill.aura_of_radius_that_follows_you": "Aura de radio {0} que te sigue a vos y a tu clon durante {1} s: <b>{2}</b>{3} de daño por segundo (la del clon, el {4}%). Mientras un enemigo esté dentro de las dos a la vez, te curás el <b>{5}%</b> de tu vida máxima{6} por segundo y recuperás el <b>{7}%</b> de tu maná máximo por segundo.",
+ "levelup.illusion_orb": "Orbe de ilusiones",
+ "levelup.thin_slash_in_a_straight_line": "Tajo fino en línea recta hacia el cursor (largo {0}) que pega {1} s después. Tu clon hace otro con el {2}% del daño; si los dos alcanzan al mismo enemigo, lo ralentizan {3}% durante {4} s.",
+ "buff.twin_shield": "Escudo gemelo",
+ "buff.twin_shield_soulmate_absorbs_the_next": "<b>Escudo gemelo</b> (Alma gemela)<br>Absorbe los próximos <b>{0}</b> de daño.<br>Restante: {1} s",
+ "buff.magic_nova_damages_enemies_near_you": "<b>Nova de magia</b><br>Daña a los enemigos cerca tuyo y de tu clon. Si un enemigo está dentro de las dos auras, te curás y recuperás maná.<br>Restante: {0} s",
+ "passive.not_in_the_market": "No en el mercado",
+ "float.plus_shield": "+{0} escudo"
+});

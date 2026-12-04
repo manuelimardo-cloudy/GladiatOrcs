@@ -68,3 +68,50 @@ function potBubbleTick(dtGame){const dt=dtGame/TS;
  for(const[pl,b]of PBV)if(!PL.includes(pl)){kill(b);PBV.delete(pl)}}
 // Replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX,{potcast(i){onPl(i,p=>{potBalls(p,34,1.5);decal('wave',p.x,p.z,2.4,0xff3828,{from:.2,life:.45,follow:p});glow(p.x,1.2,p.z,0xff5040,{size:3,life:.25})})}});
+classHooks({tick:alcTick,fxTick:smokeTick,reset:alcReset});
+defClass(7,{skill:alcSkill,pose:['raise','raise','raise']});
+defSpeed(pl=>1+potMsOf(pl));
+defDamage({in:()=>P.warT>0?1-warCut():1});
+defShield(numShield('potSh',{order:6,color:'#ff9a8a',vfx:2}));
+defStatus({fields:{alcT:0,alcN:0},holds:['alcT'],onClear:e=>{e.alcN=0},tick:alcStatus,mul:alcStk});
+defClass(7,{attack:alcAttack});
+defAttackSpeed(()=>warAs());
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(7,{tips:({ALC,ARENA_SETTINGS,D,sk,f,apx})=>[
+[tl('skill.healing_potion'),tl('skill.throws_a_potion_at_the_cursor',[ALC.rng,ALC.heal.r,rt(ALC.heal.dur),Math.round(ALC.heal.dur/ALC.heal.tick),f(ALC.heal.pct*100*arHeal()),apx(ALC.heal.apHeal,arHeal()),rt(ALC.heal.tick)])],
+[tl('skill.stun_potion'),tl('skill.throws_a_potion_at_the_cursor_2',[ALC.rng,rt(ALC.stun.dur),ALC.stun.r,nr(D(ALC.stun.damage,ALC.stun.ap)*sk),apTxt(ALC.stun.ap*sk),nr(ARENA_SETTINGS.controls*100),ALC.passive.stunStacks])],
+[tl('skill.war_potion'),tl('skill.throws_a_potion_at_the_cursor_3',[ALC.rng,ALC.war.r,nr((ARENA.on?ARENA_SETTINGS.potionWarReduction:ALC.war.cut)*100),nr(ALC.war.as*100),nr(ALC.war.dmg*100),rt(ALC.war.dur),nr(potShield(ALC.war)),apTxt(ALC.war.shieldAp*arHeal()),dec(potSpeed(ALC.war)*100),apTxt(ALC.war.msAp*100)])]]});
+defClass(7,{basicTip:()=>tl('levelup.throws_a_potion_that_flies_slowly',[ALC.min,ALC.rng,String(ALC.basic.r).replace('.',I18N.dec),String(ALC.passive.slow*100).replace('.',I18N.dec),ALC.passive.dur,ALC.passive.stunStacks])});
+defClass(7,{weaponName:'levelup.alchemy_potions'});
+
+// Aim preview: each potion lands on a ground circle of its own radius.
+function alchemyAimSpec(skillIndex) {
+  const potion = [ALC.heal, ALC.stun, ALC.war][skillIndex];
+  return { def: ALC.def, max: ALC.rng, r: nv(potion, skillIndex).r, c: POTC[skillIndex + 1] };
+}
+
+// Aim spec of the basic attack (a thrown potion that lands at the cursor); used by the touch controls.
+function alchemyBasicAimSpec() {
+  return { min: ALC.min, max: ALC.rng, r: lvAt(ALC.basic, 1).r, c: POTC[0] };
+}
+
+defClass(7, {
+  mesh: 12,
+  look: { hair: 1 },
+  // Adds the potion satchel to the figure.
+  dress: (orc, torso) => alchemyBag(torso),
+  aim: alchemyAimSpec,
+  basicAim: alchemyBasicAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(7,{passive:{ic:'🧪',n:tl('passive.potions'),d:()=>tl('passive.each_attack_potion_that_hits_stacks',[ALC.passive.stunStacks,String(+(ALC.passive.slow*100).toFixed(2)).replace('.',I18N.dec),ALC.passive.dur,ALC.passive.dotStacks,nr(ALC.passive.dotDamage),dec(100*ALC.passive.dotAp)])}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(15,(L,s,f1)=>{
+ if(P.tempDmgT>0)L.push({id:'td',ic:'🗡',n:tl('buff.damage_potion'),v:'+'+P.tempDmg,t:P.tempDmgT,T:60*TS,c:'#ff8a50',tip:tl('buff.damage_potion_damage_remaining_s',[P.tempDmg,s(P.tempDmgT)])});
+ if(P.berserk>0)L.push({id:'bk',ic:'🔥',n:tl('buff.berserker'),v:'+15',t:P.berserk,T:90*TS,c:'#ff5a4a',tip:tl('buff.berserker_elixir_15_damage_and_30',[s(P.berserk)])});});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(19,(L,s,f1)=>{
+ if(P.warT>0){const c=warC();L.push({id:'war',ic:'⚗️',n:tl('skill.war_potion'),v:'+'+nr(c.dmg*100)+'%',t:P.warT,T:P.warD,c:'#ff5040',tip:tl('buff.war_potion_you_take_damage_and',[nr(warCut()*100),nr(c.as*100),nr(c.dmg*100),nr(potMsOf(P)*100),P.potSh>0?tl('buff.shield_absorbs_next',[nr(P.potSh)]):tl('buff.shield_already_broken'),s(P.warT)])})}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(55,(L,s,f1)=>{
+ if(P.pvpE&&P.pvpE.alcT>0){const e=P.pvpE,A=ALC.passive,k=alcStk(e);L.push({id:'alc',ic:'⚗️',n:tl('buff.potions')+(e.alcN|0),v:'−'+nr((1-k)*100)+'%',t:e.alcT,T:A.dur*TS,c:'#b0e060',tip:tl('buff.alchemy_potions_charges_movement_speed_each',[e.alcN|0,nr((1-k)*100),(e.alcN|0)>=A.dotStacks?tl('buff.with_or_more_charges_you_take',[A.dotStacks]):tl('buff.with_or_more_charges_you_would',[A.dotStacks]),s(e.alcT)])})}});

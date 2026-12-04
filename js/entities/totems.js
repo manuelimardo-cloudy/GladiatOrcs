@@ -104,7 +104,49 @@ function totProxy(t){return{tot:t,pvp:1,id:-100-(t.nid||(t.nid=++PID)),ti:-1,g:t
  get gone(){return !TO.includes(t)||t.hp<=0||!ARENA.on||state!='play'},
  get dead(){return this.gone||!P||ally(P,t.ow)||/^s\d/.test(TSRC||'')},set dead(v){},
  get hp(){return t.hp},set hp(v){},get max(){return t.hpm},set max(v){}}}
-function totHurt(e,d,crit,q,hk){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P)*bardBoost(P)*consDmg(P.pvpE);t.hp-=d;t.fl=.1;
+function totHurt(e,d,crit,q,hk){const t=e.tot;if(q||e.dead||ARENA.frz>0)return;d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*outMult(P,e,q,true);t.hp-=d;t.fl=.1;
  burst(V(t.x,1,t.z),0xffd070,3);if(hk)hitFx(e,hk,crit===true,t.hp<=0);else SFX.hit();pop(V(t.x,1.5,t.z),Math.round(d),crit?'#ffd24a':'',crit?'crit':'');
  if(t.hp<=0){t.life=0;burst(V(t.x,1,t.z),TOTC[t.k],18);SFX.die()}}
 
+classHooks({end:totemEnd,down:totemOrphan});
+defClass(1,{skill:totem,pose:['raise','raise','raise']});
+defSpeed(pl=>1+totemMs(pl));
+// Common end of the three totem tooltips.
+const totemTip=()=>tl('skill.you_can_have_as_many_as',[ARENA.on?tl('skill.it_has_health_and_rivals_can',[nr(totemHp())]):'',dec(TOTEMS.deathDelay)]);
+// Empowered version of a totem (Totemic fury passive), c = its level block.
+const furyTip=(c,text)=>tl('skill.empowered_totem',[TOTEMS.passive.every,text,dec(c.empowered.health),ARENA.on?' (<b>'+nr(totemHpMul(c,1))+'</b>)':tl('skill.matters_in_arena'),ARENA.on?tl('skill.empowered_blocks'):'']);
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(1,{tips:({TOTEMS,ARENA_SETTINGS,D,f,apx})=>[
+[tl('skill.fire_totem'),tl('skill.lasts_s_fires_a_projectile_every',[f(TOTEMS.fire.dur),rt(TOTEMS.fire.every),f(TOTEMS.fire.range),nr(D(TOTEMS.fire.damage,TOTEMS.fire.ap)),apTxt(TOTEMS.fire.ap),totemTip()+furyTip(TOTEMS.fire,tl('skill.empowered_fire',[f(TOTEMS.fire.empowered.novaRadius),nr(D(TOTEMS.fire.empowered.novaDamage,TOTEMS.fire.empowered.apNova)),apTxt(TOTEMS.fire.empowered.apNova),nr(100*TOTEMS.fire.empowered.slow),rt(TOTEMS.fire.empowered.slowDur),nr(100*TOTEMS.fire.empowered.damage),nr(fireTotemDmg(TOTEMS.fire,1)),nr(100*TOTEMS.fire.empowered.speed),dec(fireTotemRate(TOTEMS.fire,1))]))])],
+[tl('skill.healing_totem'),tl('skill.lasts_s_heals_of_max_health',[rt(TOTEMS.healer.dur),f(100*TOTEMS.healer.heal*arHeal()),apx(TOTEMS.healer.apHeal,arHeal()),f(TOTEMS.healer.radius),totemTip()+furyTip(TOTEMS.healer,tl('skill.empowered_healer',[f(healTotemNova(TOTEMS.healer.empowered)),apTxt(TOTEMS.healer.empowered.apNova*arHeal()),f(TOTEMS.healer.empowered.novaRadius),nr(100*TOTEMS.healer.empowered.boost)]))])],
+[tl('skill.stone_claw_totem'),tl('skill.lasts_s_each_ally_in_radius',[rt(TOTEMS.stone.dur),f(TOTEMS.stone.radius),f((TOTEMS.stone.shield+apAdd(TOTEMS.stone.apShield))*arHeal()),apTxt(TOTEMS.stone.apShield*arHeal()),totemTip()+furyTip(TOTEMS.stone,tl('skill.empowered_stone',[f(TOTEMS.stone.empowered.novaRadius),rt(TOTEMS.stone.empowered.stun),ARENA.on?tl('skill.against_players_lasts',[nr(ARENA_SETTINGS.controls*100)]):'',nr(D(TOTEMS.stone.empowered.damage,TOTEMS.stone.empowered.ap)),apTxt(TOTEMS.stone.empowered.ap)]))])]]});
+defClass(1,{weaponName:'levelup.shaman_mace'});
+
+// Aim preview of the totem skills: the placement ring is the usual reach, or the nova radius (in gold) when the next totem comes out empowered.
+function totemAimSpec(skillIndex) {
+  const stats = nv(totemBlock(skillIndex), skillIndex);
+  const nextIsEmpowered = totemNext(LP);
+  let radius = skillIndex ? stats.radius : stats.range;
+  if (nextIsEmpowered) {
+    radius = stats.empowered.novaRadius;
+  }
+  return {
+    def: TOTEMS.place.def,
+    max: TOTEMS.place.max,
+    r: radius,
+    c: nextIsEmpowered ? TOTEM_EM.gold : TOTC[skillIndex],
+  };
+}
+
+defClass(1, {
+  mesh: 9,
+  look: { shaman: 1 },
+  aim: totemAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(1,{passive:{ic:'🗿',n:tl('passive.totemic_fury'),d:()=>{const c=TOTEMS.passive;return tl('passive.every_nth_totem_comes_out_empowered',[c.every,dec(100*c.speed),c.maxStacks,dec(100*c.speed*c.maxStacks),c.speedDur,totemNext(P)?tl('passive.the_next_totem_is_empowered'):tl('passive.empowered_in_totems',[c.every-(P.tfN|0)]),dec(100*totemMs(P)),ARENA.on?tl('passive.in_arena_empowered_blocks'):''])},st:p=>p.tfS>0||p.tfN>0?{v:(totemNext(p)?'⚡':'')+(p.tfS>0?'×'+p.tfS:''),f:((p.tfN|0)+1)/TOTEMS.passive.every}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(9,(L,s,f1)=>{
+ if(P.w==1&&P.tfS>0){const c=TOTEMS.passive,v=dec(100*totemMs(P));L.push({id:'tf',ic:'🗿',n:tl('buff.totemic_fury',[P.tfS]),v:'+'+v+'%',t:null,c:'#ffd860',tip:tl('buff.totemic_fury_movement_speed_per_totem',[P.tfS,c.maxStacks,v,dec(100*c.speed),c.speedDur])})}
+ if(P.inHeal){const t=P.inHeal,c=t.c||nv(TOTEMS.healer,1,t.ow||P),rate=healTotemRate(c,t.em,P,t.ow||P);L.push({id:'th',ic:'💚',n:tl('skill.healing_totem')+(t.em?' ⚡':''),v:'+'+f1(rate)+'/s',t:t.life,T:t.life_total,c:'#4cd964',tip:tl('buff.healing_totem_you_heal_health_per',[f1(rate),nr(rate*t.life/TS),s(t.life)])})}
+ if(P.inStone){const t=P.inStone,c=t.c||nv(TOTEMS.stone,2,t.ow||P),rate=(c.shield+apAdd(c.apShield,t.ow||P))*arHeal()*TS/(t.life_total||c.dur*TS);L.push({id:'ts',ic:'🪨',n:tl('buff.stone_claw'),v:'+'+f1(rate)+'/s',t:t.life,T:t.life_total,c:'#9aa0a8',tip:tl('buff.stone_claw_totem_you_gain_shield',[f1(rate),nr(rate*t.life/TS),s(t.life)])})}});

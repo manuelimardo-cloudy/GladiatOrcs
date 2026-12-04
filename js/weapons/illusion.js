@@ -184,3 +184,50 @@ Object.assign(VX,{
  illuland(x,z,r){decal('wave',x,z,r,PINK,{from:.2,life:.45});spray(x,1.1,z,PINKL,14,6)},
  starboom(x,z,r){explosion(x,z,r,0xff60b0,0xffe8f6);decal('rune',x,z,r*.8,PINK,{life:.7,spin:6,from:.3});for(let i=0;i<10;i++){const a=i*PI/5;streak(x,1,z,i%2?0xffffff:PINK,Math.cos(a)*11,rnd(1,6),Math.sin(a)*11,{life:.35,w:.08})}},
  novacast(x,z,r){decal('wave',x,z,r,0xc070ff,{from:.1,life:.5});decal('rune',x,z,r*.6,PINK,{life:.8,spin:3,from:.3})}});
+classHooks({end:illuEnd,tick:illuTick,reset:illuReset});
+defClass(13,{skill:illuSkill,pose:['raise','raise','shout'],guard:i=>{if(i==0&&state=='shop'){if(P===LP)pop(P.p,lk('passive.not_in_the_market'),'#c9a0ff');return true}}});
+defDamage({out:(A,e)=>illuAmp(e)});
+defShield(hpShield('soul',{order:7,color:'#d8a0ff',vfx:1}));
+defStatus({fields:{slowI:0,starT:0,starN:0},holds:['slowI'],tick:illuStatus,slow:e=>e.slowI>0?ILLUSION.cut.slow:null});
+defClass(13,{attack:illuAttack});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(13,{tips:({ILLUSION,lv,CL,sk,f,apx})=>[
+[tl('skill.soulmate'),tl('skill.summon_at_the_cursor_max_an',[ILLUSION.clone.max,nr(ILLUSION.clone.dm*100),Math.round(ILLUSION.clone.manaMover),Math.round(MC_LV[13][0][lv-1]),f(ILLUSION.clone.strikeVel),f(ILLUSION.clone.strikeWidth),f(ILLUSION.clone.strikeRadius),nr((ILLUSION.clone.strike+apAdd(ILLUSION.clone.strikeAp))*sk),apTxt(ILLUSION.clone.strikeAp*sk),f(ILLUSION.clone.manaOrc*100),f(ILLUSION.nova.radius),rt(ILLUSION.clone.shieldDur),nr(soulAmount(CL)),apTxt(ILLUSION.clone.shieldAp*arHeal())])],
+[tl('skill.shooting_star'),tl('skill.throws_a_star_at_the_cursor',[ILLUSION.star.range,f(ILLUSION.star.radius),nr((ILLUSION.star.damage+apAdd(ILLUSION.star.ap))*sk),apTxt(ILLUSION.star.ap*sk),rt(ILLUSION.star.dur),nr(ILLUSION.star.extra*100),ILLUSION.star.max,nr(CL.dm*100),f(ILLUSION.star.mana*100)])],
+[tl('skill.magic_nova'),tl('skill.aura_of_radius_that_follows_you',[ILLUSION.nova.radius,rt(ILLUSION.nova.dur),nr((ILLUSION.nova.damage+(P.ap||0)*ILLUSION.nova.ap)*sk),apTxt(ILLUSION.nova.ap*sk),nr(CL.dm*100),f(ILLUSION.nova.heal*100*arHeal()),apx(ILLUSION.nova.apHeal,arHeal()),f(ILLUSION.nova.mana*100)])]]});
+defClass(13,{basicTip:()=>tl('levelup.thin_slash_in_a_straight_line',[ILLUSION.cut.len,rt(ILLUSION.cut.delay),nr(nv(ILLUSION.clone,0).dm*100),nr((1-ILLUSION.cut.slow)*100),rt(ILLUSION.cut.slowDur)])});
+defClass(13,{weaponName:'levelup.illusion_orb'});
+
+// Aim preview: the clone is a small ground circle, the star is a ground circle at its fixed range. Returns null for the last skill.
+function illusionAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const clone = nv(ILLUSION.clone, 0);
+    return { def: clone.def, max: clone.max, r: 0.8, c: 0xff8ac8 };
+  }
+  if (skillIndex === 1) {
+    const star = nv(ILLUSION.star, 1);
+    return { def: star.range, max: star.range, r: star.radius, c: 0xff8ac8 };
+  }
+  return null;
+}
+
+// Mana cost override: moving an existing clone costs less than summoning it. Returns null otherwise (table value).
+function illusionSkillCost(skillIndex, level) {
+  const isMovingClone = skillIndex === 0 && P && P.clOn;
+  if (!isMovingClone) {
+    return null;
+  }
+  return Math.round(lvAt(ILLUSION.clone, level).manaMover);
+}
+
+defClass(13, {
+  mesh: 18,
+  aim: illusionAimSpec,
+  cost: illusionSkillCost,
+});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(13,(L,s,f1)=>{
+ if(P.soul&&P.soul.hp>0){const k=P.soul;L.push({id:'soul',ic:'🫧',n:tl('buff.twin_shield'),v:''+nr(k.hp),t:k.t,T:k.dur,c:'#c070ff',tip:tl('buff.twin_shield_soulmate_absorbs_the_next',[nr(k.hp),s(k.t)])})}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(54,(L,s,f1)=>{
+ if(P.nvT>0)L.push({id:'nova',ic:'🌌',n:tl('skill.magic_nova'),v:'',t:P.nvT,T:nv(ILLUSION.nova,2).dur*TS,c:'#e090ff',tip:tl('buff.magic_nova_damages_enemies_near_you',[s(P.nvT)])});});

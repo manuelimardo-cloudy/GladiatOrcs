@@ -1,0 +1,13 @@
+// en texts of the illusion class (key -> text). {0},{1}... are filled in by T().
+Object.assign(I18N.dict.en,{
+ "skill.summon_at_the_cursor_max_an": "Summon at the cursor (max. {0}) an immobile, indestructible clone that does not disappear on its own (in the arena it goes away at the start of each round). It repeats your basic attack, Shooting Star and Magic Nova toward where you aim, with <b>{1}%</b> of the damage. Use it again to move it (<b>{2}</b> mana; summoning it costs <b>{3}</b>). When moved (not when summoned) it travels to the new point at {4} units per second and hits, the moment it collides with them, all enemies along its path (half-width {5}) and, on arrival, those where it lands (radius {6}); it can be dodged. Only once per enemy: <b>{7}</b>{8} damage. For each rival orc that this hit takes health from, you recover <b>{9}%</b> of your max mana. If that hit takes health or shield from a rival orc, you and allies within distance {10} of you (the Magic Nova radius) gain a shield of <b>{12}</b>{13} points for {11} s (once per move; a new one replaces the previous one). Cannot be cast in the market, where the clone waits hidden.",
+ "skill.throws_a_star_at_the_cursor": "Throws a star at the cursor (range {0}) that explodes on arrival, on touching an enemy or a pillar, in an area (radius {1}): <b>{2}</b>{3} damage. Marks for {4} s: +<b>{5}%</b> damage taken, stackable up to {6} times. The clone throws another with {7}% of the damage. If an enemy is hit by the explosion of both stars, you recover <b>{8}%</b> of your max mana (once per cast).",
+ "skill.aura_of_radius_that_follows_you": "Aura of radius {0} that follows you and your clone for {1} s: <b>{2}</b>{3} damage per second (the clone's, {4}%). While an enemy is inside both at the same time, you heal <b>{5}%</b> of your max health{6} per second and recover <b>{7}%</b> of your max mana per second.",
+ "levelup.illusion_orb": "Illusion Orb",
+ "levelup.thin_slash_in_a_straight_line": "Thin slash in a straight line toward the cursor (length {0}) that lands {1} s later. Your clone does another with {2}% of the damage; if both hit the same enemy, they slow it {3}% for {4} s.",
+ "buff.twin_shield": "Twin Shield",
+ "buff.twin_shield_soulmate_absorbs_the_next": "<b>Twin Shield</b> (Soulmate)<br>Absorbs the next <b>{0}</b> damage.<br>Remaining: {1} s",
+ "buff.magic_nova_damages_enemies_near_you": "<b>Magic Nova</b><br>Damages enemies near you and your clone. If an enemy is inside both auras, you heal and recover mana.<br>Remaining: {0} s",
+ "passive.not_in_the_market": "Not in the market",
+ "float.plus_shield": "+{0} shield"
+});

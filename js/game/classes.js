@@ -9,12 +9,16 @@ const SK_MAX=CHARACTER.levelMaxAbility;
 const lvCheck=(v,name)=>{if(v.length!==SK_MAX||v.some(x=>typeof x!='number'||!isFinite(x)))throw Error('balance_orcs.js: '+name+' must be a list of '+SK_MAX+' numbers (one per level)')};
 function lvInit(o,name){for(const k of Object.keys(o)){const v=o[k];if(k=='_lv')continue;
  if(Array.isArray(v)){lvCheck(v,name+'.'+k);(o._lv||(o._lv={}))[k]=v;o[k]=v[0]}else if(v&&typeof v=='object')lvInit(v,name+'.'+k)}}
-for(const[name,o]of Object.entries({'AXE':AXE,'TRANCE':TRANCE,'TOTEMS':TOTEMS,'BOW':BOW,'DRUID.roots':DRUID.roots,'DRUID.rejuvenate':DRUID.rejuvenate,
- 'STONESKIN':STONESKIN,'CLAWS':CLAWS,'SHIELD_BASH':SHIELD_BASH,'DEFLECT':DEFLECT,'GCIR':GCIR,'DSTANCE':DSTANCE,'FIRE.big':FIRE.big,'FIRE.nova':FIRE.nova,'FIRE.feet':FIRE.feet,
- 'ALC.heal':ALC.heal,'ALC.stun':ALC.stun,'ALC.war':ALC.war,'HAMMER':HAMMER,'SPEAR.lunge':SPEAR.lunge,'SPEAR.multi':SPEAR.multi,'SPEAR.charge':SPEAR.charge,
- 'ICE.wave':ICE.wave,'ICE.blizzard':ICE.blizzard,'ICE.cube':ICE.cube,'NECRO.shield':NECRO.shield,'NECRO.skel':NECRO.skel,'NECRO.hook':NECRO.hook,
- 'DAGGERS.blade':DAGGERS.blade,'DAGGERS.stealth':DAGGERS.stealth,'DAGGERS.slash':DAGGERS.slash,'ILLUSION.clone':ILLUSION.clone,'ILLUSION.star':ILLUSION.star,'ILLUSION.nova':ILLUSION.nova,
- 'WARLOCK.ball':WARLOCK.ball,'WARLOCK.detonate':WARLOCK.detonate,'WARLOCK.jump':WARLOCK.jump,'WINDBLADE.clone':WINDBLADE.clone,'WINDBLADE.cuts':WINDBLADE.cuts,'WINDBLADE.jump':WINDBLADE.jump,'BARD.war':BARD.war,'BARD.heal':BARD.heal,'BARD.dance':BARD.dance,'BARD.drums':BARD.drums,'BARD.leap':BARD.leap,'PRIEST.orb':PRIEST.orb,'PRIEST.shield':PRIEST.shield,'PRIEST.nova':PRIEST.nova,'MUD.exposure':MUD.exposure,'MUD.charge':MUD.charge,'MUD.tide':MUD.tide,'ARENA_SETTINGS':ARENA_SETTINGS}))lvInit(o,name);
+// Turns the per-level lists of every registered balance table (defBalance in balance_orcs.js) into skill levels.
+for (const [name, { table, levelledKeys }] of Object.entries(BALANCE_TABLES)) {
+  if (!levelledKeys) {
+    lvInit(table, name);
+    continue;
+  }
+  for (const key of levelledKeys) {
+    lvInit(table[key], name + '.' + key);
+  }
+}
 const lvClamp=n=>Math.min(SK_MAX,Math.max(1,n|0));
 // Block o (and its nested blocks) with the values of level n.
 const LV_CACHE=new Map();
@@ -25,8 +29,31 @@ function lvAt(o,n){n=lvClamp(n);if(n==1||!o||typeof o!='object')return o;let c=L
 const skLv=(i,pl=P)=>lvClamp(pl&&pl.up?pl.up[i]:1);
 const nv=(o,i,pl=P)=>lvAt(o,skLv(i,pl));
 
-// What each weapon is (not balance), same order as CLASSES.
-const WPN_KIND=[{},{},{bow:1},{druid:1},{claw:1},{shield:1},{fire:1},{alc:1},{},{spear:1},{ice:1},{necro:1},{dagger:1},{illu:1},{lock:1},{wind:1},{bard:1},{priest:1},{mud:1}];
+// Class tables by weapon number. The blocks in balance_orcs.js (defClassBalance) are keyed by id; each one carries its permanent
+// network number ("wire"), and the arrays below are built from them in wire order, so the rest of the engine keeps indexing by P.w.
+// Class ids ordered by wire number; throws when wire numbers repeat or leave a gap (the engine indexes arrays by wire).
+function classIdsByWire() {
+  const ids = [];
+  for (const [id, block] of Object.entries(CLASS_BALANCE)) {
+    if (ids[block.wire] !== undefined) {
+      throw Error('balance_orcs.js: classes "' + ids[block.wire] + '" and "' + id + '" share wire number ' + block.wire);
+    }
+    ids[block.wire] = id;
+  }
+  for (let wire = 0; wire < ids.length; wire++) {
+    if (ids[wire] === undefined) {
+      throw Error('balance_orcs.js: no class has wire number ' + wire + ' (wire numbers must be 0..' + (ids.length - 1) + ' without gaps)');
+    }
+  }
+  return ids;
+}
+const CLASS_IDS = classIdsByWire();
+// Weapon number of a class id (the inverse of CLASS_IDS).
+const classWire = id => CLASS_BALANCE[id].wire;
+const CLASSES = CLASS_IDS.map(id => CLASS_BALANCE[id].stats);
+const CLASS_DIFFICULTY = CLASS_IDS.map(id => CLASS_BALANCE[id].difficulty);
+const ABILITIES = CLASS_IDS.flatMap(id => CLASS_BALANCE[id].abilities);
+const WPN_KIND = CLASS_IDS.map(id => CLASS_BALANCE[id].kind);
 const WPN=CLASSES.map((c,i)=>{const[,aps,arc,rng,ms,as,vamp,sm]=c;return{arc,rng,cd:TS/aps,ms,as,vamp,sm,...WPN_KIND[i]}});
 const DIFFICULTY_IDS=['easy','normal','hard','expert'];
 if(CLASS_DIFFICULTY.length!==CLASSES.length||CLASS_DIFFICULTY.some(d=>!DIFFICULTY_IDS.includes(d)))throw Error('balance_orcs.js: CLASS_DIFFICULTY must have one of '+DIFFICULTY_IDS.join(', ')+' for each of the '+CLASSES.length+' classes');

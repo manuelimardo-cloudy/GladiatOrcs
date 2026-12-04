@@ -47,7 +47,7 @@ function upd(dt){
  rjTick(dt);SPARKS.tick(dt);
  slTick(dt);totemsTick(dt);projTick(dt);
  if(state=='shop')marketTick();
- enemiesTick(dt);collide();kbTick(dt);wallTick(dt);necroTick(dt);dagWorldTick(dt);
+ enemiesTick(dt);collide();kbTick(dt);wallTick(dt);classLateTick(dt);
  waveTick(dt);healTick(dt);
  hud()}
 // Enemy arrows hitting players, then totem fireballs and druid orbs hitting enemies.
@@ -77,7 +77,7 @@ function blindMove(e,dt){const ep=e.g.position,o=nearest(PL,ep,pl=>pl.down?null:
  const sf=(e.slow>0?CHARACTER.slowLight:1)*(e.chill>0?ICE.chill.slow:1)*iceStk(e)*alcStk(e)*(e.slowBd>0?e.slowBdk:1)*(e.prSlow>0?e.prSlowK:1)*(e.mudSlow>0?e.mudSlowK:1)*.7;e.g.rotation.y=Math.atan2(mx,mz);
  const a=avoid(e,ep,e.cr,mx,mz,e.bs,d,o),u=steer(e,a.x,a.z);return tryMove(e,ep,e.cr,u.x*e.t.sp*dt*sf,u.z*e.t.sp*dt*sf)}
 // One enemy's simulation step, run as its target player (P).
-function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.slowH=(e.slowH||0)-dt;e.slowF=(e.slowF||0)-dt;e.root=(e.root||0)-dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);tickPoison(e,dt);dotTick(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);bardStatus(e,dt);priestStatus(e,dt);mudStatus(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);hitSquash(e);
+function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.dz=Math.max(0,Math.min(e.dz||0,e.stun)-dt);e.slow2=(e.slow2||0)-dt;e.root=(e.root||0)-dt;statusTick(e,dt);tickPoison(e,dt);dotTick(e,dt);if(e.dead)return;e.sw=Math.max(0,e.sw-dt);rageTick(e,dt);setFlash(e,e.fl>0);hitSquash(e);
   if(e.t.crate||DEV.passive){e.stun=e.dz=0;enemyBar(e,ep,enemyVis(e,ep));return}
   // A started melee swing always lands on its target (apT), even if it walked out of range; stun, stealth and dash still avoid it.
   if(e.ap>0){e.ap-=dt;if(e.ap<=0){e.atk=NPC_ABILITIES.melee.every*TS;const o=e.apT;if(PL.includes(o))withP(o,()=>{if(!(P.stl>0)&&!P.down){necroFocus(e);hurtP(e.dmg*consDmg(e),'melee')}});else if(o)skelDamage(o,e.dmg*consDmg(e),'#fff');e.apT=null}}
@@ -89,7 +89,7 @@ function enemyStep(e,dt){const ep=e.g.position;e.fl-=dt;e.atk-=dt;e.slow-=dt;e.d
   if(e.sil>0){if(e.ws){if(e.t.mino)minoEnd(e);else cancelW(e)}if(e.ls==1)endLeap(e,NPC_ABILITIES.slimeJump.cooldownInterrupted*TS)}
   const busy=!e.kb&&!(e.sil>0)&&(e.t.bomb||e.t.spec||e.t.scorp||e.t.shade||e.t.mino)&&(!blind||e.ws)&&!(e.fear>0)?specialAI(e,dt):false;if(e.dead)return;
   if(e.kb){e.ap=0;if(e.stun>0)e.stun-=dt}else if(busy){}else if(e.t.slime&&e.ls==2)leapStep(e,dt);else if(e.stun>0){e.stun-=dt;e.ap=0;if(e.ls==1)endLeap(e,NPC_ABILITIES.slimeJump.cooldownInterrupted*TS)}else if(e.fear>0){e.ap=0;mov=wlkFlee(e,dt)}else if(e.ls==1)leapStep(e,dt);else if(blind){mov=blindMove(e,dt)}else{const dx=P.p.x-ep.x,dz=P.p.z-ep.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);if(e.t.slime){e.lc-=dt;if(!e.ls&&e.lc<=0&&!(e.sil>0)&&d<NPC_ABILITIES.slimeJump.distMax&&d>NPC_ABILITIES.slimeJump.distMin&&!(e.root>0))startLeap(e)}
-   let mx=dx/d,mz=dz/d;const sf=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?CHARACTER.slowMedium:e.slow>0?CHARACTER.slowLight:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGGERS.blade.slow:1,e.slowI>0?ILLUSION.cut.slow:1,e.slowW>0?e.slowWk??WARLOCK.jump.trailSlow:1,e.slowC>0?e.slowCk??WINDBLADE.clone.slow:1,e.slowF>0?e.slowFk:1,e.slowBd>0?e.slowBdk:1,e.prSlow>0?e.prSlowK:1,e.mudSlow>0?e.mudSlowK:1)*iceStk(e)*alcStk(e)*(e.root>0?0:1)*(enraged(e)?NPC_ABILITIES.bruteFury.vel:1),reach=e.cr+bodyR(P)+.25;
+   let mx=dx/d,mz=dz/d;const sf=moveSlow(e)*(e.root>0?0:1)*(enraged(e)?NPC_ABILITIES.bruteFury.vel:1),reach=e.cr+bodyR(P)+.25;
    const nv=navDir(e,ep,P.p.x,P.p.z,d,dt),hold=nv===NAV_HOLD;if(nv&&!hold){mx=nv.x;mz=nv.z;e.g.rotation.y=Math.atan2(mx,mz)}
    let w=1;if(e.t.rg){const rr0=Math.hypot(ep.x,ep.z);w=blocked(ep,P.p)?1:d>NPC_ABILITIES.retreat.approach?1:kite(e,d,rr0<AR-2,dt)?-NPC_ABILITIES.retreat.speed:0}
    const want=sf>0&&!hold&&(e.t.rg?w!=0:d>reach&&!(e.ap>0));

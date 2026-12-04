@@ -5,6 +5,7 @@
     "dev": "vite --open",
     "start": "vite --open",
     "showcase": "node scripts/showcase-auto.mjs --force",
+    "check:i18n": "node scripts/check_i18n.mjs",
     "sim": "node sim/run.mjs",
     "sim:report": "node sim/analyze.mjs",
     "balance:test": "node sim/balance.mjs",

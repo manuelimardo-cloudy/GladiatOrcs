@@ -17,7 +17,7 @@
 //
 //  TRANSLATIONS: name, text and active.text here are the English texts. Other languages take them from js/i18n/<lang>.js
 //    under the keys item.<id>.name, item.<id>.text, item.<id>.active (categories: shop_cat.<category id>), with the same
-//    {placeholders}. If you change a text here, update those keys too (en.js and es.js). A key that is missing falls back
+//    {placeholders}. If you change a text here, update those keys too (js/i18n/en and es). A key that is missing falls back
 //    to the text written here.
 //
 //  STATS (percentages are fractions: 0.25 = 25 %)

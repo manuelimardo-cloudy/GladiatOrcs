@@ -96,3 +96,48 @@ function iceFxTick(dt){
  for(const e of E)if(!e.dead&&!e.pvp&&(NET.role=='guest'?e.vst|0:enemyBits(e))&32)iceShell(e,e.g.position,e.cr*2.1,1.5*e.t.s,seen);
  for(const[key,m]of ISH)if(!seen.has(key)){kill(m);ISH.delete(key)}}
 function iceReset(){for(const f of IBL)kill(f.m);for(const f of IFZ)kill(f.m);for(const m of ISH.values())kill(m);IBL.length=IWQ.length=IZN.length=IFZ.length=0;ISH.clear()}
+classHooks({tick:iceTick,reset:iceReset});
+defClass(10,{skill:iceSkill,pose:['shout','raise','raise'],early:i=>{if(i==2&&P.cube>0){if(!paused&&!P.down)cubeCancel();return true}}});
+defDamage({out:(A,e)=>iceBonus(A,e)});
+defStatus({fields:{chill:0,chillIn:0,slowB:0,iceT:0},holds:['slowB','chill','chillIn','iceT'],tick:iceStatus,
+ slow:e=>Math.min(e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1),mul:iceStk});
+defClass(10,{attack:iceAttack,attackCost:()=>iceCost(),busy:()=>P.cube>0,noDash:()=>P.cube>0});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(10,{tips:({ICE,ARENA_SETTINGS,D,sk})=>[
+[tl('skill.cold_wave'),tl('skill.fires_projectiles_one_every_s_each',[ICE.wave.strikes,rt(ICE.wave.every),ICE.wave.rng,String(ICE.wave.r).replace('.',I18N.dec),nr(D(ICE.wave.damage,ICE.wave.ap)*sk),apTxt(ICE.wave.ap*sk),rt(ICE.wave.root),nr(ARENA_SETTINGS.controls*100),ICE.chill.dur,nr((1-ICE.chill.slow)*100)])],
+[tl('skill.blizzard'),tl('skill.storm_at_the_cursor_max_with',[ICE.blizzard.rng,ICE.blizzard.r,rt(ICE.blizzard.dur),nr(D(ICE.blizzard.damage,ICE.blizzard.ap)*sk),apTxt(ICE.blizzard.ap*sk),nr((1-ICE.blizzard.slow)*100),ICE.chill.dur])],
+[tl('skill.ice_cube'),tl('skill.for_s_you_are_invulnerable_and',[rt(ICE.cube.dur),rt(ICE.cube.min),ICE.cube.r,ICE.chill.dur,Math.round(ICE.cube.mana*100)])]]});
+defClass(10,{basicTip:()=>tl('levelup.throws_a_slow_ice_ball_toward',[ICE.ball.rng,String(ICE.ball.r).replace('.',I18N.dec),nr(ICE.ball.slow*100),ICE.ball.stacks,ICE.ball.slowDur,nr(ICE.passive*100),String(ICE.ball.mp*100).replace('.',I18N.dec),String(+iceCost().toFixed(1)).replace('.',I18N.dec)])});
+defClass(10,{atkMul:()=>ICE.ball.dm});
+defClass(10,{weaponName:'levelup.ice_staff'});
+
+// Aim preview: the wave is a line that keeps firing, the blizzard is a ground circle. Returns null for the cube.
+function iceAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const wave = nv(ICE.wave, 0);
+    return { line: wave.rng, wide: wave.size * 2, follow: (wave.strikes - 1) * wave.every, c: 0x90d8ff };
+  }
+  if (skillIndex === 1) {
+    const blizzard = nv(ICE.blizzard, 1);
+    return { def: blizzard.def, max: blizzard.rng, r: blizzard.r, c: 0x90d8ff };
+  }
+  return null;
+}
+
+// Glow of the third skill button while the ice cube is on.
+function iceButtonGlow(skillIndex) {
+  return skillIndex === 2 && P.cube > 0 ? '0 0 12px 3px #a0e8ff' : '';
+}
+
+defClass(10, {
+  mesh: 15,
+  aim: iceAimSpec,
+  glow: iceButtonGlow,
+  // The cube skill toggles, so holding its key must not re-cast it.
+  noRepeat: (skillIndex) => skillIndex === 2,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(10,{passive:{ic:'❄️',n:tl('passive.frost'),d:()=>tl('passive.damage_to_chilled_enemies',[nr(ICE.passive*100)])}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(31,(L,s,f1)=>{
+ if(P.cube>0)L.push({id:'cube',ic:'🧊',n:tl('skill.ice_cube'),v:'',t:P.cube,T:nv(ICE.cube,2).dur*TS,c:'#a0e8ff',tip:tl('buff.ice_cube_invulnerable_and_untargetable_you',[nr(ICE.cube.min),s(P.cube)])});});

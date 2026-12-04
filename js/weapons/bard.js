@@ -125,7 +125,7 @@ function bardAuraRecv(){P.brSpdT=P.brSpdK=P.brHotT=P.brHotL=P.brMpK=0;
 function bardDrums(){const c=nv(BARD.drums,1),dur=c.channel*TS;P.chan={k:'drums',t:dur,dur,beat:0};P.dest=null;pop(P.p,lk('float.channeling'),'#ff8ac8')}
 // Removes stun, root, fear and slows (true if there was any), then every other harmful effect.
 function bardCleanse(pl){const e=pl.pvpE;if(!e)return false;
- let had=clearHolds(e);if(e._st>0||e._fear>0||e._sil>0)had=true;e._st=e._dz=e._fear=e._sil=e.shSil=0;
+ let had=clearHolds(e);if(e._st>0||e._fear>0||e._sil>0)had=true;e._st=e._dz=e._fear=e._sil=0;
  e.dots=[];e.pz=[];e.pa=0;e.tpa=null;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.alcD=0;e.starT=e.starN=e.vulT=0;
  return had}
 function drumTick(dt){const ch=P.chan,c=nv(BARD.drums,1),e=P.pvpE;
@@ -210,7 +210,7 @@ function bardSongText(i){const sk=skillDmgMult();
  const c=nv(BARD.dance,0);return[tl('skill.movement_dance'),tl('skill.bard_dance_desc',[c.radius,nr(bardDanceK()*100),apPt(c.apSpeed),rt(c.dur),c.attacks,rt(c.attackDur),nr(BARD.leap.songCdCut*100)])]}
 const bardSongList=()=>[0,1,2].map(i=>{const[n,d]=bardSongText(i);return'<b>'+(i+1)+' · '+n+':</b> '+d}).join('<br>');
 // Tooltip of a skill key while a song is being chosen.
-function bardSongTip(i){const[n,d]=bardSongText(i);return `<b class="tip-t">${n}</b><br>${d}<br>${tl('skill.bard_song_foot',[rt(CDM[0]*cdm(0)/TS),P.up[0],SK_MAX])}`}
+function bardSongTip(i){const[n,d]=bardSongText(i);return `<b class="tip-t">${n}</b>${d}<br><span class="tip-gap"></span>${tl('skill.bard_song_foot',[rt(CDM[0]*cdm(0)/TS),P.up[0],SK_MAX])}`}
 function bardBasicText(){const c=BARD.combo,d=BARD.drum,f=BARD.finale;
  return tl('levelup.bard_combo',[nr(atkDmg()*c.dm[0]),BARD.wave.range,nr(atkDmg()*c.dm[1]),d.arc,d.radius,nr(atkDmg()*c.dm[2]),f.range,nr(f.slow*100),rt(f.slowDur),rt(c.window),rt(c.cooldown)])}
 
@@ -393,3 +393,70 @@ Object.assign(VX,{
  bardjump(x0,z0,i,r,dur){puff(x0,z0,1,0xc8b890,12);bardNotes(x0,z0,.8,BARDY,10);
   onPl(i,p=>{vobj(marker(p.x,p.z,r,.16,BARDOR,.95,.16),dur,q=>q.m.position.set(p.x,.1,p.z));decal('rune',p.x,p.z,r,BARDY,{life:dur,spin:5,from:1,alpha:.65,follow:p})})},
  bardland(x,z,r){explosion(x,z,r,0xc87a18,0xffe88a);bardWaves(x,z,r*1.1,BARDOR,BARDG);bardNotes(x,z,r,BARDY,30);quake(x,z,.3)}});
+classHooks({end:bardEnd,tick:bardTick,playerTick:bardPlayerTick,reset:bardReset});
+defClass(16,{skill:bardSkill,pose:['raise','shout',0],early:i=>{if(P.brSong&&!silenced(P)){bardSong(i);return true}},guard:i=>{if(i==2&&!bardLeapTarget()){if(P===LP)pop(P.p,lk('float.no_ally_target'),'#ffd84a');return true}}});
+defDamage({out:A=>bardBoost(A),objects:true,in:()=>1-bardCut(P)});
+defDamage({out:(A,e)=>bardVuln(e)});
+defSpeed(pl=>bardSpd(pl)*(pl.chan&&pl.chan.k=='drums'?BARD.drums.vel:1));
+defShield(numShield('brSh',{order:3,color:'#ffe88a'}));
+defStatus({fields:{slowBd:0,slowBdk:1,vulT:0,vulK:0},holds:['slowBd'],tick:bardStatus,slow:e=>e.slowBd>0?e.slowBdk:null});
+defClass(16,{attack:bardAttack});
+defAttackSpeed(()=>bardBoost(P));
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(16,{tips:({BARD})=>[
+[tl('skill.magic_song'),tl('skill.bard_song_desc',[bardSongList()])],
+[tl('skill.war_drums'),tl('skill.bard_drums_desc',[rt(BARD.drums.channel),nr(BARD.drums.vel*100),BARD.drums.radius,nr(BARD.drums.boost*100),rt(BARD.drums.boostDur),nr(BARD.drums.resist*100),rt(BARD.drums.resistDur),nr(BARD.drums.calm*100),rt(BARD.drums.calmDur)])],
+[tl('skill.musical_leap'),tl('skill.bard_leap_desc',[BARD.leap.range,rt(BARD.leap.air),nr(bardLeapRed(BARD.leap)*100),apPt(BARD.leap.apReduction),rt(BARD.leap.reductionDur),rt(BARD.leap.passDur),BARD.leap.radius,nr(BARD.leap.vulnerable*100),rt(BARD.leap.vulnerableDur),nr(BARD.leap.songCdCut*100)])]]});
+defClass(16,{basicTip:()=>bardBasicText()});
+defClass(16,{weaponName:'levelup.bard_guitar'});
+
+// Aim preview. While the songs are armed the war song is a free line; otherwise the leap previews the ally it would pick.
+function bardAimSpec(skillIndex) {
+  if (LP.brSong) {
+    if (skillIndex !== 0) {
+      return null;
+    }
+    return { line: BARD.war.length, wide: BARD.war.width, free: 1, c: 0xff8a2a };
+  }
+  if (skillIndex === 2) {
+    return { ally: 1, r: BARD.leap.radius, tg: bardLeapTarget, near: bardLeapNear, c: 0xff8a2a };
+  }
+  return null;
+}
+
+// While choosing a song the three keys show the songs (and cost nothing); returns their label keys, or null for the normal keys.
+function bardAlternateKit(player) {
+  return player.brSong ? SONG_KEYS : null;
+}
+
+// Tooltip of a skill key while choosing a song; returns null for the normal tooltip.
+function bardAlternateTip(skillIndex) {
+  return P.brSong ? bardSongTip(skillIndex) : null;
+}
+
+defClass(16, {
+  mesh: 21,
+  // The guitar hangs across the body from a mount group; the figure keeps it as userData.guitar.
+  mount: guitarMount,
+  mountKey: 'guitar',
+  aim: bardAimSpec,
+  altKit: bardAlternateKit,
+  tipAlt: bardAlternateTip,
+  bot: bardBot,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(16,{passive:{ic:'🎼',n:tl('passive.musical_sonata'),d:()=>{const c=BARD.passive,k=arHeal();return tl('passive.every_unit_hit_by_your_skills',[c.max,c.dur,dec(c.regen*k),dec(c.apRegen*100*k),dec(bardStackRegen(P)),dec(c.radius),dec(bardStacks(P)*bardStackRegen(P)),nr(bardStackMana(1)*100),nr(bardStackMana(c.max)*100),nr(bardStackMana(bardStacks(P))*100)])},st:p=>bardStacks(p)?{v:'×'+bardStacks(p),f:p.brPT/(BARD.passive.dur*TS)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(36,(L,s,f1)=>{
+ {const d=nv(BARD.drums,1);
+ if(P.brSpdT>0)L.push({id:'brsp',ic:'💃',n:tl('skill.movement_dance'),v:'+'+nr(P.brSpdK*100)+'%',t:P.brSpdT,T:BARD.dance.dur*TS,c:'#b09cff',tip:tl('buff.bard_dance',[nr(P.brSpdK*100),s(P.brSpdT)])});
+ if(P.brDance>0)L.push({id:'brat',ic:'🎸',n:tl('buff.bard_finales_name'),v:'×'+P.brDance,t:P.brDanceT,T:BARD.dance.attackDur*TS,c:'#d8a010',tip:tl('buff.bard_finales',[P.brDance,s(P.brDanceT)])});
+ if(P.brBoostT>0)L.push({id:'brbo',ic:'🥁',n:tl('buff.bard_boost_name'),v:'+'+nr(P.brBoostK*100)+'%',t:P.brBoostT,T:d.boostDur*TS,c:'#ff8ac8',tip:tl('buff.bard_boost',[nr(P.brBoostK*100),s(P.brBoostT)])});
+ if(P.brResT>0)L.push({id:'brre',ic:'🛡️',n:tl('buff.bard_resist_name'),v:nr(P.brResK*100)+'%',t:P.brResT,T:d.resistDur*TS,c:'#b8bcc4',tip:tl('buff.bard_resist',[nr(P.brResK*100),s(P.brResT)])});
+ if(P.brCalmT>0)L.push({id:'brca',ic:'👟',n:tl('buff.bard_march_name'),v:'+'+nr(P.brCalmK*100)+'%',t:P.brCalmT,T:d.calmDur*TS,c:'#9cffb0',tip:tl('buff.bard_march',[nr(P.brCalmK*100),s(P.brCalmT)])});
+ if(P.brRedT>0)L.push({id:'brrd',ic:'🎵',n:tl('buff.bard_guard_name'),v:'−'+nr(P.brRedK*100)+'%',t:P.brRedT,T:BARD.leap.reductionDur*TS,c:'#ffd84a',tip:tl('buff.bard_guard',[nr(P.brRedK*100),s(P.brRedT)])});
+ if(P.brPassT>0)L.push({id:'brpa',ic:'🌫️',n:tl('buff.bard_pass_name'),v:'',t:P.brPassT,T:BARD.leap.passDur*TS,c:'#8fdcff',tip:tl('buff.bard_pass',[s(P.brPassT)])});
+ if(P.brMpK>0)L.push({id:'brmp',ic:'🎼',n:tl('passive.musical_sonata'),v:'+'+nr(P.brMpK*100)+'%',t:null,c:'#8fdcff',tip:tl('buff.bard_sonata',[nr(P.brMpK*100)])});
+ if(P.brHotT>0)L.push({id:'brho',ic:'🎶',n:tl('skill.healing_song'),v:'+'+nr(P.brHotL),t:P.brHotT,T:BARD.heal.healDur*TS,c:'#70ff90',tip:tl('buff.bard_healing',[nr(P.brHotL),s(P.brHotT)])});
+ if(P.brSh>0)L.push({id:'brsh',ic:'🛡',n:tl('buff.bard_shield_name'),v:''+nr(P.brSh),t:P.brShT,T:BARD.heal.shieldDur*TS,c:'#ffe88a',tip:tl('buff.bard_shield',[nr(P.brSh),s(P.brShT)])});
+ if(P.brVulD>0)L.push({id:'brvu',ic:'🎯',n:tl('buff.bard_exposed_name'),v:'+'+nr(P.brVulK*100)+'%',t:P.brVulD,T:BARD.leap.vulnerableDur*TS,c:'#ff7060',tip:tl('buff.bard_exposed',[nr(P.brVulK*100),s(P.brVulD)])})}});

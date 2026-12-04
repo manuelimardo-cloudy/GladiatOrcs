@@ -74,3 +74,40 @@ function skinFx(){for(const pl of PL){const on=pl.skinOn&&!pl.down&&!pl.gone;
  if(on){const u=pl.skm.userData,k=pl.skin,w=STONESKIN.warning*TS,fast=k&&k.t<w?1+SKIN_FAST*(1-Math.max(0,k.t)/w):1;
   u.a=(u.a||0)+(u.T0==null?0:Math.max(0,T-u.T0))*SKIN_SPIN*fast;u.T0=T;
   pl.skm.position.set(pl.p.x,0,pl.p.z);pl.skm.rotation.y=u.a}else pl.skm.userData.T0=null}}
+classHooks({end:guardEnd,playerTick:guardTick});
+defClass(5,{skill:guardSkill,pose:[0,'raise','shout']});
+defDamage({in:(pl,kind)=>guardMult(kind)});
+defShield(hpShield('skin',{order:4,color:'#d8d0b8'}));
+defClass(5,{noAttack:()=>!!P.bash,onDash:()=>{P.bash=null}});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(5,{tips:({SHIELD_BASH,DEFLECT,GCIR,DSTANCE,ARENA_SETTINGS,D,sk,f})=>[
+[tl('skill.shield_bash'),tl('skill.dash_of_toward_the_cursor_stops',[f(SHIELD_BASH.dash),SHIELD_BASH.arc,f(WPN[5].rng),f(SHIELD_BASH.knockback),rt(SHIELD_BASH.stun),rt(SHIELD_BASH.wall),nr(ARENA_SETTINGS.controls*100),nr(bashDmg()),dec(100*SHIELD_BASH.healthMax*sk),nr(D(SHIELD_BASH.damage,SHIELD_BASH.ap)*sk),apTxt(SHIELD_BASH.ap*sk)])],
+[tl('skill.defensive_circle'),tl('skill.for_s_a_circle_of_radius',[rt(GCIR.dur),f(GCIR.r),nr(circleBlock(P)*100),apPt(GCIR.apBlock),nr((DEFLECT.dm-1)*100),rt(DEFLECT.wait),dec(DEFLECT.extra)])],
+[tl('skill.defensive_stance'),tl('skill.for_s_you_take_melee_damage',[rt(DSTANCE.dur),nr(stanceCut().melee*100),nr(stanceCut().proj*100),nr(stanceCut().skill*100),f((DSTANCE.regen+apAdd(DSTANCE.apHeal))*arHeal()),apTxt(DSTANCE.apHeal*arHeal())])]]});
+defClass(5,{weaponName:'levelup.guardian_shield'});
+
+// Aim preview: the cone and dash of the shield bash. Returns null for the other skills.
+function guardianAimSpec(skillIndex) {
+  if (skillIndex !== 0) {
+    return null;
+  }
+  const bash = nv(SHIELD_BASH, 0);
+  return { cone: bash.arc, r: WPN[5].rng, fwd: bash.dash, c: 0x6ab0ff };
+}
+
+defClass(5, {
+  mesh: 10,
+  anim: { shield: 1 },
+  aim: guardianAimSpec,
+  // Melee hits of the guardian freeze the screen with the shield's own hit-stop value.
+  holdAt: () => HIT_FX.hold.shieldAt,
+});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(12,(L,s,f1)=>{
+ if(P.skin&&P.skin.hp>0){const k=P.skin;L.push({id:'ss',ic:'🪨',n:tl('skill.stoneskin'),v:''+nr(k.hp),t:k.t,T:k.dur,c:'#c8b890',tip:tl('buff.stoneskin_absorbs_the_next_damage_when',[nr(k.hp),rt(STONESKIN.warning),s(k.t)])})}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(20,(L,s,f1)=>{
+ if(P.dstT>0){const c=stanceCut(),h=f1(P.dstH*arHeal());L.push({id:'ds',ic:'🛡️',n:tl('skill.defensive_stance'),v:'+'+h+'/s',t:P.dstT,T:nv(DSTANCE,2).dur*TS,c:'#ffd860',tip:tl('buff.defensive_stance_melee_damage_projectile_damage',[nr(c.melee*100),nr(c.proj*100),nr(c.skill*100),h,s(P.dstT)])})}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(57,(L,s,f1)=>{
+ if(inGuardCircle(P))L.push({id:'gc',ic:'🔵',n:tl('skill.defensive_circle'),v:'−'+nr(guardBlock(P)*100)+'%',t:null,c:'#6ab0ff',tip:tl('buff.defensive_circle_blocks_of_the_damage',[nr(guardBlock(P)*100)])});});

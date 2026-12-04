@@ -61,7 +61,7 @@ function chargeMs(ux,uz){if(!(P.emb>0))return 0;const c=nv(SPEAR.charge,2),min=M
   if(d<c.seek&&dx*ux+dz*uz>=d*min)return c.msIn}
  return c.ms}
 // Runs after the player's movement. Bumping into an enemy while moving spends the charge on a stunning spin.
-function chargeTick(dt,mov){P.emb-=dt;if(!mov)return;const c=nv(SPEAR.charge,2),p=P.p;
+function spearEmberTick(dt,mov){P.emb-=dt;if(!mov)return;const c=nv(SPEAR.charge,2),p=P.p;
  if(!E.some(e=>!e.dead&&!e.t.crate&&Math.hypot(e.g.position.x-p.x,e.g.position.z-p.z)<e.cr+PCR+.2))return;
  P.emb=0;P.spin=c.spin;P.spinA=P.g.rotation.y;ring(p.x,p.z,c.r,0x60e0ff);V_('lancespin',p.x,p.z,c.r);SFX.whirl();
  let hit=false;eachE(p.x,p.z,c.r,e=>{if(!e.t.crate){e.stun=Math.max(e.stun||0,c.stun*TS);e.dz=e.stun;e.ap=0}if(spearHurt(e,P.embD*rnd(.95,1.05),false))hit=true},true);if(hit)spearStack()}
@@ -119,3 +119,41 @@ function spearPose(u,mov,sw,o){const L=(a,b,t)=>a+(b-a)*t,s=u.lance,ax=u.ax,bob=
  armTo(u.aL,u.fL,dir.multiplyScalar(k).add(s.position))}
 // Falling: arms back to their resting shoulders and size.
 function spearDrop(u){for(const[a,x]of[[u.aL,-u.ax],[u.wp,u.ax]]){a.position.set(x,.87,0);a.scale.y=1;a.rotation.y=0}}
+classHooks({end:spearEnd});
+defClass(9,{skill:spearSkill,pose:[0,0,'shout'],guard:i=>i==1&&!!P.flur});
+defSpeed(pl=>1+spearMs(pl));
+defClass(9,{attack:spearAttack,noAttack:()=>!!P.flur});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(9,{tips:({SPEAR,ARENA_SETTINGS,D,sk,f})=>[
+[tl('skill.lunge_attack'),tl('skill.dash_of_up_to_toward_the',[SPEAR.lunge.dash,rt(SPEAR.lunge.delay),SPEAR.lunge.len,f(SPEAR.lunge.w*2),nr(D(SPEAR.lunge.damage,SPEAR.lunge.ap)*sk),apTxt(SPEAR.lunge.ap*sk)])],
+[tl('skill.multi_thrust'),tl('skill.for_s_you_launch_thrusts_in',[rt(SPEAR.multi.dur),SPEAR.multi.n,SPEAR.multi.arc,SPEAR.multi.r,nr(D(SPEAR.multi.damage,SPEAR.multi.ap)*sk),apTxt(SPEAR.multi.ap*sk),SPEAR.multi.stacks])],
+[tl('skill.lancer_charge'),tl('skill.for_s_you_gain_speed_with',[rt(SPEAR.charge.dur),nr(SPEAR.charge.ms*100),nr(SPEAR.charge.msIn*100),SPEAR.charge.seek,SPEAR.charge.cone>=180?tl('skill.regardless_of_which_way_you_go'):tl('skill.and_within_of_your_direction',[SPEAR.charge.cone]),rt(SPEAR.charge.spin),rt(SPEAR.charge.stun),SPEAR.charge.r,nr(D(SPEAR.charge.damage,SPEAR.charge.ap)*sk),apTxt(SPEAR.charge.ap*sk),nr(ARENA_SETTINGS.controls*100)])]]});
+defClass(9,{basicTip:()=>tl('levelup.thrust_in_a_straight_line_toward',[SPEAR.basic.len,nr(SPEAR.passive.ms*100),SPEAR.passive.dur,SPEAR.passive.max])});
+defClass(9,{weaponName:'levelup.two_handed_spear'});
+
+// Aim preview: the lunge is a line with a dash, the multi-thrust is a cone. Returns null for the last skill.
+function spearAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const lunge = nv(SPEAR.lunge, 0);
+    return { line: lunge.len, dash: lunge.dash, wide: lunge.w * 2, c: 0x60e0ff };
+  }
+  if (skillIndex === 1) {
+    const multi = nv(SPEAR.multi, 1);
+    return { cone: multi.arc, r: multi.r, c: 0x60e0ff };
+  }
+  return null;
+}
+
+defClass(9, {
+  mesh: 14,
+  // The spear hangs from a mount group instead of the hand; the figure keeps it as userData.lance.
+  mount: spearMount,
+  mountKey: 'lance',
+  aim: spearAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(9,{passive:{ic:'💨',n:tl('passive.momentum'),d:()=>tl('passive.every_basic_attack_or_power_that',[nr(SPEAR.passive.ms*100),SPEAR.passive.dur,SPEAR.passive.max]),st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(21,(L,s,f1)=>{
+ if(P.emb>0){const c=nv(SPEAR.charge,2);L.push({id:'emb',ic:'🔱',n:tl('buff.charge'),v:'+'+nr(c.ms*100)+'%',t:P.emb,T:c.dur*TS,c:'#80e8ff',tip:tl('buff.lancer_charge_movement_speed_when_moving',[nr(c.ms*100),nr(c.msIn*100),s(P.emb)])})}
+ if(P.lzT>0){const c=SPEAR.passive,v=nr(spearMs(P)*100);L.push({id:'lz',ic:'💨',n:tl('buff.momentum')+P.lzS,v:'+'+v+'%',t:P.lzT,T:c.dur*TS,c:'#80e8ff',tip:tl('buff.lancer_momentum_movement_speed_each_hit',[P.lzS,c.max,v,s(P.lzT)])})}});

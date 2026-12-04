@@ -26,7 +26,6 @@ const withPS=(pl,src,fn)=>withP(pl,()=>tmRun(src,null,fn));
 function tmDmg(d){if(!(d>0)||!P)return;const ow=TOWN||P;let rest=d;
  if(TSPLIT)for(const[s,f,o]of TSPLIT){const a=d*f;tmOf(o||ow).dmg[s]+=a;rest-=a}
  if(!TOWN&&P.trT>0&&P.trD>0){const a=rest*P.trD/(1+P.trD);tmOf(P).dmg.s1+=a;rest-=a}
- if(!TOWN&&warBonus(P)>1){const a=rest*(1-1/warBonus(P));tmOf(P).dmg.p+=a;rest-=a}
  if(rest>0)tmOf(ow).dmg[TSRC||'b']+=rest}
 const tmKill=()=>{if(P)tmOf(TOWN||P).kills++};
 // Heals pl by h exactly like pl.hp=Math.min(pl.max,pl.hp+h), and credits what was really healed to giver's src.
@@ -49,8 +48,12 @@ function tmCid(){try{let c=localStorage.getItem('gcsTid');if(!c){c=tmUid();local
 // Fingerprint of the balance numbers: rows from different numbers never mix even if version.json isn't bumped.
 // It hashes the source tables (balance_orcs.js, balance_monsters.js, shop.js, enemy types) with every string blanked,
 // so renaming or translating a text doesn't split the data; only numbers (and the shape of the tables) count.
-const TM_BAL_SRC=()=>[BLOCK_REDUCE,CHARACTER,ATTR_PER,CLASSES,ABILITIES,AXE,TRANCE,TOTEMS,BOW,DRUID,STONESKIN,CLAWS,SHIELD_BASH,DEFLECT,GCIR,DSTANCE,
-  FIRE,ALC,HAMMER,SPEAR,ICE,NECRO,DAGGERS,ILLUSION,WARLOCK,WINDBLADE,BARD,PRIEST,MUD,ARENA_SETTINGS,ENEMIES,NPC_ABILITIES,WAVES,GENERAL,SHOP_SETTINGS,SHOP,TY];
+// Every table that defines the balance of a match, in a stable order; its hash tells two games' balance apart.
+const TM_BAL_SRC = () => [
+  BLOCK_REDUCE, CHARACTER, ATTR_PER, CLASS_BALANCE,
+  ...Object.values(BALANCE_TABLES).map(entry => entry.table),
+  ENEMIES, NPC_ABILITIES, WAVES, GENERAL, SHOP_SETTINGS, SHOP, TY,
+];
 function tmBal(){try{const s=JSON.stringify(TM_BAL_SRC(),(k,v)=>typeof v=='string'?0:v);let h=0x811c9dc5;
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(16)}catch(e){return''}}
 

@@ -19,7 +19,7 @@ const ATTR_ROWS=[
 const STAT_ROWS=[
  ['⚔️',tl('stats.attack_damage'),tl('stats.attack_damage_desc'),s=>s.dmg*(s.war?1+ALC.war.dmg:1),0,''],
  ['✨',tl('stats.ability_power'),tl('stats.ability_power_desc'),s=>s.ap,0,''],
- ['🗡️',tl('stats.attack_speed'),tl('stats.attack_speed_desc'),(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*(w==2&&s.pois?BOW.poison.frenzyInterval:1)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*(s.tr?1+TRANCE.as:1)*s.bardAs,2,''],
+ ['🗡️',tl('stats.attack_speed'),tl('stats.attack_speed_desc'),(s,w)=>TS*(1+s.as)*(1+(WPN[w].as||0))/(WPN[w].cd*classStatAttackMult(w,s)*(s.berserk?.7:1))*(s.war?1+ALC.war.as:1)*s.bardAs,2,''],
  ['🛡️',tl('stats.defense'),tl('stats.defense_desc'),s=>s.def,0,''],
  ['👢',tl('stats.move_speed'),tl('stats.move_speed_desc'),(s,w)=>((1+s.msB)*(s.emb?1+SPEAR.charge.ms:1)*(s.tr?1+TRANCE.ms:1)*(1+s.lz)*(1+s.tf)*(s.rup?1+HAMMER.rupture.ms:1)*(1+s.mace)*(1+s.brk)*(1+s.pot)*s.bardMs*s.prMs*(1+(WPN[w].ms||0))-1)*100,0,'%']
 ];

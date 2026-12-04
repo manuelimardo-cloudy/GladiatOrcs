@@ -115,3 +115,39 @@ function hammerHud(){const box=$('hmhud'),on=P.w==8&&ARENA.on&&!P.down;css(box,'
 // Falling and new arena rounds keep the passive stacks (a new match builds new players).
 function hammerEnd(pl){pl.rupT=pl.maceT=pl.brkT=0}
 function hammerReset(){kbReset();for(const w of HWV)kill(w.g);HWV.length=SWALLS.length=0}
+classHooks({end:hammerEnd,reset:hammerReset});
+defClass(8,{skill:hammerSkill,pose:['shout','raise','raise']});
+defSpeed(pl=>(pl.rupT>0?1+nv(HAMMER.rupture,2).ms:1)*(1+maceMs(pl))*(1+breakMs(pl)));
+defStatus({fields:{slowH:0},timers:['slowH'],holds:['slowH'],override:true,slow:e=>e.slowH>0?e.slowHk??HAMMER.mace.slow:null});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(8,{tips:({HAMMER,ARENA_SETTINGS,L,D,sk,f})=>[
+[tl('skill.electric_stomp'),tl('skill.stuns_enemies_in_radius_around_you',[rt(HAMMER.stomp.stun),HAMMER.stomp.r,nr(D(HAMMER.stomp.damage,HAMMER.stomp.ap)*sk),apTxt(HAMMER.stomp.ap*sk),nr(ARENA_SETTINGS.controls*100)])],
+[tl('skill.mace_strike'),tl('skill.strikes_in_toward_the_cursor_range',[HAMMER.mace.arc,HAMMER.mace.r,nr(maceDmg(HAMMER.mace)*sk),apTxt(HAMMER.mace.ap*sk),nr((1-HAMMER.mace.slow)*100),rt(HAMMER.mace.dur),HAMMER.mace.knockback,rt(HAMMER.mace.stunWall),nr(ARENA_SETTINGS.controls*100),dec(HAMMER.passive.damage*sk),dec(hammerBonus()*sk),nr(HAMMER.mace.ms*100),rt(HAMMER.mace.msDur)])],
+[tl('skill.rupture'),tl('skill.strikes_in_a_straight_line_toward',[L(HAMMER.rupture.len),HAMMER.rupture.r,nr(D(HAMMER.rupture.damage,HAMMER.rupture.ap)*sk),apTxt(HAMMER.rupture.ap*sk),f(HAMMER.rupture.from),rt(HAMMER.rupture.wall),rt(HAMMER.rupture.stun),nr(HAMMER.rupture.ms*100),rt(HAMMER.rupture.msDur),HAMMER.rupture.breakStacks,nr(HAMMER.rupture.breakMs*100),rt(HAMMER.rupture.breakMsDur)])]]});
+defClass(8,{weaponName:'levelup.two_handed_hammer'});
+
+// Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.
+function hammerAimSpec(skillIndex) {
+  if (skillIndex === 1) {
+    const mace = nv(HAMMER.mace, 1);
+    return { cone: mace.arc, r: mace.r, c: 0xffb050 };
+  }
+  if (skillIndex === 2) {
+    const rupture = nv(HAMMER.rupture, 2);
+    return { line: rupture.len, wide: rupture.r * 2, c: 0xc8b890 };
+  }
+  return null;
+}
+
+defClass(8, {
+  mesh: 13,
+  look: { hair: 1 },
+  aim: hammerAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(8,{passive:{ic:'🔨',n:tl('passive.bonebreaker'),d:()=>{const k=skillDmgMult();return tl('passive.each_stun_on_a_rival_orc',[dec(HAMMER.passive.damage*k),hammerStacks(P),dec(hammerBonus()*k),HAMMER.rupture.breakStacks])},st:p=>hammerStacks(p)?{v:'×'+hammerStacks(p),f:1}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(23,(L,s,f1)=>{
+ if(P.maceT>0){const c=nv(HAMMER.mace,1),v=nr(maceMs(P)*100);L.push({id:'mace',ic:'🔨',n:tl('buff.mace_momentum'),v:'+'+v+'%',t:P.maceT,T:c.msDur*TS,c:'#ffb050',tip:tl('buff.mace_momentum_movement_speed_remaining_s',[v,s(P.maceT)])})}
+ if(P.brkT>0){const c=nv(HAMMER.rupture,2),v=nr(breakMs(P)*100);L.push({id:'brk',ic:'💥',n:tl('buff.shield_breaker'),v:'+'+v+'%',t:P.brkT,T:c.breakMsDur*TS,c:'#ffe040',tip:tl('buff.shield_breaker_movement_speed_remaining_s',[v,s(P.brkT)])})}
+ if(P.rupT>0){const c=nv(HAMMER.rupture,2);L.push({id:'rup',ic:'🔨',n:tl('buff.rupture_momentum'),v:'+'+nr(c.ms*100)+'%',t:P.rupT,T:c.msDur*TS,c:'#c8b890',tip:tl('buff.rupture_momentum_movement_speed_remaining_s',[nr(c.ms*100),s(P.rupT)])})}});

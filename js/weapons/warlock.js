@@ -301,3 +301,53 @@ Object.assign(VX,{
   puff(x,z,r*.4,0x4a0810,26);for(let i=0;i<26;i++){const a=i/26*PI*2;smoke(x+Math.cos(a)*r*.3,.4,z+Math.sin(a)*r*.3,i%2?0x2a0630:0x3a040a,{vx:Math.cos(a)*r*1.2,vz:Math.sin(a)*r*1.2,size:1.2,life:.65,vy:.8})}quake(x,z,.4)},
  wlktrail(x0,z0,x1,z1,dur,caps,wid){wlkTrailMesh(x0,z0,x1,z1,dur,caps,wid);spray((x0+x1)/2,.3,(z0+z1)/2,BLOOD,5,4,{grav:18})},
  wlkfear(x,z){implode(V(x,0,z),0x7030a0,18,1.8);glow(x,2.4,z,0xc070ff,{size:2,life:.35});wlkSoul(x,z,.6,2.4,1.3,.8);decal('rune',x,z,1.3,0x9030c0,{life:.8,spin:-8,from:1.5})}});
+classHooks({end:wlkEnd,tick:wlkTick,reset:wlkReset});
+defClass(14,{skill:wlkSkill,pose:['raise',0,0],payHp:()=>true,guard:i=>{if(i==1&&P.up[i]&&!wlkMarked(P).length){if(P===LP)pop(P.p,lk('passive.no_marks'),'#c9a0ff');return true}}});
+defSpeed(pl=>pl.chan&&pl.chan.k=='deton'?nv(WARLOCK.detonate,1).vel:1);
+defStatus({fields:{slowW:0,_fear:0,fearSrc:null,cu:null,bdot:null,det:null},holds:['slowW'],tick:wlkStatus,slow:e=>e.slowW>0?e.slowWk??WARLOCK.jump.trailSlow:null});
+defClass(14,{attack:wlkAttack,busy:()=>!!P.wj,noDash:()=>!!P.wj});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(14,{tips:({WARLOCK,ARENA_SETTINGS,sk})=>[
+[tl('skill.blood_ball'),tl('skill.thick_blood_ball_toward_the_cursor',[WARLOCK.ball.range,nr((WARLOCK.ball.damage+(P.ap||0)*WARLOCK.ball.ap)*sk),apTxt(WARLOCK.ball.ap*sk),WARLOCK.ball.pulses,rt(WARLOCK.ball.dur),WARLOCK.ball.charges,rt(WARLOCK.jump.trailDur),nr((1-WARLOCK.jump.trailSlow)*100)])],
+[tl('skill.detonate_marks'),tl('skill.you_channel_for_s_while_moving',[rt(WARLOCK.detonate.channel),nr(WARLOCK.detonate.vel*100),nr((WARLOCK.detonate.damage+(P.ap||0)*WARLOCK.detonate.ap)*sk),apTxt(WARLOCK.detonate.ap*sk),nr(WARLOCK.detonate.extra*100),nr(WARLOCK.healMark*100*arHeal()),nr(WARLOCK.clot.health*100*arHeal()),rt(WARLOCK.clot.healDur),rt(WARLOCK.clot.dur)])],
+[tl('skill.fear_leap'),tl('skill.you_charge_toward_the_cursor_on',[WARLOCK.jump.dist,WARLOCK.jump.radius,nr((WARLOCK.jump.damage+(P.ap||0)*WARLOCK.jump.ap)*sk),apTxt(WARLOCK.jump.ap*sk),WARLOCK.jump.charges,rt(WARLOCK.jump.fear),ARENA.on?tl('skill.against_rival_orcs_s',[rt(WARLOCK.jump.fear*ARENA_SETTINGS.controls)]):'',nr((1-WARLOCK.jump.fearVel)*100),rt(WARLOCK.jump.trailDur),WARLOCK.jump.trailCharges,nr((1-WARLOCK.jump.trailSlow)*100)])]]});
+defClass(14,{basicTip:()=>tl('levelup.throws_a_blood_ball_toward_the',[WARLOCK.orb.range,nr(WARLOCK.curse.damage+(P.ap||0)*WARLOCK.curse.ap),apTxt(WARLOCK.curse.ap),WARLOCK.curse.dur,WARLOCK.curse.max])});
+defClass(14,{weaponName:'levelup.warlock_s_book'});
+
+// Aim preview: the blood ball is a line, the jump is a thin line. Returns null for the curse detonation.
+function warlockAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const ball = nv(WARLOCK.ball, 0);
+    return { line: ball.range, wide: ball.radius * 2, c: 0xc01020 };
+  }
+  if (skillIndex === 2) {
+    return { line: nv(WARLOCK.jump, 2).dist, wide: 1.2, c: 0x9030c0 };
+  }
+  return null;
+}
+
+// Skills cost a share of max health instead of mana.
+function warlockSkillCost(skillIndex) {
+  const maxHealth = (P && P.max) || 100;
+  return Math.ceil(maxHealth * WARLOCK.healthCost[skillIndex]);
+}
+
+// The generic bot holds the detonation back until the target carries at least 3 curses.
+function warlockBotShouldSkip(bot, skillIndex, target) {
+  const isDetonation = skillIndex === 1;
+  const targetIsWellCursed = target && curseOf(target, bot) >= 3;
+  return isDetonation && !targetIsWellCursed;
+}
+
+defClass(14, {
+  mesh: 19,
+  noMana: 1,
+  aim: warlockAimSpec,
+  cost: warlockSkillCost,
+  botSkip: warlockBotShouldSkip,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(14,{passive:{ic:'☠️',n:tl('passive.curse'),d:()=>tl('passive.your_basic_attack_blood_ball_and',[nr(WARLOCK.curse.damage+(P.ap||0)*WARLOCK.curse.ap),apTxt(WARLOCK.curse.ap),WARLOCK.curse.dur,WARLOCK.curse.max])}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(32,(L,s,f1)=>{
+ if(P.fearT>0)L.push({id:'fear',ic:'😱',n:tl('buff.feared'),v:'',t:P.fearT,T:Math.max(P.fearT,WARLOCK.jump.fear*TS),c:'#c070ff',tip:tl('buff.feared_desc',[nr((1-(P.pvpE&&P.pvpE.fearK||WARLOCK.jump.fearVel))*100),s(P.fearT)])});});

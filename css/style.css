@@ -53,7 +53,7 @@ button,select,summary,label[for],input[type=range],input[type=checkbox],input[ty
 #wbnowind{position:absolute;left:0;right:0;top:calc(100% + 4px);display:none;font-style:normal;font-weight:bold;font-size:15px;color:#ff9a50;text-shadow:0 1px 3px #000,0 0 6px #000}
 .bar{height:12px;background:var(--panel);border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:4px}
 .bar{position:relative}.bar span{position:absolute;inset:0;text-align:center;font:bold 10px/12px var(--fb);text-shadow:0 1px 2px #000}#st{display:flex;gap:4px;margin-top:4px}#st i{flex:1;height:9px;border:1px solid #000;border-radius:2px;background:#4a4038}.bar i{display:block;height:100%;width:100%;background:var(--hp)}
-#hps{position:absolute;top:0;left:0;width:0;background:#b4bcc6}#hpd{position:absolute;top:0;left:0;width:0;background:#ff8ac8}
+#hps{position:absolute;top:0;left:0;width:0;background:#b4bcc6}
 .bar .rg{position:absolute;top:0;bottom:0;right:4px;pointer-events:auto;font:bold 10px/12px var(--fb);font-style:normal;color:#b9f5a8;text-shadow:0 1px 2px #000,0 0 3px #000;font-variant-numeric:tabular-nums}.bar.mp .rg{font-size:9px;line-height:10px;color:#bfdcff}
 .bar.xp{height:12px}.bar.xp i{background:var(--xp);width:0}
 #skills{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:0;right:0;display:flex;justify-content:center;gap:12px}
@@ -219,7 +219,11 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #main #rplist .rs-play small{font-size:12px;opacity:.8}
 #main #rplist .rs-exp{flex:none;width:44px;padding:0}
 #main #rplist .rs-open{width:100%;padding:10px}
-#tip .tip-t{font-size:15px;color:#ffd24a}
+#tip .tip-t{display:block;margin-bottom:6px;font-size:15px;color:#f5d58a}
+#tip .tip-gap{display:block;height:6px}
+#tip .tip-pt{display:block;margin-bottom:6px;color:#f5d58a}
+#tip .tip-now{color:#f5d58a;font-weight:bold}
+#tip .tip-val{color:#f5d58a;font-size:1.5em;line-height:1}
 #tip .tip-ap{color:#c98bff}
 #vt button{width:auto;height:auto;min-width:90px;padding:8px 18px;font-size:16px;white-space:nowrap}
 /* Market (Warcraft 3 look): carved dark stone panels framed in gold. */

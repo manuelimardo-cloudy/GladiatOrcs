@@ -2,17 +2,19 @@
 // P is the acting player; withP temporarily switches P (and its cursor/cooldowns) to another player.
 function withP(pl,fn){if(pl===P)return fn();const sP=P,x=CUR.x,y=CUR.y,z=CUR.z,sPt=ptype;sP.CDM=CDM;P=pl;CDM=pl.CDM;CUR.copy(pl.cur);ptype=pl.ptype;try{return fn()}finally{pl.CDM=CDM;P=sP;CDM=sP.CDM;CUR.set(x,y,z);ptype=sPt}}
 function makeBar(w,h,half,fillW,fills){const bar=new THREE.Group(),part=(pw,ph,c,y,z,order)=>{const m=mesh(geo('Plane',pw,ph),0,0,y,z,memo('bar'+c,()=>new THREE.MeshBasicMaterial({color:c,depthTest:false})));m.renderOrder=order;bar.add(m);return m};
- part(w,h,0,0,0,10);bar.half=half;[bar.fg,bar.mg,bar.sg,bar.dg]=fills.map(([fh,c,y])=>part(fillW,fh,c,y,.01,11));if(bar.dg){bar.dg.renderOrder=12;bar.dg.visible=false}S.add(bar);return bar}
+ part(w,h,0,0,0,10);bar.half=half;[bar.fg,bar.mg,bar.sg]=fills.map(([fh,c,y])=>part(fillW,fh,c,y,.01,11));S.add(bar);return bar}
 function setBar(bar,fill,k){fill.scale.x=Math.max(.001,k);fill.position.x=-(1-k)*bar.half}
 // Dash (stamina) pips drawn just above a player's overhead bar; rebuilt when the max count changes.
 function stPips(bar,pl){if(bar.stN!==pl.sm){if(bar.pips)bar.pips.forEach(([b,f])=>{bar.remove(b);bar.remove(f)});const n=pl.sm,gap=.05,w=(1.24-gap*(n-1))/n,mat=c=>memo('bar'+c,()=>new THREE.MeshBasicMaterial({color:c,depthTest:false}));
   bar.pips=[];for(let i=0;i<n;i++){const x=-.62+w/2+i*(w+gap),b=mesh(geo('Plane',w,.07),0,x,.18,0,mat(0x1a1612)),f=mesh(geo('Plane',w-.02,.05),0,x,.18,.01,mat(0x4fc3f7));b.renderOrder=10;f.renderOrder=11;f.half=(w-.02)/2;f.x0=x;bar.add(b,f);bar.pips.push([b,f])}bar.stN=n}
  bar.pips.forEach(([,f],i)=>{const k=i<pl.st?1:i==pl.st?Math.min(1,pl.stt/stRT(pl)):0;f.visible=k>0;f.scale.x=Math.max(.001,k);f.position.x=f.x0-(1-k)*f.half})}
 function placeBar(bar,p,y){bar.position.set(p.x,y,p.z);bar.quaternion.copy(cam.quaternion)}
-function makeOrc(w,fem,cloth,local,col=local?0x40ff60:0x40a0ff){const wmap=[0,9,4,5,6,10,11,12,13,14,15,16,17,18,19,20,21,22,23],g=fig({skin:fem?0x7bb04a:0x6fae3c,cloth,eye:0xff3020,w:wmap[w]||0,bowS:1.35,tusk:1,cls:w,pad:w==0||w==4,hair:w==7||w==8,shaman:w==1,punk:w==4,fem,s:fem?1:1.14});S.add(g);g.rotation.order='YXZ';
- if(w==17)priestDyeSetup(g);
+function makeOrc(w,fem,cloth,local,col=local?0x40ff60:0x40a0ff){const orcClass=classApi(w);
+ // The class decides its weapon model (mesh), the size of the model and the look flags (pads, hair, punk, shaman).
+ const g=fig({skin:fem?0x7bb04a:0x6fae3c,cloth,eye:0xff3020,w:orcClass.mesh||0,bowS:orcClass.weaponScale,tusk:1,cls:w,...orcClass.look,fem,s:fem?1:1.14});S.add(g);g.rotation.order='YXZ';
+ if(orcClass.onMake)orcClass.onMake(g);
  {const sel=flat(geo('Ring',PCR-.08,PCR,28),fx(col,.7,{depthWrite:false}),0,.05,0);g.add(sel);g.userData.sel=sel}
- const bar=makeBar(1.3,.24,.62,1.24,[[.12,local?0x40d040:col,.04],[.06,0x3a7bd5,-.07],[.12,0xb4bcc6,.04],[.12,0xff8ac8,.04]]);
+ const bar=makeBar(1.3,.24,.62,1.24,[[.12,local?0x40d040:col,.04],[.06,0x3a7bd5,-.07],[.12,0xb4bcc6,.04]]);
  const B0=CHARACTER,{hp,mp,dmg}=CLASS_BASE[w],pl={g,bar,mp,mmp:mp,hpR:CLASS_BASE[w].hpR,mpBase:CLASS_BASE[w].mpR,p:g.position,hp,max:hp,lvl:1,xp:0,nx:B0.xpFirstLevel,dmg,atk:0,sw:0,tg:null,dest:null,cd:[0,0,0],spin:0,dash:0,dc:0,st:WPN[w].sm,sm:WPN[w].sm,stt:0,msB:0,stR:0,cmx:[0,0,0],sh:0,skin:null,w,up:[0,0,0],pend:1,tfN:0,tfS:0,tfL:[],pois:0,ap:0,skillDmg:1,dmgReduce:0,killHeal:0,berserk:0,tempDmg:0,tempDmgT:0,warT:0,warD:0,cur:V(),ptype:'mouse',inp:{mv:V(),atk:false},down:false,rev:0,fem,local,col,gold:0,CDM:CDM_BASE[w].slice()};
  addMods(pl,CLASS_ATTRS[w]);return pl}
 function hitPlayers(x,z,r,d){skelArea(x,z,r,d);for(const pl of PL)if(!pl.down&&Math.hypot(pl.p.x-x,pl.p.z-z)<r+bodyR(pl)-PCR)withP(pl,()=>hurtP(d,'skill'))}

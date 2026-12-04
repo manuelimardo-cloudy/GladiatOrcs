@@ -110,3 +110,51 @@ function stealthView(){if(!LP)return;
   if(s&&mine)ghostSet(pl,true);else if(pl.ghosted)ghostSet(pl,false);
   if(s&&!mine){pl.hid=1;pl.g.visible=pl.bar.visible=false;for(const o of[pl.bsk,pl.irune,pl.rvBar])if(o)o.visible=false;if(pl.nt)css(pl.nt,'display','none')}
   else if(pl.hid){pl.hid=0;if(!pl.gone)pl.g.visible=pl.bar.visible=true}}}
+classHooks({end:dagEnd,playerTick:dagTick,lateTick:dagWorldTick,reset:dagReset});
+defClass(12,{skill:dagSkill,pose:[0,0,0],guard:i=>{if(i==1&&P.noStl>0){if(P===LP)pop(P.p,lk('passive.you_were_recently_damaged'),'#c9a0ff');return true}}});
+defDamage({out:(A,e,q)=>{if(q||!backstab(A,e))return 1;V_('backstab',e.g.position.x,e.g.position.z);return 1+DAGGERS.back.extra},onHurt:(pl,kind)=>{if(kind!='dot')pl.noStl=nv(DAGGERS.stealth,1).sinDamage*TS}});
+defSpeed(pl=>(pl.stl>0?nv(DAGGERS.stealth,1).vel:1)*(pl.mvB>0?1+nv(DAGGERS.blade,0).vel:1));
+defClass(12,{swingVel:CHARACTER.velOnAttackClawsDaggers});
+defStatus({fields:{slowD:0,mal:null},holds:['slowD'],tick:malTick,slow:e=>e.slowD>0?e.slowDk??DAGGERS.blade.slow:null});
+defClass(12,{attack:dagAttack});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(12,{tips:({DAGGERS,D,sk,f})=>[
+[tl('skill.evil_blade'),tl('skill.throws_a_blade_in_a_straight',[DAGGERS.blade.range,nr(DAGGERS.blade.vel*100),nr((1-DAGGERS.blade.slow)*100),rt(DAGGERS.blade.dur),f(100*DAGGERS.blade.healthMax*sk),DAGGERS.blade.ap?tl('skill.damage',[nr(apAdd(DAGGERS.blade.ap)*sk),apTxt(DAGGERS.blade.ap*sk)]):'',DAGGERS.blade.pulses,rt(DAGGERS.blade.damageDur)])],
+[tl('skill.stealth'),tl('skill.for_s_you_are_invisible_to',[rt(DAGGERS.stealth.dur),nr(DAGGERS.stealth.vel*100),f(DAGGERS.stealth.attack),f(DAGGERS.stealth.power),rt(DAGGERS.stealth.sinDamage),f(100*stealthHealPct()),apPt(DAGGERS.stealth.apHeal),rt(DAGGERS.stealth.healDur)])],
+[tl('skill.stab_slash'),tl('skill.strikes_in_a_arc_toward_the',[DAGGERS.slash.arc,DAGGERS.slash.range,nr(D(DAGGERS.slash.damage,DAGGERS.slash.ap)*sk),apTxt(DAGGERS.slash.ap*sk)])]]});
+defClass(12,{basicTip:()=>{const w=WPN[P.w];return tl('levelup.cuts_in_a_arc_toward_the',[w.arc,w.rng,nr(DAGGERS.back.extra*100)])}});
+defClass(12,{weaponName:'levelup.dual_daggers'});
+
+// Aim preview: the blade throw is a line, the slash is a cone. Returns null for the other skill.
+function daggersAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const blade = nv(DAGGERS.blade, 0);
+    return { line: blade.range, wide: blade.width * 2, c: 0x80ff50 };
+  }
+  if (skillIndex === 2) {
+    const slash = nv(DAGGERS.slash, 2);
+    return { cone: slash.arc, r: slash.range, c: 0xb050ff };
+  }
+  return null;
+}
+
+// The second skill's button is greyed out while the player was recently damaged (it cannot be used).
+function daggersButtonDimmed(skillIndex) {
+  return skillIndex === 1 && P.noStl > 0;
+}
+
+defClass(12, {
+  mesh: 17,
+  offhand: 1,
+  anim: { dual: 1 },
+  aim: daggersAimSpec,
+  dim: daggersButtonDimmed,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(12,{passive:{ic:'🗡️',n:tl('passive.backstab'),d:()=>tl('passive.damage_to_enemies_you_hit_from',[nr(DAGGERS.back.extra*100)])}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(27,(L,s,f1)=>{
+ if(P.stl>0)L.push({id:'stl',ic:'👤',n:tl('skill.stealth'),v:'',t:P.stl,T:nv(DAGGERS.stealth,1).dur*TS,c:'#9a70d0',tip:tl('buff.stealth_invisible_to_others_and_you',[nr(nv(DAGGERS.stealth,1).vel*100),s(P.stl)])});
+ if(P.stlH>0){const v=dec(P.stlHr*TS);L.push({id:'stlh',ic:'💚',n:tl('buff.stealth_recovery_name'),v:'+'+v+'/s',t:P.stlH,T:nv(DAGGERS.stealth,1).healDur*TS,c:'#4cd964',tip:tl('buff.stealth_recovery',[v,dec(P.stlHr*P.stlH),s(P.stlH)])})}
+ if(P.ambAtk||P.ambSk)L.push({id:'amb',ic:'🗡️',n:tl('buff.ambush'),v:[P.ambAtk?tl('buff.ambush_attack',[String(nv(DAGGERS.stealth,1).attack).replace('.',I18N.dec)]):'',P.ambSk?tl('buff.ambush_power',[String(nv(DAGGERS.stealth,1).power).replace('.',I18N.dec)]):''].filter(Boolean).join(' · '),t:null,c:'#d060ff',tip:tl('buff.ambush_bonus_on_leaving_stealth_spent')});
+ if(P.mvB>0)L.push({id:'mvb',ic:'☠️',n:tl('skill.evil_blade'),v:'+'+nr(nv(DAGGERS.blade,0).vel*100)+'%',t:P.mvB,T:nv(DAGGERS.blade,0).dur*TS,c:'#80ff50',tip:tl('buff.evil_blade_movement_speed_remaining_s',[nr(nv(DAGGERS.blade,0).vel*100),s(P.mvB)])});});

@@ -16,7 +16,7 @@ const arHeal=()=>ARENA.on?ARENA_HEAL:1;
 // Crowd control lands at ARENA_CC strength: a 2 s stun on a monster is 1 s on a player.
 // A stun, root or fear also cancels the lancer's lunge and the Windblade's third-hit channel. Only a new one: casting it while already rooted still works.
 const ccSet=(o,k,v)=>{if(v>0&&o.pl){if(o.pl.chan&&o.pl.chan.k=='lunge')o.pl.chan=null;windCancel(o.pl)}o[k]=v>o[k]?o[k]+(v-o[k])*ARENA_CC*(o.pl&&o.pl.brResT>0?1-o.pl.brResK:1):v};
-function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,slowH:0,slowB:0,chill:0,chillIn:0,slowI:0,starT:0,starN:0,slowW:0,slowC:0,slowF:0,slowBd:0,slowBdk:1,prSlow:0,prSlowK:1,mudSlow:0,mudSlowK:1,consT:0,_sil:0,vulT:0,vulK:0,wbb:null,wbsT:0,wbsK:0,cu:null,bdot:null,det:null,_fear:0,fearSrc:null,_st:0,_rt:0,_dz:0,src:null,
+function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,pvp:1},pz:[],pa:0,pt:0,dots:[],side:1,ph:0,fl:0,sw:0,ms:1,ap:0,slow:0,slow2:0,...statusDefaults(),_st:0,_rt:0,_dz:0,src:null,
  get gone(){return!ARENA.on||state!='play'||pl.down||pl.gone||pl.cube>0||airborne(pl)},
  get dead(){return this.gone||!P||P.team===pl.team},set dead(v){},
  get hp(){return pl.hp},set hp(v){},get max(){return pl.max},set max(v){},
@@ -27,16 +27,16 @@ function pvpProxy(pl){return{pl,pvp:1,id:-1-pl.slot,ti:-1,g:pl.g,cr:PCR,t:{s:1,p
  get dz(){return this._dz},set dz(v){ccSet(this,'_dz',v)}}}
 // Runs as the attacker (P). Mirrors the attacker side of hurt(): banner/trance bonus, damage credit, vampirism, lifesteal.
 function pvpHurt(e,d,crit,q,hk){const A=P,Vt=e.pl;if(e.dead||A===Vt||ARENA.frz>0)return;
- const back=!q&&backstab(A,e);if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*(1+auraVal(A,'banner'))*(A.trT>0?1+A.trD:1)*warBonus(A)*iceBonus(A,e)*illuAmp(e)*bardBoost(A)*bardVuln(e)*(back?1+DAGGERS.back.extra:1);d*=consDmg(A.pvpE);if(back)V_('backstab',Vt.p.x,Vt.p.z);if(!q){e.src=A;if(!SKHIT&&A.w==11)A.nfoc=e}
+ if(!DGPURE)d*=ARENA_DMG*(ARENA_CLS[A.w]||1)*arSkl(A.w)*outMult(A,e,q);if(!q){e.src=A;if(!SKHIT)classArenaHit(A,e)}
  const pool=()=>Vt.hp+shieldOf(Vt),b=pool();
  const near=dist(A.p,Vt.p)<4;
  Vt.lastBy=A;withP(Vt,()=>{if(!q)necroFocus(A.pvpE);hurtP(d,q?'dot':SKHIT||near?'melee':'proj')});
  const dealt=Math.max(0,b-pool());if(!dealt)return;
- warRefresh(A);if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z);if(hk||isSkillHit())hitFx(e,hk,crit===true,!!Vt.down)}
+ if(!q){burst(Vt.p,0xffd070,3);if(crit===true)V_('crit',Vt.p.x,Vt.p.z);if(hk||isSkillHit())hitFx(e,hk,crit===true,!!Vt.down)}
  pvpCredit(A,Vt,dealt)}
-// Damage, vampirism, lifesteal and kill owed to A (running as A). Also pays the parts stored by War Blood.
+// Damage, vampirism, lifesteal and kill owed to A (running as A).
 function pvpCredit(A,Vt,dealt){A.dd=(A.dd||0)+dealt;tmDmg(dealt);
- if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[WPN[A.w].vamp||0,'p']])if(k>0)tmHeal(A,dealt*k,s)
+ if(!A.down)for(const[k,s]of[[auraVal(A,'vamp'),'x'],[A.ls>0?A.lsr||0:0,'s0'],[vampOf(A),'p']])if(k>0)tmHeal(A,dealt*k,s)
  if(Vt.down){A.kills=(A.kills||0)+1;tmKill();killFeed(A,Vt);if(A.killHeal)tmHeal(A,A.killHeal,'x')}}
 
 const plName=pl=>String(pl&&pl.name||tl('lobby.gladiator')).replace(/[<>&"']/g,'');
@@ -79,16 +79,16 @@ function arenaRound(){
  // From the second round on, every orc levels up ARENA_LV_ROUND times: same stat gains as the co-op level up, plus a skill point each.
  if(ARENA.round>0&&ARENA_LV_ROUND>0)for(const pl of PL){if(pl.gone)continue;withP(pl,()=>{for(let i=0;i<ARENA_LV_ROUND;i++){P.lvl++;P.max+=CLASS_BASE[P.w].hpLv;P.dmg+=CLASS_BASE[P.w].dmgLv;P.mmp+=CLASS_BASE[P.w].mpLv;regenLv(P);P.pend++}capPend(P);if(P.pend>0&&(P.bot||P!==LP&&!ONLINE()))autoSpend(P)})}
  ARENA.round++;ARENA.next=0;ARENA.frz=3;
- wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);fireReset();alcReset();hammerReset();iceReset();necroReset();dagReset();illuReset();wlkReset();windReset();bardReset();priestReset();mudReset();
+ wipe(TO,t=>t.g);wipe(PA,a=>a.m);wipe(FB,f=>f.m);wipe(ZN,z=>z.m);wipe(AW,a=>a.m);classReset();
  const ffa=PL.filter(p=>!p.gone),spot=new Map(),sd=(ARENA.map?FORT_SPAWN:12)*ARENA.R/ARENA_SETTINGS.radius;  // spawn distance grows with the ring
  if(ARENA.mode==1){const ord=ffa.map((_,i)=>i);for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}ffa.forEach((pl,i)=>{const a=PI+ord[i]/ffa.length*PI*2;spot.set(pl,arenaSpot(Math.cos(a)*sd,Math.sin(a)*sd))})}
  else for(const t of[0,1]){const tm=ffa.filter(p=>p.team===t),sx=t?1:-1;tm.forEach((pl,i)=>spot.set(pl,arenaSpot(sx*sd,(i-(tm.length-1)/2)*3.5)))}
  for(const pl of ffa){const q=spot.get(pl);withP(pl,()=>{
    if(P.down){P.down=false;unDown();P.g.userData.sel.material.color.setHex(P.col)}
-   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;druidEnd(P);warEnd(P);spearEnd(P);totemEnd(P);hammerEnd(P);necroEnd(P);dagEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.potSh=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;P.soul=null;guardEnd(P);P.ffOn=false;P.rg=null;
-   P.chg=null;P.cube=0;P.clOn=0;illuEnd(P);wlkEnd(P);windEnd(P);bardEnd(P);priestEnd(P);mudEnd(P);P.g.rotation.x=0;P.fearT=0
+   P.hp=P.max;P.mp=P.mmp;P.sh=0;P.cd=[0,0,0];P.st=P.sm;P.stt=0;P.atk=0;P.dash=0;P.spin=0;P.wh=null;P.chan=null;classEnd(P);P.cast=null;P.rev=P.revK=0;P.dest=P.tg=null;P.inv=0;P.trT=0;P.warT=0;P.potSh=0;P.pois=0;P.rjs=[];P.regs=[];P.poisAtkBoost=0;P.ls=0;P.skin=null;P.skinOn=false;P.soul=null;P.rg=null;
+   P.cube=0;P.clOn=0;P.g.rotation.x=0;P.fearT=0
    P.p.set(q.x,0,q.z);P.g.rotation.y=Math.atan2(-q.x,-q.z);P.g.visible=true});
-   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=e.slowH=e.slowB=e.chill=e.chillIn=e.slowD=e.iceT=e.slowI=e.starT=e.starN=e.slowW=e.slowC=e.slowF=e.wbsT=e._fear=e.alcT=e.alcN=e.slowBd=e.vulT=e.prSlow=e.mudSlow=e.consT=e._sil=e.shSil=0;e.cu=e.bdot=e.det=e.wbb=null;e.mal=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
+   const e=pl.pvpE;if(e){e._st=e._rt=e._dz=e.slow=e.slow2=0;statusReset(e);e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.src=null}}
  if(LP)camF.copy(LP.p);dirty=true;
  SFX.wave();showMsg(lk('arena.round_start',[ARENA.round,scoreTxt()]),1400)}
 
@@ -96,8 +96,8 @@ function arenaRound(){
 function arenaTick(dt){const rs=dt/TS;
  if(ARENA.frz>0){const a=Math.ceil(ARENA.frz);ARENA.frz-=rs;const b=Math.ceil(Math.max(0,ARENA.frz));if(b!=a)showMsg(b>0?''+b:lk('arena.fight'),b>0?700:900)}
  if(ARENA.next>0){ARENA.next-=rs;if(ARENA.next<=0)arenaRound()}
- for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;e.slowH-=dt;e.slowF-=dt;iceStatus(e,dt);alcStatus(e,dt);illuStatus(e,dt);malTick(e,dt);wlkStatus(e,dt);windStatus(e,dt);bardStatus(e,dt);priestStatus(e,dt);mudStatus(e,dt);
-  if(pl.down||pl.gone){e.starT=e.slowI=e.slowW=e.slowC=e.slowF=e.wbsT=e._fear=e.alcT=e.alcN=e.slowBd=e.vulT=e.prSlow=e.mudSlow=e.consT=e._sil=e.shSil=0;e.cu=e.bdot=e.det=e.wbb=null;e.pz=[];e.pa=0;e.tpa=null;e.dots=[];e.mal=null;e.slowD=0;continue}
+ for(const pl of PL){const e=pl.pvpE;if(!e)continue;e._st=Math.max(0,e._st-dt);e._rt=Math.max(0,e._rt-dt);e._dz=Math.max(0,Math.min(e._dz,e._st)-dt);e.slow-=dt;e.slow2-=dt;statusTick(e,dt);
+  if(pl.down||pl.gone){statusReset(e);e.pz=[];e.pa=0;e.tpa=null;e.dots=[];continue}
   const src=e.src&&!e.src.gone?e.src:PL.find(o=>o.team!==pl.team&&!o.gone);if(src)withP(src,()=>{tickPoison(e,dt);dotTick(e,dt)})}}
 
 // Gold ring on the ground marking the fighting area (host and guests).
@@ -154,6 +154,6 @@ function fortSet(on){if(!fort&&!on)return;
  // Frozen during the countdown, stunned or rooted: the player can't move (dashing out of roots still works). Slows scale movement.
  const _upd=updPlayer;updPlayer=function(dt){if(!ARENA.on||P.gone||P.down)return _upd(dt);
   const e=P.pvpE,x=P.p.x,z=P.p.z,ff=!!P.ffOn,hold=held()||!!(!ff&&e&&e._rt>0),ry=P.g.rotation.y,stn=!!(e&&e._st>0);_upd(dt);if(stn)P.g.rotation.y=ry;
-  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&!ff&&(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.chill>0||e.slowD>0||e.slowI>0||e.slowW>0||e.slowC>0||e.slowF>0||e.wbsT>0||e.iceT>0||e.alcT>0||e.slowBd>0||e.prSlow>0||e.mudSlow>0)&&!(P.dash>0||P.mudRoll||P.wj||windBusy(P))){const k=Math.min(e.slowH>0?e.slowHk??HAMMER.mace.slow:e.slow2>0?CHARACTER.slowMedium:e.slow>0?CHARACTER.slowLight:1,e.slowB>0?e.slowBk??ICE.blizzard.slow:1,e.chill>0?ICE.chill.slow:1,e.slowD>0?e.slowDk??DAGGERS.blade.slow:1,e.slowI>0?ILLUSION.cut.slow:1,e.slowW>0?e.slowWk??WARLOCK.jump.trailSlow:1,e.slowC>0?e.slowCk??WINDBLADE.clone.slow:1,e.slowF>0?e.slowFk:1,e.slowBd>0?e.slowBdk:1,e.prSlow>0?e.prSlowK:1,e.mudSlow>0?e.mudSlowK:1)*iceStk(e)*alcStk(e)*(e.wbsT>0?1-e.wbsK:1),kr=bardResist(P,k);P.p.x=x+(P.p.x-x)*kr;P.p.z=z+(P.p.z-z)*kr}
+  if(hold&&!(P.dash>0||P.wj||windBusy(P))){P.p.x=x;P.p.z=z}else if(e&&!ff&&isSlowed(e)&&!(P.dash>0||P.mudRoll||P.wj||windBusy(P))){const k=moveSlow(e),kr=bardResist(P,k);P.p.x=x+(P.p.x-x)*kr;P.p.z=z+(P.p.z-z)*kr}
   const r=Math.hypot(P.p.x,P.p.z),lim=ARENA.R-PCR;if(r>lim){P.p.x*=lim/r;P.p.z*=lim/r}};
 })();

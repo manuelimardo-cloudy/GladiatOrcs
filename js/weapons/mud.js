@@ -1,7 +1,7 @@
 // Mud Cultist (weapon 18): slow circular mud punches, permanent max health stacks that make him grow, and the Living
 // Shield every one of his abilities casts. No mana and no dash.
 // MUD is defined in balance_orcs.js (times in seconds). Player state: mudN (stacks), mudSh (shield points left) and
-// mudShT / mudShD (time left / full duration), mudChg (Mud Exposure being charged), mudRing (its radius, for guests),
+// mudShT / mudShD (time left / full duration), P.chg (Mud Exposure being charged), mudRing (its radius, for guests),
 // mudRoll (Dirt Charge in progress: direction and distance left), mudRolling (the same as a flag, for guests),
 // mudCone (Mud Tide being channeled), mudCn (its cone length, for guests).
 // Target state (monsters and arena proxies): mudSlow (time left), mudSlowK (speed kept) and mudSlowF (frame it was set).
@@ -50,25 +50,23 @@ const mudInside=(e,x,z,r)=>!e.dead&&!wlkDodged(e)&&Math.hypot(e.g.position.x-x,e
 const mudExpRadius=(k,pl=P)=>nv(MUD.exposure,0,pl).radius*mudK(pl)*(1+(MUD.exposure.radiusMax-1)*k);
 const mudExpDmg=()=>{const c=nv(MUD.exposure,0);return abilityDmg(c.damage,c.ap)*skillDmgMult()};
 // Charge k goes from 0 (just pressed) to 1 (full).
-const mudChgK=pl=>pl.mudChg?Math.min(1,pl.mudChg.t/(MUD.exposure.charge*TS)):0;
+const mudChgK=pl=>pl.chg&&pl.chg.kind=='mud_exposure'?chargeK(pl):0;
 const mudExpMult=k=>1+(MUD.exposure.shieldMax-1)*k;
 const mudExpSlow=k=>MUD.exposure.slowMin+(MUD.exposure.slowMax-MUD.exposure.slowMin)*k;
-const mudSpd=pl=>pl.mudChg?MUD.exposure.vel:pl.mudCone?MUD.tide.vel:1;
-function mudExposure(){mudShield('s0');P.mudChg={t:0,base:mudShieldVal(),robbed:new Set()};P.dest=null}
+const mudSpd=pl=>pl.mudCone?MUD.tide.vel:1;
+function mudExposure(){mudShield('s0');P.dest=null;chargeStart('mud_exposure')}
 // The shield grows with the charge (damage taken stays taken) and rivals in reach lose part of theirs to it.
-function mudChargeTick(dt){const ch=P.mudChg,c=MUD.exposure,e=P.pvpE,max=c.charge*TS,step=Math.min(dt,max-ch.t);ch.t+=step;
+function mudChargeTick(ch,step){const c=MUD.exposure,max=ch.mx;
  const grow=ch.base*(c.shieldMax-1)*step/max;P.mudSh=Math.max(0,P.mudSh||0)+grow;tmShield(P,grow,'s0');
  P.mudShT=P.mudShD=mudShieldDur()*TS;P.cast={k:'raise',t:.2,d:.38};
  const r=mudExpRadius(mudChgK(P));for(const o of E)if(o.pvp&&!o.tot&&!o.skel&&!ch.robbed.has(o.pl)&&mudInside(o,P.p.x,P.p.z,r))mudSteal(ch,o.pl);
- // A stun, a fear or a silence sets it off early.
- if(ch.t>=max||e&&(e._st>0||e._fear>0||e._sil>0))mudRelease()}
+}
 // Takes the same share from every shield pl is carrying and adds it to the cultist's.
 function mudSteal(ch,pl){const had=shieldOf(pl);if(had<1)return;const keep=1-MUD.exposure.steal;
- for(const k of['sh','potSh','brSh','prSh','mudSh','boneSh'])if(pl[k]>0)pl[k]*=keep;
- for(const k of['skin','soul'])if(pl[k]&&pl[k].hp>0)pl[k].hp*=keep;
+ for(const s of SHIELDS)s.scale(pl,keep);
  const got=had-shieldOf(pl);ch.robbed.add(pl);P.mudSh+=got;tmShield(P,got,'s0');pop(pl.p,'-'+nr(got)+' 🛡','#d8a870');pop(P.p,'+'+nr(got)+' 🛡','#d8a870');V_('mudsteal',pid(pl),pid())}
 // Explosion, puddle, and a shield that now lasts longer the longer it was charged.
-function mudRelease(){const ch=P.mudChg;if(!ch)return;const k=mudChgK(P);P.mudChg=null;P.cast={k:'shout',t:.38,d:.38};
+function mudRelease(k){P.cast={k:'shout',t:.38,d:.38};
  P.mudShT=P.mudShD=mudShieldDur()*mudExpMult(k)*TS;
  tmRun('s0',null,()=>{const r=mudExpRadius(k),x=P.p.x,z=P.p.z,d=mudExpDmg(),du=MUD.exposure.puddle;
   MUDZ.push({x,z,r,t:du*TS,lost:mudExpSlow(k),ow:P});V_('mudboom',x,z,r,du);SFX.mudboom();
@@ -132,26 +130,25 @@ function mudWallTick(dtGame){for(let i=MUDW.length-1;i>=0;i--){const w=MUDW[i];w
 
 // --- Per frame for the acting player (updPlayer) ---
 function mudPlayerTick(dt){if(P.w!=18)return;if(P.pvpE)P.pvpE.cr=bodyR(P);
- if(P.mudChg)mudChargeTick(dt);
  if(P.mudRoll)mudRollTick(dt);
  if(P.mudCone)mudTideTick(dt);
  P.mudCn=P.mudCone?mudTideRange():0;
  P.mudRolling=P.mudRoll?1:0;
- P.mudRing=P.mudChg?mudExpRadius(mudChgK(P)):0;
+ P.mudRing=P.chg?mudExpRadius(mudChgK(P)):0;
  if(!(P.mudShT>0))return;P.mudShT-=dt;
  // The shield ran out or was destroyed: the aura ends with it (a charge in progress rebuilds it).
- if(P.mudShT<=0||!(P.mudSh>0)){if(!P.mudChg)P.mudSh=P.mudShT=0;return}
+ if(P.mudShT<=0||!(P.mudSh>0)){if(!P.chg)P.mudSh=P.mudShT=0;return}
  const c=MUD.shield,r=mudRadius();let n=0;
  for(const e of E){if(e.t.crate||e.tot||e.skel||!mudInside(e,P.p.x,P.p.z,r))continue;n++;mudSlowApply(e,c.slow)}
  if(n&&!P.down)tmHeal(P,P.max*mudHealK()*n*dt/TS,P.mudSrc||'p')}
 // Per target, per frame (enemyStep / arenaTick).
 function mudStatus(e,dt){if(e.mudSlow>0)e.mudSlow-=dt}
 // Drops the shield; the stacks are permanent.
-function mudEnd(pl){pl.mudSh=pl.mudShT=pl.mudRing=pl.mudRolling=pl.mudCn=0;pl.mudChg=pl.mudRoll=pl.mudCone=null}
+function mudEnd(pl){pl.mudSh=pl.mudShT=pl.mudRing=pl.mudRolling=pl.mudCn=0;pl.mudRoll=pl.mudCone=null}
 
 // --- Bots: cast any ready ability when an enemy is close ---
 function mudBot(me,tg,td){if(!tg||me.mudRoll||me.mudCone)return;const near=td<mudRadius(me)+2&&!(me.mudSh>0);
- const i=[1,2,0].find(i=>me.up[i]&&!(me.cd[i]>0)&&(!me.mudChg||i==1)&&(i==1?td<MUD.charge.dist-2:i==2?td<mudTideRange(me)-1:near&&(i!=0||me.hp>mcost(me.w,0,me.up[0]))));if(i!=null)skill(i)}
+ const i=[1,2,0].find(i=>me.up[i]&&!(me.cd[i]>0)&&(!me.chg||i==1)&&(i==1?td<MUD.charge.dist-2:i==2?td<mudTideRange(me)-1:near&&(i!=0||me.hp>mcost(me.w,0,me.up[0]))));if(i!=null)skill(i)}
 
 // --- Texts: every number comes from the same helpers and tables the code uses ---
 const mudDec=x=>String(+x.toFixed(2)).replace('.',I18N.dec);
@@ -299,3 +296,54 @@ Object.assign(VX,{
   g.position.y=-1.6;S.add(g);MUDW.push({id,pts,g,t:du*TS,age:0});WL.push(...pts);wallsChanged(pts);quake(x,z,.3)},
  mudwallbreak(id){const i=MUDW.findIndex(w=>w.id==id);if(i>=0)mudWallCrumble(mudWallDrop(i))},
  mudshield(i){onPl(i,p=>{decal('wave',p.x,p.z,2.4,MUDL,{from:.2,life:.45,follow:p});burst(p,MUDC,12)})}});
+classHooks({end:mudEnd,tick:mudTick,playerTick:mudPlayerTick,reset:mudReset});
+// Exposure: the shield grows while held (damage taken stays taken) and rivals in reach lose part of theirs to it; pressing the key again
+// or a stun/fear/silence sets it off early. It does not use the charging pose.
+defCharge('mud_exposure',{w:18,slot:0,time:()=>MUD.exposure.charge,vel:()=>MUD.exposure.vel,
+ start:()=>({base:mudShieldVal(),robbed:new Set()}),tick:mudChargeTick,release:mudRelease,cc:'release',repress:true,free:[1]});
+defClass(18,{skill:mudSkill,pose:['shout','shout','shout'],payHp:i=>i==0});
+defSpeed(mudSpd);
+defShield(numShield('mudSh',{order:1,color:'#d8a870'}));
+defStatus({fields:{mudSlow:0,mudSlowK:1},holds:['mudSlow'],tick:mudStatus,slow:e=>e.mudSlow>0?e.mudSlowK:null});
+defClass(18,{attack:mudAttack,busy:()=>!!(P.mudRoll||P.mudCone)});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(18,{tips:({})=>[
+[tl('skill.mud_exposure'),mudExposureText()],
+[tl('skill.dirt_charge'),mudChargeText()],
+[tl('skill.mud_tide'),mudTideText()]]});
+defClass(18,{basicTip:()=>mudBasicText()});
+defClass(18,{weaponName:'levelup.mud_cultist'});
+
+// Aim preview: the path of the rolling Dirt Charge ball. Returns null for the other skills.
+function mudAimSpec(skillIndex) {
+  if (skillIndex !== 1) {
+    return null;
+  }
+  return { line: MUD.charge.dist, wide: 2 * bodyR(LP), c: 0xa8784a };
+}
+
+// The first skill costs a share of max health; the other two show no cost.
+function mudSkillCost(skillIndex) {
+  if (skillIndex !== 0) {
+    return null;
+  }
+  const maxHealth = (P && P.max) || 100;
+  return Math.ceil(maxHealth * MUD.exposure.hpCost);
+}
+
+defClass(18, {
+  mesh: 23,
+  offhand: 1,
+  noMana: 1,
+  // The first skill (Exposure) is a channel: holding its key must not re-cast it.
+  noRepeat: (skillIndex) => skillIndex === 0,
+  noCost: (skillIndex) => skillIndex > 0,
+  aim: mudAimSpec,
+  cost: mudSkillCost,
+  bot: mudBot,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(18,{passive:{ic:'🟤',n:tl('passive.living_mud'),d:()=>mudPassiveText(),st:p=>p.mudN>0?{v:'×'+p.mudN,f:Math.min(1,(mudK(p)-1)/MUD.growth.max)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(48,(L,s,f1)=>{
+ if(P.mudSh>0)L.push({id:'mudsh',ic:'🟤',n:tl('buff.mud_shield_name'),v:''+nr(P.mudSh),t:P.mudShT,T:P.mudShD||mudShieldDur()*TS,c:'#a8784a',tip:tl('buff.mud_shield',[nr(P.mudSh),s(P.mudShT),mudDec(mudRadius()),mudDec(100*MUD.shield.slow),mudDec(100*mudHealK())])});});

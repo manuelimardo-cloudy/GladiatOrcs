@@ -43,7 +43,7 @@ function auraTick(dt){const rs=dt/TS,em=(c,n)=>{if(!(P.stl>0)&&Math.random()<rs*
  if(P.berserk>0){em(0xff5a4a,12);em(0xffa040,6)}
  if(P.trT>0){em(0xff5030,12);em(0xffb040,6)}
  if(P.ls>0){em(0xff2020,12);em(0x800000,6)}
- if(P.chg){const q=Math.min(1,P.chg.t/(.7*TS));em(0xff3030,6+24*q)}
+ if(chargePose(P))em(CHARGE[P.chg.kind].color,6+24*chargeK(P))
 }
 // Entangling roots drawn around enemies caught by the druid's root skill.
 const ROOTS=[],ROOT=new THREE.Group();{const up=V(0,1,0),limb=(a,b,r0,r1,c)=>{const d=b.clone().sub(a),m=mesh(geo('Cylinder',r1,r0,d.length(),5),c);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());ROOT.add(m)};
@@ -93,3 +93,4 @@ function dzTick(dt){for(const e of E)if(dzOn(e)&&!targetGone(e)&&!e.t.crate&&!DZ
   o.age+=dt;const p=e.g.position,s=Math.max(.7,e.t.s),a=T*6+(e.ph||0),k=Math.min(1,o.age/.15);o.g.position.set(p.x,(p.y||0)+2.1*e.t.s+.15,p.z);o.g.scale.setScalar(s*k);
   o.g.children.forEach((m,j)=>{const q=a+j*PI*2/DZN;m.position.set(Math.cos(q)*.6,Math.sin(q*2)*.08,Math.sin(q)*.6);m.rotation.y=-q;m.rotation.z+=dt*8});
   const w=(e.cr||.6)+.4+Math.sin(T*8)*.1;o.rg.position.set(p.x,.07,p.z);o.rg.scale.set(w,w,1);o.rg.material.opacity=.45+Math.sin(T*8)*.2}}
+classHooks({reset:stoneBubbleReset});

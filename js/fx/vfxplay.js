@@ -10,7 +10,7 @@ const CASTFX=[
  [ // war axe
   (p,pl)=>{for(let i=0;i<3;i++)crescent(p,i*2.1,300,3.4+i*.3,i==1?0xffe0a0:0xff7a20,{life:.55,y:.7+i*.3});decal('rune',p.x,p.z,4,0xff7a20,{life:.6,spin:14,follow:p,alpha:.55})},
   (p)=>{pillar(p.x,p.z,0xff3a20,{r:1.1,h:6,follow:p});decal('rune',p.x,p.z,2.4,0xff4020,{life:1,spin:3,follow:p,from:.3});implode(p,0xff7040,26,3);rise(p.x,p.z,1,0xffb040,20)},
-  (p)=>{for(let i=0;i<3;i++)decal('wave',p.x,p.z,7.5,i==1?0xffffff:0xffc860,{from:.05+i*.12,life:.4+i*.14,alpha:.9-i*.2});for(let i=0;i<48;i++){const a=i/48*PI*2;streak(p.x+Math.cos(a),1.2,p.z+Math.sin(a),0xffe0a0,Math.cos(a)*18,0,Math.sin(a)*18,{grav:0,life:.32,len:.07,w:.08})}quake(p.x,p.z,.3)}],
+  null],
  [ // shaman totems (the totem itself has its own effect)
   (p)=>{rise(p.x,p.z,1,0xff7a20,7,{s:.5})},(p)=>{rise(p.x,p.z,1,0x60ff80,7,{s:.5})},(p)=>{rise(p.x,p.z,1,0xc8ccd4,7,{s:.5})}],
  [ // bow
@@ -100,6 +100,7 @@ const VX={
  blink(x0,z0,x1,z1){bolt(x0,1.2,z0,x1,1.2,z1,0xfff080,{n:14,jit:.5,w:.14,life:.3});bolt(x0,1,z0,x1,1,z1,0xffffff,{n:10,jit:.25,w:.06,life:.22});
   for(const[x,z]of[[x0,z0],[x1,z1]]){glow(x,1.2,z,0xffe040,{size:2.6,life:.25});decal('wave',x,z,1.8,0xffe040,{from:.1,life:.3});spray(x,1,z,0xfff080,14,8)}pillar(x1,z1,0xffe860,{r:.6,h:6,life:.35})},
  // Weapons and skills.
+ shout(i,r){onPl(i,(p,pl)=>{const foe=!!(ARENA.on&&pl&&LP&&pl!==LP&&pl.team!==LP.team);for(let k=0;k<3;k++)decal('wave',p.x,p.z,r+.5,k==1?0xffffff:foe?0xff3030:0xffc860,{from:.05+k*.12,life:.4+k*.14,alpha:.9-k*.2});const n=Math.max(16,Math.round(r*7));for(let k=0;k<n;k++){const a=k/n*PI*2;streak(p.x+Math.cos(a),1.2,p.z+Math.sin(a),foe?0xff6060:0xffe0a0,Math.cos(a)*18,0,Math.sin(a)*18,{grav:0,life:.32,len:.07,w:.08})}quake(p.x,p.z,.3)})},
  whirl(i,r){onPl(i,p=>{crescent(p,rnd(0,6),300,r*.85,0xff9a40,{life:.28,y:.9});crescent(p,rnd(0,6),220,r*.6,0xfff0c0,{life:.22,y:1.4});spray(p.x,.6,p.z,0xffb060,16,r*2.4,{lo:.05,hi:.35})})},
  rain(x,z){decal('rune',x,z,4,0xffe8a0,{life:.9,spin:1.5,from:.4,alpha:.7});pillar(x,z,0xfff0c0,{r:3,h:4,life:.5,alpha:.2})},
  // Root zone telegraph: the ground is marked at once and roots sprout one by one until the cast ends (dur s). Rivals in the arena see it red.
@@ -199,7 +200,7 @@ const FXB={rj:1,pois:2,heal:4,stone:8,def:16,dmg:32,bsk:64,trance:128,ls:256,war
 function buffBits(pl){let b=0;const on=(k,v)=>{if(v)b|=FXB[k]};
  on('rj',pl.rjs&&pl.rjs.length);on('pois',pl.pois>0);on('heal',pl.inHeal);on('stone',pl.inStone);on('def',pl.dstT>0);on('dmg',pl.tempDmgT>0);on('bsk',pl.berserk>0);on('trance',pl.trT>0);on('ls',pl.ls>0);on('war',pl.warT>0);
  on('rhp',pl.regs&&pl.regs.some(r=>r.hp>0));on('rmp',pl.regs&&pl.regs.some(r=>!r.hp&&r.mp>0));on('unt',pl.unt>0);on('banner',itemSum(pl,'banner'));on('vamp',itemSum(pl,'vamp'));on('chrg',pl.chrg>0&&hasItem(pl,'mana_amulet'));
- on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',pl.chg);on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
+ on('boots',itemSum(pl,'msB'));on('hpR',itemSum(pl,'hpR'));on('mpR',itemSum(pl,'mpR')||itemSum(pl,'mpRp'));on('sh',pl.sh>=1);on('chg',chargePose(pl));on('mana',itemSum(pl,'manaHit'));on('block',pl.block>0);on('spin',pl.spin>0);on('feet',pl.ffOn);on('emb',pl.emb>0);on('chill',pl.pvpE&&(pl.pvpE.chill>0||pl.pvpE.iceT>0));on('froz',pl.pvpE&&pl.pvpE.chillIn>0);on('cube',pl.cube>0);on('bone',pl.bone>0);on('stl',pl.stl>0);on('mal',pl.pvpE&&pl.pvpE.mal);return b}
 // Enemy status mask: stunned, poisoned, slowed, bleeding/DoT.
 const enemyBits=e=>(e.stun>0?1:0)|(e.pz&&e.pz.length?2:0)|(e.slow>0||e.slow2>0||e.slowH>0||e.slowB>0||e.slowD>0||e.slowW>0||e.slowF>0?4:0)|(e.dots&&e.dots.length?8:0)|(e.chill>0||e.iceT>0?16:0)|(e.chillIn>0?32:0)|(e.mal?64:0)|(e.slowI>0||e.slowC>0?4:0)|(e.wbb&&e.wbb.length?8|1<<19:0)|(e.wbsT>0?1<<18:0)|(e.starT>0?e.starN<<7:0)|(curseMax(e)<<10)|(e.fear>0?1<<13:0)|(wlkDetK(e)<<14)|(alcLvl(e)<<20)|(e.slowBd>0?4:0)|(e.vulT>0?BARD_VUL_BIT:0)|(e.prSlow>0?4:0)|(e.mudSlow>0?4:0)|((e.pvp?e._sil:e.sil)>0?PR_SIL_BIT:0)|(e.consT>0?PR_CONS_BIT:0)|(priestCharged(e)?PR_CHARGE_BIT:0);
 // True about `rate` times per second.
@@ -320,7 +321,7 @@ function areaFx(dt){const g=NET.role=='guest';
  for(const s of PSM){if(often(20,dt))rise(s.x,s.z,s.r,0xb0ffc0,1);s.vt=(s.vt||0)-dt;if(s.vt<=0){s.vt=.5;decal('wave',s.x,s.z,s.r,0x60ff90,{from:.15,life:.6,alpha:.6})}}}
 // Per-frame entry point, called from vfx() with game-scaled time.
 function vfxAll(dtGame){const dt=dtGame/TS;wallFxTick(dtGame);
- if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt);warBloodFx(pl,dt)}
+ if(state!='menu'){for(const pl of PL){if(NET.role!="guest")pl.fxb=buffBits(pl);playerFx(pl,dt);druidAura(pl,dt)}
   for(const e of E)if(!e.dead)enemyFx(e,dt);shotFx(dt);coinFx(dt);areaFx(dt);iceFxTick(dtGame);dagFxTick();illuFxTick(dtGame);potBubbleTick(dtGame);stoneBubbleTick(dtGame);necroMarkFx();wlkFxTick(dtGame);windFxTick(dtGame);bardFxTick(dtGame);priestFxTick(dtGame);mudFxTick(dtGame)}
  vfxStep(dt)}
 function vfxForget(){SHOTS=new Map();COINS=new Set()}

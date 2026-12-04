@@ -2,7 +2,7 @@
 const TS=.6; // game time units per real second
 const TY=[
  {n:'mob_goblin',hp:76,dmg:7,sp:6.2,s:.62,xp:1.4,c:0x5a9e32,o:{skin:0x5a9e32,cloth:0x3a2820,eye:0xff3010,w:1,ear:1}},
- {n:'mob_archer',rg:1,hp:130,dmg:3.9,sp:3.8,s:1,xp:2.4,c:0xe3dcc8,o:{skin:0xe3dcc8,cloth:0xcfc7b0,eye:0x55e0ff,w:4,skel:1}},
+ {n:'mob_archer',rg:1,hp:130,dmg:3.9,sp:3.8,s:1,xp:2.4,c:0xe3dcc8,o:{skin:0xe3dcc8,cloth:0xcfc7b0,eye:0x55e0ff,w:4,skel:1,quiver:1}},
  {n:'mob_brute',brute:1,hp:320,dmg:30,sp:3,s:1.7,xp:12,c:0x7a4a6a,o:{skin:0x7a4a6a,cloth:0x3b2a3f,eye:0xffe040,w:3,horn:1}},
  {n:'mob_slime',slime:1,hp:200,dmg:10,sp:4,s:1.1,xp:8,c:0x5ad66a,o:{}},
  {n:'mob_bomb',bomb:1,hp:90,dmg:35,sp:4.8,s:.9,xp:5,c:0xff6a10,o:{skin:0xc06010,cloth:0x2a1a08,eye:0xffff00,w:1}},

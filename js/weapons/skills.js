@@ -60,29 +60,6 @@ function druidAura(pl,dt){if(pl.down||pl.gone||stlHidden(pl))return;const gu=NET
  for(let j=0;j<DPX;j++)if(n&&Math.random()<rs*n*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xb8f4ff:0x3a7cff,rnd(.8,1.6),1)}
  for(let j=0;j<DPX;j++)for(let k=0;k<b;k++)if(Math.random()<rs*14){const a=-T*(2+k)+k*PI/2+PI/4,r=.9+k*.28;spark(p.x+Math.cos(a)*r,.2+k*.32+rnd(0,.5),p.z+Math.sin(a)*r,k%2?0xb85a10:0xa060ff,rnd(.6,1.4),.9)}
  for(let j=0;j<DPX;j++)if(b&&Math.random()<rs*b*10){const a=rnd(0,PI*2),r=rnd(.3,.8);spark(p.x+Math.cos(a)*r,rnd(.1,1.2),p.z+Math.sin(a)*r,Math.random()<.5?0xc8691a:0x8a3cff,rnd(.8,1.6),1)}}
-// Warrior Axe passive (Blood of War): damage stacks on taking hits and, at max, part of the damage
-// taken is stored (pl.dif) and paid out in parts (warTick; the payout is in difHurt, damage.js).
-const warStacks=pl=>pl.w==0&&pl.sgT>0?pl.sgS||0:0;
-const warStackBonus=(pl=P)=>AXE.passive.damage+apAdd(AXE.passive.apDamage,pl);
-const warBonus=pl=>1+warStacks(pl)*warStackBonus(pl);   // multiplier for all damage dealt
-function warRefresh(pl){if(warStacks(pl))pl.sgT=AXE.passive.dur*TS}
-function warGain(pl){if(pl.w!=0)return;const c=AXE.passive;pl.sgS=Math.min(c.max,warStacks(pl)+1);pl.sgT=c.dur*TS}
-const warParts=()=>Math.max(1,Math.round(AXE.passive.deferredDur/AXE.passive.deferredEvery));
-// Takes the deferred share out of d (damage about to cost pl life) and returns what lands right away.
-function warDefer(pl,d){const c=AXE.passive;if(!(d>0)||warStacks(pl)<c.max)return d;const h=d*c.deferred,n=warParts(),iv=c.deferredEvery*TS;
- (pl.dif||(pl.dif=[])).push({n,iv,t:iv,per:h/n,ow:ARENA.on?pl.lastBy:null,src:TSRC,tow:TOWN});return d-h}
-// Damage still stored; guests read it from the snapshot.
-const warPool=pl=>NET.role=='guest'?pl.sgP||0:(pl.dif||[]).reduce((a,o)=>a+o.per*o.n,0);
-function warTick(dt){const L=P.dif;if(!L||!L.length||state=='over'||ARENA.on&&ARENA.next>0)return;
- for(const o of L){o.t-=dt;while(o.t<=1e-6&&o.n>0){o.n--;o.t+=o.iv;difHurt(o);if(P.down)return}}
- P.dif=P.dif.filter(o=>o.n>0)}
-// Trance de guerra wipes whatever is still stored.
-function warCleanse(pl){const h=warPool(pl);if(!(h>0))return;pl.dif=[];V_('cleanse',pid(pl));popHeal(pl.p,h)}
-function warEnd(pl){pl.sgS=pl.sgT=pl.sgK=pl.sgP=0;pl.dif=[]}
-// Red and strong-orange balls jumping out of the warrior's head, more with each stack. Drawn for every player on host and guests.
-function warBloodFx(pl,dt){if(pl.down||pl.gone||stlHidden(pl))return;const n=NET.role=='guest'?pl.sgK|0:warStacks(pl);if(!n)return;const p=pl.p,y=2.1*pl.g.scale.y;
- for(let i=Math.floor(n*7*dt+Math.random());i>0;i--){const a=rnd(0,PI*2),s=rnd(.6,1.9),l=rnd(.6,.85);
-  WARBALLS.add(particle(p.x+Math.cos(a)*.2,y,p.z+Math.sin(a)*.2,Math.random()<.5?0xff1408:0xff6a00,{size:rnd(.11,.17),vx:Math.cos(a)*s/TS,vz:Math.sin(a)*s/TS,vy:rnd(3,4.8)/TS,grav:13/(TS*TS),fade:1/TS,life:l,life0:l}))}}
 // Total healing of one Rejuvenecer cast by pl (the arena reduction applies on each pulse). Shared with the tooltip.
 const rejTotal=pl=>{const c=nv(DRUID.rejuvenate,1,pl);return(c.heal+apAdd(c.apHeal,pl))*skillDmgMult()*druidBonus(pl)};
 function druidSkill(i){const p=P.p,sm=skillDmgMult()*druidBonus(P);
@@ -95,32 +72,44 @@ function druidSkill(i){const p=P.p,sm=skillDmgMult()*druidBonus(P);
   tg.skin={hp,max:hp,t:du,dur:du,r:c.r,d:abilityDmg(c.damage,c.ap)*sm,ow:P};tg.skinOn=true;tmShield(P,hp,'s2');druidFlow(P);burst(tg.p,0x9a9488,14);ring(tg.p.x,tg.p.z,2.5,0xc8b890);
   allyLink(tg,0xc8b890,'🪨','#d8d0b8')}}
 function skill(i){tmRun('s'+i,null,()=>skillCast(i))}
-function skillCast(i){if(P.w==18&&i==0&&P.mudChg){if(!paused&&!P.down)mudRelease();return}if(P.w==10&&i==2&&P.cube>0){if(!paused&&!P.down)cubeCancel();return}if(silenced(P)){if(P===LP&&!P.down)pop(P.p,lk('float.silenced'),'#c09aff');return}if(P.w==16&&P.brSong){bardSong(i);return}if(paused||(state!='play'&&state!='rest'&&state!='shop')||(P.cd[i]>0&&!(P.w==6&&i==2&&P.ffOn))||P.down||P.chan||P.prChg||P.mudChg&&i!=1||P.mudRoll||P.mudCone||P.wj||P.wbW||windBusy(P)||P.cube>0)return;if(P.w==9&&i==1&&P.flur)return;if(P.w==14&&i==1&&P.up[i]&&!wlkMarked(P).length){if(P===LP)pop(P.p,lk('passive.no_marks'),'#c9a0ff');return}if(P.w==13&&i==0&&state=='shop'){if(P===LP)pop(P.p,lk('passive.not_in_the_market'),'#c9a0ff');return}if(!P.up[i]){if(P===LP)pop(P.p,lk('passive.not_learned'),'#c9a0ff');return}if(P.w==4&&i==2&&P.chg)return;if(P.w==16&&i==2&&!bardLeapTarget()){if(P===LP)pop(P.p,lk('float.no_ally_target'),'#ffd84a');return}if(P.w==12&&i==1&&P.noStl>0){if(P===LP)pop(P.p,lk('passive.you_were_recently_damaged'),'#c9a0ff');return}{const mc=mcost(P.w,i,P.up[i]);if(P.w==14||P.w==18&&i==0){if(P.hp<=mc){if(P===LP)pop(P.p,lk('passive.not_enough_health'),'#ff5060');return}P.hp-=mc;pop(P.p,'-'+mc,'#ff5060')}else{if(P.mp<mc){if(P===LP)pop(P.p,lk('passive.no_mana'),'#7fb0ff');return}P.mp-=mc}}tmOf(P).casts[i]++;onCast();aimCur(.4);if(P.w==4&&i==2){SFX.w4_2();clawCharge();return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);const p=P.p;const sm=skillDmgMult();{const ck=[[0,'shout','shout'],['raise','raise','raise'],['raise','bow','shout'],['raise','shout','raise'],['shout',0,0],[0,'raise','shout'],['shout',0,'raise'],['raise','raise','raise'],['shout','raise','raise'],[0,0,'shout'],['shout','raise','raise'],['raise','shout',0],[0,0,0],['raise','raise','shout'],['raise',0,0],[0,'raise',0],['raise','shout',0],['raise','raise','shout'],['shout','shout','shout']][P.w][i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);if(P.w==1){totem(i);return}if(P.w==2){bowSkill(i);return}if(P.w==3){druidSkill(i);return}if(P.w==4){clawSkill(i);return}if(P.w==5){guardSkill(i);return}if(P.w==6){fireSkill(i);return}if(P.w==7){alcSkill(i);return}if(P.w==8){hammerSkill(i);return}if(P.w==9){spearSkill(i);return}if(P.w==10){iceSkill(i);return}if(P.w==11){necroSkill(i);return}if(P.w==12){dagSkill(i);return}if(P.w==13){illuSkill(i);return}if(P.w==14){wlkSkill(i);return}if(P.w==15){windSkill(i);return}if(P.w==16){bardSkill(i);return}if(P.w==17){priestSkill(i);return}if(P.w==18){mudSkill(i);return}
- if(i==0){const c=nv(AXE.whirlwind,0);P.spin=c.dur*TS;P.spinA=P.g.rotation.y;P.wh={n:c.strikes,iv:P.spin/c.strikes,t:.001,r:c.radius,d:abilityDmg(c.damage,c.ap)*sm}}
- if(i==1){warCleanse(P);const c=nv(TRANCE,1);P.trT=c.dur*TS;P.trH=c.heal+apAdd(c.apSteal);P.trD=c.dealt;ring(p.x,p.z,2,0xff5030);burst(p,0xff5030,18);pop(p,lk('passive.war_trance'),'#ff7a50')}
- if(i==2){const c=nv(AXE.shout,2),r=c.radius;ring(p.x,p.z,r,0xf5d58a);for(const e of E){const d=p.distanceTo(e.g.position);if(d<r&&!e.dead){e.stun=e.dz=c.stun*TS*sm;e.shSil=Math.max(e.shSil||0,c.silence);kbShove(e,p,c.knockback*Math.sqrt(e.ms||1))}}}}
+function skillCast(i){if(P.chg&&P.chg.slot==i&&CHARGE[P.chg.kind].repress){if(!paused&&!P.down)chargeRelease();return}const cl=CLASS_API[P.w]||{};if(cl.early&&cl.early(i))return;if(silenced(P)){if(P===LP&&!P.down)pop(P.p,lk('float.silenced'),'#c09aff');return}if(paused||(state!='play'&&state!='rest'&&state!='shop')||(P.cd[i]>0&&!(cl.cdFree&&cl.cdFree(i)))||P.down||P.chan||chargeBlocks(i)||cl.busy&&cl.busy())return;if(!P.up[i]){if(P===LP)pop(P.p,lk('passive.not_learned'),'#c9a0ff');return}if(P.chg&&P.chg.slot==i)return;if(cl.guard&&cl.guard(i))return;{const mc=mcost(P.w,i,P.up[i]);if(cl.payHp&&cl.payHp(i)){if(P.hp<=mc){if(P===LP)pop(P.p,lk('passive.not_enough_health'),'#ff5060');return}P.hp-=mc;pop(P.p,'-'+mc,'#ff5060')}else{if(P.mp<mc){if(P===LP)pop(P.p,lk('passive.no_mana'),'#7fb0ff');return}P.mp-=mc}}tmOf(P).casts[i]++;onCast();aimCur(.4);const ck=chargeKindOf(P.w,i);if(ck&&CHARGE[ck].cdOnRelease){chargeStart(ck);return}P.cd[i]=P.cmx[i]=CDM[i]*cdm(i);{const ck=cl.pose&&cl.pose[i];if(ck=='bow')P.sw=.3;else if(ck)P.cast={k:ck,t:.38,d:.38}}SFX['w'+P.w+'_'+i]();V_('cast',pid(),P.w,i);cl.skill(i)}
 const TO=[],FB=[];let paused=false,chooseOn=false,lvlWait=0;
 function setKit(w){CDM=CDM_BASE[w].slice();skillButtons(w)}
-let shownKit=-1,shownSong=false;
-// Passive slot (#s3), indexed by class. null = no passive yet. st(P) -> {v: counter text, f: 0..1 fill} while it is active.
-const PASSIVES=[
- {ic:'🩸',n:tl('passive.war_blood'),d:()=>{const c=AXE.passive,b=warStackBonus();return tl('passive.each_hit_that_takes_health_from',[c.dur,c.max,dec(100*b),dec(100*c.damage),apPt(c.apDamage),dec(100*warStacks(P)*b),c.max,nr(100*c.deferred),warParts(),c.deferredDur,c.max,nr(warPool(P))])},st:p=>warStacks(p)||warPool(p)>0?{v:'×'+warStacks(p),f:warStacks(p)?p.sgT/(AXE.passive.dur*TS):0}:null},
- {ic:'🗿',n:tl('passive.totemic_fury'),d:()=>{const c=TOTEMS.passive;return tl('passive.every_nth_totem_comes_out_empowered',[c.every,dec(100*c.speed),c.maxStacks,dec(100*c.speed*c.maxStacks),c.speedDur,totemNext(P)?tl('passive.the_next_totem_is_empowered'):tl('passive.empowered_in_totems',[c.every-(P.tfN|0)]),dec(100*totemMs(P)),ARENA.on?tl('passive.in_arena_empowered_blocks'):''])},st:p=>p.tfS>0||p.tfN>0?{v:(totemNext(p)?'⚡':'')+(p.tfS>0?'×'+p.tfS:''),f:((p.tfN|0)+1)/TOTEMS.passive.every}:null},
- null,
- {ic:'🎶',n:tl('passive.song_of_nature'),d:()=>{const c=DRUID.passive;return tl('passive.power_every_time_one_of_your',[c.dur,c.max,dec(100*c.bonus),dec(100*druidPower(P)*c.bonus),c.dur,c.max,dec(c.mana),dec(100*c.ap),dec(c.mana+apAdd(c.ap))])},st:p=>druidStacks(p)||druidPower(p)?{v:'×'+(druidPower(p)+'|'+druidStacks(p)),f:Math.max(p.dpT>0?p.dpT:0,p.bnT>0?p.bnT:0)/(DRUID.passive.dur*TS)}:null},
- null,null,null,
- {ic:'🧪',n:tl('passive.potions'),d:()=>tl('passive.each_attack_potion_that_hits_stacks',[ALC.passive.stunStacks,String(+(ALC.passive.slow*100).toFixed(2)).replace('.',I18N.dec),ALC.passive.dur,ALC.passive.dotStacks,nr(ALC.passive.dotDamage),dec(100*ALC.passive.dotAp)])},
- {ic:'🔨',n:tl('passive.bonebreaker'),d:()=>{const k=skillDmgMult();return tl('passive.each_stun_on_a_rival_orc',[dec(HAMMER.passive.damage*k),hammerStacks(P),dec(hammerBonus()*k),HAMMER.rupture.breakStacks])},st:p=>hammerStacks(p)?{v:'×'+hammerStacks(p),f:1}:null},
- {ic:'💨',n:tl('passive.momentum'),d:()=>tl('passive.every_basic_attack_or_power_that',[nr(SPEAR.passive.ms*100),SPEAR.passive.dur,SPEAR.passive.max]),st:p=>p.lzT>0?{v:'×'+p.lzS,f:p.lzT/(SPEAR.passive.dur*TS)}:null},
- {ic:'❄️',n:tl('passive.frost'),d:()=>tl('passive.damage_to_chilled_enemies',[nr(ICE.passive*100)])},
- {ic:'💀',n:tl('passive.death_touch'),d:()=>tl('passive.every_th_spike_of_your_basic',[NECRO.passive.strikes,nr(NECRO.passive.pct*100),NECRO.passive.minExtra,NECRO.passive.markDur])},
- {ic:'🗡️',n:tl('passive.backstab'),d:()=>tl('passive.damage_to_enemies_you_hit_from',[nr(DAGGERS.back.extra*100)])},
- null,
- {ic:'☠️',n:tl('passive.curse'),d:()=>tl('passive.your_basic_attack_blood_ball_and',[nr(WARLOCK.curse.damage+(P.ap||0)*WARLOCK.curse.ap),apTxt(WARLOCK.curse.ap),WARLOCK.curse.dur,WARLOCK.curse.max])},
- {ic:'🌪️',n:tl('passive.wind'),d:()=>tl('passive.your_basic_attacks_on_rival_orcs',[dec(windStealK()*100),WINDBLADE.passive.stealDur,dec(WINDBLADE.passive.apSteal*100),String(+(WINDBLADE.passive.apVel*100).toFixed(2)).replace('.',I18N.dec),dec((P.ap||0)*WINDBLADE.passive.apVel*100)]),st:p=>p.wbsT>0?{v:'+',f:p.wbsT/(WINDBLADE.passive.stealDur*TS)}:null},
- {ic:'🎼',n:tl('passive.musical_sonata'),d:()=>{const c=BARD.passive,k=arHeal();return tl('passive.every_unit_hit_by_your_skills',[c.max,c.dur,dec(c.regen*k),dec(c.apRegen*100*k),dec(bardStackRegen(P)),dec(c.radius),dec(bardStacks(P)*bardStackRegen(P)),nr(bardStackMana(1)*100),nr(bardStackMana(c.max)*100),nr(bardStackMana(bardStacks(P))*100)])},st:p=>bardStacks(p)?{v:'×'+bardStacks(p),f:p.brPT/(BARD.passive.dur*TS)}:null},
- {ic:'✨',n:tl('passive.priest_consecrate'),d:()=>priestPassiveText(),st:p=>p.prCT>0?{v:'×'+p.prCN,f:p.prCT/(PRIEST.passive.dur*TS)}:null},
- {ic:'🟤',n:tl('passive.living_mud'),d:()=>mudPassiveText(),st:p=>p.mudN>0?{v:'×'+p.mudN,f:Math.min(1,(mudK(p)-1)/MUD.growth.max)}:null}];
-// song: the Bard is choosing a song, so the three keys show the songs.
-function skillButtons(w,song=false){shownKit=w;shownSong=song;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+(song?tl('skill_short.'+SONG_KEYS[i]):t)+'</small><em>'+(song?tl('hud.free'):mtxt(w,i))+'</em><u></u>');const a=PASSIVES[w];$('s3').innerHTML=(a?'✦':'—')+'<small>'+tl('passive.passive')+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
+let shownKit=-1,shownAlt=null;
+
+// alt: SS keys of an alternate button set (the Bard choosing a song): the three keys show them and cost nothing.
+function skillButtons(w,alt=null){shownKit=w;shownAlt=alt;SS[w].forEach((t,i)=>$('s'+i).innerHTML=(i+1)+'<small>'+(alt?tl('skill_short.'+alt[i]):t)+'</small><em>'+(alt?tl('hud.free'):mtxt(w,i))+'</em><u></u>');const a=CLASS_API[w].passive;$('s3').innerHTML=(a?'✦':'—')+'<small>'+tl('passive.passive')+'</small><b></b><u></u>';$('s3').classList.toggle('nopas',!a)}
 function fireNova(tx,tz,dmg,r=NOVA_R,onHit){V_('totemNova',tx,tz,r);eachE(tx,tz,r,e=>{if(!blocked({x:tx,z:tz},e.g.position)){if(onHit)onHit(e);hurt(e,dmg,false)}});ring(tx,tz,r,0xff6a20);burst(V(tx,1,tz),0xff6a20,8);SFX.fire()}
+classHooks({end:druidEnd});
+defClass(3,{skill:druidSkill,pose:['raise','shout','raise']});
+defClass(3,{onSwing:()=>{const c=DRUID.orb,a=P.g.rotation.y,m=mesh(geo('Icosahedron',.42,0),0,P.p.x,1.4,P.p.z,M(0x40e060,0x20a030));S.add(m);FB.push({m,v:V(Math.sin(a)*c.vel,0,Math.cos(a)*c.vel),life:c.range/c.vel,d:atkDmg()*c.dm,nat:1,ow:P})}});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(3,{tips:({DRUID,STONESKIN,ARENA_SETTINGS,D,sk,sd,f})=>[
+[tl('skill.entangling_roots'),tl('skill.marks_an_area_on_the_ground',[f(DRUID.roots.radius),DRUID.roots.max,f(DRUID.roots.cast),rt(DRUID.roots.root),nr(ARENA_SETTINGS.controls*100),nr(D(DRUID.roots.damage,DRUID.roots.ap)*sd),apTxt(DRUID.roots.ap*sd),DRUID.roots.pulses,f(DRUID.roots.dur)])],
+[tl('skill.rejuvenate'),tl('skill.aim_the_cursor_at_an_ally',[f(rejTotal(P)*arHeal()),apTxt(DRUID.rejuvenate.apHeal*sk*druidBonus(P)*arHeal()),DRUID.rejuvenate.pulses,f(DRUID.rejuvenate.pulses/DRUID.rejuvenate.dur),f(DRUID.rejuvenate.dur)])],
+[tl('skill.stoneskin'),tl('skill.stone_armor_on_the_ally_under',[rt(STONESKIN.dur),f((STONESKIN.shield+apAdd(STONESKIN.apShield))*sd*arHeal()),apTxt(STONESKIN.apShield*sd*arHeal()),rt(STONESKIN.warning),f(STONESKIN.r),nr(D(STONESKIN.damage,STONESKIN.ap)*sd),apTxt(STONESKIN.ap*sd)])]]});
+defClass(3,{basicExtra:()=>tl('levelup.it_also_launches_an_orb_range',[String(DRUID.orb.range).replace('.',I18N.dec),String(DRUID.orb.radius).replace('.',I18N.dec),nr(atkDmg()*DRUID.orb.dm),nr(DRUID.orb.dm*100),nr((1-CHARACTER.slowMedium)*100),String(DRUID.orb.slowDur).replace('.',I18N.dec)])});
+defClass(3,{weaponName:'levelup.druid_staff'});
+
+// Aim preview: Entangling Roots is a ground circle; the other two skills target an ally (self-cast when none is aimed).
+function druidAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    return { def: DRUID.roots.def, max: DRUID.roots.max, r: nv(DRUID.roots, 0).radius, c: 0x40c060 };
+  }
+  const allyColor = skillIndex === 1 ? 0x9cff7a : 0xc8b890;
+  return { ally: 1, c: allyColor };
+}
+
+defClass(3, {
+  mesh: 5,
+  aim: druidAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(3,{passive:{ic:'🎶',n:tl('passive.song_of_nature'),d:()=>{const c=DRUID.passive;return tl('passive.power_every_time_one_of_your',[c.dur,c.max,dec(100*c.bonus),dec(100*druidPower(P)*c.bonus),c.dur,c.max,dec(c.mana),dec(100*c.ap),dec(c.mana+apAdd(c.ap))])},st:p=>druidStacks(p)||druidPower(p)?{v:'×'+(druidPower(p)+'|'+druidStacks(p)),f:Math.max(p.dpT>0?p.dpT:0,p.bnT>0?p.bnT:0)/(DRUID.passive.dur*TS)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(4,(L,s,f1)=>{
+ if(P.rjs&&P.rjs.length){const R=P.rjs,left=R.reduce((a,r)=>a+r.per*r.n,0)*arHeal(),tt=Math.max(...R.map(r=>(r.n-1)*r.iv+r.t)),ps=R.reduce((a,r)=>a+r.per,0)*arHeal(),pps=TS/R[0].iv;L.push({id:'rj',ic:'🌿',n:tl('skill.rejuvenate')+(R.length>1?' ×'+R.length:''),v:'+'+nr(left),t:tt,T:Math.max(tt,DRUID.rejuvenate.dur*TS),c:'#9cff7a',tip:tl('buff.rejuvenate_healing_remaining_health_per_pulse',[R.length>1?' ('+R.length+tl('buff.stacked'):'',nr(left),f1(ps),f1(pps),s(tt)])})}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(5,(L,s,f1)=>{
+ if(druidStacks(P)){const c=DRUID.passive,n=druidStacks(P),v=dec(druidMana(P));L.push({id:'dp',ic:'🌀',n:tl('buff.song_flow',[n]),v:'+'+v+'/s',t:P.dpT,T:c.dur*TS,c:'#5cdcff',tip:tl('buff.song_of_nature_flow_you_regenerate',[n,c.max,v,dec(c.mana+apAdd(c.ap)),s(P.dpT)])})}
+ if(druidPower(P)){const c=DRUID.passive,n=druidPower(P),v=dec(100*n*c.bonus);L.push({id:'dw',ic:'🎶',n:tl('buff.song_power',[n]),v:'+'+v+'%',t:P.bnT,T:c.dur*TS,c:'#c07a3a',tip:tl('buff.song_of_nature_power_ability_damage',[n,c.max,v,dec(100*c.bonus),s(P.bnT)])})}});

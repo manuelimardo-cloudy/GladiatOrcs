@@ -7,7 +7,7 @@ const hasG=(m,id)=>m>>GEAR_IDS.indexOf(id)&1;
 // animated pieces (not merged): k = animation type
 const dynG=(m,k,o)=>{m.traverse(c=>c.userData.dyn=1);m.userData.gk={k,...o};return m};
 // builds the gear groups per bone, in each bone's local coordinates
-function gearBuild(pl,mask){const fem=pl.fem,f=fem?.84:1,th=fem?.88:1,cy=fem?.78:.8,cz=fem?.04:.07,cr=fem?.43:.52,shaman=pl.w==1;
+function gearBuild(pl,mask){const fem=pl.fem,f=fem?.84:1,th=fem?.88:1,cy=fem?.78:.8,cz=fem?.04:.07,cr=fem?.43:.52,shaman=classIsShaman(pl.w);
  const G={up:new THREE.Group(),hd:new THREE.Group(),aL:new THREE.Group(),wp:new THREE.Group(),lL:new THREE.Group(),lR:new THREE.Group()};
  const up=G.up,hd=G.hd,arms=[G.aL,G.wp],legs=[[G.lL,-1],[G.lR,1]];
  // --- Armor ---
@@ -73,7 +73,7 @@ function gearApply(pl,mask){const u=pl.g.userData;
  // pieces below the elbow/knee hang from the forearm/shin bones so they follow the joint
  for(const[k,j,J]of[['aL','fL',ELBOW],['wp','fR',ELBOW],['lL','sL',KNEE],['lR','sR',KNEE]])if(u[j]){G[j]=joint(G[k],J,new THREE.Group());G[j].position.y=0}
  for(const k in G){G[k].userData.bone=1;hold.add(G[k])}
- monBake(hold,'gear'+mask+(pl.fem?'f':'m')+(pl.w==1?'s':''));
+ monBake(hold,'gear'+mask+(pl.fem?'f':'m')+(classIsShaman(pl.w)?'s':''));
  for(const k in G){hold.remove(G[k]);u[k].add(G[k]);G[k].traverse(m=>{if(m.userData.gk)pl._gd.push(m)})}
  pl._gg=G}
 // every frame: rebuilds if the equipment changed and animates the magic pieces

@@ -60,16 +60,19 @@ function botShop(me){const all=SHOP_CATS.flatMap(c=>c.items).filter(it=>!it.rep)
 function botPick(me){let b=null,bs=1e9;for(const e of E){const q=posE(e);if(!q)continue;const sc=dist(q,me.p)-(e.pvp?(1-e.hp/e.max)*6:0);if(sc<bs){bs=sc;b=e}}return b}
 
 function botSkills(me,tg,td){const sk=me.sk;if(Math.random()>botL(.15,1,botQ(sk)))return;
- if(me.w==16){bardBot(me,tg,td);return}
- if(me.w==17){priestBot(me,tg,td);return}if(me.w==18){mudBot(me,tg,td);return}
+ const classBot=classApi(me.w).bot;
+ if(classBot){
+  classBot(me,tg,td);
+  return;
+ }
  const pf=botProf(me),ep=tg&&tg.g.position,op=tg&&tg.pvp?tg.pl:null,
   occ=!!(op&&(tg._st>0||tg._rt>0||tg._fear>0)),spent=!!(op&&(op.st<1||op.dc>0));
  // Learned combo: right after a skill, try first the one winning humans chain into it.
  const cb=me.cmb&&T<me.cmb.t?me.cmb.j:-1;
  for(const i of cb>=0?[cb,...[0,1,2].filter(j=>j!=cb)]:[0,1,2]){const k=BOT_USE[me.w][i];if(!k||!me.up[i]||me.cd[i]>0)continue;
   const ls=pf&&pf.sk&&pf.sk[i],chain=i===cb;
-  // The warlock only detonates a well cursed target.
-  if(me.w==14&&i==1&&!(tg&&curseOf(tg,me)>=3))continue;
+  // Class-specific holds (e.g. the warlock only detonates a well cursed target).
+  if(classBotSkipsSkill(me,i,tg))continue;
   // Learned: hold it until the opponent is stunned/rooted/feared, or has no dash left, as often as winning humans do.
   if(ls&&!chain&&(ls.cc!=null&&!occ&&Math.random()>ls.cc||ls.spent!=null&&!spent&&Math.random()>ls.spent))continue;
   const self=k=='b'||k=='h',go=chain?(self||tg&&td<(ls?ls.dmax:12)):

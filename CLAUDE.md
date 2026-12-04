@@ -16,10 +16,59 @@ Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambi
    el tooltip entero y corregí el texto, no solo los números.
 4. Antes de dar por terminado: abrí el código de la skill y verificá que cada frase del tooltip sea verdad.
 
-## Regla: textos del jugador (i18n)
+## Regla: el motor no conoce a las clases (registros)
+
+Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para el chamán) y se registra ahí mismo. El motor (`js/game`,
+`js/ui`, `js/net`, `js/input`, `js/fx`, `js/core`) recorre listas y nunca nombra una clase ni usa `P.w==N`:
+
+- `defClass(w,{...})` (`class_registry.js`): `skill(i)`, `pose`, `attack`, `attackCost`, `busy`, `guard`, `early`, `payHp`, `tips` (tooltips
+  de skills), `basicTip`, `weaponName`, `passive`, `swingVel`... Está documentado arriba de la función.
+- `classHooks({end,down,reset,tick,fxTick,lateTick,playerTick})`: ciclo de vida. Nunca agregues una clase a mano a `pDown`, al reset de arena
+  ni a los ticks: se registra acá.
+- `defCharge(kind,{...})` (`charge.js`): toda skill que se carga manteniendo la tecla (estado `P.chg`, tick, cancelación por CC, preview, red).
+- `defDamage` / `defSpeed` / `defAttackSpeed` (`damage_mods.js`): multiplicadores de daño, de daño recibido, de vampirismo, de velocidad.
+- `defShield` (`shields.js`): cada escudo, en el orden en que absorbe daño.
+- `defStatus` (`status.js`): campos de estado de una clase (slows, silencio, miedo...), su tick, y qué limpia una purga.
+- `defBuffs(order,fn)`: íconos de buffs.
+
+Para agregar o cambiar una clase solo se toca su archivo y `balance_orcs.js` (más sus textos en `js/i18n/en/<clase>.js` y `js/i18n/es/<clase>.js`). Si para eso hay que editar un archivo
+del motor, falta una abstracción: agregala al registro correspondiente en vez de poner un `if` por clase en el motor.
+Identidad de clase: cada clase se identifica por un id estable (`axe`, `mud`...). Su balance vive en SU archivo `class_stats/<id>.js`:
+un bloque `defClassBalance(id,{wire,kind,difficulty,stats,abilities})` más las tablas de la clase (`const AXE={...}`), cada una registrada
+con `defBalance(nombre,tabla,subtablasPorNivel)` justo debajo. `wire` es el número con el que viaja por red/logs/replays (nunca se
+cambia; una clase nueva toma el siguiente libre, y repetirlo o dejar huecos corta la carga). `CLASSES`, `ABILITIES`, `CLASS_DIFFICULTY`
+y `WPN_KIND` se derivan en `classes.js`, y el equipamiento visual es `CLASS_GEAR[id]`. Lo común a todas las clases (`CHARACTER`,
+`ATTR_PER`, `ARENA_SETTINGS`, la leyenda de columnas) sigue en `balance_orcs.js`.
+La lista de clases está en un solo lugar: `js/class_manifest.js` (una línea por clase). De ahí se cargan `class_stats/<id>.js`, el código
+de la clase y sus textos; `index.html` no se toca al agregar una clase. `yarn check:i18n` valida textos y manifiesto.
+
+## Regla: los archivos de `class_stats/` son solo números
+
+Ahí van únicamente los valores de balance: rates, cooldowns, mana, stats, daños, radios, duraciones. PROHIBIDO escribir comentarios que
+expliquen qué hace una habilidad: eso vive en el código de la clase (`js/weapons/<clase>.js`, la fuente de verdad) y en su tooltip.
+Solo se permite un comentario si es MEGA INDISPENSABLE para no malinterpretar un número (por ejemplo, la leyenda de columnas de `stats`);
+ante la duda, no se comenta. Al tocar un archivo de `class_stats/`, borrá cualquier comentario que describa mecánicas.
+
+Pendientes conocidos que todavía nombran clases: `js/ui/stats.js` (fórmulas), `js/net/lobby.js` (descripciones),
+`js/fx/vfxplay.js` (bits de estado), y el camino reducido de `enemyStep` en `js/core/update.js`.
+
+## Regla: código legible
+
+Todo código NUEVO o que se modifique se escribe para que otra persona lo entienda sin descifrarlo:
+1. Una sentencia por línea. Nada de varias sentencias separadas por `;` en la misma línea, ni de `if`/`for`/funciones
+   enteras en una línea. Los cuerpos van entre llaves y en líneas propias.
+2. Nombres que dicen qué son: `playerHealth`, no `ph`; `skillIndex`, no `i` (salvo contadores de bucle triviales).
+   Las abreviaturas ya existentes del motor (`P`, `LP`, `nv`, `lvAt`) se pueden usar, pero no se inventan nuevas.
+3. Nada de ternarios encadenados ni de condiciones largas: si hay más de una decisión, usá `if`/`return` temprano o
+   una constante con nombre (`const isEmpowered = ...`).
+4. Cada hook de `defClass` (y cada función no obvia) lleva un comentario en inglés de una línea: qué hace, qué recibe y
+   qué devuelve.
+5. Si tocás una línea ilegible que ya existía, reescribí esa función legible en el mismo cambio. No reformatees archivos
+   enteros ni código que no tocás: mover líneas ajenas genera conflictos con el trabajo de otras personas.
 
 Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en inglés Y español:
-1. Código JS: `tl('clave',[args])` con claves en inglés en `js/i18n/en.js` y `js/i18n/es.js`; ambos archivos deben tener
+1. Código JS: `tl('clave',[args])` con claves en inglés en `js/i18n/en/*.js` y `js/i18n/es/*.js` (un archivo por clase más `common.js`; las clases nuevas se agregan
+   a `CLASS_TEXT_FILES` en `js/i18n/load.js`); ambos idiomas deben tener
    las mismas claves. El inglés es el idioma fuente y el fallback. Placeholders posicionales `{0}`, `{1}`.
 2. HTML estático: atributos `data-t` (texto), `data-t-ph` (placeholder), `data-t-al` (aria-label), `data-t-ti` (title);
    se aplican en `applyStatic()` (`js/core/i18n.js`).

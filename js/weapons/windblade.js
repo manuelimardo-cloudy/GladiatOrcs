@@ -245,3 +245,41 @@ Object.assign(VX,{
   vobj(marker(x,z,r,.16,0xff4030,.95,.2),dur,(q,k)=>{q.m.position.set(x,.1,z)});decal('rune',x,z,r,0xff6040,{life:dur,spin:5,from:1,alpha:.7});decal('wave',x,z,r,WINDL,{from:1,life:dur})},
  windland(x,z,r){explosion(x,z,r,0x30c898,0xe8fff6);for(let i=0;i<3;i++)decal('wave',x,z,r*(1+i*.18),i%2?0xffffff:WIND,{from:.05+i*.1,life:.35+i*.1});
   const p=V(x,0,z);for(let i=0;i<4;i++)crescent(p,i*PI/2,200,r*(.6+i*.13),i%2?WINDL:WIND,{y:.5+i*.3,life:.35});decal('crack',x,z,r*.8,0x1a2a24,{life:3,alpha:.7,from:.5});quake(x,z,.35)}});
+classHooks({end:windEnd,tick:windTick,playerTick:windPlayerTick,reset:windReset});
+defClass(15,{skill:windSkill,pose:[0,'raise',0]});
+defSpeed(pl=>1+windMs(pl));
+defStatus({fields:{slowC:0,wbsT:0,wbsK:0,wbb:null},holds:['slowC','wbsT'],tick:windStatus,slow:e=>e.slowC>0?e.slowCk??WINDBLADE.clone.slow:null,
+ mul:e=>e.wbsT>0?1-e.wbsK:1,pvp:true});
+defClass(15,{attack:windAttack,busy:()=>!!P.wbW||windBusy(P),noDash:()=>windBusy(P),onDash:()=>windCancel(P)});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(15,{tips:({WINDBLADE,sk})=>[
+[tl('skill.cut_clone'),tl('skill.dash_of_toward_the_cursor_stopped',[WINDBLADE.clone.dist,nr((WINDBLADE.clone.damage1+(P.ap||0)*WINDBLADE.clone.ap1)*sk),apTxt(WINDBLADE.clone.ap1*sk),rt(WINDBLADE.clone.delay),nr((WINDBLADE.clone.damage2+(P.ap||0)*WINDBLADE.clone.ap2)*sk),apTxt(WINDBLADE.clone.ap2*sk),nr((1-WINDBLADE.clone.slow)*100),rt(WINDBLADE.clone.slowDur)])],
+[tl('skill.wind_cuts'),tl('skill.for_s_your_next_attacks_are',[rt(WINDBLADE.cuts.dur),WINDBLADE.cuts.attacks,nr((WINDBLADE.cuts.extra+apAdd(WINDBLADE.cuts.apExtra))*100),apPt(WINDBLADE.cuts.apExtra),rt(WINDBLADE.combo.cooldown)])],
+[tl('skill.wind_leap'),tl('skill.you_leap_for_s_toward_the',[rt(WINDBLADE.jump.air),WINDBLADE.jump.max,dec(WINDBLADE.jump.radius),nr((WINDBLADE.jump.damage+(P.ap||0)*WINDBLADE.jump.ap)*sk),apTxt(WINDBLADE.jump.ap*sk),rt(WINDBLADE.jump.cloneHealth),nr(WINDBLADE.jump.velClone),WINDBLADE.jump.strikes+Math.floor((P.ap||0)*WINDBLADE.jump.apStrikes),nr((WINDBLADE.jump.cloneDamage+(P.ap||0)*WINDBLADE.jump.cloneAp)*sk),apTxt(WINDBLADE.jump.cloneAp*sk),rt(WINDBLADE.jump.every)])]]});
+defClass(15,{basicTip:()=>{const w=WPN[P.w];return tl('levelup.3_hit_combo_two_slashes_in',[w.arc,nr(atkDmg()*WINDBLADE.combo.dm[0]),nr(atkDmg()*WINDBLADE.combo.dm[1]),WINDBLADE.deflect.cooldown,nr(atkDmg()*WINDBLADE.combo.dm[2]),rt(WINDBLADE.combo.warning),WINDBLADE.cut.range,rt(WINDBLADE.combo.cooldown),nr(windBleedTot()),apTxt(WINDBLADE.bleed.ap),WINDBLADE.bleed.dur,nr(WINDBLADE.bleed.healOrc*100),nr(WINDBLADE.bleed.healMonster*100),dec((P.ap||0)*WINDBLADE.passive.apVel*100),dec(windStealK()*100),WINDBLADE.passive.stealDur])}});
+defClass(15,{weaponName:'levelup.windblade_master'});
+
+// Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.
+function windbladeAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    const clone = nv(WINDBLADE.clone, 0);
+    return { line: clone.dist, wide: clone.width * 2, c: 0x60ffd0 };
+  }
+  if (skillIndex === 2) {
+    const jump = nv(WINDBLADE.jump, 2);
+    return { def: jump.def, max: jump.max, r: jump.radius, c: 0x60ffd0 };
+  }
+  return null;
+}
+
+defClass(15, {
+  mesh: 20,
+  aim: windbladeAimSpec,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(15,{passive:{ic:'🌪️',n:tl('passive.wind'),d:()=>tl('passive.your_basic_attacks_on_rival_orcs',[dec(windStealK()*100),WINDBLADE.passive.stealDur,dec(WINDBLADE.passive.apSteal*100),String(+(WINDBLADE.passive.apVel*100).toFixed(2)).replace('.',I18N.dec),dec((P.ap||0)*WINDBLADE.passive.apVel*100)]),st:p=>p.wbsT>0?{v:'+',f:p.wbsT/(WINDBLADE.passive.stealDur*TS)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(33,(L,s,f1)=>{
+ if(P.wbN>0&&P.wbBT>0){const c=nv(WINDBLADE.cuts,1);L.push({id:'wbc',ic:'🌪️',n:tl('skill.wind_cuts'),v:'×'+P.wbN,t:P.wbBT,T:c.dur*TS,c:'#80ffd0',tip:tl('buff.wind_cuts_your_next_attacks_are',[P.wbN,nr((P.wbB||0)*100),s(P.wbBT)])})}
+ if(P.w==15&&P.wbsT>0)L.push({id:'wbs',ic:'💨',n:tl('buff.stolen_wind'),v:'+'+nr(P.wbsK*100)+'%',t:P.wbsT,T:WINDBLADE.passive.stealDur*TS,c:'#60ffd0',tip:tl('buff.stolen_wind_movement_speed_stolen_from',[nr(P.wbsK*100),s(P.wbsT)])});
+ if(P.wbsD>0)L.push({id:'wbsd',ic:'🌀',n:tl('buff.wind_stolen_from_you'),v:'−'+nr((P.wbsDK||0)*100)+'%',t:P.wbsD,T:WINDBLADE.passive.stealDur*TS,c:'#ff7060',tip:tl('buff.wind_stolen_from_you_movement_speed',[nr((P.wbsDK||0)*100),s(P.wbsD)])});});

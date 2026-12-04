@@ -96,7 +96,7 @@ function skelProxy(s){return{skel:s,pvp:1,id:-1000-s.nid,ti:-1,g:s.g,cr:s.c.rad,
  get hp(){return s.hp},set hp(v){},get max(){return s.c.hp},set max(v){}}}
 // The feedback mirrors hurt() on monsters.
 function skelHurt(e,d,crit,q,hk){if(e.dead||ARENA.frz>0)return;const s=e.skel;
- warRefresh(P);d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*(1+auraVal(P,'banner'))*warBonus(P)*bardBoost(P)*consDmg(P.pvpE);const kill=d>=s.hp;if(kill)s.from={x:P.p.x,z:P.p.z};
+ d*=ARENA_DMG*(ARENA_CLS[P.w]||1)*outMult(P,s,q,true);const kill=d>=s.hp;if(kill)s.from={x:P.p.x,z:P.p.z};
  if(!q){s.g.userData.view.fl=.1;burst(s.g.position,0xffd070,3);if(hk)hitFx(e,hk,crit===true,kill);else SFX.hit()}
  skelDamage(s,d,q?'#8be04a':crit?'#ffd24a':'#fff',q?'dot':crit?'crit':'')}
 // Runs as the owner (P), so proxies of teammates read as dead and damage is credited to the necromancer.
@@ -142,3 +142,37 @@ function necroTick(dt){necroMarkTick(dt);
  for(let i=NSK.length-1;i>=0;i--){const s=NSK[i],ow=s.ow;s.t-=dt;
   if(s.t<=0||s.hp<=0||ow.down||ow.gone){skelRemove(i);continue}withPS(ow,'s1',()=>skelStep(s,dt));skelBar(s.g,s.hp);skelFxTick(s.g,dt)}}
 function necroReset(){for(const s of NSK)skelKill(s.g);for(const h of NHK)kill(h.m);NSK.length=NHK.length=NPL.length=NBN.length=0}
+classHooks({end:necroEnd,lateTick:necroTick,reset:necroReset});
+defClass(11,{skill:necroSkill,pose:['raise','shout',0]});
+defShield(numShield('boneSh',{order:5,color:'#f0e8d0',broke:()=>boneBreak()}));
+defClass(11,{attack:necroAttack,attackCost:()=>necroCost()});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(11,{tips:({NECRO,ARENA_SETTINGS,D,sk,f})=>[
+[tl('skill.bone_shield'),tl('skill.for_s_you_gain_a_bone_shield',[rt(NECRO.shield.dur),f(boneAmount(false)),apTxt(NECRO.shield.apShield*arHeal()),f(boneAmount(true)),nr(NECRO.shield.low*100),f(NECRO.shield.r),nr(D(NECRO.shield.damage,NECRO.shield.ap)*sk),apTxt(NECRO.shield.ap*sk),rt(NECRO.shield.root),nr(ARENA_SETTINGS.controls*100)])],
+[tl('skill.summon_skeletons'),tl('skill.summons_skeleton_s_for_s_replaces',[NECRO.skel.amount,rt(NECRO.skel.dur),f(NECRO.skel.spd),NECRO.skel.hp,rt(NECRO.skel.iv),nr(D(NECRO.skel.damage,NECRO.skel.ap)*sk),apTxt(NECRO.skel.ap*sk),NECRO.skel.seek])],
+[tl('skill.shadow_hook'),tl('skill.spectral_projectile_toward_the_cursor_range',[NECRO.hook.rng,NECRO.hook.w*2,nr(D(NECRO.hook.damage,NECRO.hook.ap)*sk),apTxt(NECRO.hook.ap*sk),rt(NECRO.hook.root),nr(ARENA_SETTINGS.controls*100),nr(NECRO.hook.boostBy*100),rt(NECRO.hook.boost)])]]});
+defClass(11,{basicTip:()=>tl('levelup.throws_a_bone_spike_in_a',[NECRO.bolt.rng,String(+(NECRO.bolt.sp/BOW.arrow.vel).toFixed(1)).replace('.',I18N.dec),String(NECRO.bolt.mp*100).replace('.',I18N.dec),String(+necroCost().toFixed(1)).replace('.',I18N.dec),NECRO.passive.strikes,NECRO.passive.markDur,nr(NECRO.passive.pct*100),NECRO.passive.minExtra])});
+defClass(11,{weaponName:'levelup.necromancer_rod'});
+
+// Aim preview: the bone hook is a line. Returns null for the other skills.
+function necroAimSpec(skillIndex) {
+  if (skillIndex !== 2) {
+    return null;
+  }
+  const hook = nv(NECRO.hook, 2);
+  return { line: hook.rng, wide: hook.w * 2, c: 0x60ffb0 };
+}
+
+defClass(11, {
+  mesh: 16,
+  aim: necroAimSpec,
+  // In the arena the necromancer remembers the last enemy it hit (its focus target).
+  arenaHit: (attacker, enemy) => {
+    attacker.nfoc = enemy;
+  },
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(11,{passive:{ic:'💀',n:tl('passive.death_touch'),d:()=>tl('passive.every_th_spike_of_your_basic',[NECRO.passive.strikes,nr(NECRO.passive.pct*100),NECRO.passive.minExtra,NECRO.passive.markDur])}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(26,(L,s,f1)=>{
+ if(P.bone>0&&P.boneSh>0){const c=nv(NECRO.shield,0),v=Math.ceil(P.boneSh);L.push({id:'bone',ic:'🦴',n:tl('skill.bone_shield'),v:''+v,t:P.bone,T:c.dur*TS,c:'#f0e8d0',tip:tl('buff.bone_shield_absorbs_next',[v,dec(c.r),nr(abilityDmg(c.damage,c.ap)*skillDmgMult()),rt(c.root),s(P.bone)])})}});

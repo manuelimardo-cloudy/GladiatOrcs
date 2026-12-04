@@ -6,8 +6,8 @@ function command(pl,type,d){if(REPLAY.on)return;
  if(NET.role=='guest'){if(pl===LP)guestCmd(type,d);return}
  withP(pl,()=>{if(feared(P)&&(type=='attack'||type=='skill'||type=='dash'||type=='use'))return;switch(type){
  case'attack':if(d&&d.aim){CUR.copy(d.aim);P.cur.copy(d.aim);P.g.rotation.y=Math.atan2(d.aim.x-P.p.x,d.aim.z-P.p.z)}guardParry();attack();break;
- case'skill':skill(d.i);if(d.i==2&&P.chg&&d.btn)P.chg.btn=1;if(P.prChg&&P.prChg.i==d.i&&d.btn)P.prChg.btn=1;break;
- case'release':{const i=d&&d.i!=null?d.i:null,ok=c=>!d||!d.btn||c.btn;if(P.chg&&(i==null||i==2)&&ok(P.chg))tmRun('s2',null,clawRelease);if(P.prChg&&(i==null||i==P.prChg.i)&&ok(P.prChg))priestRelease();break}
+ case'skill':skill(d.i);if(P.chg&&P.chg.slot==d.i&&d.btn)P.chg.btn=1;break;
+ case'release':{const i=d&&d.i!=null?d.i:null,ok=c=>!d||!d.btn||c.btn;if(P.chg&&(i==null||i==P.chg.slot)&&ok(P.chg))tmRun('s'+P.chg.slot,null,chargeRelease);break}
  case'dash':dash(d&&d.dir);break;
  case'dest':P.tg=null;P.dest=d.hit;break;
  case'buy':buyItem(d);break;
@@ -27,7 +27,7 @@ addEventListener('pointermove',e=>{if(down&&!P.tg&&state!='over')pick(e,false)})
 addEventListener('pointerup',e=>{down=false;if(TOUCH()&&e.pointerType!='mouse')return;if(AIM&&AIM.s.hold&&AIM.src=='b')aimCast();if(LP)command(LP,'release',{btn:1})});
 [0,1,2].forEach(i=>$('s'+i).addEventListener('pointerdown',e=>{e.stopPropagation();if(!aimKey(i,'b'))command(LP,'skill',{i,btn:1})}));
 const K={};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;const k=e.key.toLowerCase();K[k]=1;if(k=='escape'&&AIM){aimOff();return}if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0&&!(e.repeat&&(aimOk()&&aimSpec(n)||n==2&&LP&&LP.w==10||n==0&&LP&&LP.w==18))&&!aimKey(n,'k'))command(LP,'skill',{i:n});const u=k.length==1?'456789'.indexOf(k):-1;if(u>=0&&LP&&!e.repeat)command(LP,'use',{i:u});if(BIND_K.includes(k)&&LP&&!e.repeat){if(bindKey(k))return;const bi=boundIdx(k);if(bi>=0&&!(k=='e'&&state=='shop'&&nearVendor>=0))command(LP,'use',{i:bi})}if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;const k=e.key.toLowerCase();K[k]=1;if(k=='escape'&&AIM){aimOff();return}if(k=='p'||(k=='escape'&&!(state=='shop'&&!$('vendor').classList.contains('h'))))pause();if(k=='m')mute=!mute;if(paused)return;if(k=='shift')command(LP,'dash');if(k==' ')command(LP,'attack');const n='123'.indexOf(k);if(n>=0&&!(e.repeat&&(aimOk()&&aimSpec(n)||LP&&classBlocksKeyRepeat(LP.w,n)))&&!aimKey(n,'k'))command(LP,'skill',{i:n});const u=k.length==1?'456789'.indexOf(k):-1;if(u>=0&&LP&&!e.repeat)command(LP,'use',{i:u});if(BIND_K.includes(k)&&LP&&!e.repeat){if(bindKey(k))return;const bi=boundIdx(k);if(bi>=0&&!(k=='e'&&state=='shop'&&nearVendor>=0))command(LP,'use',{i:bi})}if(state=='shop'&&nearVendor>=0){if(k=='e'){vDismiss=-1;showVendorItems(nearVendor)}if(k=='escape'){vDismiss=nearVendor;hideVendor()}}});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0;if(AIM&&AIM.s.hold&&AIM.src=='k'&&e.key==AIM.i+1)aimCast();const n='123'.indexOf(e.key);if(n>=0&&e.key&&LP)command(LP,'release',{i:n})});
 function localInput(){if(!LP)return;tcTick();LP.inp.mv.copy(moveDir());LP.inp.atk=down&&ptype=='mouse'||TOUCH_IN.atk}
 // Keyboard first, then the touch joystick.
@@ -36,7 +36,7 @@ function kdir(){let x=0,z=0;if(K.w||K.arrowup){x--;z--}if(K.s||K.arrowdown){x++;
 // Base dash distance (walking during it adds a little); the touch dash preview draws this length.
 const dashLen=()=>CHARACTER.dashTime*CHARACTER.dashSpeed;
 // dir: optional unit ground vector (touch double-tap); otherwise the move input, else facing.
-function dash(dir){if(silenced(P))return;if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||P.wj||windBusy(P)||feared(P)||P.st<1||P.down||P.cube>0)return;if(P.chan&&P.chan.k!='deton'){P.chan=null;P.cast=null}windCancel(P);if(P.prChg){P.prChg=null;P.cast=null}P.bash=null;P.st--;P.dc=.5*TS;P.dash=CHARACTER.dashTime;P.inv=.3;const k=dir?dir.clone():P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;if(!(P.stl>0)){ring(P.p.x,P.p.z,1.6,0x4fc3f7);V_('dash',pid())}SFX.dash()}
+function dash(dir){if(silenced(P))return;const cl=CLASS_API[P.w]||{};if(paused||state=='menu'||state=='over'||P.dc>0||P.dash>0||cl.noDash&&cl.noDash()||feared(P)||P.st<1||P.down)return;if(P.chan&&P.chan.k!='deton'){P.chan=null;P.cast=null}if(cl.onDash)cl.onDash();if(P.chg&&CHARGE[P.chg.kind].dashCancel){chargeCancel(P);P.cast=null}P.st--;P.dc=.5*TS;P.dash=CHARACTER.dashTime;P.inv=.3;const k=dir?dir.clone():P.inp.mv.clone();P.dashV=(k.x||k.z)?k:V(Math.sin(P.g.rotation.y),0,Math.cos(P.g.rotation.y));P.dest=null;if(!(P.stl>0)){ring(P.p.x,P.p.z,1.6,0x4fc3f7);V_('dash',pid())}SFX.dash()}
 // The old Dash square is now the passive slot; touch without the touch HUD still taps it to dash (no Shift key), mouse clicks do nothing.
 // With the touch HUD (html.touch) js/input/touch.js handles every skill-bar press first and has its own dash button.
 $('s3').addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType!='mouse')command(LP,'dash')});$('s4').addEventListener('pointerdown',e=>{e.stopPropagation();command(LP,'attack')});

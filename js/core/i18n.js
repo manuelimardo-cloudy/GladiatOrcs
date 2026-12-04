@@ -1,5 +1,5 @@
 // i18n runtime. Every player-facing text is looked up by key: T('key') or T('key',[arg0,arg1]) where {0},{1}... in the
-// text are replaced by the arguments. Texts live in js/i18n/<lang>.js (I18N.dict.<lang> = {key: text}). English is the
+// text are replaced by the arguments. Texts live in js/i18n/<lang>/*.js (I18N.dict.<lang> = {key: text}). English is the
 // source language (the fallback); a key missing in the current language falls back to English, then to the key itself.
 // The language comes from ?lang=xx, then localStorage('gcsLang'), then the browser language. Changing it reloads the page
 // (texts are resolved when the scripts load), see setLang().

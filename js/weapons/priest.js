@@ -1,7 +1,7 @@
 // Priest Staff (weapon 17): holy orbs, the Consecrate passive, Holy Orb and Power Shield (both charged by holding their key)
 // and Holy Novas. Silence, the crowd control of the first nova, lives here too.
 // PRIEST is defined in balance_orcs.js. Times there are in seconds (multiplied by TS when used); lists are values per skill level.
-// Player state: pr* fields. prChg (charge in progress), prSh / prShT / prShEmp (shield, on whoever receives it; empowered one),
+// Player state: pr* fields. P.chg (charge in progress, see charge.js), prSh / prShT / prShEmp (shield, on whoever receives it; empowered one),
 // prRegT / prRegHp / prRegMp / prRegBy (regeneration of an empowered shield: time left, per second, caster), prCN / prCK / prCT
 // (Consecrate speed: stacks, speed per stack, time left), prMp (extra mana regeneration while that buff lasts), prSilD (silence left),
 // prEmpN / prEmpT (empowerment of the next Holy Orb or Power Shield: rival orcs silenced, time left).
@@ -37,7 +37,7 @@ const priestEmpPct=()=>nv(PRIEST.nova,2).empower.damage;
 const priestEmpFlat=()=>priestDmg(0,nv(PRIEST.nova,2).empower.ap);
 // Damage of one Holy Orb hit empowered by n orcs (n = 0 leaves it unchanged).
 const priestEmpDmg=(d,n)=>n?d*(1+n*priestEmpPct())+n*priestEmpFlat():d;
-const priestEmpowered=pl=>pl.prEmpT>0||!!(pl.prChg&&pl.prChg.emp);
+const priestEmpowered=pl=>pl.prEmpT>0||!!(pl.chg&&pl.chg.emp);
 // Empowered Power Shield (values grow with Holy Novas): extra points and share of the missing health it regenerates.
 const priestEmpShield=(pl=P)=>nv(PRIEST.nova,2,pl).empower.shield;
 const priestEmpShieldBonus=()=>{const c=priestEmpShield();return priestDmg(c.bonus,c.ap)*arHeal()};
@@ -47,7 +47,7 @@ const consDmg=e=>e&&e.consT>0?1-PRIEST.passive.weaken:1;
 // Consecrate: speed per stack and extra mana regeneration, both growing with the hero level.
 const priestStackK=(pl=P)=>PRIEST.passive.speed+PRIEST.passive.speedLv*pl.lvl;
 const priestManaK=(pl=P)=>PRIEST.passive.manaRegen+PRIEST.passive.manaRegenLv*pl.lvl;
-const priestSpd=pl=>(pl.prCT>0?1+pl.prCN*pl.prCK:1)*(pl.prChg?PRIEST.charge.vel:1);
+const priestSpd=pl=>pl.prCT>0?1+pl.prCN*pl.prCK:1;
 const priestCost=()=>P.mmp*PRIEST.basic.mp;
 const silenced=pl=>NET.role=='guest'?!!(pl.prSt&PR_SNAP_SIL):!!(pl.pvpE&&pl.pvpE._sil>0);
 
@@ -64,7 +64,7 @@ function priestShare(tg){if(P.w!=17||!(P.prCT>0))return;const t=PRIEST.passive.d
 function priestSlow(e,lost,dur){if(e.dead||e.t.crate||e.tot||e.skel)return;e.prSlowK=e.prSlow>0?Math.min(e.prSlowK,1-lost):1-lost;e.prSlow=Math.max(e.prSlow||0,dur*TS)}
 function silence(e,dur){if(e.dead||e.t.crate||e.tot||e.skel)return;e.sil=Math.max(e.sil||0,dur*TS);pop(e.g.position,lk('float.silenced'),'#c09aff')}
 // A silenced orc loses whatever it was charging or channeling (see pvpProxy).
-function silenceCut(pl){if(pl.chan){pl.chan=null;pl.cast=null}pl.chg=null;pl.prChg=null;pl.brSong=0}
+function silenceCut(pl){if(pl.chan){pl.chan=null;pl.cast=null}chargeCancel(pl);pl.brSong=0}
 
 // True while e holds the first basic hit of some priest: the next one in a row consecrates it.
 const priestCharged=e=>PL.some(pl=>pl.prHitE===e&&pl.prHitT>0&&!pl.down&&!pl.gone);
@@ -81,14 +81,11 @@ function priestBasicHit(f,e){const c=PRIEST.basic,p=e.g.position,crit=Math.rando
  else{P.prHitE=e;P.prHitT=c.window*TS}}
 
 // --- Skills 1 and 2: charged while the key is held ---
-function priestSkill(i){if(i<2){P.prChg={i,t:0,btn:0,tg:null,paid:mcost(P.w,i,P.up[i]),emp:P.prEmpT>0?P.prEmpN:0};P.dest=null}else priestNova()}
-function priestChargeTick(dt){const ch=P.prChg,e=P.pvpE;if(!ch)return;
- // A stun, a fear or a silence cuts the charge: mana and cooldown are already spent.
- if(e&&(e._st>0||e._fear>0||e._sil>0)){P.prChg=null;P.cast=null;return}
- ch.t+=dt;aimCur(.2);P.cast={k:'raise',t:.2,d:.38};
- if(ch.t>=PRIEST.charge.max*TS)priestRelease()}
-function priestRelease(){const ch=P.prChg;if(!ch)return;P.prChg=null;const k=Math.min(1,ch.t/(PRIEST.charge.max*TS));
- faceCur();aimCur(.3);P.cast={k:ch.i?'shout':'raise',t:.3,d:.38};
+// Orb (skill 0) and Power Shield (skill 1) charge while the key is held; mana is paid on press, a stun/fear/silence cuts the charge.
+function priestSkill(i){if(i<2){P.dest=null;chargeStart(i?'priest_shield':'priest_orb')}else priestNova()}
+const priestChargeStart=i=>()=>({i,tg:null,paid:mcost(P.w,i,P.up[i]),emp:P.prEmpT>0?P.prEmpN:0});
+function priestChargeTick(){P.cast={k:'raise',t:.2,d:.38}}
+function priestRelease(k,ch){faceCur();aimCur(.3);P.cast={k:ch.i?'shout':'raise',t:.3,d:.38};
  // The skill takes the empowerment running now, or the one it started charging with, and uses it up.
  const emp=P.prEmpT>0?P.prEmpN:ch.emp;P.prEmpT=P.prEmpN=0;
  tmRun('s'+ch.i,null,()=>ch.i?priestShield(k,ch.tg,emp):priestOrb(k,ch.paid,emp))}
@@ -189,23 +186,19 @@ function priestNova(){const c=nv(PRIEST.nova,2),pl=priestNovaAlly(),q=pl?pl.p:ai
 
 // --- Bots ---
 // Plays as a support: shields whoever is most hurt, keeps the novas for fights or wounded allies, throws the orb in range.
-function priestBot(me,tg,td){const ready=i=>me.up[i]&&!(me.cd[i]>0)&&!me.prChg&&me.mp>=mcost(me.w,i,me.up[i]),at=(q,i)=>{const c=CUR.clone();CUR.copy(q);skill(i);CUR.copy(c)};
+function priestBot(me,tg,td){const ready=i=>me.up[i]&&!(me.cd[i]>0)&&!me.chg&&me.mp>=mcost(me.w,i,me.up[i]),at=(q,i)=>{const c=CUR.clone();CUR.copy(q);skill(i);CUR.copy(c)};
  const low=PL.filter(pl=>!pl.down&&!pl.gone&&ally(pl,me)&&dist(pl.p,me.p)<14).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
  // The empowerment is short-lived: spend it first, on a shield for a hurt ally or else on the orb.
- if(me.prEmpT>0&&ready(1)&&low&&low.hp<low.max*.75){at(low.p,1);if(me.prChg)me.prChg.tg=low;return}
+ if(me.prEmpT>0&&ready(1)&&low&&low.hp<low.max*.75){at(low.p,1);if(me.chg)me.chg.tg=low;return}
  if(me.prEmpT>0&&ready(0)&&tg&&td<nv(PRIEST.orb,0,me).range-1){const q=posE(tg);if(q){at(q,0);return}}
- if(ready(1)&&low&&(low.hp<low.max*.75||tg&&td<9)){at(low.p,1);if(me.prChg)me.prChg.tg=low;return}
+ if(ready(1)&&low&&(low.hp<low.max*.75||tg&&td<9)){at(low.p,1);if(me.chg)me.chg.tg=low;return}
  if(ready(2)){if(low&&low.hp<low.max*.5){at(low.p,2);return}if(tg&&td<nv(PRIEST.nova,2,me).range){at(posE(tg)||me.p,2);return}}
  if(ready(0)&&tg&&td<nv(PRIEST.orb,0,me).range-1){const q=posE(tg);if(q)at(q,0)}}
 
 // --- Timers ---
 // Per target, per frame (enemyStep / arenaTick).
-function priestStatus(e,dt){if(e.prSlow>0)e.prSlow-=dt;if(e.consT>0)e.consT-=dt;if(e.pvp){if(e._sil>0)e._sil=Math.max(0,e._sil-dt)}else if(e.sil>0)e.sil-=dt;pendingSilenceTick(e)}
-// A silence queued behind a stun (warrior Shout, e.shSil = seconds) lands once the stun is over. A player proxy's "dead"
-// depends on who is acting, so it is checked on the player instead of going through silence().
-function pendingSilenceTick(e){if(!(e.shSil>0)||e.stun>0)return;const d=e.shSil;e.shSil=0;
- if(!e.pvp)silence(e,d);else if(!e.pl.down&&!e.pl.gone){e.sil=Math.max(e.sil,d*TS);pop(e.g.position,lk('float.silenced'),'#c09aff')}}
-function priestEnd(pl){pl.prChg=pl.prShBy=pl.prRegBy=null;pl.prShEmp=pl.prRegT=pl.prRegHp=pl.prRegMp=0;pl.prSh=pl.prShT=pl.prCN=pl.prCK=pl.prCT=pl.prMp=pl.prSilD=pl.prHitT=pl.prEmpT=pl.prEmpN=0;pl.prHitE=null}
+function priestStatus(e,dt){if(e.prSlow>0)e.prSlow-=dt;if(e.consT>0)e.consT-=dt;if(e.pvp){if(e._sil>0)e._sil=Math.max(0,e._sil-dt)}else if(e.sil>0)e.sil-=dt}
+function priestEnd(pl){pl.prShBy=pl.prRegBy=null;pl.prShEmp=pl.prRegT=pl.prRegHp=pl.prRegMp=0;pl.prSh=pl.prShT=pl.prCN=pl.prCK=pl.prCT=pl.prMp=pl.prSilD=pl.prHitT=pl.prEmpT=pl.prEmpN=0;pl.prHitE=null}
 // Per frame for the acting player (updPlayer).
 function priestPlayerTick(dt){
  // Mirrored on the player for its own buff list (guests have no arena proxy).
@@ -215,7 +208,7 @@ function priestPlayerTick(dt){
  if(P.prCT>0){P.prCT-=dt;if(P.prCT<=0)P.prCT=P.prCN=P.prCK=P.prMp=0}
  if(P.prHitT>0)P.prHitT-=dt;
  if(P.prEmpT>0){P.prEmpT-=dt;if(P.prEmpT<=0)P.prEmpT=P.prEmpN=0}
- if(P.prChg)priestChargeTick(dt)}
+}
 function priestReset(){for(const f of PRB)S.remove(f.m);for(const f of PRH)S.remove(f.m);PRB.length=PRH.length=PRN.length=0;
  for(const[pl,v]of PRV)priestDropFx(v,pl);PRV.clear();for(const m of PRM.values())S.remove(m);PRM.clear()}
 
@@ -249,21 +242,18 @@ function priestMesh(k,x,y,z){const g=new THREE.Group(),emp=k==PR_EMP_ORB,big=emp
 // What travels in the snapshot per player: charge progress (bits 0-6), which skill charges (7), shield (8), Consecrate stacks (9-11), silenced (12),
 // empowerment ready or charging (13), empowered shield (14).
 const PR_SNAP_SIL=4096,PR_SNAP_EMP=8192,PR_SNAP_ESH=16384;
-const priestSnap=pl=>(pl.prChg?1+Math.floor(99*Math.min(1,pl.prChg.t/(PRIEST.charge.max*TS)))+(pl.prChg.i?128:0):0)+(pl.prSh>0?256:0)+512*Math.min(7,pl.prCT>0?pl.prCN:0)+(silenced(pl)?PR_SNAP_SIL:0)+(priestEmpowered(pl)?PR_SNAP_EMP:0)+(pl.prSh>0&&pl.prShEmp?PR_SNAP_ESH:0);
+const priestSnap=pl=>(pl.w==17&&pl.chg?1+Math.floor(99*chargeK(pl))+(pl.chg.slot?128:0):0)+(pl.prSh>0?256:0)+512*Math.min(7,pl.prCT>0?pl.prCN:0)+(silenced(pl)?PR_SNAP_SIL:0)+(priestEmpowered(pl)?PR_SNAP_EMP:0)+(pl.prSh>0&&pl.prShEmp?PR_SNAP_ESH:0);
 const priestSt=pl=>NET.role=='guest'?pl.prSt|0:priestSnap(pl);
-// Aim preview of the charge in progress, local only (see aimUpdate).
-let PRAIM=null;
-function priestAimUpdate(){const on=LP&&LP.w==17&&!SPEC&&!LP.down,st=on?priestSt(LP):0,prog=st&127;
- const kind=prog?(st&128?1:0):-1,emp=kind>=0&&!!(st&PR_SNAP_EMP);
- if(PRAIM&&(PRAIM.kind!=kind||PRAIM.emp!=emp)){kill(PRAIM.m);PRAIM=null}
- if(kind<0)return;
- const p=LP.p,k=(prog-1)/99;
- // An empowered shield previews the area of its fear nova.
- if(!PRAIM)PRAIM={kind,emp,m:kind?marker(0,0,emp?priestEmpShield(LP).radius:1,.12,emp?PRVI:PRY,.9,emp?.15:.25):lInd(p,0,1,1,emp?PRVI:PRY,.2)};
- const m=PRAIM.m;
- if(kind){const tg=withP(LP,allyAim);m.position.set(tg.p.x,.11,tg.p.z);m.scale.setScalar(emp?1:1+.6*k)}
- else{const c=nv(PRIEST.orb,0,LP),a=cursorAim()?Math.atan2(CUR.x-p.x,CUR.z-p.z):LP.g.rotation.y;
-  m.position.set(p.x,.1,p.z);m.rotation.y=a;m.scale.set(c.radius*2*(emp?PRIEST.nova.empower.size:1),1,c.range);m.children[0].material.opacity=.15+.35*k}}
+// Aim preview of the charge in progress, local only. An empowered shield previews the area of its fear nova.
+const priestEmpKey=pl=>!!(priestSt(pl)&PR_SNAP_EMP);
+const priestView={own:true,key:priestEmpKey,
+ make:(pl,foe,emp=priestEmpKey(pl))=>[pl.chgSlot==1||pl.chg&&pl.chg.slot==1?marker(0,0,emp?priestEmpShield(pl).radius:1,.12,emp?PRVI:PRY,.9,emp?.15:.25):lInd(pl.p,0,1,1,emp?PRVI:PRY,.2)],
+ update:([m],pl,k)=>{const emp=priestEmpKey(pl),p=pl.p;
+  if(pl.chg?pl.chg.slot:pl.chgSlot){const tg=withP(pl,allyAim);m.position.set(tg.p.x,.11,tg.p.z);m.scale.setScalar(emp?1:1+.6*k)}
+  else{const c=nv(PRIEST.orb,0,pl),a=cursorAim()?Math.atan2(CUR.x-p.x,CUR.z-p.z):pl.g.rotation.y;
+   m.position.set(p.x,.1,p.z);m.rotation.y=a;m.scale.set(c.radius*2*(emp?PRIEST.nova.empower.size:1),1,c.range);m.children[0].material.opacity=.15+.35*k}}};
+for(const[kind,slot]of[['priest_orb',0],['priest_shield',1]])defCharge(kind,{w:17,slot,time:()=>PRIEST.charge.max,vel:()=>PRIEST.charge.vel,hold:.2,
+ start:priestChargeStart(slot),tick:priestChargeTick,release:priestRelease,cc:'cancel',dashCancel:true,view:priestView});
 // Power Shield: a white and gold bubble; the empowered one is dark violet with green, red (health) and blue (mana) rings.
 function priestBubble(emp){const g=new THREE.Group();
  g.add(mesh(geo('Sphere',1.25,18,14),0,0,1.1,0,prMat(emp?PRVD:PRY,emp?.36:.16)),mesh(geo('Sphere',1.18,18,14),0,0,1.1,0,prMat(emp?0x1c0630:PRW,emp?.22:.09)));
@@ -351,3 +341,47 @@ Object.assign(VX,{
  prnova(x,z,r,k){const c=PRC[k];
   decal('wave',x,z,r*1.04,PRW,{from:.12,life:.5,alpha:.95});decal('wave',x,z,r,c,{from:.08,life:.62,alpha:.85});decal('glow',x,z,r,c,{life:.45,from:.5,alpha:.3});decal('rune',x,z,r*.8,c,{life:.55,spin:k==1?-5:5,alpha:.55,from:.3});
   pillar(x,z,PRW,{r:.8,h:k==3?3:5,life:.4,alpha:.6});prSparks(x,z,r,c,k==3?22:34);quake(x,z,k==3?.08:.18)}});
+classHooks({end:priestEnd,tick:priestTick,playerTick:priestPlayerTick,reset:priestReset});
+defClass(17,{skill:priestSkill,pose:['raise','raise','shout']});
+defDamage({out:A=>consDmg(A.pvpE),objects:true});
+defSpeed(priestSpd);
+defShield(numShield('prSh',{order:2,color:'#fff2b0',broke:priestShieldBroke}));
+defStatus({fields:{prSlow:0,prSlowK:1,consT:0,_sil:0},holds:['prSlow'],tick:priestStatus,slow:e=>e.prSlow>0?e.prSlowK:null});
+defClass(17,{attack:priestAttack,attackCost:()=>priestCost()});
+// Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
+defClass(17,{tips:({})=>[
+[tl('skill.holy_orb'),priestOrbText()],
+[tl('skill.power_shield'),priestShieldText()],
+[tl('skill.holy_novas'),priestNovaText()]]});
+defClass(17,{basicTip:()=>priestBasicText()});
+defClass(17,{weaponName:'levelup.priest_staff'});
+
+// Aim preview: skills 1 and 2 charge on press (own preview, see charge.js; the flags drive the touch drag); the nova is a ground circle.
+function priestAimSpec(skillIndex) {
+  if (skillIndex === 0) {
+    return { charge: 1, line: nv(PRIEST.orb, 0).range };
+  }
+  if (skillIndex === 1) {
+    return { charge: 1, ally: 1 };
+  }
+  const nova = nv(PRIEST.nova, 2);
+  return { def: nova.def, max: nova.range, r: nova.radius, snap: priestNovaAlly, c: 0xffe27a };
+}
+
+defClass(17, {
+  mesh: 22,
+  // Each priest gets its own dye materials (strength changes with the empowered state).
+  onMake: priestDyeSetup,
+  figureDone: (figure, options, leatherColor) => priestDyeMarks(figure, options, leatherColor),
+  aim: priestAimSpec,
+  bot: priestBot,
+});
+// Passive slot (#s3): ic icon, n name, d() description, st(p) -> {v: counter text, f: 0..1 fill} while it is active.
+defClass(17,{passive:{ic:'✨',n:tl('passive.priest_consecrate'),d:()=>priestPassiveText(),st:p=>p.prCT>0?{v:'×'+p.prCN,f:p.prCT/(PRIEST.passive.dur*TS)}:null}});
+// Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
+defBuffs(49,(L,s,f1)=>{
+ if(P.prSh>0)L.push({id:'prsh',ic:'🫧',n:tl('skill.power_shield'),v:''+nr(P.prSh),t:P.prShT,T:PRIEST.shield.dur*TS,c:P.prShEmp?'#a050f0':'#ffe27a',tip:tl('buff.priest_shield',[nr(P.prSh),s(P.prShT)])});
+ if(P.prRegT>0)L.push({id:'prrg',ic:'💜',n:tl('buff.priest_regen_name'),v:'',t:P.prRegT,T:priestEmpShield().regenDur*TS,c:'#a050f0',tip:tl('buff.priest_regen',[prDec(P.prRegHp),prDec(P.prRegMp),s(P.prRegT)])});
+ if(P.prCT>0)L.push({id:'prco',ic:'✨',n:tl('passive.priest_consecrate'),v:'+'+nr(P.prCN*P.prCK*100)+'%',t:P.prCT,T:PRIEST.passive.dur*TS,c:'#ffd860',tip:tl('buff.priest_speed',[nr(P.prCN*P.prCK*100),P.prCN,s(P.prCT)])+(P.prMp>0?'<br>'+tl('buff.priest_mana',[nr(P.prMp*100)]):'')});
+ if(P.prEmpT>0){const b=nv(PRIEST.nova,2).empower,m=b.shield;L.push({id:'prem',ic:'🟣',n:tl('buff.priest_empower_name'),v:'×'+P.prEmpN,t:P.prEmpT,T:b.dur*TS,c:'#a050f0',tip:tl('buff.priest_empower',[P.prEmpN,prPct(P.prEmpN*priestEmpPct()),nr(P.prEmpN*priestEmpFlat()),prPct(b.speed-1),prPct(b.size-1),s(P.prEmpT),nr(priestEmpShieldBonus()),prDec(m.radius),rt(m.fear),prPct(priestEmpHpShare()),prPct(m.mpRegen),prDec(m.regenDur)])})}
+ if(P.prSilD>0)L.push({id:'prsi',ic:'🔇',n:tl('buff.silenced_name'),v:'',t:P.prSilD,T:PRIEST.nova.silence[4]*TS,c:'#c09aff',tip:tl('buff.silenced',[s(P.prSilD)])});});
