@@ -15,9 +15,9 @@ defClassBalance('druid', {
     50, // mana per level
     21, // AD per level
     95, // AD
-    5.425, // health regen
+    3.425, // health regen
     3, // mana regen
-    1.075, // health regen per level
+    1, // health regen per level
     0.65, // mana regen per level
     25, // armor
     30, // magic resist
