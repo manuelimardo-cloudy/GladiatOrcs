@@ -262,7 +262,7 @@ html.ready #main>div{animation:sFade .5s ease-out backwards}
 html.ready #main>div>*{animation:sIn .6s cubic-bezier(.2,.7,.2,1) backwards}
 html:not(.ready) #m-ver,html:not(.ready) #m-lang{opacity:0}
 html.ready #main #m-ver{animation:sUpC .7s cubic-bezier(.2,.7,.2,1) .45s backwards}
-html.ready #main #m-lang{animation:sUp .7s cubic-bezier(.2,.7,.2,1) .55s backwards}
+html.ready #main #m-lang{animation:sFade .7s cubic-bezier(.2,.7,.2,1) .55s backwards}
 #main:not(.h),.ov:not(.h){animation:sFade .3s ease-out}
 #shopbar:not(.h),#vendor:not(.h),#tab:not(.h){animation:sFade .3s ease-out}
 button,#m-name{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s,transform .18s,opacity .18s}
@@ -279,7 +279,7 @@ button,#m-name{transition:background-color .18s,border-color .18s,box-shadow .18
 
 #dvn{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}#dvn div{font:bold 14px var(--fb);color:#f5d58a;background:rgba(10,6,3,.82);border:1px solid #6a5232;border-radius:6px;padding:4px 12px;text-shadow:0 1px 2px #000;white-space:nowrap;transition:opacity .25s}
 
-#main #m-lang{position:fixed;right:24px;bottom:24px;width:64px;height:64px;padding:0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:#f5d58a}
+#main #m-lang{position:fixed;right:24px;top:24px;width:52px;height:52px;padding:0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:#f5d58a}
 #m-lang svg{display:block;pointer-events:none}
 
 /* Profile: square user-icon button + "class emoji · name" text beside it; the whole group opens the profile modal */

@@ -573,8 +573,8 @@ const MUD = {
   // seconds, covering a cone of "range" (grows with size) and "angle" degrees from the inside out. damage = damage +
   // perStack x stacks + AP x ap; waves after the first one that hits an enemy deal "repeat" of it. slow = speed removed
   // for slowDur seconds. The last wave raises a mud wall along the far edge of the cone for "wall" seconds.
-  tide: { channel: 1, vel: 0.4, range: 8, angle: 55, waves: 3, gap: 0.25, damage: [15, 20, 25, 30, 35], perStack: 0.5, ap: 0.25,
-    repeat: 0.5, slow: [0.30, 0.35, 0.40, 0.45, 0.50], slowDur: 1.5, wall: 3 },
+  tide: { channel: 0.4, vel: 0.9, range: 6, angle: 45, waves: 3, gap: 0.35, damage: [15, 20, 25, 30, 35], perStack: 2, ap: 0.25,
+    repeat: 0.55, slow: [0.30, 0.35, 0.40, 0.45, 0.50], slowDur: 1.5, wall: 5 },
   // Visuals: max = mud clumps stuck on the body (one per stack); drip = drops per second per stack, up to dripMax
   particles: { max: 60, drip: 0.15, dripMax: 65 },
 };

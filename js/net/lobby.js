@@ -120,14 +120,18 @@ function profileModal(){if(document.querySelector('.cls-modal'))return;
  const box=el('div',null,'cls-box',[el('h2',tl('lobby.your_name')),mIn,...classPicker().els,btn(tl('lobby.close'),close,'cls-close')]);
  bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);document.body.appendChild(bg)}
 profileUpdate();mTop.addEventListener('pointerdown',e=>{e.stopPropagation();profileModal()});
-// Language: globe button on the main menu opens a modal (same look as the class picker); picking one switches and closes.
-{const lb=document.getElementById('m-lang');if(lb){
- lb.innerHTML='<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>';
- const langModal=()=>{const bg=el('div',null,'cls-modal'),close=()=>{bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
+// Settings: gear button (top right) opens a modal (same look as the class picker) with language, music and volume.
+// Music/volume reuse the pause overlay's own elements (listeners intact): they are moved into the modal and back on close.
+{const gb=document.getElementById('m-lang');if(gb){
+ gb.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+ const mus=document.getElementById('musbtn'),vol=document.getElementById('volbox'),pm=document.getElementById('pm');
+ const settingsModal=()=>{if(document.querySelector('.cls-modal'))return;
+  const bg=el('div',null,'cls-modal'),close=()=>{if(mus)pm.appendChild(mus);if(vol)pm.appendChild(vol);bg.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key=='Escape'){e.stopPropagation();close()}};
   const ls=I18N.langs.map(l=>btn(I18N.names[l],()=>{close();setLang(l)},l===I18N.lang?'on':''));
-  const box=el('div',null,'cls-box lang-box',[el('h2',tl('ui.language')),el('div',null,'lang-list',ls),btn(tl('lobby.close'),close,'cls-close')]);
+  const audio=el('div',null,'set-audio',[mus,vol].filter(Boolean));
+  const box=el('div',null,'cls-box lang-box',[el('h2',tl('ui.settings')),el('h3',tl('ui.language')),el('div',null,'lang-list',ls),el('h3',tl('ui.music')+' / '+tl('ui.volume')),audio,btn(tl('lobby.close'),close,'cls-close')]);
   bg.appendChild(box);bg.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bg)close()});addEventListener('keydown',key,true);document.body.appendChild(bg)};
- lb.addEventListener('pointerdown',e=>{e.stopPropagation();langModal()})}}
+ gb.addEventListener('pointerdown',e=>{e.stopPropagation();settingsModal()})}}
 // Share link: ?room=CODE&mode=coop|ffa|teams. The mode lets a link preview (Open Graph) describe the room without connecting to it.
 const MODE_KEYS=['coop','ffa','teams'];
 // SHARE_URL: the Cloudflare Worker in share/ (room link previews); empty = direct game link.
