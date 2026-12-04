@@ -34,7 +34,7 @@ function gain1(x) {
     return;
   }
   const B0 = CHARACTER;
-  P.xp += x * (1 + (P.xpB || 0));
+  P.xp += x;
   while (P.xp >= P.nx) {
     P.xp -= P.nx;
     P.nx = Math.round(P.nx * B0.xpGrowth);
@@ -74,17 +74,22 @@ function gain1(x) {
     }
   }
 }
-function hurt(e, d, crit, q) {
-  const hk = q ? 0 : HIT_KIND;
+// P damages enemy e by d. isDot: damage over time (green number, no impact). Direct hits can crit unless canCrit is false.
+function hurt(e, d, isDot = false, canCrit = true) {
+  const crit = canCrit && !isDot && Math.random() < (P.crit || 0);
+  if (crit) {
+    d *= CHARACTER.critMult;
+  }
+  const hk = isDot ? 0 : HIT_KIND;
   HIT_KIND = 0;
   if (e.tot) {
-    return totHurt(e, d, crit, q, hk);
+    return totHurt(e, d, crit, isDot, hk);
   }
   if (e.skel) {
-    return skelHurt(e, d, crit, q, hk);
+    return skelHurt(e, d, crit, isDot, hk);
   }
   if (e.pvp) {
-    return pvpHurt(e, d, crit, q, hk);
+    return pvpHurt(e, d, crit, isDot, hk);
   }
   if (e.dead) {
     return;
@@ -92,7 +97,7 @@ function hurt(e, d, crit, q) {
   if (enraged(e)) {
     d *= NPC_ABILITIES.bruteFury.damageReceived;
   }
-  d *= outMult(P, e, q);
+  d *= outMult(P, e, isDot);
   if (!SKHIT) {
     necroFocus(e);
   }
@@ -102,14 +107,8 @@ function hurt(e, d, crit, q) {
     tmDmg(a);
   }
   e.hp -= d;
-  if (crit === true && !q) {
+  if (crit) {
     V_('crit', e.g.position.x, e.g.position.z);
-  }
-  if (!e.t.crate && !P.down) {
-    const v = auraVal(P, 'vamp');
-    if (v) {
-      tmHeal(P, d * v, 'x');
-    }
   }
   if (P.ls > 0 && !e.t.crate) {
     tmHeal(P, d * (P.lsr || 0), 's0');
@@ -118,15 +117,24 @@ function hurt(e, d, crit, q) {
     tmHeal(P, d * vampOf(P), 'p');
   }
   e.fl = 0.1;
-  if (!q) {
+  if (!isDot) {
     burst(e.g.position, 0xffd070, 3);
     if (hk) {
-      hitFx(e, hk, crit === true, e.hp <= 0);
+      hitFx(e, hk, crit, e.hp <= 0);
     } else {
       SFX.hit();
     }
   }
-  pop(e.g.position, Math.round(d), q ? '#8be04a' : crit ? '#ffd24a' : '#fff', q ? 'dot' : crit ? 'crit' : '');
+  let popColor = '#fff';
+  let popKind = '';
+  if (isDot) {
+    popColor = '#8be04a';
+    popKind = 'dot';
+  } else if (crit) {
+    popColor = '#ffd24a';
+    popKind = 'crit';
+  }
+  pop(e.g.position, Math.round(d), popColor, popKind);
   if (e.hp <= 0) {
     e.dead = 1;
     SFX.die();
@@ -169,18 +177,15 @@ function breakShields() {
   V_('absorb', pid(), 1);
   pop(P.p, lk('fx.shield_broken'), '#ffe040');
 }
-function hurtP(d, kind) {
+// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. Physical damage is reduced by armor, magic by magic resist.
+function hurtP(d, kind, isPhysical = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
   }
   onHurtMods(kind);
   SFX.hurt();
-  d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + (P.def || 0))) * inMult(kind);
-  if (P.block && Math.random() < P.block) {
-    d *= 1 - BLOCK_REDUCE;
-    V_('block', pid());
-    pop(P.p, lk('float.block'), '#c9d4e0');
-  }
+  const resist = (isPhysical ? P.armor : P.mr) || 0;
+  d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + resist)) * inMult(kind);
   d = absorbDamage(d);
   if (d <= 0) {
     return;
@@ -266,7 +271,7 @@ function natBoom(p, d) {
     p.z,
     r,
     (e) => {
-      basicHurt(e, d * rnd(0.85, 1.15), false);
+      basicHurt(e, d * rnd(0.85, 1.15));
       e.slow2 = DRUID.orb.slowDur * TS;
     },
     true
@@ -286,7 +291,7 @@ function whirlTick(dt) {
     SFX.axewhirl();
     for (const e of E) {
       if (!e.dead && P.p.distanceTo(e.g.position) < w.r) {
-        hurt(e, w.d, 1);
+        hurt(e, w.d);
       }
     }
   }

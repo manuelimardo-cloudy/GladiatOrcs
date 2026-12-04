@@ -42,7 +42,7 @@ function alcStatus(enemy, dt) {
       while (enemy.alcD >= tickInterval && !enemy.dead) {
         enemy.alcD -= tickInterval;
         tmRun('b', enemy.alcOw, () =>
-          hurt(enemy, (ALC.passive.dotDamage + (enemy.alcAp || 0) * ALC.passive.dotAp) * ALC.passive.dotTick, false, 1)
+          hurt(enemy, (ALC.passive.dotDamage + (enemy.alcAp || 0) * ALC.passive.dotAp) * ALC.passive.dotTick, true)
         );
       }
     } else {
@@ -118,8 +118,7 @@ function potionBreak(potion) {
       z,
       radius,
       (enemy) => {
-        const crit = Math.random() < CHARACTER.crit;
-        basicHurt(enemy, potion.d * rnd(0.85, 1.15) * (crit ? CHARACTER.critMult : 1), crit);
+        basicHurt(enemy, potion.d * rnd(0.85, 1.15));
         alcApply(enemy, 1);
       },
       true
@@ -154,7 +153,7 @@ function potionBreak(potion) {
           enemy.ap = 0;
           burst(enemy.g.position, 0xfff6a0, 4);
         }
-        hurt(enemy, potion.d * rnd(0.95, 1.05), false);
+        hurt(enemy, potion.d * rnd(0.95, 1.05));
         alcApply(enemy, ALC.passive.stunStacks);
       },
       true

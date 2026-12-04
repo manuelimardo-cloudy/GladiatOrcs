@@ -48,12 +48,11 @@ function fireBoom(fireball) {
     z,
     balanceRow.r,
     (e) => {
-      const crit = Math.random() < CHARACTER.crit;
-      const damage = fireball.d * rnd(0.85, 1.15) * (crit ? CHARACTER.critMult : 1);
+      const damage = fireball.d * rnd(0.85, 1.15);
       if (fireball.big) {
-        hurt(e, damage, crit);
+        hurt(e, damage);
       } else {
-        basicHurt(e, damage, crit);
+        basicHurt(e, damage);
       }
       knock(e, V(x, 0, z), 0.5);
       if (fireball.big && !e.dead && e.dots) {
@@ -213,7 +212,7 @@ function chanTick(dt) {
       z,
       radius,
       (e) => {
-        hurt(e, channel.d * rnd(0.95, 1.05), false);
+        hurt(e, channel.d * rnd(0.95, 1.05));
         knock(e, P.p, 0.4);
       },
       true
@@ -264,7 +263,7 @@ function fireTick(dt) {
         zone.nx += zone.iv;
         for (const e of E) {
           if (!e.dead && inFire(zone, e)) {
-            quietHit(() => hurt(e, zone.d, false));
+            quietHit(() => hurt(e, zone.d));
           }
         }
       }

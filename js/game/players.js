@@ -146,6 +146,10 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
       sm: WPN[w].sm,
       stt: 0,
       msB: 0,
+      as: 0,
+      armor: 0,
+      mr: 0,
+      crit: 0,
       stR: 0,
       cmx: [0, 0, 0],
       sh: 0,
@@ -177,7 +181,6 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
       gold: 0,
       CDM: CDM_BASE[w].slice(),
     };
-  addMods(pl, CLASS_ATTRS[w]);
   return pl;
 }
 function hitPlayers(x, z, r, d) {

@@ -8,7 +8,7 @@ function defBalance(name, table, levelledKeys) {
 
 // =====================================================================
 //  ORC AND WEAPON BALANCE
-//  Enemies and waves are in mob_stats.js.
+//  Enemies and waves are in constants/mob_stats.js.
 //  Change the numbers, save the file and reload the game (F5).
 //  Decimals use a DOT (1.5, not 1,5). Do not delete commas or brackets.
 // =====================================================================
@@ -46,13 +46,9 @@ function defBalance(name, table, levelledKeys) {
 
 // ===== CHARACTER (same for all classes) =====
 //  Health, mana and AD (initial and per level) are per class: they are in the stats row of its class block (CLASS_BALANCE).
-// Fraction of damage that bypasses a block (item 'block' stat). Damage and tooltips read this value.
-const BLOCK_REDUCE = 0.8;
-
 const CHARACTER = {
   speed: 8.25,           // movement speed
-  crit: 0.10,             // critical hit chance
-  critMult: 1.8,            // critical hit damage multiplier
+  critMult: 1.8,            // critical hit damage multiplier (basic hits and abilities)
   dashCooldown: 4.5,          // seconds to recover one dash bar
   dashTime: 0.20,             // seconds a dash lasts
   dashSpeed: 23,              // dash speed (units per second); distance = dashTime * dashSpeed
@@ -70,29 +66,19 @@ const CHARACTER = {
   levelMaxAbility: 5,      // max level of each ability; per-level lists have this many values
 };
 
-// ===== ATTRIBUTES: what each point adds =====
-//  max = health, hpR = health per second, def = defense, as = attack speed, mmp = mana, mpR = mana per second
-const ATTR_PER = {
-  str: { max: 5, hpR: 0.3 },     // strength
-  agi: { def: 1, as: 0.03 },     // agility
-  int: { mmp: 10, mpR: 0.3 },    // intelligence
-};
-
 // ===== BASE STATS OF EACH CLASS =====
 //  hits     = basic hits per second
 //  arc   = melee hit angle (0 = does not hit in an arc)
 //  range = melee reach; for ranged classes it is only what the AI uses
 //            (the real shot range is in each class's block)
 //  mSpd / aSpd = extra movement / attack speed
-//  stl      = life steal
 //  dashes  = dash bars
-//  str, agi, int = initial attribute points
 //  arena   = class damage multiplier in the arena (PvP)
-//  hp / mana = initial max health and mana (str and int points are added on top)
+//  hp / mana = initial max health and mana
 //  hp/lvl, mana/lvl, AD/lvl = max health, max mana and AD gained per level up
 //  AD      = attack damage at level 1 (what the basic hit deals, before items)
 //  arena skl = extra multiplier on ABILITY damage in the arena (stacks with "arena": they multiply)
-//  hp/s, mana/s = base health and mana regeneration per second at level 1 (items and attributes add on top)
+//  hp/s, mana/s = base health and mana regeneration per second at level 1 (items add on top)
 //  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
 // ===== CLASSES: STATS, DIFFICULTY AND ABILITY COOLDOWNS, ONE BLOCK PER CLASS =====
 //  Each class is identified by its id (the key of the block). Adding, moving or deleting a block never renumbers the others.
@@ -101,7 +87,7 @@ const ATTR_PER = {
 //  kind     = weapon flags the engine reads (not balance, do not tune).
 //  difficulty = shown in the class picker so new players know what to expect (it changes no stats): easy, normal, hard or expert.
 //  stats    = the columns explained above, in this order:
-//    name                        hits     arc   range    mSpd  aSpd  stl   dashes  str agi int  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
+//    name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
 //  abilities = the three skills: [name, cooldown (levels 1 to 5), mana (levels 1 to 5)]; each of the last two can be a number
 //             (same at all levels) or a list [level 1, 2, 3, 4, 5].
 const CLASS_BALANCE = {};

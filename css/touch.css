@@ -35,7 +35,7 @@ html.touch .bf{min-width:0;font-size:calc(2.8*var(--u));padding:calc(.6*var(--u)
 /* Stats (held from the stats button): left of the top buttons (4 x 9u + 3 gaps of 1.5u), top-aligned with them. */
 html.touch #char{display:none;left:auto;right:calc(var(--sr) + 44*var(--u));top:calc(var(--st) + 1.5*var(--u));bottom:auto;z-index:2}
 html.touch #char.tc-open{display:flex}
-html.touch #stats,html.touch #attrs{font-size:calc(3*var(--u))}
+html.touch #stats{font-size:calc(3*var(--u))}
 
 /* --- Bottom-center: compact bars, passive indicator on their left --- */
 html.touch #bars{left:50%;right:auto;width:calc(64*var(--u));max-width:none;margin:0;transform:translateX(-50%);bottom:calc(var(--sb) + 2.5*var(--u))}

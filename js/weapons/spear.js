@@ -1,15 +1,15 @@
 // Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
 // Times are in seconds (x TS when used); ability damage = abilityDmg(damage, ap) = skill-level damage + AP x ap.
 // w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
-// SPEAR is in class_stats/spear.js. charge.msIn replaces charge.ms while heading (within cone°) at an enemy up to seek away.
+// SPEAR is in constants/class_stats/spear.js. charge.msIn replaces charge.ms while heading (within cone°) at an enemy up to seek away.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
 // spearHurt returns whether the hit landed on a rival orc (not dodged or immune).
-function spearHurt(e, damage, isCrit, isBasic) {
+function spearHurt(e, damage, isBasic) {
   const damageDealtBefore = P.dd || 0;
   if (isBasic) {
-    basicHurt(e, damage, isCrit, true);
+    basicHurt(e, damage, true);
   } else {
-    hurt(e, damage, isCrit);
+    hurt(e, damage);
   }
   return !!e.pvp && (P.dd || 0) > damageDealtBefore;
 }
@@ -22,9 +22,9 @@ function spearStack() {
 // Move speed bonus (fraction) of the passive stacks of player pl.
 const spearMs = (pl) => (pl.lzT > 0 ? pl.lzS * SPEAR.passive.ms : 0);
 // Damages every enemy within half-width w of the segment of length len that starts at the player, facing forward.
-// kb: knockback strength; canCrit: also true for basic attacks (wider damage spread, crit roll, basic damage path).
-function lineHit(len, halfWidth, damage, knockback, canCrit) {
-  const spread = canCrit ? 0.15 : 0.05;
+// kb: knockback strength; isBasic: basic attack (wider damage spread, basic damage path).
+function lineHit(len, halfWidth, damage, knockback, isBasic) {
+  const spread = isBasic ? 0.15 : 0.05;
   const facingAngle = P.g.rotation.y;
   const dirX = Math.sin(facingAngle);
   const dirZ = Math.cos(facingAngle);
@@ -38,9 +38,8 @@ function lineHit(len, halfWidth, damage, knockback, canCrit) {
     const alongLine = relX * dirX + relZ * dirZ;
     const sideOffset = Math.abs(relX * dirZ - relZ * dirX);
     if (alongLine > -0.3 && alongLine < len + e.cr && sideOffset < halfWidth + e.cr) {
-      const isCrit = canCrit && Math.random() < CHARACTER.crit;
-      const hitDamage = damage * rnd(1 - spread, 1 + spread) * (isCrit ? CHARACTER.critMult : 1);
-      if (spearHurt(e, hitDamage, isCrit, canCrit)) {
+      const hitDamage = damage * rnd(1 - spread, 1 + spread);
+      if (spearHurt(e, hitDamage, isBasic)) {
         hitRivalOrc = true;
       }
       knock(e, P.p, knockback);

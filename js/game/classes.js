@@ -1,4 +1,4 @@
-// Builds the class tables the game uses from the numbers in orc_stats.js. Edit that file, not this file.
+// Builds the class tables the game uses from the numbers in constants/orc_stats.js. Edit that file, not this file.
 // Balance files are in seconds; WPN.cd and CDM_BASE are game time units (seconds x TS).
 const round4 = (v) => Math.round(v * 1e4) / 1e4;
 
@@ -8,7 +8,7 @@ const round4 = (v) => Math.round(v * 1e4) / 1e4;
 const SK_MAX = CHARACTER.levelMaxAbility;
 const lvCheck = (v, name) => {
   if (v.length !== SK_MAX || v.some((x) => typeof x != 'number' || !isFinite(x))) {
-    throw Error('orc_stats.js: ' + name + ' must be a list of ' + SK_MAX + ' numbers (one per level)');
+    throw Error('constants/orc_stats.js: ' + name + ' must be a list of ' + SK_MAX + ' numbers (one per level)');
   }
 };
 function lvInit(o, name) {
@@ -74,7 +74,7 @@ function classIdsByWire() {
   for (const [id, block] of Object.entries(CLASS_BALANCE)) {
     if (ids[block.wire] !== undefined) {
       throw Error(
-        'orc_stats.js: classes "' + ids[block.wire] + '" and "' + id + '" share wire number ' + block.wire
+        'constants/orc_stats.js: classes "' + ids[block.wire] + '" and "' + id + '" share wire number ' + block.wire
       );
     }
     ids[block.wire] = id;
@@ -82,7 +82,7 @@ function classIdsByWire() {
   for (let wire = 0; wire < ids.length; wire++) {
     if (ids[wire] === undefined) {
       throw Error(
-        'orc_stats.js: no class has wire number ' +
+        'constants/orc_stats.js: no class has wire number ' +
           wire +
           ' (wire numbers must be 0..' +
           (ids.length - 1) +
@@ -100,20 +100,19 @@ const CLASS_DIFFICULTY = CLASS_IDS.map((id) => CLASS_BALANCE[id].difficulty);
 const ABILITIES = CLASS_IDS.flatMap((id) => CLASS_BALANCE[id].abilities);
 const WPN_KIND = CLASS_IDS.map((id) => CLASS_BALANCE[id].kind);
 const WPN = CLASSES.map((c, i) => {
-  const [, aps, arc, rng, ms, as, vamp, sm] = c;
-  return { arc, rng, cd: TS / aps, ms, as, vamp, sm, ...WPN_KIND[i] };
+  const [, aps, arc, rng, ms, as, sm] = c;
+  return { arc, rng, cd: TS / aps, ms, as, sm, ...WPN_KIND[i] };
 });
 const DIFFICULTY_IDS = ['easy', 'normal', 'hard', 'expert'];
 if (CLASS_DIFFICULTY.length !== CLASSES.length || CLASS_DIFFICULTY.some((d) => !DIFFICULTY_IDS.includes(d))) {
   throw Error(
-    'orc_stats.js: CLASS_DIFFICULTY must have one of ' +
+    'constants/orc_stats.js: CLASS_DIFFICULTY must have one of ' +
       DIFFICULTY_IDS.join(', ') +
       ' for each of the ' +
       CLASSES.length +
       ' classes'
   );
 }
-const CLASS_ATTRS = CLASSES.map((c) => ({ str: c[8], agi: c[9], int: c[10] }));
 const byClass = (fn) => CLASSES.map((_, w) => ABILITIES.slice(w * 3, w * 3 + 3).map(fn));
 // Cooldown and mana per level: CD_LV[class][skill][level-1].
 const lvList = (v, name) => {
@@ -126,19 +125,19 @@ const lvList = (v, name) => {
 const CD_LV = byClass((h) => lvList(h[1], h[0] + ' (cooldown)')),
   MC_LV = byClass((h) => lvList(h[2], h[0] + ' (mana)'));
 const CDM_BASE = CD_LV.map((c) => c.map((l) => round4(l[0] * TS)));
-const ARENA_CLS = CLASSES.map((c) => c[11]),
-  ARENA_SKL = CLASSES.map((c) => c[18]);
+const ARENA_CLS = CLASSES.map((c) => c[7]),
+  ARENA_SKL = CLASSES.map((c) => c[14]);
 const CLASS_BASE = CLASSES.map((c) => ({
-  hp: c[12],
-  mp: c[13],
-  hpLv: c[14],
-  mpLv: c[15],
-  dmgLv: c[16],
-  dmg: c[17],
-  hpR: c[19],
-  mpR: c[20],
-  hpRLv: c[21],
-  mpRLv: c[22],
+  hp: c[8],
+  mp: c[9],
+  hpLv: c[10],
+  mpLv: c[11],
+  dmgLv: c[12],
+  dmg: c[13],
+  hpR: c[15],
+  mpR: c[16],
+  hpRLv: c[17],
+  mpRLv: c[18],
 }));
 // Raises base regeneration by one level (HP/s and mana/s per class level).
 const regenLv = (pl) => {

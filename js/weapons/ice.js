@@ -1,7 +1,7 @@
 // Ice mage staff (weapon 10): exploding ice ball, cold wave, blizzard and ice cube.
 // Times are in seconds (x TS when used); ability damage = abilityDmg(damage, ap) = skill-level damage + AP x ap.
 // slow: fraction of speed enemies keep (.2 = 80% slow). passive: extra damage the ice mage deals to chilled enemies.
-// Balance table ICE lives in class_stats/ice.js.
+// Balance table ICE lives in constants/class_stats/ice.js.
 // IBL: balls and wave shots in flight; IWQ: wave casts with shots left; IZN: blizzards (host/solo only).
 // IFZ: blizzard visuals; ISH: ice shells (everyone).
 const IBL = [];
@@ -247,8 +247,7 @@ function iceBoom(f) {
     z,
     balanceRow.r,
     (e) => {
-      const isCrit = Math.random() < CHARACTER.crit;
-      basicHurt(e, f.d * rnd(0.85, 1.15) * (isCrit ? CHARACTER.critMult : 1), isCrit);
+      basicHurt(e, f.d * rnd(0.85, 1.15));
       iceStack(e);
       knock(e, V(x, 0, z), 0.5);
     },
@@ -289,7 +288,7 @@ function waveBoom(f) {
     z,
     balanceRow.r,
     (e) => {
-      hurt(e, f.d * rnd(0.95, 1.05), false);
+      hurt(e, f.d * rnd(0.95, 1.05));
       if (!e.dead && !e.t.crate) {
         e.root = Math.max(e.root || 0, balanceRow.root * TS);
         e.chillIn = e.root;
@@ -450,7 +449,7 @@ function iceTick(dt) {
         blizzard.nx += blizzard.iv;
         for (const e of E) {
           if (!e.dead && inFire(blizzard, e)) {
-            quietHit(() => hurt(e, blizzard.d, false));
+            quietHit(() => hurt(e, blizzard.d));
           }
         }
       }

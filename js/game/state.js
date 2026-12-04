@@ -18,22 +18,17 @@ let P,
   shopT = 0,
   collectT = 0;
 const MOD_KEYS = [
-  'str', // strength
-  'agi', // agility
-  'int', // intelligence
-  'dmg', // damage
+  'dmg', // attack damage (AD)
   'ap', // ability power
   'max', // max health
   'mmp', // max mana
-  'def', // defense
+  'armor', // reduces physical damage
+  'mr', // magic resist, reduces magic damage
+  'crit', // critical hit chance
   'msB', // move speed bonus
   'as', // attack speed
   'hpR', // health per second
   'mpR', // flat mana per second
-  'mpRp', // mana regen multiplier
-  'xpB', // experience bonus
-  'block', // block chance
-  'manaHit', // mana per strike
 ];
 function applyMods(m, k) {
   addMods(P, m, k);

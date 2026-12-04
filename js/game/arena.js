@@ -2,7 +2,7 @@
 // The host simulates everything; guests get the score in snapshots ('ar') and messages through the event queue.
 // Each player has a proxy in E (the enemy list) so every weapon/skill/projectile hits opponents without per-class code.
 // A proxy reads as dead to its own team (P = acting player); hurt() hands its damage to pvpHurt, which applies it
-// to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from orc_stats.js via classes.js.
+// to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from constants/orc_stats.js via classes.js.
 // ARENA_HEAL scales heals/shields in the arena (they are fractions of max health, so ~3x stronger than in waves; arHeal()).
 // ARENA_CLS: per-class outgoing damage multiplier (spear, ice, necromancer untuned), from the 1v1 duel simulation.
 // ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in waves.
@@ -97,6 +97,7 @@ function pvpProxy(pl) {
 }
 // Runs as the attacker (P); mirrors the attacker side of hurt(): bonuses, damage credit, vampirism, lifesteal.
 function pvpHurt(e, d, crit, q, hk) {
+  const isBasicHit = hk > 0;
   const A = P,
     Vt = e.pl;
   if (e.dead || A === Vt || ARENA.frz > 0) {
@@ -119,7 +120,7 @@ function pvpHurt(e, d, crit, q, hk) {
     if (!q) {
       necroFocus(A.pvpE);
     }
-    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj');
+    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isBasicHit);
   });
   const dealt = Math.max(0, b - pool());
   if (!dealt) {
@@ -142,9 +143,9 @@ function pvpCredit(A, Vt, dealt) {
   tmDmg(dealt);
   if (!A.down) {
     for (const [k, s] of [
-      [auraVal(A, 'vamp'), 'x'], // [heal share, telemetry source tag]
+      // [heal share, telemetry source tag]
       [A.ls > 0 ? A.lsr || 0 : 0, 's0'], // lifesteal
-      [vampOf(A), 'p'], // weapon + class vampirism
+      [vampOf(A), 'p'], // class vampirism
     ]) {
       if (k > 0) {
         tmHeal(A, dealt * k, s);

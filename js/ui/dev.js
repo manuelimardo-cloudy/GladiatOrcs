@@ -54,10 +54,8 @@ function devDown(pl) {
     P.dash = 0;
     P.cube = 0;
     P.sh = 0;
-    const def = P.def,
-      block = P.block;
-    P.def = 0;
-    P.block = 0;
+    const magicResist = P.mr;
+    P.mr = 0;
     const dv = P.dv,
       g = dv && dv.god;
     if (dv) {
@@ -67,8 +65,7 @@ function devDown(pl) {
     if (dv) {
       dv.god = g;
     }
-    P.def = def;
-    P.block = block;
+    P.mr = magicResist;
   });
 }
 function devNote(t) {
@@ -77,7 +74,7 @@ function devNote(t) {
 function devKillAll() {
   for (const e of E.slice()) {
     if (!e.dead && !e.t.crate) {
-      withP(LP, () => hurt(e, e.hp + 1, false, true));
+      withP(LP, () => hurt(e, e.hp + 1, true));
     }
   }
 }

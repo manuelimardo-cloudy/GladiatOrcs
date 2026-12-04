@@ -22,12 +22,12 @@ const CLASS_MANIFEST = [
   { id: 'mud' },
 ];
 
-// Paths of the scripts of one kind for every class: 'stats' (class_stats/<id>.js), 'code', or 'text-en' / 'text-es'.
+// Paths of the scripts of one kind for every class: 'stats' (constants/class_stats/<id>.js), 'code', or 'text-en' / 'text-es'.
 function classScriptPaths(kind) {
   const paths = [];
   for (const entry of CLASS_MANIFEST) {
     if (kind === 'stats') {
-      paths.push('class_stats/' + entry.id + '.js');
+      paths.push('constants/class_stats/' + entry.id + '.js');
     } else if (kind === 'code') {
       const codePath = entry.code === undefined ? 'js/weapons/' + entry.id + '.js' : entry.code;
       if (codePath) {

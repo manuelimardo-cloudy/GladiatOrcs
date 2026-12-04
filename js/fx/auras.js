@@ -1,9 +1,9 @@
 // Buff auras over characters.
 // Stone claw totem shield: swamp green/grey bubble on whoever holds that shield pool (FXB.sh, host and guests).
-// Intensity grows STONE_BOOST.gain per STONE_BOOST.step shield points (x2 at 50).
+// Intensity grows STONE_BOOST.gain per STONE_BOOST.step shield points (x2 at 275).
 const STB = new Map(),
   STONE_R = 1.3, // bubble radius
-  STONE_BOOST = { step: 10, gain: 0.2, halo: 0.45 }; // shield points per step; intensity gain per step; halo opacity
+  STONE_BOOST = { step: 55, gain: 0.2, halo: 0.45 }; // shield points per step; intensity gain per step; halo opacity
 const stoneIntensity = (sh) => 1 + STONE_BOOST.gain * Math.floor(Math.max(0, sh || 0) / STONE_BOOST.step);
 // Sets each material to its base opacity times k; near-opaque rings get the extra intensity as additive halos.
 function stoneBubbleBoost(b, k) {

@@ -1,0 +1,21 @@
+defClassBalance('axe', {
+  wire: 0,
+  kind: {},
+  difficulty: 'easy',
+  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
+  stats: ['Warrior Axe',              1.6018,  130,   2.7,    0,  0,   1,   0.76,  825,  400,    105,       20,      16.5,       99,       0,   11,     7.5,    1.375,         1.75 ],
+  abilities: [
+    ['Whirlwind',                 6,                               [113, 130, 145, 165, 185]   ],
+    ['War Trance',                20,                              [100, 115, 130, 145, 165]     ],
+    ['Shout',                     12,                              [125, 145, 160, 180, 205]     ],
+  ],
+});
+
+const AXE = {
+  whirlwind: { spins: 4, dur: 1.2, radius: 3.5 },
+  shout: { stun: 2, radius: [5, 5.5, 6, 6.5, 7], radiusMin: 3.2, charge: 1 },
+  passive: { min: 0.05, max: 0.20, fullAt: 0.10 },
+};
+defBalance('AXE', AXE);
+const TRANCE = { dur: 5, dealt: 0.30, taken: 0.30, ms: 0.30, cdCut: 1 };
+defBalance('TRANCE', TRANCE);

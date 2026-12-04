@@ -3,7 +3,7 @@
 ## Regla: la skill es la fuente de verdad, el tooltip la refleja
 
 El comportamiento REAL de una habilidad (lo que hace el código en `js/weapons/*.js`, `js/game/*.js` y los valores de
-`orc_stats.js` / `mob_stats.js` / `shop.js`) es la única fuente de verdad. Los tooltips jamás se
+`constants/orc_stats.js` / `constants/mob_stats.js` / `constants/shop.js`) es la única fuente de verdad. Los tooltips jamás se
 escriben "de memoria": se derivan de eso.
 
 Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambio:
@@ -31,23 +31,23 @@ Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para e
 - `defStatus` (`status.js`): campos de estado de una clase (slows, silencio, miedo...), su tick, y qué limpia una purga.
 - `defBuffs(order,fn)`: íconos de buffs.
 
-Para agregar o cambiar una clase solo se toca su archivo y `orc_stats.js` (más sus textos en `js/i18n/en/<clase>.js` y `js/i18n/es/<clase>.js`). Si para eso hay que editar un archivo
+Para agregar o cambiar una clase solo se toca su archivo y `constants/orc_stats.js` (más sus textos en `js/i18n/en/<clase>.js` y `js/i18n/es/<clase>.js`). Si para eso hay que editar un archivo
 del motor, falta una abstracción: agregala al registro correspondiente en vez de poner un `if` por clase en el motor.
-Identidad de clase: cada clase se identifica por un id estable (`axe`, `mud`...). Su balance vive en SU archivo `class_stats/<id>.js`:
+Identidad de clase: cada clase se identifica por un id estable (`axe`, `mud`...). Su balance vive en SU archivo `constants/class_stats/<id>.js`:
 un bloque `defClassBalance(id,{wire,kind,difficulty,stats,abilities})` más las tablas de la clase (`const AXE={...}`), cada una registrada
 con `defBalance(nombre,tabla,subtablasPorNivel)` justo debajo. `wire` es el número con el que viaja por red/logs/replays (nunca se
 cambia; una clase nueva toma el siguiente libre, y repetirlo o dejar huecos corta la carga). `CLASSES`, `ABILITIES`, `CLASS_DIFFICULTY`
 y `WPN_KIND` se derivan en `classes.js`, y el equipamiento visual es `CLASS_GEAR[id]`. Lo común a todas las clases (`CHARACTER`,
-`ATTR_PER`, `ARENA_SETTINGS`, la leyenda de columnas) sigue en `orc_stats.js`.
-La lista de clases está en un solo lugar: `js/class_manifest.js` (una línea por clase). De ahí se cargan `class_stats/<id>.js`, el código
+`ARENA_SETTINGS`, la leyenda de columnas) sigue en `constants/orc_stats.js`.
+La lista de clases está en un solo lugar: `js/class_manifest.js` (una línea por clase). De ahí se cargan `constants/class_stats/<id>.js`, el código
 de la clase y sus textos; `index.html` no se toca al agregar una clase. `yarn check:i18n` valida textos y manifiesto.
 
-## Regla: los archivos de `class_stats/` son solo números
+## Regla: los archivos de `constants/class_stats/` son solo números
 
 Ahí van únicamente los valores de balance: rates, cooldowns, mana, stats, daños, radios, duraciones. PROHIBIDO escribir comentarios que
 expliquen qué hace una habilidad: eso vive en el código de la clase (`js/weapons/<clase>.js`, la fuente de verdad) y en su tooltip.
 Solo se permite un comentario si es MEGA INDISPENSABLE para no malinterpretar un número (por ejemplo, la leyenda de columnas de `stats`);
-ante la duda, no se comenta. Al tocar un archivo de `class_stats/`, borrá cualquier comentario que describa mecánicas.
+ante la duda, no se comenta. Al tocar un archivo de `constants/class_stats/`, borrá cualquier comentario que describa mecánicas.
 
 Pendientes conocidos que todavía nombran clases: `js/ui/stats.js` (fórmulas), `js/net/lobby.js` (descripciones),
 `js/fx/vfxplay.js` (bits de estado), y el camino reducido de `enemyStep` en `js/core/update.js`.
@@ -79,8 +79,8 @@ Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en 
 5. Los ids lógicos nunca son texto traducible: los enemigos se identifican con ids estables (`mob_archer`, `mob_goblin`…
    en `TY[].n` y en `ENEMIES`) y el nombre visible sale de `mobName(t)` → `tl('mob.archer')`. Igual para cualquier otra
    entidad: id en inglés para la lógica, `tl()` para mostrarla.
-6. Nunca escribas texto de jugador solo en un idioma. Los textos de `shop.js` están en inglés (fuente) y se traducen por
-   id: `item.<id>.name|text|active` y `shop_cat.<catId>` (si cambiás un texto en `shop.js`, actualizá esas claves).
+6. Nunca escribas texto de jugador solo en un idioma. Los textos de `constants/shop.js` están en inglés (fuente) y se traducen por
+   id: `item.<id>.name|text|active` y `shop_cat.<catId>` (si cambiás un texto en `constants/shop.js`, actualizá esas claves).
 7. Lo que el host manda a los invitados (`showMsg`, `pop`) va como `lk('clave',[args])`, no como `tl(...)`: cada cliente lo
    traduce a su idioma al mostrarlo.
 
@@ -96,12 +96,12 @@ Si un pedido del usuario las contradice, avisá y cumplí la regla igualmente. U
 3. Sin espacios, tildes, `#` ni caracteres especiales: solo `a-z`, `0-9`, `_` (snake_case) y la extensión.
 4. Descriptivos y sin timestamps ni ids de herramientas (ej. `warlock_fear_cast.ogg`, nunca `RUIDO AL LANZAR FEAR.ogg`
    ni `plant_thorns_growing_#1-1796170343761.ogg`). Variantes numeradas: `thorns_1.ogg`, `thorns_2.ogg`.
-5. Archivos de código: también snake_case en inglés (`class_gear.js`, `orc_stats.js`, `shop.js`); nada de camelCase,
+5. Archivos de código: también snake_case en inglés (`class_gear.js`, `constants/orc_stats.js`, `constants/shop.js`); nada de camelCase,
    MAYÚSCULAS ni español en nombres de archivo. Los identificadores y comentarios NUEVOS en el código van en inglés
    (los textos que ve el jugador pueden estar en español).
    TODOS los comentarios de código (JS, CSS, HTML, SQL) y todos los README/documentación del repo van SIEMPRE en inglés,
    también los comentarios de los archivos de balance. Al tocar un archivo con comentarios en español, traducilos en el mismo cambio.
-6. Identificadores del código (variables, funciones, claves de las tablas de balance y de `shop.js`, ids de ítems, nombres de
+6. Identificadores del código (variables, funciones, claves de las tablas de balance y de `constants/shop.js`, ids de ítems, nombres de
    eventos/mensajes de red, columnas y funciones SQL de `supabase/`) SIEMPRE en inglés: `damage`, no `dano`; `WAVES`, no `OLEADAS`;
    `mana_amulet`, no `amuleto_mana`. Nada de abreviaturas de palabras en español (`bru*`, `hab`, `dif`...). Los comentarios
    nuevos también van en inglés. Solo los textos que ve el jugador (UI, tooltips, mensajes) pueden estar en español.

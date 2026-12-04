@@ -50,7 +50,7 @@ function hammerStomp() {
       if (hammerStun(e, balanceRow.stun)) {
         burst(e.g.position, 0xfff6a0, 4);
       }
-      hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05), false);
+      hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05));
     },
     true
   );
@@ -77,7 +77,7 @@ function hammerMace() {
     }
     e.slowH = Math.max(e.slowH || 0, balanceRow.dur * TS);
     e.slowHk = balanceRow.slow;
-    hurt(e, maceDmg(balanceRow) * skillDmgMult() * rnd(0.95, 1.05), false);
+    hurt(e, maceDmg(balanceRow) * skillDmgMult() * rnd(0.95, 1.05));
     const hitWall = kbShove(e, p, balanceRow.knockback, (ux, uz) => hammerSlam(e, ux, uz, balanceRow.stunWall));
     if (hitWall) {
       anyHitWall = true;
@@ -120,7 +120,7 @@ function hammerRupture() {
     }
     hammerStun(e, balanceRow.stun, canBreakShield ? balanceRow.breakStacks : 1);
     const damageDealtBefore = P.dd || 0;
-    hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05), false);
+    hurt(e, abilityDmg(balanceRow.damage, balanceRow.ap) * skillDmgMult() * rnd(0.95, 1.05));
     if (e.pl && (P.dd || 0) > damageDealtBefore) {
       hitRivalOrc = true;
     }

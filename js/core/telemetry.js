@@ -186,9 +186,7 @@ function tmCid() {
 // Hashes the balance tables with strings blanked, so renaming/translating text doesn't split data.
 // Tables below define a match's balance, in stable order.
 const TM_BAL_SRC = () => [
-  BLOCK_REDUCE,
   CHARACTER,
-  ATTR_PER,
   CLASS_BALANCE,
   ...Object.values(BALANCE_TABLES).map((entry) => entry.table),
   ENEMIES,

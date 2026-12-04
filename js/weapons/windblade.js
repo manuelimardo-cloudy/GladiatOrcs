@@ -1,5 +1,5 @@
 // Windblade Master (weapon 15): three-hit combo with a piercing wind cut, wind clones and an airborne leap.
-// WINDBLADE is in class_stats/windblade.js (times in seconds, x TS when used; "damage" is a list per level for skills).
+// WINDBLADE is in constants/class_stats/windblade.js (times in seconds, x TS when used; "damage" is a list per level for skills).
 // "Orcs" are rival players (arena proxies, e.pvp); everything else is a monster.
 // Bleeds live on the target, one entry per stack: e.wbb=[{ow,src,n,iv,t,per}]. Stolen speed is e.wbsT / e.wbsK.
 // WBS: wind cuts in flight, WBK: returning dash clones, WBG: leap clones (host/solo only). WBV, WBM: visuals (everyone).
@@ -172,7 +172,7 @@ function windBleedTick(target, tickDamage) {
     return Math.max(0, target.hp);
   };
   const poolBefore = healthPool();
-  hurt(target, tickDamage, false, 1);
+  hurt(target, tickDamage, true);
   const dealt = Math.max(0, poolBefore - healthPool());
   if (!dealt || P.down || P.gone) {
     return;
@@ -264,12 +264,7 @@ function windShot(isEmpowered) {
 }
 // A wind cut hits an enemy: damage (may crit), bleed and speed steal. Takes the projectile and the enemy.
 function windHit(cut, target) {
-  const isCrit = Math.random() < CHARACTER.crit;
-  let critMult = 1;
-  if (isCrit) {
-    critMult = CHARACTER.critMult;
-  }
-  basicHurt(target, cut.d * rnd(0.9, 1.1) * critMult, isCrit);
+  basicHurt(target, cut.d * rnd(0.9, 1.1));
   windBleed(target, cut.bleed, cut.src);
   windSteal(target);
 }
@@ -386,7 +381,7 @@ function windSweep(x, z, hitSet, damage) {
     }
     hitSet.add(enemy);
     V_('windhit', enemyPos.x, enemyPos.z);
-    hurt(enemy, damage, false);
+    hurt(enemy, damage);
     if (!enemy.dead && !enemy.t.crate) {
       enemy.slowC = cloneRow.slowDur * TS;
       enemy.slowCk = cloneRow.slow;
@@ -542,7 +537,7 @@ function windLand(jump) {
       continue;
     }
     const isOrc = !!enemy.pl;
-    hurt(enemy, jump.d, false);
+    hurt(enemy, jump.d);
     if (isOrc) {
       windCloneSpawn(enemy, jump);
     }
@@ -751,7 +746,7 @@ function windLeapClonesTick(dt) {
           clone.t = jumpRow.every * TS;
           clone.sw = 0.3;
           V_('windhit', target.g.position.x, target.g.position.z);
-          hurt(target, clone.d, false);
+          hurt(target, clone.d);
         }
       }
       anim(clone.m, isMoving, clone.sw);

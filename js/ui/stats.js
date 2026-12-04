@@ -1,6 +1,5 @@
-// Compact character stats grid (icon + value, tooltip on hover) plus a separate attributes window. Both
-// preview an item's effect while hovering it in the shop (k=1, buying) or in the inventory at the market
-// (k=-1, selling): "22 (+8)".
+// Compact character stats grid (icon + value, tooltip on hover). It previews an item's effect while hovering
+// it in the shop (k=1, buying) or in the inventory at the market (k=-1, selling): "22 (+8)".
 let statPv = null;
 function setStatPv(it, k = 1) {
   statPv = it ? { it, k } : null;
@@ -15,18 +14,18 @@ function pvMods() {
 }
 function statSnap(pl) {
   return {
-    str: pl.str || 0,
-    agi: pl.agi || 0,
-    int: pl.int || 0,
     dmg: pl.dmg,
     ap: pl.ap || 0,
-    def: pl.def || 0,
+    armor: pl.armor || 0,
+    mr: pl.mr || 0,
+    crit: pl.crit || 0,
     msB: pl.msB || 0,
     as: pl.as || 0,
     hpR: pl.hpR || 0,
     mpR: pl.mpR || 0,
     mpBase: pl.mpBase || 0,
-    mpRp: pl.mpRp || 0,
+    hpTotal: regenSum(hpRegenParts(pl)),
+    mpTotal: regenSum(mpRegenParts(pl)),
     berserk: pl.berserk > 0,
     pois: (pl.poisAtkBoost || 0) > 0,
     war: pl.warT > 0,
@@ -45,18 +44,20 @@ function statSnap(pl) {
     prMp: pl.prMp || 0,
   };
 }
+// Snapshot s with the stats of m added (k=1) or removed (k=-1).
 function statMods(s, m, k = 1) {
-  const o = { ...s };
+  const result = { ...s };
   if (!m) {
-    return o;
+    return result;
   }
-  m = withAttrs(m);
-  for (const a of ['str', 'agi', 'int', 'dmg', 'ap', 'def', 'msB', 'as', 'hpR', 'mpR', 'mpRp']) {
-    if (m[a]) {
-      o[a] += k * m[a];
+  for (const key of ['dmg', 'ap', 'armor', 'mr', 'crit', 'msB', 'as', 'hpR', 'mpR']) {
+    if (m[key]) {
+      result[key] += k * m[key];
     }
   }
-  return o;
+  result.hpTotal += k * (m.hpR || 0);
+  result.mpTotal += k * (m.mpR || 0) * (1 + s.brMpK + s.prMp);
+  return result;
 }
 const numFmt = (x, p) => x.toFixed(p).replace('.', I18N.dec);
 // Delta badge: green when the change is good for the player, red when bad.
@@ -68,32 +69,6 @@ function deltaTag(d, p = 0, unit = '', lowerBetter = false) {
   return ' <em class="' + (good ? 'dp' : 'dn') + '">(' + (d > 0 ? '+' : '-') + numFmt(Math.abs(d), p) + unit + ')</em>';
 }
 // Row: [icon, name, tooltip description, value(stats, weapon), decimals, unit, lower is better (optional)]
-const ATTR_ROWS = [
-  [
-    '💪', // icon
-    tl('stats.strength'), // name
-    tl('stats.strength_desc', [ATTR_PER.str.max, String(ATTR_PER.str.hpR).replace('.', I18N.dec)]), // tooltip description
-    (s) => s.str, // value(stats, weapon)
-    0, // decimals
-    '', // unit
-  ],
-  [
-    '🤸', // icon
-    tl('stats.agility'), // name
-    tl('stats.agility_desc', [ATTR_PER.agi.def, Math.round(ATTR_PER.agi.as * 100)]), // tooltip description
-    (s) => s.agi, // value(stats, weapon)
-    0, // decimals
-    '', // unit
-  ],
-  [
-    '🧠', // icon
-    tl('stats.intelligence'), // name
-    tl('stats.intelligence_desc', [ATTR_PER.int.mmp, String(ATTR_PER.int.mpR).replace('.', I18N.dec)]), // tooltip description
-    (s) => s.int, // value(stats, weapon)
-    0, // decimals
-    '', // unit
-  ],
-];
 const STAT_ROWS = [
   [
     '⚔️', // icon
@@ -104,6 +79,16 @@ const STAT_ROWS = [
     '', // unit
   ],
   ['✨', tl('stats.ability_power'), tl('stats.ability_power_desc'), (s) => s.ap, 0, ''],
+  ['🛡️', tl('stats.armor'), tl('stats.armor_desc'), (s) => s.armor, 0, ''],
+  ['🔮', tl('stats.magic_resist'), tl('stats.magic_resist_desc'), (s) => s.mr, 0, ''],
+  [
+    '🎯', // icon
+    tl('stats.crit'), // name
+    tl('stats.crit_desc', [String(CHARACTER.critMult).replace('.', I18N.dec)]), // tooltip description
+    (s) => s.crit * 100, // value(stats, weapon)
+    0, // decimals
+    '%', // unit
+  ],
   [
     '🗡️', // icon
     tl('stats.attack_speed'), // name
@@ -115,7 +100,6 @@ const STAT_ROWS = [
     2, // decimals
     '', // unit
   ],
-  ['🛡️', tl('stats.defense'), tl('stats.defense_desc'), (s) => s.def, 0, ''],
   [
     '👢', // icon
     tl('stats.move_speed'), // name
@@ -138,12 +122,11 @@ const STAT_ROWS = [
     0, // decimals
     '%', // unit
   ],
+  ['❤️', tl('stats.health_regen'), tl('stats.health_regen_desc'), (s) => s.hpTotal, 1, ''],
+  ['💧', tl('stats.mana_regen'), tl('stats.mana_regen_desc'), (s) => s.mpTotal, 1, ''],
 ];
 // One entry per window: container id, its rows, whether the name shows next to the value, fixed header.
-const STAT_BOXES = [
-  { id: 'stats', rows: STAT_ROWS, names: false, head: '<div class="inv-h">' + tl('ui.stats') + '</div>' },
-  { id: 'attrs', rows: ATTR_ROWS, names: false, head: '<div class="inv-h">' + tl('stats.attributes') + '</div>' },
-];
+const STAT_BOXES = [{ id: 'stats', rows: STAT_ROWS, names: false, head: '<div class="inv-h">' + tl('ui.stats') + '</div>' }];
 function renderStats() {
   if (!LP) {
     return;
@@ -220,7 +203,7 @@ for (const bx of STAT_BOXES) {
 }
 // HUD bars preview: returns the delta of each bar value for the hovered item (or null).
 function barPv(pl) {
-  const m = withAttrs(pvMods());
+  const m = pvMods();
   if (!m) {
     return null;
   }
@@ -229,7 +212,8 @@ function barPv(pl) {
     mmp = pl.mmp + k * (m.mmp || 0),
     hp = Math.min(max, pl.hp + (k > 0 ? (m.max || 0) + (m.hp || 0) : 0)),
     mp = Math.min(mmp, pl.mp + (k > 0 ? (m.mmp || 0) + (m.mp || 0) : 0));
-  const nx = statMods(statSnap(pl), pvMods(), k),
+  const cur = statSnap(pl),
+    nx = statMods(cur, m, k),
     d1 = (x) => +x.toFixed(1);
   return {
     hp: Math.ceil(hp) - Math.ceil(pl.hp),
@@ -238,8 +222,8 @@ function barPv(pl) {
     mmp: mmp - pl.mmp,
     sh: k > 0 ? m.sh || 0 : 0,
     sm: pl.sm + k * (m.sm || 0),
-    hpR: d1(nx.hpR - (pl.hpR || 0)),
-    mpR: d1(manaRegen(nx) - manaRegen(pl)),
+    hpR: d1(nx.hpTotal - cur.hpTotal),
+    mpR: d1(nx.mpTotal - cur.mpTotal),
   };
 }
 // Regen label at the empty end of the HP and mana bars: hover shows where it comes from.

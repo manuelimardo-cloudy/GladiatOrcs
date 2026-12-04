@@ -244,9 +244,9 @@ function backShot(shot, dt) {
       ring(position.x, position.z, shot.r, 0xa040ff);
       V_('shadowboom', position.x, position.z, shot.r);
       SFX.shadowboom();
-      eachE(position.x, position.z, shot.r, (e) => hurt(e, shot.d, false));
+      eachE(position.x, position.z, shot.r, (e) => hurt(e, shot.d));
     } else if (hitEnemy) {
-      hurt(hitEnemy, shot.d, false);
+      hurt(hitEnemy, shot.d);
     }
     return isSpent;
   });

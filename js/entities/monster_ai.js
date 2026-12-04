@@ -356,7 +356,7 @@ function specialAI(e, dt) {
       hitPlayers(x, z, bo.radius, e.dmg * bo.dm * consDmg(e));
       e.dead = 1;
       removeEnemy(e);
-      eachE(x, z, bo.radius, (o) => hurt(o, e.dmg * bo.dmgToEnemies, false));
+      eachE(x, z, bo.radius, (o) => hurt(o, e.dmg * bo.dmgToEnemies, false, false));
     }
     return true;
   }
@@ -410,6 +410,7 @@ function specialAI(e, dt) {
         d: e.dmg * sc.dm,
         life: sc.range / sc.vel,
         k: 1,
+        magic: true,
         src: e,
       });
       cancelW(e);

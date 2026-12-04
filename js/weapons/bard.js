@@ -245,13 +245,12 @@ function bardWaveHit(wave, target) {
   const pos = target.g.position;
   V_('bardhit', pos.x, pos.z, wave.k);
   if (wave.basic) {
-    const isCrit = Math.random() < CHARACTER.crit;
-    basicHurt(target, wave.d * rnd(0.9, 1.1) * (isCrit ? CHARACTER.critMult : 1), isCrit);
+    basicHurt(target, wave.d * rnd(0.9, 1.1));
   } else {
     if (!target.t.crate) {
       bardStack();
     }
-    hurt(target, wave.d, false);
+    hurt(target, wave.d);
   }
   if (wave.slow) {
     bardSlow(target, wave.slow, wave.slowDur);

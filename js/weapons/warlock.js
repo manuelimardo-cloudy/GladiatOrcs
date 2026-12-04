@@ -1,5 +1,5 @@
 // Warlock grimoire (weapon 14): piercing blood bolt, curse stacks, blood orb, mark detonation and dread leap (fear).
-// WARLOCK is in class_stats/warlock.js (times in seconds, x TS when used; "damage" is a list per level for skills).
+// WARLOCK is in constants/class_stats/warlock.js (times in seconds, x TS when used; "damage" is a list per level for skills).
 // Curses live on the target, one entry per warlock: e.cu=[{ow,n,t,nx}]. The blood orb's damage over time is e.bdot.
 // Fear is e.fear / e.fearSrc: monsters flee in enemyStep, players (arena) in updPlayer. The Priest's empowered shield uses it too.
 // BRB: blood shots in flight. BLOOD_TRAILS: blood trails (host/solo only).
@@ -107,7 +107,7 @@ function warlockStatusTick(target, dt) {
       while (orbDot.t <= 1e-6 && orbDot.n > 0) {
         orbDot.n--;
         orbDot.t += orbDot.iv;
-        withPS(orbDot.ow, 's0', () => hurt(target, orbDot.per, false, 1));
+        withPS(orbDot.ow, 's0', () => hurt(target, orbDot.per, true));
         if (!target.pvp && target.dead) {
           return;
         }
@@ -130,7 +130,7 @@ function warlockStatusTick(target, dt) {
       curse.nx += curseRow.tick * TS;
       const ownerDamage = curseRow.damage + (curse.ow.ap || 0) * curseRow.ap;
       const tickDamage = ((ownerDamage * curseRow.tick) / curseRow.dur) * curse.n;
-      withPS(curse.ow, 'p', () => hurt(target, tickDamage, false, 1));
+      withPS(curse.ow, 'p', () => hurt(target, tickDamage, true));
       if (!target.pvp && target.dead) {
         return;
       }
@@ -249,10 +249,8 @@ function warlockShotHit(shot, target) {
     curseAdd(target, orbRow.charges);
     return;
   }
-  const isCrit = Math.random() < CHARACTER.crit;
   curseAdd(target, 1);
-  const critFactor = isCrit ? CHARACTER.critMult : 1;
-  basicHurt(target, shot.d * rnd(0.9, 1.1) * critFactor, isCrit);
+  basicHurt(target, shot.d * rnd(0.9, 1.1));
 }
 
 // --- Skills ---
@@ -327,7 +325,7 @@ function detonTick(dt) {
     target.cu = target.cu.filter((curse) => curse.ow !== P);
     anyDetonated = true;
     totalDamage += damage;
-    hurt(target, damage, false);
+    hurt(target, damage);
     for (let clotIndex = 0; clotIndex < stacks; clotIndex++) {
       dropBloodClot(position.x, position.z);
     }
@@ -480,7 +478,7 @@ function warlockLeapBlast(damage) {
         return;
       }
       curseAdd(target, leapRow.charges);
-      hurt(target, damage, false);
+      hurt(target, damage);
       if (!target.dead) {
         fearApply(target, P, leapRow.fear);
       }
@@ -1698,7 +1696,7 @@ function warlockAimSpec(skillIndex) {
 
 // Skills cost a share of max health instead of mana.
 function warlockSkillCost(skillIndex) {
-  const maxHealth = (P && P.max) || 100;
+  const maxHealth = (P && P.max) || CLASS_BASE[classWire('warlock')].hp;
   return Math.ceil(maxHealth * WARLOCK.healthCost[skillIndex]);
 }
 

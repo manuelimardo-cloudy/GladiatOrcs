@@ -1,13 +1,13 @@
-// Point-based waves; the numbers live in mob_stats.js, this file validates and applies them.
+// Point-based waves; the numbers live in constants/mob_stats.js, this file validates and applies them.
 const balError = (m) => {
   if (typeof gameError == 'function') {
-    gameError('mob_stats.js: ' + m);
+    gameError('constants/mob_stats.js: ' + m);
   } else {
-    console.error('mob_stats.js: ' + m);
+    console.error('constants/mob_stats.js: ' + m);
   }
 };
 
-// Fallbacks used if a value in mob_stats.js (GENERAL) is missing or mistyped.
+// Fallbacks used if a value in constants/mob_stats.js (GENERAL) is missing or mistyped.
 const BAL = {
   pointsBase: 140, // wave 1 points
   growth: 0.12, // extra points per wave

@@ -148,7 +148,7 @@ function dagStab(mult) {
     }
     // A rival dodging or invulnerable isn't "hit": no teleport to them.
     const isBlinkTarget = e.pvp && e.pl && !(e.pl.dash > 0 || e.pl.inv > 0) && !(ARENA.frz > 0);
-    hurt(e, damage * rnd(0.95, 1.05), false);
+    hurt(e, damage * rnd(0.95, 1.05));
     if (isBlinkTarget && distance < closestDistance) {
       closestDistance = distance;
       closestRival = e.pl;
@@ -244,12 +244,12 @@ function malTick(e, dt) {
     mark.nx += mark.iv;
     DGPURE = true;
     try {
-      withPS(mark.ow, 's0', () => hurt(e, mark.per, false, 1));
+      withPS(mark.ow, 's0', () => hurt(e, mark.per, true));
     } finally {
       DGPURE = false;
     }
     if (mark.apPer > 0 && !e.dead) {
-      withPS(mark.ow, 's0', () => hurt(e, mark.apPer, false, 1));
+      withPS(mark.ow, 's0', () => hurt(e, mark.apPer, true));
     }
   }
   if (mark.t <= 0) {

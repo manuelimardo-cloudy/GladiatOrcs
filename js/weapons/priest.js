@@ -1,6 +1,6 @@
 // Priest Staff (weapon 17): holy orbs, the Consecrate passive, Holy Orb and Power Shield (both charged by holding their key)
 // and Holy Novas. Silence, the crowd control of the first nova, lives here too.
-// PRIEST is in class_stats/priest.js (times in seconds, x TS when used; lists are values per skill level).
+// PRIEST is in constants/class_stats/priest.js (times in seconds, x TS when used; lists are values per skill level).
 // Player state: pr* fields. P.chg (charge in progress, see charge.js), prSh/prShT/prShEmp (shield on whoever receives it; empowered),
 // prRegT/prRegHp/prRegMp/prRegBy (empowered-shield regen: time left, per second, caster), prCN/prCK/prCT (Consecrate speed:
 // stacks, speed per stack, time left), prMp (extra mana regen while that buff lasts), prSilD (silence left),
@@ -226,9 +226,8 @@ function priestShot(kind, facingAngle, speed, range, extraFields) {
 function priestBasicHit(orb, e) {
   const basicRow = PRIEST.basic;
   const position = e.g.position;
-  const isCrit = Math.random() < CHARACTER.crit;
   V_('prhit', position.x, position.z, 0);
-  basicHurt(e, orb.d * rnd(0.9, 1.1) * (isCrit ? CHARACTER.critMult : 1), isCrit);
+  basicHurt(e, orb.d * rnd(0.9, 1.1));
   if (e.t.crate) {
     return;
   }
@@ -387,7 +386,7 @@ const PR_HOP = 0.12; // shortest time of one bounce, so close enemies still show
 function priestOrbHit(orb, e, damage) {
   const position = e.g.position;
   V_('prhit', position.x, position.z, orb.k == PR_EMP_ORB ? 2 : 1);
-  hurt(e, damage, false);
+  hurt(e, damage);
   consecrate(e, true);
 }
 // Sends the orb on to its next victim, or ends it. Returns true if it keeps flying.
@@ -592,7 +591,7 @@ function priestTick(dt) {
       // Every nova hurts the enemies inside, after its own effect.
       const novaDamage = priestNovaDmg();
       for (const e of priestFoes(novaCast.x, novaCast.z, radius)) {
-        hurt(e, novaDamage, false);
+        hurt(e, novaDamage);
       }
       if (!novaCast.seq.length) {
         PRIEST_NOVAS.splice(novaIndex, 1);

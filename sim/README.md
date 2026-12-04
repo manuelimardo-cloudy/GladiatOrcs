@@ -22,7 +22,7 @@ node sim/run.mjs --mode teams --games 500  # random 2v2
 node sim/run.mjs --games 40 --replays none --mult 2=0.8     # Bow with 80% of its arena damage
 node sim/compare.mjs sim/out/<before> sim/out/<after>
 ```
-When you like the number, move it to the `arena` column of `CLASSES` in `orc_stats.js` (multiplied by the value it already has).
+When you like the number, move it to the `arena` column of `CLASSES` in `constants/orc_stats.js` (multiplied by the value it already has).
 
 ## Things to keep in mind
 - **The bots decide a lot.** They all play with the same skill, but a class can look weak because the bot struggles to play it. Watch the replays before touching a class. The real lobby bots only use classes 0-4; for the simulator `js/game/bot.js` has rules for all 12 (`BOT_USE`), and those rules affect the result.

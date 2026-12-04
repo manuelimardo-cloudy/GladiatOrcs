@@ -1,33 +1,26 @@
-// Shop catalog (built from shop.js), item effects, inventory and item tooltips.
-// Items are edited in shop.js; this file translates and validates that table.
+// Shop catalog (built from constants/shop.js), item effects, inventory and item tooltips.
+// Items are edited in constants/shop.js; this file translates and validates that table.
 const shopError = (m) => {
   if (typeof gameError == 'function') {
-    gameError('shop.js: ' + m);
+    gameError('constants/shop.js: ' + m);
   } else {
-    console.error('shop.js: ' + m);
+    console.error('constants/shop.js: ' + m);
   }
 };
 const ITEM_STATS = {
   damage: 'dmg',
   power: 'ap',
-  strength: 'str',
-  agility: 'agi',
-  intelligence: 'int',
-  defense: 'def',
+  armor: 'armor',
+  magicResist: 'mr',
+  crit: 'crit',
   health: 'max',
   mana: 'mmp',
   moveSpeed: 'msB',
   attackSpeed: 'as',
   healthPerSecond: 'hpR',
   manaPerSecond: 'mpR',
-  regenMana: 'mpRp',
-  experience: 'xpB',
-  block: 'block',
-  manaPerStrike: 'manaHit',
-  stealHealthAura: 'vamp',
-  damageAura: 'banner',
 };
-// Per shop.js type: [key in ACTIVES, {shop.js field: internal name}, required fields].
+// Per constants/shop.js type: [key in ACTIVES, {constants/shop.js field: internal name}, required fields].
 const ITEM_ACTS = {
   potion: ['potion', { health: 'hp', mana: 'mp' }, []],
   regeneration: ['regen', { duration: 't', health: 'hp', mana: 'mp' }, ['duration']],
@@ -37,7 +30,7 @@ const ITEM_ACTS = {
   flash: ['flash', { distance: 'dist' }, ['distance']],
 };
 const isNum = (v) => typeof v == 'number' && isFinite(v);
-// Translated shop text by key, falling back to the shop.js text (English).
+// Translated shop text by key, falling back to the constants/shop.js text (English).
 const tlOr = (k, fb) => {
   const s = tl(k);
   return s === k ? fb : s;
@@ -45,7 +38,7 @@ const tlOr = (k, fb) => {
 // Replaces {field} and {field%} in the texts with the item numbers.
 const itemText = (s, o, id) =>
   String(s || '').replace(/\{(\w+)(%?)\}/g, (all, k, p) => {
-    const v = o.active?.[k] ?? o.stats?.[k] ?? (k == 'BLOCK_REDUCE' ? BLOCK_REDUCE : undefined);
+    const v = o.active?.[k] ?? o.stats?.[k];
     if (!isNum(v)) {
       shopError(id + ': the text uses ' + all + ' but that number does not exist');
       return all;
@@ -120,7 +113,6 @@ const SHOP_CATS = SHOP.map((c) => ({
 }));
 const INV_MAX = 6,
   SELL_PCT = SHOP_SETTINGS.sale,
-  AURA_R = SHOP_SETTINGS.radiusAura,
   ITEM_BY_ID = {};
 SHOP_CATS.forEach((c) =>
   c.items.forEach((i) => {
@@ -137,21 +129,6 @@ function inv(pl = P) {
 const hasItem = (pl, id) => inv(pl).includes(id);
 // Sum of one item stat over everything the player owns (for effects not stored on the player).
 const itemSum = (pl, key) => inv(pl).reduce((a, id) => a + (ITEM_BY_ID[id]?.m?.[key] || 0), 0);
-
-// --- Auras (they do not stack between players). Guests receive the result in pl.au. ---
-function auraVal(pl, key) {
-  if (NET.role == 'guest') {
-    return pl.au ? pl.au[key == 'banner' ? 0 : 1] : 0;
-  }
-  let v = 0;
-  for (const o of PL) {
-    if (o.down || o.gone || !ally(o, pl) || (key == 'vamp' && dist(o.p, pl.p) > AURA_R)) {
-      continue;
-    }
-    v = Math.max(v, itemSum(o, key));
-  }
-  return v;
-}
 
 // --- Actives. They return false if they could not be used (no cooldown spent). ---
 const noMove = () => {
@@ -350,8 +327,8 @@ function itemTick(dt) {
   }
   P.mp = Math.min(P.mmp, P.mp + mp * s);
 }
-// Mana per second: class base scaled by mpRp plus flat item bonus, then raised by class mana buffs (Bard aura, Priest buff).
-const baseManaRegen = (pl) => (pl.mpBase || 0) * (1 + (pl.mpRp || 0)) + (pl.mpR || 0);
+// Mana per second: class base plus flat item bonus, then raised by class mana buffs (Bard aura, Priest buff).
+const baseManaRegen = (pl) => (pl.mpBase || 0) + (pl.mpR || 0);
 const manaRegen = (pl) => baseManaRegen(pl) * (1 + (pl.brMpK || 0) + (pl.prMp || 0));
 // Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
 const stanceRegen = (pl) => (pl.dstT > 0 ? pl.dstH * arHeal() : 0),
@@ -510,21 +487,17 @@ const pct = (v) => Math.round(v * 100) + '%',
   decN = (v) => String(v).replace('.', I18N.dec);
 // [stat field, i18n key, value formatter], in display order.
 const STAT_TEXT = [
-  ['msB', 'item.stat_move_speed', pct],
   ['dmg', 'item.stat_damage', decN],
   ['ap', 'item.stat_power', decN],
-  ['str', 'item.stat_strength', decN],
-  ['agi', 'item.stat_agility', decN],
-  ['int', 'item.stat_intelligence', decN],
-  ['def', 'item.stat_defense', decN],
-  ['max', 'item.stat_max_health', decN],
+  ['armor', 'item.stat_armor', decN],
+  ['mr', 'item.stat_magic_resist', decN],
+  ['crit', 'item.stat_crit', pct],
   ['as', 'item.stat_attack_speed', pct],
+  ['msB', 'item.stat_move_speed', pct],
+  ['max', 'item.stat_max_health', decN],
   ['mmp', 'item.stat_max_mana', decN],
   ['hpR', 'item.stat_health_per_second', decN],
   ['mpR', 'item.stat_mana_per_second', decN],
-  ['mpRp', 'item.stat_mana_regen', pct],
-  ['manaHit', 'item.stat_mana_per_hit', decN],
-  ['xpB', 'item.stat_experience', pct],
 ];
 function statText(m) {
   const L = [];

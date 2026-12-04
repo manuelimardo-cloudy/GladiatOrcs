@@ -51,32 +51,6 @@ defBuffs(58, (L, s, f1) => {
     });
   }
 });
-defBuffs(60, (L, s, f1) => {
-  const bn = auraVal(P, 'banner'),
-    vp = auraVal(P, 'vamp');
-  if (bn) {
-    L.push({
-      id: 'bn',
-      ic: '🚩',
-      n: tl('buff.banner'),
-      v: '+' + pct(bn),
-      t: null,
-      c: '#ffd860',
-      tip: tl('buff.victory_banner_damage', [pct(bn)]),
-    });
-  }
-  if (vp) {
-    L.push({
-      id: 'vd',
-      ic: '🪆',
-      n: tl('buff.voodoo'),
-      v: '+' + pct(vp),
-      t: null,
-      c: '#c060e0',
-      tip: tl('buff.voodoo_doll_head_you_steal_of', [pct(vp)]),
-    });
-  }
-});
 function renderBuffs() {
   const L = buffList(),
     box = $('buffs'),

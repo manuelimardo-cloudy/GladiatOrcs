@@ -119,12 +119,11 @@ function arcHit(arc, rng, dmg, spread, kb, onHit, basic) {
     }
     const a = Math.atan2(dx, dz) - P.g.rotation.y;
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= (arc * PI) / 360) {
-      const c = Math.random() < CHARACTER.crit;
-      const hd = dmg * rnd(1 - spread, 1 + spread) * (c ? CHARACTER.critMult : 1);
+      const hitDamage = dmg * rnd(1 - spread, 1 + spread);
       if (basic) {
-        basicHurt(e, hd, c, true);
+        basicHurt(e, hitDamage, true);
       } else {
-        hurt(e, hd, c);
+        hurt(e, hitDamage);
       }
       if (onHit) {
         onHit(e);
@@ -171,9 +170,6 @@ function attack() {
   tmOf(P).atk++;
   if (cl.onAttack) {
     cl.onAttack();
-  }
-  if (P.manaHit) {
-    P.mp = Math.min(P.mmp, P.mp + P.manaHit);
   }
   P.sw = w.shield ? 0.16 : 0.3;
   aimCur(Math.max(0.3, P.atk + 0.1));

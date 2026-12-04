@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="css/touch.css">
 </head><body class="amb-pre">
 <div id="vig"></div><div id="lowhp"></div><div id="shopflash"></div><div id="hud">
-<div id="inv"><button id="inv-tog" data-t-al="ui.inventory_toggle" aria-label="Inventory"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="gold-row"><span id="gold">🪙 0</span></div><div class="inv-h"><span data-t="ui.inventory">🎒 Inventory</span> <em id="inv-cnt">0/6</em></div><div id="inv-slots"></div></div><div id="char"><div id="attrs"></div><div id="stats"></div></div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
+<div id="inv"><button id="inv-tog" data-t-al="ui.inventory_toggle" aria-label="Inventory"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="gold-row"><span id="gold">🪙 0</span></div><div class="inv-h"><span data-t="ui.inventory">🎒 Inventory</span> <em id="inv-cnt">0/6</em></div><div id="inv-slots"></div></div><div id="char"><div id="stats"></div></div><div id="buffs"></div><canvas id="mm" width="170" height="170"></canvas><div id="top"><span id="wave"></span><span id="lvl"></span><span id="kills"></span></div>
 <div id="hint" data-t="ui.hint">WASD move · click (hold) or space: attack · Shift: dash · 1, 2, 3: skills · 4–9: items · Tab: gear · P / Esc: pause · M: sound</div>
 <div id="hmhud" style="display:none"><b></b><span></span></div><div id="shhud" style="display:none"><div></div><span></span><p><span></span><u><i></i></u></p></div><div id="wbhud" style="display:none"><div><b>1</b><b>2</b><b>🌪</b></div><span></span><u><i></i></u><p id="wbdef"><span></span><u><i></i></u></p><em id="wbnowind" data-t="ui.no_wind">NO WIND!</em></div><div id="bars"><div id="st"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i id="hp"></i><i id="hps"></i><span id="hpt"></span><em id="hpr" class="rg"></em></div><div class="bar mp"><i id="mp"></i><span id="mpt"></span><em id="mpr" class="rg"></em></div><div class="bar xp"><i id="xp"></i><span id="xpt"></span></div></div>
 <div id="skills"><button id="s0">1<small></small><u></u></button><button id="s1">2<small></small><u></u></button><button id="s2">3<small></small><u></u></button><button id="s3">—<small data-t="passive.passive">Passive</small><b></b><u></u></button><button id="s4">⚔<small data-t="hud.basic_attack">Attack</small><u></u></button></div>
@@ -61,10 +61,10 @@
 <script src="js/entities/guitar_pose.js"></script>
 <script src="js/entities/types.js"></script>
 <script src="js/entities/monsters.js"></script>
-<script src="orc_stats.js"></script>
+<script src="constants/orc_stats.js"></script>
 <script>writeClassScripts('stats')</script>
-<script src="mob_stats.js"></script>
-<script src="shop.js"></script>
+<script src="constants/mob_stats.js"></script>
+<script src="constants/shop.js"></script>
 <script src="js/game/difficulty.js"></script>
 <script src="js/game/classes.js"></script>
 <script src="js/game/class_registry.js"></script>
@@ -73,7 +73,7 @@
 <script src="js/game/damage_mods.js"></script>
 <script src="js/game/shields.js"></script>
 <script src="js/game/status.js"></script>
-<script src="js/game/attrs.js"></script>
+<script src="js/game/stat_mods.js"></script>
 <script src="js/game/players.js"></script>
 <script src="js/game/state.js"></script>
 <script src="js/core/telemetry.js"></script>

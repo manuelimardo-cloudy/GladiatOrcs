@@ -1,7 +1,7 @@
 // Necromancer staff (weapon 11): bone bolt, bone shield, skeletons and spectral hook.
 // Times are in seconds (x TS when used); ability damage = abilityDmg(damage, ap) = skill-level damage + AP x ap.
 // passive: deadly touch (strikes, pct, minExtra, markDur), see necroHit.
-// Balance table NECRO lives in class_stats/necro.js. shield.lowBonus applies below `low` health; skel.spd is a multiple of
+// Balance table NECRO lives in constants/class_stats/necro.js. shield.lowBonus applies below `low` health; skel.spd is a multiple of
 // the necromancer's speed; hook.w is the hitbox half-width. The bolt stops on the first target.
 // NSK: skeletons, NHK: hooks in flight, NECRO_DRAGGED: enemies being dragged (host/solo only).
 const NSK = [];
@@ -70,7 +70,7 @@ function necroHit(enemy) {
     return;
   }
   const extraDamage = Math.max(passiveRow.minExtra, passiveRow.pct * (enemy.max || enemy.hp || 0));
-  hurt(enemy, extraDamage, false, true);
+  hurt(enemy, extraDamage, true);
   SFX.necropop();
   const enemyPosition = enemy.g.position;
   burst(enemyPosition, 0xe8dcc0, 12);
@@ -218,7 +218,7 @@ function boneNova(x, z) {
     if (enemy.dead) {
       continue;
     }
-    hurt(enemy, damage * rnd(0.95, 1.05), false);
+    hurt(enemy, damage * rnd(0.95, 1.05));
     if (enemy.dead || enemy.t.crate) {
       continue;
     }
@@ -253,7 +253,7 @@ function necroEnd(pl) {
 }
 
 // --- Skeletons ---
-// Model size = NECRO.skel.size (orc_stats.js); the team ring and the health bar follow it (scaleFactor, relative to 0.75).
+// Model size = NECRO.skel.size (constants/orc_stats.js); the team ring and the health bar follow it (scaleFactor, relative to 0.75).
 // figure.userData.view: the skeleton as a monster for hit feedback (flash, squash, ragdoll); its id is -skeletonId in 'hit'/'rd' events.
 function skelFig(ownerIndex, skeletonId) {
   const owner = PL[ownerIndex];
@@ -539,7 +539,7 @@ function skelStep(skeleton, dt) {
       skeleton.sw = 0.3;
       SKHIT = true;
       try {
-        hurt(target, skeleton.d * damageMultiplier * rnd(0.95, 1.05), false);
+        hurt(target, skeleton.d * damageMultiplier * rnd(0.95, 1.05));
       } finally {
         SKHIT = false;
       }
@@ -574,7 +574,7 @@ function hookHit(hook, enemy) {
   const targetPosition = enemy.g.position;
   V_('hookhit', ownerPosition.x, ownerPosition.z, targetPosition.x, targetPosition.z);
   SFX.hookhit();
-  hurt(enemy, hook.d * rnd(0.95, 1.05), false);
+  hurt(enemy, hook.d * rnd(0.95, 1.05));
   if (enemy.dead) {
     return;
   }

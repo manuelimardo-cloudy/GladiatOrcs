@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gladiatorcs · Class stats</title>
+<link rel="stylesheet" href="css/class_stats.css">
+</head>
+<body>
+<header>
+  <h1>Class stats</h1>
+  <nav id="tabs"></nav>
+  <select id="class_filter" aria-label="Clase"></select>
+  <select id="kind_filter" aria-label="Tipo de valor"></select>
+  <input id="search" type="search" placeholder="Buscar…" aria-label="Buscar">
+  <span id="status"></span>
+  <button id="reload" type="button">Recargar</button>
+  <button id="discard" type="button">Descartar cambios</button>
+  <button id="export" type="button">Exportar JSON</button>
+</header>
+<main id="table_box"></main>
+<script src="js/class_manifest.js"></script>
+<script type="module" src="js/dev/class_stats.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+// Shape of the class balance data, shared by the /class-stats page (browser) and `yarn stats:import` (node).
+
+export const EXPORT_FORMAT = 'gladiatorcs/class-stats';
+export const EXPORT_VERSION = 1;
+export const SKILL_LEVELS = 5; // must match CHARACTER.levelMaxAbility
+export const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert'];
+
+// Columns of the `stats` array, in file order.
+export const STAT_COLUMNS = [
+  'name', // weapon name
+  'hits', // basic hits per second
+  'arc', // melee hit angle
+  'range', // reach
+  'moveSpeed', // extra movement speed
+  'attackSpeed', // extra attack speed
+  'dashes', // dash bars
+  'arena', // arena damage multiplier
+  'hp', // initial health
+  'mana', // initial mana
+  'hpPerLevel', // health per level
+  'manaPerLevel', // mana per level
+  'adPerLevel', // attack damage per level
+  'ad', // attack damage at level 1
+  'arenaSkill', // extra arena ability multiplier
+  'hpRegen', // health per second
+  'manaRegen', // mana per second
+  'hpRegenPerLevel', // health regen per level
+  'manaRegenPerLevel', // mana regen per level
+];
+
+// Columns of one `abilities` entry, in file order.
+export const ABILITY_COLUMNS = ['name', 'cooldown', 'mana'];
+
+// Runs the source of one constants/class_stats/<id>.js file and returns what it registers.
+export function readClassSource(source) {
+  let id = null;
+  let block = null;
+  const tables = {};
+  const defClassBalance = (classId, classBlock) => {
+    id = classId;
+    block = classBlock;
+  };
+  const defBalance = (tableName, table, levelledKeys) => {
+    tables[tableName] = { table, levelledKeys };
+  };
+  new Function('defClassBalance', 'defBalance', source)(defClassBalance, defBalance);
+  if (!block) {
+    throw Error('the file does not call defClassBalance');
+  }
+  return { id, block, tables };
+}
+
+// Turns what readClassSource returns into the editable data of one class (the shape stored in the export file).
+export function classData({ block, tables }) {
+  const stats = {};
+  STAT_COLUMNS.forEach((column, index) => {
+    stats[column] = block.stats[index];
+  });
+  const abilities = block.abilities.map((entry) => {
+    const ability = {};
+    ABILITY_COLUMNS.forEach((column, index) => {
+      ability[column] = entry[index];
+    });
+    return ability;
+  });
+  const tableValues = {};
+  const levelledKeys = {};
+  for (const [tableName, definition] of Object.entries(tables)) {
+    tableValues[tableName] = definition.table;
+    levelledKeys[tableName] = definition.levelledKeys || null;
+  }
+  const data = { difficulty: block.difficulty, stats, abilities, tables: tableValues };
+  return { data: structuredClone(data), levelledKeys };
+}
+
+// True when the array at `path` holds one value per skill level (and is therefore edited as a single field).
+function isLevelList(path, value, levelledKeys) {
+  if (value.length !== SKILL_LEVELS || !value.every((item) => typeof item === 'number')) {
+    return false;
+  }
+  if (path[0] === 'abilities') {
+    return true;
+  }
+  const [, tableName, blockKey] = path;
+  const keys = levelledKeys[tableName];
+  return !keys || keys.includes(blockKey);
+}
+
+// True when the field at `path` takes skill levels: a single number there may also be written as a per-level list.
+export function acceptsLevels(path) {
+  return path[0] === 'abilities' && path[2] !== 'name';
+}
+
+// Flattens class data into editable fields: { path, value, isLevelled }.
+export function listFields(data, levelledKeys) {
+  const fields = [];
+  const visit = (value, path) => {
+    if (Array.isArray(value) && isLevelList(path, value, levelledKeys)) {
+      fields.push({ path, value, isLevelled: true });
+      return;
+    }
+    if (value !== null && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) {
+        const childKey = Array.isArray(value) ? Number(key) : key;
+        visit(child, [...path, childKey]);
+      }
+      return;
+    }
+    fields.push({ path, value, isLevelled: false });
+  };
+  visit(data.difficulty, ['difficulty']);
+  visit(data.stats, ['stats']);
+  data.abilities.forEach((ability, index) => {
+    for (const column of ABILITY_COLUMNS) {
+      const value = ability[column];
+      const isLevelled = Array.isArray(value);
+      fields.push({ path: ['abilities', index, column], value, isLevelled });
+    }
+  });
+  for (const [tableName, table] of Object.entries(data.tables)) {
+    visit(table, ['tables', tableName]);
+  }
+  return fields;
+}
+
+// Value at `path` inside class data, or undefined when the path does not exist.
+export function valueAt(data, path) {
+  let value = data;
+  for (const key of path) {
+    value = value?.[key];
+  }
+  return value;
+}
+
+// Replaces the value at `path` inside class data.
+export function setValueAt(data, path, value) {
+  const parent = valueAt(data, path.slice(0, -1));
+  parent[path[path.length - 1]] = value;
+}
+
+// Compares two field values (scalars or per-level lists).
+export function isSameValue(first, second) {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+// Returns why `value` cannot replace `current` at `path`, or null when it can.
+export function valueError(path, current, value) {
+  if (path[0] === 'difficulty') {
+    return DIFFICULTIES.includes(value) ? null : 'must be one of ' + DIFFICULTIES.join(', ');
+  }
+  const isList = Array.isArray(value);
+  if (isList !== Array.isArray(current) && !acceptsLevels(path)) {
+    return 'cannot switch between a single value and a per-level list';
+  }
+  const expectedType = Array.isArray(current) ? 'number' : typeof current;
+  const items = isList ? value : [value];
+  if (isList && value.length !== SKILL_LEVELS) {
+    return 'a per-level list needs ' + SKILL_LEVELS + ' values';
+  }
+  if (!items.every((item) => typeof item === expectedType)) {
+    return 'must be of type ' + expectedType;
+  }
+  if (expectedType === 'number' && !items.every(Number.isFinite)) {
+    return 'must be a finite number';
+  }
+  if (expectedType === 'string' && value.trim() === '') {
+    return 'cannot be empty';
+  }
+  return null;
+}

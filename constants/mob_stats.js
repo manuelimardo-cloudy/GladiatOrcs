@@ -1,7 +1,7 @@
 // =====================================================================
 //  MONSTER BALANCE
 //  Enemies, their abilities, the waves and general settings.
-//  Orcs and their weapons are in orc_stats.js.
+//  Orcs and their weapons are in constants/orc_stats.js.
 //  Change the numbers, save the file and reload the game (F5).
 //  Decimals use a DOT (1.5, not 1,5). Do not delete commas or brackets.
 // =====================================================================
@@ -14,17 +14,17 @@
 //  vida, daño, vel, xp = stats at wave 1
 const ENEMIES = [
 // name                    pts  weight cap  from   health damage vel    xp
-  ['mob_goblin',                3,   10,   100,    1,    75,   7,     6.2,   1.4],
-  ['mob_skeleton_warrior',    6,    8,   100,    1,   145,   13,    5,   2.4],
-  ['mob_goblin_dart_thrower',    4,    6,    40,    1,    50,   1.95,  5.5,   1.4],
-  ['mob_archer',               7,    5,    40,    1,   130,   3.9,   3.8,   2.4],
-  ['mob_bomb',                8,    5,    20,    1,    90,   38,    4.8,   5],
-  ['mob_slime',                12,    5,    60,    1,   200,   10,    4,     8],
-  ['mob_spectre',             12,    4,    55,    1,   140,   18,    4,     8],
-  ['mob_scorpion',            10,    3,    55,    1,   300,   25,    6.1,  8],
-  ['mob_brute',                9,    3,    35,    1,   420,   30,    4,    12],
-  ['mob_dark_sorcerer',    7,    4,    50,    1,   180,   11,    3.9,  2.6],
-  ['mob_minotaur',            18,    3,    30,    1,   500,   30,    5,    15],
+  ['mob_goblin',                3,   10,   100,    1,    413,   38.5,     6.2,   1.4],
+  ['mob_skeleton_warrior',    6,    8,   100,    1,   798,   71.5,    5,   2.4],
+  ['mob_goblin_dart_thrower',    4,    6,    40,    1,    275,   10.725,  5.5,   1.4],
+  ['mob_archer',               7,    5,    40,    1,   715,   21.45,   3.8,   2.4],
+  ['mob_bomb',                8,    5,    20,    1,    495,   209,    4.8,   5],
+  ['mob_slime',                12,    5,    60,    1,   1100,   55,    4,     8],
+  ['mob_spectre',             12,    4,    55,    1,   770,   99,    4,     8],
+  ['mob_scorpion',            10,    3,    55,    1,   1650,   138,    6.1,  8],
+  ['mob_brute',                9,    3,    35,    1,   2310,   165,    4,    12],
+  ['mob_dark_sorcerer',    7,    4,    50,    1,   990,   60.5,    3.9,  2.6],
+  ['mob_minotaur',            18,    3,    30,    1,   2750,   165,    5,    15],
 ];
 
 // ===== ENEMY ABILITIES =====
@@ -45,7 +45,7 @@ const NPC_ABILITIES = {
   // Dark sorcerer. Orb that explodes in an area (damage = "damage" column) where the target was or on touching someone
   sorcerer:    { range: 11, every: 3.2, vel: 13, radius: 2.2 },
 
-  // Sorcerer beam: warns on the ground and hits the whole line after "charge". Damage = damage x dm (10 x 4.5 = 45 at wave 1)
+  // Sorcerer beam: warns on the ground and hits the whole line after "charge". Damage = damage x dm (60.5 x 4.5 = 272 at wave 1)
   shadowRay: { distMax: 15, charge: 0.63, dm: 4.5, len: 16, width: 1.8, cooldown: 10 },
 
   // How the archer, dart thrower and sorcerer move: they close in up to "approach" and back off if you are closer than "near"
@@ -53,7 +53,7 @@ const NPC_ABILITIES = {
   retreat: { approach: 10, near: 5, far: 7, reaction: 1, duration: 1.16667, rest: 5, speed: 1.2 },
 
   // Slime. damage = fixed points (does NOT use the "damage" column nor grow with the waves)
-  slimeJump: { damage: 100, distMin: 2.2, distMax: 8, charge: 1.2, flight: 0.83333, radius: 3.2, cooldown: 6, cooldownInterrupted: 3 },
+  slimeJump: { damage: 550, distMin: 2.2, distMax: 8, charge: 1.2, flight: 0.83333, radius: 3.2, cooldown: 6, cooldownInterrupted: 3 },
 
   // Bomb. dmgToEnemies = damage its explosion deals to other enemies
   bombExplosion: { distMax: 3, charge: 1, radius: 4, dm: 4.5, dmgToEnemies: 0.5 },
@@ -69,7 +69,7 @@ const NPC_ABILITIES = {
 
   // Minotaur: Stampede. Charges toward where the target is walking. damage = fixed points (does not grow with the waves)
   // vel = x its vel while charging; len = distance travelled; width = width of the strip it hits
-  stampede: { damage: 85, distMin: 3, distMax: 12, charge: 0.4, vel: 5, len: 18, width: 3.2, cooldown: 8 },
+  stampede: { damage: 468, distMin: 3, distMax: 12, charge: 0.4, vel: 5, len: 18, width: 3.2, cooldown: 8 },
 };
 
 // ===== WAVES =====

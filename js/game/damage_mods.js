@@ -2,7 +2,7 @@
 //   defDamage({out(A,e,q), objects, in(pl,kind), vamp(pl), onHurt(pl,kind)})
 //     out     damage multiplier of attacker A vs target e (q = DoT tick); objects:true also applies it to totems/skeletons
 //     in      multiplier on the damage player pl receives (kind: 'melee' | 'proj' | 'dot')
-//     vamp    share of the damage dealt that heals the attacker (added to the weapon's own vampirism)
+//     vamp    share of the damage dealt that heals the attacker
 //     onHurt  runs when the player takes a hit
 //   defSpeed(pl => multiplier)  movement speed multiplier of player pl
 //   defAttackSpeed(pl => multiplier)  attack speed multiplier of player pl
@@ -18,9 +18,9 @@ const defDamage = (m) => {
   defAttackSpeed = (f) => {
     ATK_MODS.push(f);
   };
-// Total multiplier of A's damage on e: the banner aura plus every class modifier.
+// Total multiplier of A's damage on e from every class modifier.
 function outMult(A, e, q, object = false) {
-  let k = 1 + auraVal(A, 'banner');
+  let k = 1;
   for (const m of DMG_MODS) {
     if (m.out && (!object || m.objects)) {
       k *= m.out(A, e, q);
@@ -44,9 +44,9 @@ const onHurtMods = (kind) => {
     }
   }
 };
-// Share of the damage dealt that heals pl: the weapon's vampirism plus whatever its class adds.
+// Share of the damage dealt that heals pl through its class.
 const vampOf = (pl) => {
-  let v = WPN[pl.w].vamp || 0;
+  let v = 0;
   for (const m of DMG_MODS) {
     if (m.vamp) {
       v += m.vamp(pl);

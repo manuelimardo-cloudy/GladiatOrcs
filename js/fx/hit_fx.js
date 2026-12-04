@@ -16,10 +16,10 @@ const HIT_FX = {
 };
 // Set by basicHurt so hurt() can tell basic attacks apart: 0 other damage, 1 ranged basic, 2 melee basic.
 let HIT_KIND = 0;
-function basicHurt(e, d, crit, melee) {
+function basicHurt(e, d, melee) {
   HIT_KIND = melee ? 2 : 1;
   try {
-    hurt(e, d, crit);
+    hurt(e, d);
   } finally {
     HIT_KIND = 0;
   }

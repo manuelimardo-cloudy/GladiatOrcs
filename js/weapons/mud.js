@@ -1,6 +1,6 @@
 // Mud Cultist (weapon 18): slow circular punches, permanent max-health stacks that cake him in mud, and the Living Shield
 // cast by every ability. No mana; his dash recharges slower.
-// MUD is in class_stats/mud.js (times in seconds). Player state: mudN (stacks), mudSh (total shield points left),
+// MUD is in constants/class_stats/mud.js (times in seconds). Player state: mudN (stacks), mudSh (total shield points left),
 // mudL (one layer per cast: points v, time left t, full duration d), mudShT/mudShD (time left/full duration of the last layer),
 // P.chg (Mud Exposure charging), mudRing (its radius, for guests), mudRoll (Dirt Charge: direction and distance left),
 // mudRolling (same, as a flag for guests), mudCone (Mud Tide channel), mudCn (its cone length, for guests).
@@ -258,7 +258,7 @@ function mudRelease(chargeFraction, charge) {
     let hitAny = false;
     for (const enemy of E) {
       if (mudInside(enemy, x, z, radius)) {
-        hurt(enemy, damage, false);
+        hurt(enemy, damage);
         if (mudStack(enemy)) {
           hitAny = true;
         }
@@ -401,7 +401,7 @@ function mudCrash(hitWall) {
     SFX.mudboom();
     for (const enemy of E) {
       if (mudInside(enemy, x, z, radius)) {
-        hurt(enemy, damage, false);
+        hurt(enemy, damage);
         mudStack(enemy);
       }
     }
@@ -477,7 +477,7 @@ function mudWave(tide) {
       }
       const isRepeatHit = tide.hit.has(enemy);
       tide.hit.add(enemy);
-      hurt(enemy, tide.d * (isRepeatHit ? table.repeat : 1), false);
+      hurt(enemy, tide.d * (isRepeatHit ? table.repeat : 1));
       if (!isRepeatHit) {
         mudStack(enemy);
       }
@@ -1690,7 +1690,7 @@ function mudSkillCost(skillIndex) {
   if (skillIndex !== 0) {
     return null;
   }
-  const maxHealth = (P && P.max) || 100;
+  const maxHealth = (P && P.max) || CLASS_BASE[MUD_WEAPON].hp;
   return Math.ceil(maxHealth * MUD.exposure.hpCost);
 }
 

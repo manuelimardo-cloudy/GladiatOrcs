@@ -1,5 +1,5 @@
 // Illusion orb (weapon 13): delayed thin cut, soul twin (clone), shooting star and magic nova.
-// Balance table ILLUSION lives in class_stats/illusion.js. The clone is not an entity: it lives on its owner
+// Balance table ILLUSION lives in constants/class_stats/illusion.js. The clone is not an entity: it lives on its owner
 // (clOn, clx, clz, clr), so it can't be hit or targeted. It repeats the basic attack, star and nova at ILLUSION.clone.dm damage.
 // PENDING_CUTS: cuts waiting to land; ISS: stars in flight (host/solo only). CLONE_VISUALS: clone/tether/aura visuals per player (everyone).
 const PENDING_CUTS = [];
@@ -76,8 +76,7 @@ function illuCut(pendingCut) {
     if (alongCut < -enemy.cr || alongCut > cutRow.len + enemy.cr || acrossCut > cutRow.width + enemy.cr) {
       continue;
     }
-    const crit = Math.random() < CHARACTER.crit;
-    basicHurt(enemy, pendingCut.d * rnd(0.9, 1.1) * (crit ? CHARACTER.critMult : 1), crit);
+    basicHurt(enemy, pendingCut.d * rnd(0.9, 1.1));
     // Hit by both cuts of the same attack: slowed.
     if (!pendingCut.hits.has(enemy)) {
       pendingCut.hits.add(enemy);
@@ -123,7 +122,7 @@ function starBoom(star) {
     z,
     starRow.radius,
     (enemy) => {
-      hurt(enemy, star.d, false);
+      hurt(enemy, star.d);
       if (!enemy.dead) {
         starMark(enemy, starRow);
       }
@@ -203,7 +202,7 @@ function cloneHit(trip, enemy) {
   }
   trip.hits.add(enemy);
   const damageDealtBefore = P.dd || 0;
-  hurt(enemy, trip.d, false);
+  hurt(enemy, trip.d);
   if (!enemy.pvp || !((P.dd || 0) > damageDealtBefore)) {
     return;
   }
@@ -336,10 +335,10 @@ function novaPulse() {
       hitByBoth = true;
     }
     if (insideOwnerAura) {
-      hurt(enemy, P.nvD, false);
+      hurt(enemy, P.nvD);
     }
     if (insideCloneAura && !enemy.dead) {
-      hurt(enemy, P.nvD * nv(ILLUSION.clone, 0).dm, false);
+      hurt(enemy, P.nvD * nv(ILLUSION.clone, 0).dm);
     }
   }
   if (!hitByBoth) {

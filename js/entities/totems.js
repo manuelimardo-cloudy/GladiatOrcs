@@ -1,6 +1,6 @@
 // Totem models and behavior.
 const TOTEM_MODEL = [];
-// Model and hitbox sizes come from TOTEMS.size (orc_stats.js).
+// Model and hitbox sizes come from TOTEMS.size (constants/orc_stats.js).
 function totemModel(k) {
   if (TOTEM_MODEL[k]) {
     return TOTEM_MODEL[k];
@@ -269,7 +269,8 @@ function totemBar(g, k) {
     setBar(b, b.fg, k);
   }
 }
-const totemHp = () => Math.max(20, P.max * 0.15);
+// Arena health of a totem: a share of the acting shaman's max health, with a floor.
+const totemHp = () => Math.max(TOTEMS.arenaHealth.min, P.max * TOTEMS.arenaHealth.share);
 const totemBlock = (i) => [TOTEMS.fire, TOTEMS.healer, TOTEMS.stone][i];
 // --- Totemic fury (shaman passive, TOTEMS.passive). pl.tfN: totems counted towards the next empowered one,
 // pl.tfS: speed stacks, pl.tfL: time left of the stacks of totems already gone.
@@ -350,7 +351,7 @@ function totemFury(t) {
         e.dz = e.stun;
         e.ap = 0;
       }
-      hurt(e, d, false);
+      hurt(e, d);
     });
   }
 }

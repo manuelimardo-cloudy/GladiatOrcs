@@ -78,7 +78,7 @@ function clawRelease(chargeFraction) {
     const acrossLine = Math.abs(offsetX * dirZ - offsetZ * dirX);
     const isInLine = alongLine > -0.3 && alongLine < length + enemy.cr && acrossLine < balanceRow.width + enemy.cr;
     if (isInLine) {
-      hurt(enemy, damage * rnd(0.95, 1.05), chargeFraction > 0.95);
+      hurt(enemy, damage * rnd(0.95, 1.05));
       knock(enemy, P.p, 0.6 + chargeFraction);
       if (enemy.pvp) {
         enemy.slow = Math.max(enemy.slow || 0, balanceRow.slowDur);

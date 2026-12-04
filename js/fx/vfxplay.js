@@ -1136,16 +1136,12 @@ const FXB = {
   rhp: 1024, // health regen potion
   rmp: 2048, // mana regen potion
   unt: 4096, // untargetable
-  banner: 8192, // banner item
-  vamp: 16384, // vampirism item
   chrg: 32768, // mana amulet charged
   boots: 65536, // move-speed boots
   hpR: 1 << 17, // health regen item
   mpR: 1 << 18, // mana regen item
   sh: 1 << 19, // shield >= 1
   chg: 1 << 20, // charge pose
-  mana: 1 << 21, // mana-on-hit item
-  block: 1 << 22, // blocking
   spin: 1 << 23, // whirlwind spin
   feet: 1 << 24, // fire mage feet flames (ffOn)
   emb: 1 << 25, // spear charge (emb)
@@ -1176,16 +1172,12 @@ function buffBits(pl) {
   on('rhp', pl.regs && pl.regs.some((r) => r.hp > 0));
   on('rmp', pl.regs && pl.regs.some((r) => !r.hp && r.mp > 0));
   on('unt', pl.unt > 0);
-  on('banner', itemSum(pl, 'banner'));
-  on('vamp', itemSum(pl, 'vamp'));
   on('chrg', pl.chrg > 0 && hasItem(pl, 'mana_amulet'));
   on('boots', itemSum(pl, 'msB'));
   on('hpR', itemSum(pl, 'hpR'));
-  on('mpR', itemSum(pl, 'mpR') || itemSum(pl, 'mpRp'));
+  on('mpR', itemSum(pl, 'mpR'));
   on('sh', pl.sh >= 1);
   on('chg', chargePose(pl));
-  on('mana', itemSum(pl, 'manaHit'));
-  on('block', pl.block > 0);
   on('spin', pl.spin > 0);
   on('feet', pl.ffOn);
   on('emb', pl.emb > 0);
@@ -1362,18 +1354,6 @@ function playerFx(pl, dt) {
     );
   }
   // Item passives.
-  if (has('banner')) {
-    every('bn', 1.3, () => {
-      decal('rune', p.x, p.z, 1.9, 0xffd040, { life: 1.4, spin: 1, follow: p, alpha: 0.55 });
-      rise(p.x, p.z, 1.4, 0xffe070, 5);
-    });
-  }
-  if (has('vamp')) {
-    every('vm', 1.5, () => {
-      decal('wave', p.x, p.z, 2.6, 0xb040e0, { from: 0.25, life: 1.1, follow: p, alpha: 0.55 });
-      rise(p.x, p.z, 1.6, 0xd060ff, 5);
-    });
-  }
   if (has('hpR')) {
     mote(0x70ff90, 2.5, 0.7);
   }
@@ -1382,9 +1362,6 @@ function playerFx(pl, dt) {
   }
   if (has('chrg')) {
     orbit(p, 0x70c0ff, 3, 0.8, 1.9, 3.5, 0.3);
-  }
-  if (has('mana') && pl.sw > 0.2 && often(25, dt)) {
-    implode(p, 0x60a8ff, 2, 1.3);
   }
   // Buffs.
   // Rejuvenate: one full set of motes, orbs and ground circle per stack.

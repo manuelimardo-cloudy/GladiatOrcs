@@ -548,18 +548,13 @@ const ME_N = [
     'gold',
     'dstT',
     'dstH',
-    'def',
+    'armor',
+    'mr',
+    'crit',
     'as',
     'hpR',
-    'str',
-    'agi',
-    'int',
     'mpR',
     'mpBase',
-    'mpRp',
-    'xpB',
-    'block',
-    'manaHit',
     'chrg',
     'unt',
     'trT',
@@ -674,7 +669,6 @@ function meBlock(pl) {
   o.al = u ? [r2(u.hp), r2(u.max), r2(u.t), r2(u.dur)] : 0;
   o.icd = { ...pl.icd };
   o.rg2 = (pl.regs || []).map((r) => [r.id, r2(r.t), r.hp, r.mp]);
-  o.au = [auraVal(pl, 'banner'), auraVal(pl, 'vamp')];
   return o;
 }
 
@@ -1266,7 +1260,6 @@ function applyPl(pl, o) {
         .filter((r) => Array.isArray(r) && ITEM_BY_ID[r[0]] && r.slice(1).every(fin))
         .map((r) => ({ id: r[0], t: r[1], hp: r[2], mp: r[3] }))
     : [];
-  pl.au = Array.isArray(o.au) && o.au.every(fin) ? o.au : [0, 0];
   pl.shopReady = o.sr == 1;
 }
 function onHostPause(on) {

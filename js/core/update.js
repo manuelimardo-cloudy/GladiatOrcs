@@ -40,7 +40,7 @@ function lkTxt(s, esc, swap, d = 0) {
 }
 
 // Per-frame view and simulation update.
-// Ranged enemy retreat (NPC_ABILITIES.retreat in mob_stats.js).
+// Ranged enemy retreat (NPC_ABILITIES.retreat in constants/mob_stats.js).
 function kite(e, d, canBack, dt) {
   const c = NPC_ABILITIES.retreat;
   e.kc = (e.kc || 0) - dt;
@@ -248,7 +248,7 @@ function projTick(dt) {
           if (!a.r) {
             withP(pl, () => {
               necroFocus(a.src);
-              hurtP(a.d * consDmg(a.src), 'proj');
+              hurtP(a.d * consDmg(a.src), 'proj', !a.magic);
             });
           }
           x = true;
@@ -307,7 +307,7 @@ function projTick(dt) {
               x = 2;
               break;
             }
-            hurt(e, f.d, false);
+            hurt(e, f.d);
             knock(e, p, 0.4);
             x = true;
             break;
@@ -512,7 +512,7 @@ function enemyStep(e, dt) {
         withP(o, () => {
           if (!(P.stl > 0) && !P.down) {
             necroFocus(e);
-            hurtP(e.dmg * consDmg(e), 'melee');
+            hurtP(e.dmg * consDmg(e), 'melee', true);
           }
         });
       } else if (o) {

@@ -95,7 +95,7 @@ function tickPoison(e, dt) {
   });
   e.pa += s;
   if (e.pt <= 0 && e.pa > 0) {
-    tmPaRun(e, () => hurt(e, e.pa, false, 1));
+    tmPaRun(e, () => hurt(e, e.pa, true));
     e.pa = 0;
     e.pt = 0.5;
   }
@@ -156,15 +156,14 @@ function tick(dt) {
             st = Math.max(-dt, Math.min(0, (ex * a.v.x + ez * a.v.z) / a.v.lengthSq())); // swept over this frame's path so fast arrows can't skip enemies
           if (Math.hypot(a.v.x * st - ex, a.v.z * st - ez) < 0.25 + e.cr) {
             a.h.push(e);
-            const c = Math.random() < CHARACTER.crit;
-            let d = a.d * rnd(0.85, 1.15) * (c ? CHARACTER.critMult : 1),
+            let d = a.d * rnd(0.85, 1.15),
               pb = 0;
             if ((a.bas || a.pen) && P.pois > 0) {
               pb = venomHit();
               d += pb;
               e.pz.push(venomDot());
             }
-            tmSplit(pb ? [['s2', pb / d]] : null, () => (a.bas || a.k == 15 ? basicHurt(e, d, c) : hurt(e, d, c)));
+            tmSplit(pb ? [['s2', pb / d]] : null, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)));
             if (a.k == 15) {
               necroHit(e);
             }
@@ -248,7 +247,7 @@ function dotTick(e, dt) {
     while (o.t <= 0 && o.n > 0) {
       o.n--;
       o.t += o.iv;
-      tmRun(o.src, o.ow, () => hurt(e, o.per, false, 1));
+      tmRun(o.src, o.ow, () => hurt(e, o.per, true));
       if (e.dead) {
         return;
       }
