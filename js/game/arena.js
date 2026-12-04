@@ -329,7 +329,7 @@ function arenaRound() {
   }
   ARENA.round++;
   ARENA.next = 0;
-  ARENA.frz = 3;
+  ARENA.frz = ARENA_SETTINGS.pickTime;
   wipe(TO, (t) => t.g);
   wipe(PA, (a) => a.m);
   wipe(FB, (f) => f.m);
@@ -422,6 +422,12 @@ function arenaRound() {
 // Host tick replacing waveTick: countdown, between-round time, proxy status (CC timers, poison, DoTs).
 function arenaTick(dt) {
   const rs = dt / TS;
+  // Everyone has spent their ability points: cut the long pick time down to the short countdown.
+  const isPickPhase = ARENA.frz > ARENA_SETTINGS.readyTime;
+  const hasPendingPicks = PL.some((pl) => !pl.gone && !pl.bot && pl.pend > 0);
+  if (isPickPhase && !hasPendingPicks) {
+    ARENA.frz = ARENA_SETTINGS.readyTime;
+  }
   if (ARENA.frz > 0) {
     const a = Math.ceil(ARENA.frz);
     ARENA.frz -= rs;

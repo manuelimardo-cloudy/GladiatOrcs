@@ -2,12 +2,43 @@ defClassBalance('illusion', {
   wire: 13,
   kind: { illu: 1 },
   difficulty: 'expert',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Illusion Orb',             1.36,     0,   8,      0.05,    0,      1,   0.75,  500,  350,    49.5,       75,      13.75,       110,       0,   8.25,     6.65,    0.825,         0.6 ],
+  stats: ['Illusion Orb',
+    1.36, // hits per second
+    0, // melee arc
+    8, // range
+    0.05, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.75, // arena damage mult
+    500, // health
+    350, // mana
+    49.5, // health per level
+    75, // mana per level
+    13.75, // AD per level
+    110, // AD
+    0, // arena skill mult
+    8.25, // health regen
+    6.65, // mana regen
+    0.825, // health regen per level
+    0.6, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Soulmate',                  [7, 6.5, 6, 5.6, 5],             [200, 215, 225, 235, 245]     ],
-    ['Shooting Star',             [3.8, 3.5, 3.2, 3.4, 3.2],         [50, 60, 75, 85, 95]     ],
-    ['Magic Nova',                [12, 11, 10, 9.9, 8.5],        [125, 135, 145, 155, 165]     ],
+    ['Soulmate',
+      [7, 6.5, 6, 5.6, 5], // cooldown
+      [200, 215, 225, 235, 245], // mana cost
+    ],
+    ['Shooting Star',
+      [3.8, 3.5, 3.2, 3.4, 3.2], // cooldown
+      [50, 60, 75, 85, 95], // mana cost
+    ],
+    ['Magic Nova',
+      [12, 11, 10, 9.9, 8.5], // cooldown
+      [125, 135, 145, 155, 165], // mana cost
+    ],
   ],
 });
 

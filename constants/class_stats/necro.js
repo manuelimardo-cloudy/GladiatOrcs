@@ -2,12 +2,43 @@ defClassBalance('necro', {
   wire: 11,
   kind: { necro: 1 },
   difficulty: 'normal',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Necromancer Rod',          1.84234,   0,  17,      0,    0,      1,   0.58,   385,  525,    44,       30,      11,       66,       0,   7.15,     9,    0.825,         1.25 ],
+  stats: ['Necromancer Rod',
+    1.84234, // hits per second
+    0, // melee arc
+    17, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.58, // arena damage mult
+    385, // health
+    525, // mana
+    44, // health per level
+    30, // mana per level
+    11, // AD per level
+    66, // AD
+    0, // arena skill mult
+    7.15, // health regen
+    9, // mana regen
+    0.825, // health regen per level
+    1.25, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Bone Shield',               [10, 9.3, 8.6, 8, 7.2],          [100, 115, 130, 145, 165]     ],
-    ['Summon Skeletons',          [18, 16.6, 15.1, 13.7, 11.7],    [110, 125, 145, 160, 180]     ],
-    ['Shadow Hook',             [20, 18.4, 16.8, 15.2, 13],      [125, 145, 160, 180, 205]     ],
+    ['Bone Shield',
+      [10, 9.3, 8.6, 8, 7.2], // cooldown
+      [100, 115, 130, 145, 165], // mana cost
+    ],
+    ['Summon Skeletons',
+      [18, 16.6, 15.1, 13.7, 11.7], // cooldown
+      [110, 125, 145, 160, 180], // mana cost
+    ],
+    ['Shadow Hook',
+      [20, 18.4, 16.8, 15.2, 13], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
   ],
 });
 

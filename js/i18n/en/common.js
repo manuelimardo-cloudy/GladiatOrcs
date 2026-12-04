@@ -744,5 +744,9 @@ Object.assign(I18N.dict.en,{
  "balance.stat_15": "HP/s",
  "balance.stat_16": "Mana/s",
  "balance.stat_17": "HP/s per level",
- "balance.stat_18": "Mana/s per level"
+ "balance.stat_18": "Mana/s per level",
+ "balance.stat_19": "Armor",
+ "balance.stat_20": "Magic resist",
+ "balance.stat_21": "Ability power",
+ "balance.stat_22": "Crit chance"
 });

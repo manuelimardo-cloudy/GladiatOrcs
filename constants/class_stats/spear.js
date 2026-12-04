@@ -2,12 +2,43 @@ defClassBalance('spear', {
   wire: 9,
   kind: { spear: 1 },
   difficulty: 'normal',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Two-Handed Spear',         1.72162,   0,   3,      0,    0,      1,   0.8,   500,  425,    55,       25,      27.5,       132,       0,   8.8,     5,    1.65,         1.5 ],
+  stats: ['Two-Handed Spear',
+    1.72162, // hits per second
+    0, // melee arc
+    3, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.8, // arena damage mult
+    500, // health
+    425, // mana
+    55, // health per level
+    25, // mana per level
+    27.5, // AD per level
+    132, // AD
+    0, // arena skill mult
+    8.8, // health regen
+    5, // mana regen
+    1.65, // health regen per level
+    1.5, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Lunge Attack',              [6, 5.7, 5.4, 5.1, 4.8],         [90, 105, 115, 130, 150]     ],
-    ['Multi Thrust',              [14, 12.9, 11.8, 10.6, 9.1],     [105, 120, 135, 150, 175]     ],
-    ['Lancer Charge',             [19, 17.5, 16, 14.4, 12.3],      [90, 105, 115, 130, 150]     ],
+    ['Lunge Attack',
+      [6, 5.7, 5.4, 5.1, 4.8], // cooldown
+      [90, 105, 115, 130, 150], // mana cost
+    ],
+    ['Multi Thrust',
+      [14, 12.9, 11.8, 10.6, 9.1], // cooldown
+      [105, 120, 135, 150, 175], // mana cost
+    ],
+    ['Lancer Charge',
+      [19, 17.5, 16, 14.4, 12.3], // cooldown
+      [90, 105, 115, 130, 150], // mana cost
+    ],
   ],
 });
 

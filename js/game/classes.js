@@ -142,6 +142,10 @@ function classBaseOf(stats) {
     mpR: stats[16],
     hpRLv: stats[17],
     mpRLv: stats[18],
+    armor: stats[19],
+    mr: stats[20],
+    ap: stats[21],
+    crit: stats[22],
   };
 }
 const CLASS_BASE = CLASSES.map(classBaseOf);

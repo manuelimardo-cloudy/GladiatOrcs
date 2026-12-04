@@ -2,12 +2,43 @@ defClassBalance('shaman', {
   wire: 1,
   kind: {},
   difficulty: 'normal',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Shaman Mace',              1.0909,   90,   3.32,   0,    0,      1,   0.85,  550,  550,    60.5,       50,      22,       82.5,       0,   9.9,     10.5,    1.375,         1.75 ],
+  stats: ['Shaman Mace',
+    1.0909, // hits per second
+    90, // melee arc
+    3.32, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    0.85, // arena damage mult
+    550, // health
+    550, // mana
+    60.5, // health per level
+    50, // mana per level
+    22, // AD per level
+    82.5, // AD
+    0, // arena skill mult
+    9.9, // health regen
+    10.5, // mana regen
+    1.375, // health regen per level
+    1.75, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Fire Totem',                [5, 4.5, 4, 3.5, 3],             [113, 130, 145, 165, 185]   ],
-    ['Healing Totem',             [12, 10, 8, 7, 6],               [125, 145, 160, 180, 205]     ],
-    ['Stone Claw Totem',          [10, 9.3, 8.6, 8, 7.2],          [125, 145, 160, 180, 205]     ],
+    ['Fire Totem',
+      [5, 4.5, 4, 3.5, 3], // cooldown
+      [113, 130, 145, 165, 185], // mana cost
+    ],
+    ['Healing Totem',
+      [12, 10, 8, 7, 6], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
+    ['Stone Claw Totem',
+      [10, 9.3, 8.6, 8, 7.2], // cooldown
+      [125, 145, 160, 180, 205], // mana cost
+    ],
   ],
 });
 

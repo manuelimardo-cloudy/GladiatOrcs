@@ -2,12 +2,43 @@ defClassBalance('druid', {
   wire: 3,
   kind: { druid: 1 },
   difficulty: 'easy',
-  // name                        hits     arc   range    mSpd  aSpd  dashes  arena  hp    mana  hp/lvl    mana/lvl  AD/lvl    AD    arena skl   hp/s   mana/s  hp/s lvl - mana/s lvl
-  stats: ['Druid Staff',              1.33333, 100,   2.8,    0,    0,      1,   1,     500,  475,    50,       50,      21,       95,       0,   5.425,     3,    1.075,         0.65 ],
+  stats: ['Druid Staff',
+    1.33333, // hits per second
+    100, // melee arc
+    2.8, // range
+    0, // extra move speed
+    0, // extra attack speed
+    1, // dash bars
+    1, // arena damage mult
+    500, // health
+    475, // mana
+    50, // health per level
+    50, // mana per level
+    21, // AD per level
+    95, // AD
+    0, // arena skill mult
+    5.425, // health regen
+    3, // mana regen
+    1.075, // health regen per level
+    0.65, // mana regen per level
+    35, // armor
+    35, // magic resist
+    0, // ability power
+    0, // crit chance
+  ],
   abilities: [
-    ['Entangling Roots',          [5.16667, 4.8, 4.2, 3.8, 3.5],     [130, 140, 150, 160, 170]     ],
-    ['Rejuvenate',                [5, 4.5, 4, 3.5, 3],             [70, 80, 90, 100, 110]     ],
-    ['Stoneskin',                 [8, 7.5, 7, 6, 5],         [65, 75, 85, 95, 105]     ],
+    ['Entangling Roots',
+      [5.16667, 4.8, 4.2, 3.8, 3.5], // cooldown
+      [130, 140, 150, 160, 170], // mana cost
+    ],
+    ['Rejuvenate',
+      [5, 4.5, 4, 3.5, 3], // cooldown
+      [70, 80, 90, 100, 110], // mana cost
+    ],
+    ['Stoneskin',
+      [8, 7.5, 7, 6, 5], // cooldown
+      [65, 75, 85, 95, 105], // mana cost
+    ],
   ],
 });
 
