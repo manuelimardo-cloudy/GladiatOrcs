@@ -569,6 +569,10 @@ defClass(1, {
   ],
 });
 defClass(1, { weaponName: 'levelup.shaman_mace' });
+// Share of pl's basic damage on enemy orcs returned as mana; 0 for other classes.
+defDamage({ basicMana: (pl) => (pl.w === 1 ? TOTEMS.basic.manaFromDamage : 0) });
+// Extra sentence of the basic attack tooltip; returns the translated text.
+defClass(1, { basicExtra: () => tl('skill.shaman_basic_mana', [dec(100 * TOTEMS.basic.manaFromDamage)]) });
 
 // Aim preview of the totem skills: placement ring = usual reach, or nova radius (gold) if the next totem is empowered.
 function totemAimSpec(skillIndex) {

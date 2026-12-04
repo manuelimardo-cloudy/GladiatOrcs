@@ -155,6 +155,9 @@ function pvpHurt(e, d, crit, q, hk) {
     }
   }
   pvpCredit(A, Vt, dealt);
+  if (isBasicHit && !q && !A.down) {
+    A.mp = Math.min(A.mmp, A.mp + dealt * basicManaOf(A));
+  }
 }
 // Damage, vampirism, lifesteal and kill owed to A (running as A).
 function pvpCredit(A, Vt, dealt) {

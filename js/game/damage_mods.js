@@ -1,8 +1,9 @@
 // Class modifiers on damage and speed: classes register them and the engine multiplies them, never naming a class.
-//   defDamage({out(A,e,q), objects, in(pl,kind), vamp(pl), onHurt(pl,kind)})
+//   defDamage({out(A,e,q), objects, in(pl,kind), vamp(pl), basicMana(pl), onHurt(pl,kind)})
 //     out     damage multiplier of attacker A vs target e (q = DoT tick); objects:true also applies it to totems/skeletons
 //     in      multiplier on the damage player pl receives (kind: 'melee' | 'proj' | 'dot')
 //     vamp    share of the damage dealt that heals the attacker
+//     basicMana  share of the basic-attack damage dealt to an enemy orc that returns as mana
 //     onHurt  runs when the player takes a hit
 //   defSpeed((pl, headingX, headingZ) => multiplier)  movement speed multiplier of pl moving along that unit vector
 //   defAttackSpeed(pl => multiplier)  attack speed multiplier of player pl
@@ -53,6 +54,16 @@ const vampOf = (pl) => {
     }
   }
   return v;
+};
+// Share of pl's basic-attack damage on enemy orcs that returns as mana through its class.
+const basicManaOf = (pl) => {
+  let share = 0;
+  for (const mod of DMG_MODS) {
+    if (mod.basicMana) {
+      share += mod.basicMana(pl);
+    }
+  }
+  return share;
 };
 const attackSpeedMult = (pl) => {
   let k = 1;

@@ -45,6 +45,7 @@ const TOTEMS = {
   place: { def: 4.5, max: 5 },
   deathDelay: 1,
   size: { height: 0.625, width: 0.4375, hitbox: 0.306, empowered: { scale: 1.3, hitbox: 0.398 } },
+  basic: { manaFromDamage: 0.2 },
   passive: { every: 3, speed: 0.05, maxStacks: 4, speedDur: 4 },
   fire: { hits: 1, dur: 25, every: [0.9, 0.8, 0.7, 0.6, 0.5], range: [8, 8.5, 9, 9.5, 10], damage: [72, 77, 88, 98, 110], ap: 0.4,
     empowered: { hits: 2, novaRadius: 7, novaDamage: [132, 154, 171, 182, 193], apNova: 0.7,

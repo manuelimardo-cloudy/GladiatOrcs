@@ -3,6 +3,7 @@ Object.assign(I18N.dict.es,{
  "skill.lasts_s_fires_a_projectile_every": "Dura {0} s. Dispara un proyectil cada {1} s al enemigo más cercano que no tenga un pilar o muro en medio (alcance {2}): <b>{3}</b>{4} (los pilares y muros bloquean el disparo).{5}",
  "skill.lasts_s_heals_of_max_health": "Dura {0} s. Cura <b>{1}%</b> de la vida máx{2} por segundo a vos y a los aliados en radio {3}.{4}",
  "skill.lasts_s_each_ally_in_radius": "Dura {0} s. Cada aliado en radio {1} (vos incluido) que se quede dentro todo el tótem recibe un escudo de <b>{2}</b> puntos{3}, repartidos de a poco mientras dura. El escudo permanece al terminar el tótem. Se destruye si se abre el mercado.{4}",
+ "skill.shaman_basic_mana": " Recuperás como maná el <b>{0}%</b> del daño infligido a orcos enemigos.",
  "levelup.shaman_mace": "Mazo de chamán",
  "buff.healing_totem_you_heal_health_per": "<b>Tótem sanador</b><br>Curás <b>{0}</b> de vida por segundo dentro de su radio.<br>Curación restante: <b>{1}</b><br>Restante: {2} s",
  "buff.stone_claw": "Garra de piedra",

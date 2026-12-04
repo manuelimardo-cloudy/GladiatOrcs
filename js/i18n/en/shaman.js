@@ -3,6 +3,7 @@ Object.assign(I18N.dict.en,{
  "skill.lasts_s_fires_a_projectile_every": "Lasts {0} s. Fires a projectile every {1} s at the nearest enemy with no pillar or wall in between (range {2}): <b>{3}</b>{4} (pillars and walls block the shot).{5}",
  "skill.lasts_s_heals_of_max_health": "Lasts {0} s. Heals <b>{1}%</b> of max health{2} per second to you and allies in radius {3}.{4}",
  "skill.lasts_s_each_ally_in_radius": "Lasts {0} s. Each ally in radius {1} (you included) who stays inside for the whole totem gets a shield of <b>{2}</b> points{3}, granted gradually while it lasts. The shield remains after the totem ends. It is destroyed if the market opens.{4}",
+ "skill.shaman_basic_mana": " Restores <b>{0}%</b> of the damage dealt to enemy orcs as mana.",
  "levelup.shaman_mace": "Shaman Mace",
  "buff.healing_totem_you_heal_health_per": "<b>Healing Totem</b><br>You heal <b>{0}</b> health per second within its radius.<br>Healing remaining: <b>{1}</b><br>Remaining: {2} s",
  "buff.stone_claw": "Stone Claw",
