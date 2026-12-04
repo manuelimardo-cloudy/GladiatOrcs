@@ -298,7 +298,7 @@ function warlockSkill(skillIndex) {
   V_('wlklit', pid(), 0.6);
 }
 
-// Detonation channel (called from chanTick). Dashing doesn't cancel it; falling or being feared does.
+// Detonation channel (called from chanTick). Dashing and leaping don't cancel it; falling or being feared does.
 function detonTick(dt) {
   const channel = P.chan;
   channel.t -= dt;
@@ -1600,6 +1600,12 @@ function warlockSkillGuard(skillIndex) {
   }
   return true;
 }
+// Channel hook: true when skill skillIndex (the dread leap) can be cast during the current channel of P.
+function warlockCastsInChannel(skillIndex) {
+  const isLeap = skillIndex === 2;
+  const isDetonating = !!P.chan && P.chan.k == 'deton';
+  return isLeap && isDetonating;
+}
 // Speed hook: movement multiplier while channelling the detonation.
 function warlockSpeedFactor(player) {
   if (player.chan && player.chan.k == 'deton') {
@@ -1619,6 +1625,7 @@ defClass(14, {
   pose: ['raise', 0, 0],
   payHp: () => true,
   guard: warlockSkillGuard,
+  castInChannel: warlockCastsInChannel,
 });
 defSpeed(warlockSpeedFactor);
 defStatus({
@@ -1656,6 +1663,7 @@ defClass(14, {
         nr(WARLOCK.clot.health * 100 * arHeal()),
         rt(WARLOCK.clot.healDur),
         rt(WARLOCK.clot.dur),
+        tl('skill.fear_leap'),
       ]),
     ],
     [

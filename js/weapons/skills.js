@@ -488,7 +488,8 @@ function skill(skillIndex) {
 function isSkillBlocked(skillIndex, classApi) {
   const isStateAllowed = state == 'play' || state == 'rest' || state == 'shop';
   const isOnCooldown = P.cd[skillIndex] > 0 && !(classApi.cdFree && classApi.cdFree(skillIndex));
-  if (paused || !isStateAllowed || isOnCooldown || P.down || P.chan) {
+  const isBlockedByChannel = P.chan && !(classApi.castInChannel && classApi.castInChannel(skillIndex));
+  if (paused || !isStateAllowed || isOnCooldown || P.down || isBlockedByChannel) {
     return true;
   }
   return chargeBlocks(skillIndex) || !!(classApi.busy && classApi.busy());

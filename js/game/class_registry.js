@@ -32,6 +32,7 @@
 //   statAtkMul(snap) attack-interval multiplier for the stats panel (same as atkInterval, from a stat snapshot)
 //   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
 //   cdFree(i)      skill i can be pressed while its cooldown runs
+//   castInChannel(i)  skill i can be cast while P is channeling, without cancelling the channel
 //   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier

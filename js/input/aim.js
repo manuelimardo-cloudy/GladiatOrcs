@@ -35,18 +35,19 @@ function coneMesh(arc, c) {
   S.add(o);
   return o;
 }
-const aimOk = () =>
+// Whether the local player can be aiming skill skillIndex right now.
+const aimOk = (skillIndex) =>
   LP &&
   !SPEC &&
   !LP.down &&
-  !LP.chan &&
+  (!LP.chan || !!classApi(LP.w).castInChannel?.(skillIndex)) &&
   !(LP.cube > 0) &&
   !paused &&
   cursorAim() &&
   (state == 'play' || state == 'rest' || state == 'shop');
 // True when targeting took the press; false lets the skill cast now (which also shows "No mana", cooldown...).
 function aimKey(i, src) {
-  if (!aimOk()) {
+  if (!aimOk(i)) {
     return false;
   }
   const s = aimSpec(i);
@@ -87,7 +88,7 @@ function aimUpdate() {
     return;
   }
   const i = AIM.i;
-  if (!aimOk() || (LP.cd[i] > 0 && !AIM.re)) {
+  if (!aimOk(i) || (LP.cd[i] > 0 && !AIM.re)) {
     aimOff();
     return;
   }

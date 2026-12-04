@@ -184,7 +184,7 @@ addEventListener('keydown', (e) => {
     command(LP, 'attack');
   }
   const n = '123'.indexOf(k);
-  if (n >= 0 && !(e.repeat && ((aimOk() && aimSpec(n)) || (LP && classBlocksKeyRepeat(LP.w, n)))) && !aimKey(n, 'k')) {
+  if (n >= 0 && !(e.repeat && ((aimOk(n) && aimSpec(n)) || (LP && classBlocksKeyRepeat(LP.w, n)))) && !aimKey(n, 'k')) {
     command(LP, 'skill', { i: n });
   }
   const u = k.length == 1 ? '456789'.indexOf(k) : -1;
