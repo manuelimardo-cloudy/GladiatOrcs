@@ -36,6 +36,7 @@
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
 //   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
+//   onBasicHit(enemy)  a basic-attack hit (melee or ranged) of the acting player P landed on enemy
 //   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:

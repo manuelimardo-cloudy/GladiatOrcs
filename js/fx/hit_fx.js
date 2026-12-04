@@ -23,6 +23,10 @@ function basicHurt(e, d, melee) {
   } finally {
     HIT_KIND = 0;
   }
+  const onBasicHit = classApi(P.w).onBasicHit;
+  if (onBasicHit) {
+    onBasicHit(e);
+  }
 }
 const HIT_CRIT = 1, // hit flag: crit
   HIT_KILL = 2, // hit flag: kill

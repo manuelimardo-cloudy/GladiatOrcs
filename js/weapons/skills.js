@@ -280,6 +280,7 @@ function rjTick(dt) {
 // Druid passive (Nature's Song): two independent buffs on the druid (same duration and cap):
 //  - Power (violet/dark orange): +1 charge per heal or shield on an ally or self; each charge gives +bonus ability damage and healing.
 //  - Flow (light blue): +1 charge per ability that damages enemies; each charge regenerates mana per second.
+//    A basic attack on an enemy orc restarts the Flow timer without adding a charge.
 // Active Flow charges of pl (mana regeneration).
 const druidStacks = (pl) => (pl.dpT > 0 ? pl.dpS || 0 : 0);
 // Mana per second given by the Flow charges of pl.
@@ -295,6 +296,12 @@ function druidAddFlow(pl) {
   const balanceRow = DRUID.passive;
   pl.dpS = Math.min(balanceRow.max, druidStacks(pl) + 1);
   pl.dpT = balanceRow.dur * TS;
+}
+// Restarts the Flow timer of pl without adding a charge; does nothing with no active charges.
+function druidRefreshFlow(pl) {
+  if (druidStacks(pl)) {
+    pl.dpT = DRUID.passive.dur * TS;
+  }
 }
 // Adds a Power charge to pl and restarts its timer.
 function druidAddPower(pl) {
@@ -600,6 +607,13 @@ function fireNova(tx, tz, dmg, r = novaRadius(), onHit) {
 classHooks({ end: druidEnd });
 defClass(3, { skill: druidSkill, pose: ['raise', 'shout', 'raise'] });
 defClass(3, {
+  // Basic hit on enemy: an enemy orc (arena player proxy, not a totem) restarts the druid's Flow timer.
+  onBasicHit: (enemy) => {
+    const isEnemyOrc = enemy.pvp && !enemy.t.crate;
+    if (isEnemyOrc) {
+      druidRefreshFlow(P);
+    }
+  },
   // Basic attack side effect: also launches a nature orb toward the facing direction.
   onSwing: () => {
     const balanceRow = DRUID.orb;
