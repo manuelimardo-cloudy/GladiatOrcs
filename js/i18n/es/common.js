@@ -137,7 +137,7 @@ Object.assign(I18N.dict.es,{
  "lobby.very_fast_assassin_claw_swipe_with": "Asesino muy rápido: zarpazo de {0} con ataques muy veloces y robo de vida.",
  "lobby.you_heal_from_part_of_the": "Te curás con parte del daño que infligís durante un tiempo.",
  "lobby.quick_claw_swipes_toward_the_cursor": "{0} zarpazos rápidos hacia el cursor sin frenarte.",
- "lobby.hold_to_charge_and_release_for": "Mantené para cargar y soltá para saltar en línea recta atravesando paredes: más carga, más daño y alcance. Los enemigos que cruzás quedan sangrando y explotan poco después (a los jugadores rivales además los ralentiza).",
+ "lobby.hold_to_charge_and_release_for": "Mantené para cargar y soltá para saltar en línea recta por encima de muros bajos (los pilares te frenan): más carga, más daño y alcance. Atravesás monstruos, pero te frenás al golpear a un orco rival. Los enemigos que golpeás quedan sangrando y explotan poco después (a los jugadores rivales además los ralentiza).",
  "lobby.very_fast_strike_tank_protects_the": "Tanque de golpe de {0} muy rápido. Protege al equipo y aguanta el frente.",
  "lobby.shield_bash": "Golpe de escudo",
  "lobby.small_dash_and_strike_that_stuns": "Pequeño dash y golpe en {0}° que aturde (mucho más si el enemigo choca contra una pared, un pilar o el borde de la arena; contra jugadores el aturdimiento dura menos); el daño depende de tu vida máxima.",

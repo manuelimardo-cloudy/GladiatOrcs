@@ -137,7 +137,7 @@ Object.assign(I18N.dict.en,{
  "lobby.very_fast_assassin_claw_swipe_with": "Very fast assassin: {0} claw swipe with very quick attacks and life steal.",
  "lobby.you_heal_from_part_of_the": "You heal from part of the damage you deal for a time.",
  "lobby.quick_claw_swipes_toward_the_cursor": "{0} quick claw swipes toward the cursor without stopping you.",
- "lobby.hold_to_charge_and_release_for": "Hold to charge and release to leap in a straight line through walls: more charge, more damage and range. Enemies you cross are left bleeding and burst shortly after (rival players are also slowed).",
+ "lobby.hold_to_charge_and_release_for": "Hold to charge and release to leap in a straight line over low walls (pillars stop you): more charge, more damage and range. You pass through monsters but stop on hitting a rival orc. Enemies you hit are left bleeding and burst shortly after (rival players are also slowed).",
  "lobby.very_fast_strike_tank_protects_the": "Very fast {0} strike tank. Protects the team and holds the front line.",
  "lobby.shield_bash": "Shield Bash",
  "lobby.small_dash_and_strike_that_stuns": "Small dash and {0}° strike that stuns (much longer if the enemy hits a wall, a pillar or the arena edge; against players the stun lasts less); damage depends on your max health.",

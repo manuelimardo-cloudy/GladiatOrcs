@@ -119,8 +119,14 @@ function clawStrike(enemy, dash) {
     timeLeft: balanceRow.fuse * TS,
   };
 }
+// True for a rival orc (arena player); monsters, crates, totems and skeletons don't stop the leap.
+function clawIsRivalOrc(enemy) {
+  return Boolean(enemy.pvp && !enemy.t.crate);
+}
 // Strikes every enemy within the dash width of the player's current spot, once per dash.
+// Returns true when one of them is a rival orc ahead of the player, which ends the leap.
 function clawSweep(dash) {
+  let isRivalAhead = false;
   for (const enemy of E) {
     if (enemy.dead || dash.hit.has(enemy) || clawDodged(enemy)) {
       continue;
@@ -131,8 +137,13 @@ function clawSweep(dash) {
       continue;
     }
     dash.hit.add(enemy);
+    const isAhead = offsetX * dash.dirX + offsetZ * dash.dirZ >= 0;
+    if (isAhead && clawIsRivalOrc(enemy)) {
+      isRivalAhead = true;
+    }
     clawStrike(enemy, dash);
   }
+  return isRivalAhead;
 }
 // Keeps the player inside the arena edge; returns true when the edge stopped the dash.
 function clawEdgeStop() {
@@ -148,7 +159,23 @@ function clawEdgeStop() {
   P.p.z *= limit / distanceFromCenter;
   return true;
 }
-// playerTick hook: advances the dash through walls and units, striking on the way. Takes the frame time.
+// Moves the player one dash step; returns true when a pillar stopped it (low walls are leapt over).
+function clawPillarStop(dash, stepX, stepZ) {
+  P.p.x += stepX;
+  P.p.z += stepZ;
+  const pushed = { x: P.p.x, z: P.p.z };
+  pushOut(nOB(pushed.x, pushed.z), pushed, PCR);
+  // A pillar only counts if it opposes the leap, so one can leap away from a pillar being touched.
+  const opposition = (pushed.x - P.p.x) * dash.dirX + (pushed.z - P.p.z) * dash.dirZ;
+  if (opposition >= -1e-6) {
+    return false;
+  }
+  P.p.x = pushed.x;
+  P.p.z = pushed.z;
+  return true;
+}
+// playerTick hook: advances the dash over low walls, striking on the way, until it ends or hits a rival orc,
+// a pillar or the arena edge. Takes the frame time.
 function clawDashTick(dt) {
   const dash = P.clawDash;
   if (!dash) {
@@ -156,16 +183,20 @@ function clawDashTick(dt) {
   }
   const stepLength = Math.min(dash.left, dash.row.dashSpeed * dt);
   const substeps = Math.max(1, Math.ceil(stepLength / 0.25));
-  let isStopped = false;
-  clawSweep(dash);
+  const stepX = (dash.dirX * stepLength) / substeps;
+  const stepZ = (dash.dirZ * stepLength) / substeps;
+  let isStopped = clawSweep(dash);
   for (let substep = 0; substep < substeps && !isStopped; substep++) {
-    P.p.x += (dash.dirX * stepLength) / substeps;
-    P.p.z += (dash.dirZ * stepLength) / substeps;
-    isStopped = clawEdgeStop();
-    clawSweep(dash);
+    const hitPillar = clawPillarStop(dash, stepX, stepZ);
+    const hitEdge = clawEdgeStop();
+    const hitRival = clawSweep(dash);
+    isStopped = hitPillar || hitEdge || hitRival;
   }
   P.g.rotation.y = Math.atan2(dash.dirX, dash.dirZ);
   dash.left -= stepLength;
+  if (isStopped) {
+    V_('clawstop', pid());
+  }
   if (isStopped || dash.left <= 1e-6) {
     P.clawDash = null;
   }
@@ -247,7 +278,7 @@ defClass(4, {
   noDash: () => !!P.clawDash,
   // The player can't steer while leaping.
   moveLocked: (pl) => !!pl.clawDash,
-  // The leap goes through walls, pillars and units.
+  // Skips the generic collisions while leaping; clawDashTick checks pillars and rival orcs itself.
   phasing: (pl) => !!pl.clawDash,
   // Extra figure animation of player pl: leap pose progress (0 when not leaping) and its airborne fraction.
   animState: (pl) => ({ pounce: clawPoseProgress(pl), pounceTouch: clawTouchFraction(pl) }),
@@ -564,6 +595,14 @@ Object.assign(VX, {
       pl.clawFlight = Math.max(CLAW_MIN_FLIGHT, flightSeconds);
       pl.clawLanded = false;
       pl.clawTrail = null;
+    });
+  },
+  // The leap of player number playerIndex was cut short: it lands now.
+  clawstop(playerIndex) {
+    onPl(playerIndex, (position, pl) => {
+      if (pl.clawLeapAt != null) {
+        pl.clawFlight = Math.max(CLAW_MIN_FLIGHT, (T - pl.clawLeapAt) / TS);
+      }
     });
   },
   // The leap tears through a body at (x,z), heading (dirX,dirZ).
