@@ -154,20 +154,21 @@ function tipS2(i) {
       }
       return tmRun('s' + i, null, () => CLASS_API[w].tips(c)[i]);
     })();
-<<<<<<< Updated upstream
-  return `<b class="tip-t">${A[0]}${damageTypeBadge(w, 's' + i)}</b>${A[1]}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl(classUsesEnergy(w) ? 'skill.energy' : 'skill.mana')) + ': <b style="color:' + (classUsesEnergy(w) ? '#ffe14d' : '#8fc0ff') + '">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
-=======
   const title = `<b class="tip-t">${A[0]}${damageTypeBadge(w, 's' + i)}</b>`;
   let costLabel = tl('skill.mana');
+  let costColor = '#8fc0ff';
+  if (classUsesEnergy(w)) {
+    costLabel = tl('skill.energy');
+    costColor = '#ffe14d';
+  }
   if (payHpOf(w, i)) {
     costLabel = tl('skill.health');
   }
-  let costText = costLabel + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · ';
+  let costText = `${costLabel}: <b style="color:${costColor}">${mtxt(w, i, P.up[i])}</b> · `;
   if (classHidesCost(w, i)) {
     costText = '';
   }
   const cooldownText = `${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s`;
   const levelText = `${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
   return `${title}${A[1]}<br><span class="tip-gap"></span>${costText}${cooldownText} · ${levelText}`;
->>>>>>> Stashed changes
 }
