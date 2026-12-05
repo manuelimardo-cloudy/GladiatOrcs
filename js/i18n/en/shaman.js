@@ -16,7 +16,7 @@ Object.assign(I18N.dict.en,{
  "buff.totemic_fury": "Totemic Fury ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Totemic Fury</b> ({0}/{1})<br>+<b>{2}%</b> speed ({3}% per totem).<br>Each stack lasts as long as its totem and {4} s more.",
  "passive.totemic_fury": "TOTEMIC FURY",
- "passive.every_nth_totem_comes_out_empowered": "Every <b>{0}</b>th totem is <b>empowered</b>. {5}<br><span class=\"tip-gap\"></span>Each active totem gives <b>+{1}%</b> speed (max <b>+{3}%</b> at {2} totems), lasting {4} s after it disappears.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Now:</span> <b class=\"tip-val\">+{6}%</b><br><span class=\"tip-gap\"></span>{7}",
+ "passive.every_nth_totem_comes_out_empowered": "Every <b>{0}</b>th totem is <b>empowered</b>. {5} While the next one is empowered, a golden sigil on you warns everyone.<br><span class=\"tip-gap\"></span>Each active totem gives <b>+{1}%</b> speed (max <b>+{3}%</b> at {2} totems), lasting {4} s after it disappears.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Now:</span> <b class=\"tip-val\">+{6}%</b><br><span class=\"tip-gap\"></span>{7}",
  "passive.the_next_totem_is_empowered": "Your next totem is empowered.",
  "passive.empowered_in_totems": "Empowered in <b>{0}</b> totems.",
  "hud.next_totem_empowered": "Next totem EMPOWERED!",

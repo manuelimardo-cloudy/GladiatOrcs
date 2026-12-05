@@ -16,7 +16,7 @@ Object.assign(I18N.dict.es,{
  "buff.totemic_fury": "Furia totémica ×{0}",
  "buff.totemic_fury_movement_speed_per_totem": "<b>Furia totémica</b> ({0}/{1})<br>+<b>{2}%</b> de velocidad ({3}% por tótem).<br>Cada acumulación dura lo que su tótem y {4} s más.",
  "passive.totemic_fury": "FURIA TOTÉMICA",
- "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems sale <b>mejorado</b>. {5}<br><span class=\"tip-gap\"></span>Cada tótem activo da <b>+{1}%</b> de velocidad (máx. <b>+{3}%</b> con {2} tótems) y dura {4} s después de desaparecer.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Ahora:</span> <b class=\"tip-val\">+{6}%</b><br><span class=\"tip-gap\"></span>{7}",
+ "passive.every_nth_totem_comes_out_empowered": "1 de cada <b>{0}</b> tótems sale <b>mejorado</b>. {5} Mientras el próximo sea mejorado, un sello dorado sobre vos avisa a todos.<br><span class=\"tip-gap\"></span>Cada tótem activo da <b>+{1}%</b> de velocidad (máx. <b>+{3}%</b> con {2} tótems) y dura {4} s después de desaparecer.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Ahora:</span> <b class=\"tip-val\">+{6}%</b><br><span class=\"tip-gap\"></span>{7}",
  "passive.the_next_totem_is_empowered": "Tu próximo tótem sale mejorado.",
  "passive.empowered_in_totems": "Mejorado en <b>{0}</b> tótems.",
  "hud.next_totem_empowered": "¡Próximo tótem MEJORADO!",

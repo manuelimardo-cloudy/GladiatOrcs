@@ -487,6 +487,92 @@ function totHurt(e, d, crit, q, hk) {
   }
 }
 
+// --- Empowered totem warning: while the next totem is empowered, everyone sees a golden sigil on that shaman.
+const FURY_WARNING = {
+  ringInner: 1.15, // ground ring inner radius
+  ringOuter: 1.4, // ground ring outer radius
+  orbit: 0.75, // radius of the shards around the head
+  height: 3.1, // height of the shards
+  shards: 3, // shards in the crown
+  spin: 3.5, // radians per second
+  pulse: 7, // pulse speed of the ring
+  sparks: 14, // rising sparks per second
+};
+const FURY_WARNINGS = new Map(); // player -> { group, ring, crown }
+// Builds the warning of one shaman and adds it to the scene; returns its parts.
+function furyWarningMake() {
+  const group = new THREE.Group();
+  const ringGeometry = geo('Ring', FURY_WARNING.ringInner, FURY_WARNING.ringOuter, 6);
+  const ring = flat(ringGeometry, fx(TOTEM_EM.gold, 0.8, { depthWrite: false }), 0, 0.1, 0);
+  const crown = new THREE.Group();
+  for (let shardIndex = 0; shardIndex < FURY_WARNING.shards; shardIndex++) {
+    const angle = (shardIndex * PI * 2) / FURY_WARNING.shards;
+    const x = Math.cos(angle) * FURY_WARNING.orbit;
+    const z = Math.sin(angle) * FURY_WARNING.orbit;
+    const shard = mesh(geo('Icosahedron', 0.17, 0), 0, x, 0, z, MB(TOTEM_EM.gold));
+    shard.scale.y = 2.1;
+    crown.add(shard);
+  }
+  crown.position.y = FURY_WARNING.height;
+  group.add(ring, crown);
+  S.add(group);
+  return { group, ring, crown };
+}
+// Removes the warning of player pl, if any.
+function furyWarningDrop(pl) {
+  const view = FURY_WARNINGS.get(pl);
+  if (!view) {
+    return;
+  }
+  kill(view.group);
+  FURY_WARNINGS.delete(pl);
+}
+// Moves and animates one warning over its shaman; dt is in seconds.
+function furyWarningAnimate(pl, view, dt) {
+  const time = T / TS;
+  const pulse = Math.sin(time * FURY_WARNING.pulse);
+  view.group.position.set(pl.p.x, 0, pl.p.z);
+  view.ring.rotation.z = time * FURY_WARNING.spin;
+  view.ring.scale.setScalar(1 + pulse * 0.08);
+  view.ring.material.opacity = 0.65 + pulse * 0.25;
+  view.crown.rotation.y = -time * FURY_WARNING.spin;
+  view.crown.position.y = FURY_WARNING.height + pulse * 0.1;
+  if (often(FURY_WARNING.sparks, dt)) {
+    rise(pl.p.x, pl.p.z, FURY_WARNING.ringOuter, TOTEM_EM.gold, 1);
+  }
+}
+// fxTick hook: shows the warning on every visible shaman whose next totem is empowered. Takes the frame time.
+function furyWarningTick(dtGame) {
+  const dt = dtGame / TS;
+  for (const pl of PL) {
+    const isReady = pl.w == 1 && totemNext(pl) && !pl.down && !pl.gone && state != 'menu';
+    if (!isReady) {
+      furyWarningDrop(pl);
+      continue;
+    }
+    let view = FURY_WARNINGS.get(pl);
+    if (!view) {
+      view = furyWarningMake();
+      FURY_WARNINGS.set(pl, view);
+    }
+    view.group.visible = pl.g.visible;
+    if (pl.g.visible) {
+      furyWarningAnimate(pl, view, dt);
+    }
+  }
+  for (const pl of FURY_WARNINGS.keys()) {
+    if (!PL.includes(pl)) {
+      furyWarningDrop(pl);
+    }
+  }
+}
+// Removes every warning (new game, new arena round).
+function furyWarningReset() {
+  for (const pl of [...FURY_WARNINGS.keys()]) {
+    furyWarningDrop(pl);
+  }
+}
+classHooks({ fxTick: furyWarningTick, reset: furyWarningReset });
 classHooks({ end: totemEnd, down: totemOrphan });
 defClass(1, { skill: totem, pose: ['raise', 'raise', 'raise'] });
 defSpeed((pl) => 1 + totemMs(pl));

@@ -10,15 +10,15 @@ defClassBalance('shaman', {
     0, // extra attack speed
     1, // dash bars
     525, // health
-    500, // mana
+    550, // mana
     40.5, // health per level
     50, // mana per level
     10.8, // AD per level
-    47.8, // AD
-    7.9, // health regen
-    6.5, // mana regen
-    1.485, // health regen per level
-    1.65, // mana regen per level
+    49.8, // AD
+    6.1, // health regen
+    6.9, // mana regen
+    1.375, // health regen per level
+    1.75, // mana regen per level
     26, // armor
     20, // magic resist
     50, // ability power
@@ -52,8 +52,8 @@ const TOTEMS = {
       slow: [0.10, 0.15, 0.20, 0.25, 0.30], slowDur: 3, damage: [0.16, 0.19, 0.22, 0.25, 0.28], speed: [0.05, 0.06, 0.07, 0.08, 0.09] } },
   healer: { hits: 1, dur: [10, 11, 15, 20, 22], radius: [7, 7.5, 8, 8.5, 9], heal: [0.02, 0.024, 0.03, 0.034, 0.04], apHeal: 0.183,
     empowered: { hits: 2, novaRadius: [6.6, 7.2, 8, 7.4, 7.9], novaHeal: [54.4, 78.5, 106.8, 122, 140.3], apNova: 0.3745, boost: 0.3 } },
-  stone: { hits: 2, dur: [6, 6, 5, 5, 5], radius: [5, 5, 5, 5.3, 5.5], shield: [208.4, 215, 275, 305.5, 350], apShield: 0.23,
-    empowered: { hits: 4, novaRadius: [5, 5, 5, 5.7, 6.1], stun: [1.25, 1.5, 1.75, 2, 2.25], damage: [121.9, 139, 155, 168, 180], ap: 0.48 } },
+  stone: { hits: 2, dur: [6, 6, 5, 5, 5], radius: [5, 5, 5, 5.3, 5.5], shield: [188.4, 200, 255, 285, 340], apShield: 0.18,
+    empowered: { hits: 4, novaRadius: [5, 5, 5, 5.7, 6.1], stun: [1.25, 1.5, 1.75, 2, 2.25], damage: [105.9, 130, 150, 165, 180], ap: 0.4 } },
 };
 defBalance('TOTEMS', TOTEMS);
 const SHAMAN_DAMAGE = {
