@@ -1065,7 +1065,6 @@ defClass(13, {
         nr(ILLUSION.clone.dm * 100),
         Math.round(ILLUSION.clone.manaMover),
         Math.round(MC_LV[13][0][lv - 1]),
-        f(ILLUSION.clone.strikeVel),
         f(ILLUSION.clone.strikeWidth),
         f(ILLUSION.clone.strikeRadius),
         nr((ILLUSION.clone.strike + scaleAdd(ILLUSION.clone.strikeAp, 's0')) * sk),

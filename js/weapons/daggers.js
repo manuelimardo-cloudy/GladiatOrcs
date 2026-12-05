@@ -893,7 +893,6 @@ defClass(12, {
         rt(DAGGERS.blade.dur),
         f(100 * DAGGERS.blade.healthMax * sk),
         DAGGERS.blade.ap ? tl('skill.damage', [nr(scaleAdd(DAGGERS.blade.ap, 's0') * sk), apTxt(DAGGERS.blade.ap * sk, 's0')]) : '',
-        DAGGERS.blade.pulses,
         rt(DAGGERS.blade.damageDur),
         nr(DAGGERS.manaBack.missing * 100),
         rt(DAGGERS.manaBack.dur),
@@ -931,7 +930,7 @@ defClass(12, {
 defClass(12, {
   basicTip: () => {
     const weapon = WPN[P.w];
-    return tl('levelup.cuts_in_a_arc_toward_the', [weapon.arc, weapon.rng, nr(DAGGERS.back.extra * 100)]);
+    return tl('levelup.cuts_in_a_arc_toward_the', [weapon.arc, weapon.rng]);
   },
 });
 // Damage type (armor or magic resist) and scaling stat of each damage source.

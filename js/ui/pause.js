@@ -110,6 +110,16 @@ const statIcon = (stat) => STAT_ICON_SVG[stat],
   },
   // Ratios that add to a percentage (apSteal, apBlock...): percentage points per point of AP.
   apPt = (k) => (k ? apSpan(tl('skill.per_ap_point', [String(+(100 * k).toFixed(3)).replace('.', I18N.dec)])) : '');
+// Tooltip value helpers: every number a tooltip shows goes through one of these, so the i18n texts hold no markup.
+// tipNum: relevant number in bold.
+const tipNum = (value) => `<b>${value}</b>`;
+// tipDmg: damage (rounded) in bold, followed by its colored scaling ratio (see apTxt).
+const tipDmg = (amount, ratio, source = TSRC) => `<b>${Math.round(amount)}</b>${apTxt(ratio, source)}`;
+// tipPct: offensive-stat percentage in bold, colored by its stat ('AD' red, 'AP' violet); sign is '+' for bonuses.
+const tipPct = (percent, stat = 'AD', sign = '+') => {
+  const colorClass = stat == 'AD' ? 'tip-ad' : 'tip-ap';
+  return `<b class="${colorClass}">${sign}${dec(percent)}%</b>`;
+};
 // Icon after the skill name for the damage type it deals (AD physical, AP magic); '' for sources that deal no damage.
 function damageTypeBadge(w, source) {
   const type = damageEntry(w, source).type;

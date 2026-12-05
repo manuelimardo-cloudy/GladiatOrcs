@@ -630,7 +630,6 @@ defClass(10, {
       nr(ICE.ball.slow * 100),
       ICE.ball.stacks,
       ICE.ball.slowDur,
-      nr(ICE.passive * 100),
       String(ICE.ball.mp * 100).replace('.', I18N.dec),
       String(+iceCost().toFixed(1)).replace('.', I18N.dec),
     ]),

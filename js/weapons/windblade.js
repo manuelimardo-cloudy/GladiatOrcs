@@ -1413,9 +1413,6 @@ defClass(15, {
       WINDBLADE.bleed.dur,
       nr(WINDBLADE.bleed.healOrc * 100),
       nr(WINDBLADE.bleed.healMonster * 100),
-      dec((P.ap || 0) * WINDBLADE.passive.apVel * 100),
-      dec(windStealAmount() * 100),
-      WINDBLADE.passive.stealDur,
     ]);
   },
 });

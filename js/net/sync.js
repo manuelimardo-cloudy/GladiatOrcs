@@ -325,14 +325,14 @@ function buildSnap(fullData = false) {
         Math.round(p.hp), // hp
         p.max, // max hp
         Math.round(Math.max(0, p.sw, p.rgSw || 0) * 100), // swing x100
-        (p.down ? 1 : 0) | // flags: 1 down, 2 dash, 4 spin, 8 charge, 64 gone, 128 reviving, item flags, cast << 4
+        (p.down ? 1 : 0) | // flags: 1 down, 2 dash, 4 spin, 8 charge, 16-32 cast kind, 64 gone, 128 reviving, 256-1024 item flags, 2048 bow draw
           (p.gone ? 64 : 0) |
           (p.dash > 0 ? 2 : 0) |
           (p.spin > 0 ? 4 : 0) |
           (chargePose(p) ? 8 : 0) |
           (p.rvT > 0 && !p.down ? 128 : 0) |
           itemFlags(p) |
-          ((p.cast ? 1 + CASTK.indexOf(p.cast.k) : 0) << 4),
+          castFlags(p),
         // revive % or cast %
         p.down ? Math.round(Math.min(1, p.revK || 0) * 100) : p.cast ? Math.round(Math.max(0, p.cast.t) * 100) : 0,
         // claws stab charge x100
@@ -494,7 +494,25 @@ function syncSend(m) {
   }
   EVQ.length = 0;
 }
-const CASTK = ['raise', 'drink', 'shout', 'draw']; // cast kind, by index in the flags
+const CASTK = ['raise', 'drink', 'shout']; // cast kind, by index in the flags (1-3 in bits 4-5)
+const CAST_DRAW_FLAG = 2048; // bow draw has its own bit: 4 << 4 would be 64, the 'gone' flag
+// Flag bits of the cast pose of player pl (see the flags comment in buildSnap).
+function castFlags(pl) {
+  if (!pl.cast) {
+    return 0;
+  }
+  if (pl.cast.k == 'draw') {
+    return CAST_DRAW_FLAG;
+  }
+  return (1 + CASTK.indexOf(pl.cast.k)) << 4;
+}
+// Cast kind encoded in flags f, or undefined when there is no cast.
+function castKindOfFlags(f) {
+  if (f & CAST_DRAW_FLAG) {
+    return 'draw';
+  }
+  return CASTK[((f >> 4) & 3) - 1];
+}
 // projectile: [kind,id,x,y,z,rotation]
 const prj = (a, k) => [
   k,
@@ -1362,7 +1380,7 @@ function gUpd(dt) {
           pl.down = false;
           unDown();
         }
-        const ck = CASTK[((f >> 4) & 7) - 1];
+        const ck = castKindOfFlags(f);
         anim(pl.g, mov, poseSwing(pl, pl.sw), {
           ...orcCC(pl),
           ...classAnimFlags(pl),

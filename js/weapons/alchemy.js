@@ -631,7 +631,6 @@ defClass(7, {
       String(ALC.basic.r).replace('.', I18N.dec),
       String(+(ALC.passive.slow * 100).toFixed(2)).replace('.', I18N.dec),
       ALC.passive.dur,
-      ALC.passive.stunStacks,
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });

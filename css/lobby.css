@@ -45,9 +45,10 @@ html.nrw #lobby .plw{display:flex;gap:6px}html.nrw #lobby .gsel{position:static}
 
 .cls-tip{position:fixed;z-index:50;width:300px;pointer-events:none;background:rgba(32,24,16,.97);border:1px solid #9a7e4c;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.4;color:#eadbb8;box-shadow:0 4px 18px rgba(0,0,0,.6)}
 .cls-tip>b{display:block;color:#f5d58a;font-size:17px;margin-bottom:4px}.cls-tip p{margin:0 0 8px}
-.cls-sk{margin-top:5px}.cls-sk b{display:block;color:#f5d58a;font-size:14px}.cls-sk span{opacity:.85;font-size:13px}
+.cls-sk{margin-top:5px}.cls-sk>b{display:block;color:#f5d58a;font-size:14px}.cls-sk span{opacity:.85;font-size:13px}
 /* Play difficulty line: under the class grid and inside the hover card. */
 .cls-diff{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;font-size:14px;letter-spacing:.5px}.cls-diff span{opacity:.85}
+.cls-tip .tip-ad{color:#ff5a4a}.cls-tip .tip-ap{color:#c98bff}.cls-tip .tip-gap{display:block;height:6px}
 .cls-tip .cls-diff{justify-content:flex-start;font-size:13px;margin-bottom:6px}.cls-tip .cls-diff b{font-size:13px}
 .cls-diff .diff-easy{color:#6fd04a}.cls-diff .diff-normal{color:#f5d63d}.cls-diff .diff-hard{color:#ff9a2e}.cls-diff .diff-expert{color:#ff4a3d}
 #lobby .code-r{font-family:var(--fb)}
@@ -195,3 +196,10 @@ html.sh .cls-modal .cls-box{width:min(680px,calc(var(--zw)*96));padding-right:22
 .cls-modal .set-audio #musbtn{width:52px;height:52px;padding:0;display:flex}
 .cls-modal .set-audio #volbox{flex:1;height:52px}
 .cls-modal .set-audio #volsl{flex:1;width:auto}
+
+/* Profile modal: name field and gender toggle share one row. */
+.cls-modal .name-row{display:flex;align-items:stretch;gap:8px}
+.cls-modal .name-row #m-name{flex:1;min-width:0;margin:0!important}
+.cls-modal .name-row .gpick{flex:none}
+.cls-modal .name-row .gpick button{min-width:0;white-space:nowrap}
+html.nrw .cls-modal .name-row{flex-direction:column}

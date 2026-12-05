@@ -1693,14 +1693,7 @@ defClass(14, {
   ],
 });
 defClass(14, {
-  basicTip: () =>
-    tl('levelup.throws_a_blood_ball_toward_the', [
-      WARLOCK.orb.range,
-      nr(warlockCurseDamage()),
-      apTxt(WARLOCK.curse.ap, 'p'),
-      WARLOCK.curse.dur,
-      WARLOCK.curse.max,
-    ]),
+  basicTip: () => tl('levelup.throws_a_blood_ball_toward_the', [WARLOCK.orb.range]),
 });
 defClass(14, { weaponName: 'levelup.warlock_s_book' });
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.

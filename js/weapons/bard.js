@@ -866,7 +866,7 @@ const bardSongList = () =>
       const [songName, songDesc] = bardSongText(songIndex);
       return '<b>' + (songIndex + 1) + ' · ' + songName + ':</b> ' + songDesc;
     })
-    .join('<br>');
+    .join('<br><span class="tip-gap"></span>');
 // Tooltip of a skill key while a song is being chosen.
 function bardSongTip(songIndex) {
   const [songName, songDesc] = bardSongText(songIndex);

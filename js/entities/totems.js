@@ -491,14 +491,20 @@ classHooks({ end: totemEnd, down: totemOrphan });
 defClass(1, { skill: totem, pose: ['raise', 'raise', 'raise'] });
 defSpeed((pl) => 1 + totemMs(pl));
 // Arena durability appended to the three totem tooltips (general totem rules are in the passive).
-const totemTip = (c) => (ARENA.on ? tl('skill.arena_totem_health', [totemHits(c, 0)]) : '');
-// Empowered version of a totem (Totemic fury passive), c = its level block.
-const furyTip = (c, text) =>
-  tl('skill.empowered_totem', [
-    text,
-    totemHits(c, 1),
-    ARENA.on ? '' : tl('skill.matters_in_arena'),
-  ]);
+const totemTip = (c) => {
+  if (!ARENA.on) {
+    return '';
+  }
+  return tl('skill.arena_totem_health', [totemHits(c, 0)]);
+};
+// Empowered version of a totem (Totemic fury passive), c = its level block; the hit count only matters in the arena.
+const furyTip = (c, text) => {
+  let arenaText = '';
+  if (ARENA.on) {
+    arenaText = tl('skill.empowered_totem_arena', [totemHits(c, 1)]);
+  }
+  return tl('skill.empowered_totem', [text, arenaText]);
+};
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1, {
   tips: ({ TOTEMS, D, f, apx }) => [

@@ -202,21 +202,25 @@
       pc = (x) => f(x * 100) + '%',
       L = (o) => lvAt(o, 1),
       ar = (w) => WPN[w].arc + '°',
+      // Bold variants: every number the card shows goes through the shared tooltip helpers.
+      nb = (x) => tipNum(f(x)),
+      pb = (x) => tipNum(pc(x)),
+      ab = (w) => tipNum(ar(w)),
       R = (o, k, g = f) => {
         const a = o._lv && o._lv[k];
         return a ? (a[0] == a[a.length - 1] ? g(a[0]) : g(a[0]) + '–' + g(a[a.length - 1])) : g(o[k]);
       };
     return [
       [
-        tl('lobby.fast_melee_warrior_arc_strike_ideal', [ar(0)]),
+        tl('lobby.fast_melee_warrior_arc_strike_ideal', [ab(0)]),
         [
-          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [R(AXE.whirlwind, 'spins')])],
+          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [R(AXE.whirlwind, 'spins', nb)])],
           [tl('skill.war_trance'), tl('lobby.more_damage_movement_speed_and_attack')],
           [tl('skill.shout'), tl('lobby.stuns_and_pushes_nearby_enemies')],
         ],
       ],
       [
-        tl('lobby.slow_heavy_shaman_strike_with_more', [ar(1), TOTEMS.passive.every]),
+        tl('lobby.slow_heavy_shaman_strike_with_more', [ab(1), tipNum(TOTEMS.passive.every)]),
         [
           [tl('skill.fire_totem'), tl('lobby.shoots_the_nearest_enemy')],
           [tl('skill.healing_totem'), tl('lobby.heals_you_and_allies_within_its')],
@@ -224,7 +228,7 @@
         ],
       ],
       [
-        tl('lobby.ranged_shooter_projectile_that_slows_for', [pc(1 - CHARACTER.slowLight), f(BOW.arrow.slowDur)]),
+        tl('lobby.ranged_shooter_projectile_that_slows_for', [pb(1 - CHARACTER.slowLight), nb(BOW.arrow.slowDur)]),
         [
           [tl('skill.arrow_rain'), tl('lobby.zone_at_the_cursor_that_deals')],
           [tl('skill.piercing_arrow'), tl('lobby.pierces_every_enemy_in_its_path')],
@@ -232,25 +236,25 @@
         ],
       ],
       [
-        tl('lobby.hybrid_support_strike_with_a_slowing', [ar(3)]),
+        tl('lobby.hybrid_support_strike_with_a_slowing', [ab(3)]),
         [
-          [tl('skill.entangling_roots'), tl('lobby.marks_a_zone_on_the_ground', [f(L(DRUID.roots.cast))])],
+          [tl('skill.entangling_roots'), tl('lobby.marks_a_zone_on_the_ground', [nb(L(DRUID.roots.cast))])],
           [tl('skill.rejuvenate'), tl('lobby.gradually_heals_an_ally_or_you')],
           [tl('skill.stoneskin'), tl('lobby.stone_armor_that_absorbs_damage_and')],
         ],
       ],
       [
-        tl('lobby.very_fast_assassin_claw_swipe_with', [ar(4)]),
+        tl('lobby.very_fast_assassin_claw_swipe_with', [ab(4)]),
         [
           [tl('skill.bloodthirst'), tl('lobby.you_heal_from_part_of_the')],
-          [tl('skill.rip'), tl('lobby.quick_claw_swipes_toward_the_cursor', [CLAWS.rip.strikes])],
+          [tl('skill.rip'), tl('lobby.quick_claw_swipes_toward_the_cursor', [tipNum(CLAWS.rip.strikes)])],
           [tl('skill.piercing_strike'), tl('lobby.hold_to_charge_and_release_for')],
         ],
       ],
       [
-        tl('lobby.very_fast_strike_tank_protects_the', [ar(5)]),
+        tl('lobby.very_fast_strike_tank_protects_the', [ab(5)]),
         [
-          [tl('lobby.shield_bash'), tl('lobby.small_dash_and_strike_that_stuns', [SHIELD_BASH.arc])],
+          [tl('lobby.shield_bash'), tl('lobby.small_dash_and_strike_that_stuns', [tipNum(SHIELD_BASH.arc)])],
           [tl('skill.defensive_circle'), tl('lobby.a_circle_that_follows_you_and')],
           [tl('skill.defensive_stance'), tl('lobby.you_take_much_less_damage_and')],
         ],
@@ -272,7 +276,7 @@
         ],
       ],
       [
-        tl('lobby.heavy_hammer_slow_strike_that_controls', [ar(8)]),
+        tl('lobby.heavy_hammer_slow_strike_that_controls', [ab(8)]),
         [
           [tl('skill.electric_stomp'), tl('lobby.stuns_and_damages_enemies_around_you')],
           [tl('skill.mace_strike'), tl('lobby.wide_strike_toward_the_cursor_that')],
@@ -288,61 +292,61 @@
         ],
       ],
       [
-        tl('lobby.ice_mage_slow_ball_that_explodes', [pc(ICE.passive)]),
+        tl('lobby.ice_mage_slow_ball_that_explodes', [tipPct(ICE.passive * 100, 'AP')]),
         [
-          [tl('skill.cold_wave'), tl('lobby.fires_projectiles_in_a_row_toward', [ICE.wave.strikes])],
+          [tl('skill.cold_wave'), tl('lobby.fires_projectiles_in_a_row_toward', [tipNum(ICE.wave.strikes)])],
           [tl('skill.blizzard'), tl('lobby.ice_storm_at_the_cursor_that')],
-          [tl('skill.ice_cube'), tl('lobby.you_encase_yourself_in_ice_invulnerable', [pc(ICE.cube.mana)])],
+          [tl('skill.ice_cube'), tl('lobby.you_encase_yourself_in_ice_invulnerable', [pb(ICE.cube.mana)])],
         ],
       ],
       [
         tl('lobby.necromancer_fast_bone_spikes_and_summons', [
-          NECRO.passive.strikes,
-          pc(NECRO.passive.pct),
-          NECRO.passive.minExtra,
+          tipNum(NECRO.passive.strikes),
+          pb(NECRO.passive.pct),
+          tipNum(NECRO.passive.minExtra),
         ]),
         [
           [tl('skill.bone_shield'), tl('lobby.a_damage_absorbing_bone_shield')],
           [
             tl('skill.summon_skeletons'),
-            tl('lobby.of_fast_skeletons_that_attack_for', [R(NECRO.skel, 'amount', (x) => x)]),
+            tl('lobby.of_fast_skeletons_that_attack_for', [R(NECRO.skel, 'amount', tipNum)]),
           ],
           [tl('skill.shadow_hook'), tl('lobby.roots_an_enemy_and_your_skeletons')],
         ],
       ],
       [
-        tl('lobby.fast_assassin_slashes_in_a_arc', [ar(12), pc(DAGGERS.back.extra)]),
+        tl('lobby.fast_assassin_slashes_in_a_arc', [ab(12), tipPct(DAGGERS.back.extra * 100, 'AD')]),
         [
           [tl('skill.evil_blade'), tl('lobby.throwing_blade_you_gain_speed_it')],
           [tl('skill.stealth'), tl('lobby.you_become_invisible_attacking_or_using')],
-          [tl('skill.stab_slash'), tl('lobby.delayed_line_cut_in_pvp_press', [DAGGERS.slash.markDur])],
+          [tl('skill.stab_slash'), tl('lobby.delayed_line_cut_in_pvp_press', [nb(DAGGERS.slash.markDur)])],
         ],
       ],
       [
-        tl('lobby.illusionist_thin_ranged_slash_that_takes', [f(ILLUSION.cut.delay)]),
+        tl('lobby.illusionist_thin_ranged_slash_that_takes', [nb(ILLUSION.cut.delay)]),
         [
           [
             tl('skill.soulmate'),
             tl('lobby.summon_an_immobile_indestructible_clone_that', [
-              R(ILLUSION.clone, 'dm', pc),
-              pc(ILLUSION.clone.manaOrc),
+              R(ILLUSION.clone, 'dm', pb),
+              pb(ILLUSION.clone.manaOrc),
             ]),
           ],
           [
             tl('skill.shooting_star'),
             tl('lobby.star_that_explodes_in_an_area', [
-              pc(ILLUSION.star.extra),
-              ILLUSION.star.max,
-              pc(ILLUSION.star.mana),
+              pb(ILLUSION.star.extra),
+              tipNum(ILLUSION.star.max),
+              pb(ILLUSION.star.mana),
             ]),
           ],
           [tl('skill.magic_nova'), tl('lobby.damage_aura_around_you_and_the')],
         ],
       ],
       [
-        tl('lobby.warlock_fast_blood_balls_that_stop', [WARLOCK.curse.max]),
+        tl('lobby.warlock_fast_blood_balls_that_stop', [tipNum(WARLOCK.curse.max)]),
         [
-          [tl('skill.blood_ball'), tl('lobby.thick_ball_that_pierces_all_enemies', [WARLOCK.ball.charges])],
+          [tl('skill.blood_ball'), tl('lobby.thick_ball_that_pierces_all_enemies', [tipNum(WARLOCK.ball.charges)])],
           [tl('skill.detonate_marks'), tl('lobby.channel_and_detonate_the_curses_the')],
           [tl('skill.fear_leap'), tl('lobby.charge_that_explodes_on_impact_curses')],
         ],
@@ -350,8 +354,8 @@
       [
         tl('lobby.fast_swordsman_with_the_wind_blade'),
         [
-          [tl('skill.cut_clone'), tl('lobby.cutting_dash_a_wind_clone_follows', [f(WINDBLADE.clone.delay)])],
-          [tl('skill.wind_cuts'), tl('lobby.up_to_consecutive_wind_cuts_with', [WINDBLADE.cuts.attacks])],
+          [tl('skill.cut_clone'), tl('lobby.cutting_dash_a_wind_clone_follows', [nb(WINDBLADE.clone.delay)])],
+          [tl('skill.wind_cuts'), tl('lobby.up_to_consecutive_wind_cuts_with', [tipNum(WINDBLADE.cuts.attacks)])],
           [tl('skill.wind_leap'), tl('lobby.untouchable_leap_that_strikes_on_landing')],
         ],
       ],
@@ -397,14 +401,20 @@
       clsTip = null;
     }
   }
+  // Element whose content is tooltip markup (tl text plus the tip helpers), never user input.
+  function htmlEl(tag, markup) {
+    const element = document.createElement(tag);
+    element.innerHTML = markup;
+    return element;
+  }
   function classTip(b, i) {
     hideClassTip();
     const [d, sk] = clsInfo()[i];
     const t = el('div', null, 'cls-tip', [
       el('b', WN[i]),
       diffLine(i),
-      el('p', d),
-      ...sk.map(([n, x], k) => el('div', null, 'cls-sk', [el('b', k + 1 + '. ' + n), el('span', x)])),
+      htmlEl('p', d),
+      ...sk.map(([n, x], k) => el('div', null, 'cls-sk', [el('b', k + 1 + '. ' + n), htmlEl('span', x)])),
     ]);
     document.body.appendChild(t);
     clsTip = t;
@@ -666,7 +676,10 @@
       diff.replaceChildren(diffLine(me.w));
     };
     draw();
-    return { draw, els: [el('h2', tl('lobby.choose_your_orc')), el('div', null, 'gpick', gs), grid, diff, rnd] };
+    const heading = el('h2', tl('lobby.choose_your_orc'));
+    const genderRow = el('div', null, 'gpick', gs);
+    // heading/genderRow/grid/diff let the profile modal lay the pieces out itself; els is the default stack.
+    return { draw, heading, genderRow, grid, diff, els: [heading, genderRow, grid, diff, rnd] };
   }
   function classModal() {
     const bg = el('div', null, 'cls-modal'),
@@ -715,10 +728,15 @@
           close();
         }
       };
+    const picker = classPicker();
+    // Name field with the gender toggle beside it, then the class grid (no random button).
+    const nameRow = el('div', null, 'name-row', [mIn, picker.genderRow]);
     const box = el('div', null, 'cls-box', [
       el('h2', tl('lobby.your_name')),
-      mIn,
-      ...classPicker().els,
+      nameRow,
+      picker.heading,
+      picker.grid,
+      picker.diff,
       btn(tl('lobby.close'), close, 'cls-close'),
     ]);
     bg.appendChild(box);

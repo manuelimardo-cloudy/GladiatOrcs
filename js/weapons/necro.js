@@ -743,7 +743,7 @@ defClass(11, {
       tl('skill.shadow_hook'),
       tl('skill.spectral_projectile_toward_the_cursor_range', [
         NECRO.hook.rng,
-        NECRO.hook.w * 2,
+        f(NECRO.hook.w * 2),
         nr(D(NECRO.hook.damage, NECRO.hook.ap) * sk),
         apTxt(NECRO.hook.ap * sk),
         rt(NECRO.hook.root),
@@ -760,10 +760,6 @@ defClass(11, {
       String(+(NECRO.bolt.sp / BOW.arrow.vel).toFixed(1)).replace('.', I18N.dec),
       String(NECRO.bolt.mp * 100).replace('.', I18N.dec),
       String(+necroCost().toFixed(1)).replace('.', I18N.dec),
-      NECRO.passive.strikes,
-      NECRO.passive.markDur,
-      nr(NECRO.passive.pct * 100),
-      NECRO.passive.minExtra,
     ]),
 });
 defClass(11, { weaponName: 'levelup.necromancer_rod' });
