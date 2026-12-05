@@ -32,6 +32,7 @@ export const STAT_COLUMNS = [
   'crit', // starting crit chance (0.1 = 10 %)
   'armorPerLevel', // armor per level
   'magicResistPerLevel', // magic resist per level
+  'attackMoveSlow', // movement speed reduction while attacking (0.5 = 50 % slower)
 ];
 
 // Columns of one `abilities` entry, in file order.

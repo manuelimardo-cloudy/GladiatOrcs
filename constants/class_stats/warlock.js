@@ -26,6 +26,7 @@ defClassBalance('warlock', {
     0, // crit chance
     0, // armor per level
     0, // magic resist per level
+    0.67, // movement speed reduction while attacking
   ],
   abilities: [
     ['Blood Ball',

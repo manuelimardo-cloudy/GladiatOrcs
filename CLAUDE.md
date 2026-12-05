@@ -49,7 +49,7 @@ Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para e
 `js/ui`, `js/net`, `js/input`, `js/fx`, `js/core`) recorre listas y nunca nombra una clase ni usa `P.w==N`:
 
 - `defClass(w,{...})` (`class_registry.js`): `skill(i)`, `pose`, `attack`, `attackCost`, `busy`, `guard`, `early`, `payHp`, `tips` (tooltips
-  de skills), `basicTip`, `weaponName`, `passive`, `swingVel`... Está documentado arriba de la función.
+  de skills), `basicTip`, `weaponName`, `passive`... Está documentado arriba de la función.
 - `classHooks({end,down,reset,tick,fxTick,lateTick,playerTick})`: ciclo de vida. Nunca agregues una clase a mano a `pDown`, al reset de arena
   ni a los ticks: se registra acá.
 - `defCharge(kind,{...})` (`charge.js`): toda skill que se carga manteniendo la tecla (estado `P.chg`, tick, cancelación por CC, preview, red).

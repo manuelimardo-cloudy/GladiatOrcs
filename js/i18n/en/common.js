@@ -927,6 +927,7 @@ Object.assign(I18N.dict.en,{
  "balance.stat_21": "Crit chance",
  "balance.stat_22": "Armor/level",
  "balance.stat_23": "Magic resist/level",
+ "balance.stat_24": "Move speed reduction while attacking",
  "lobby.at_least_1_player_is_needed": "At least 1 player is needed",
  "lobby.spectators": "👁 Spectators {0}/{1}",
  "lobby.become_spectator": "👁 Become a spectator",

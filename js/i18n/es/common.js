@@ -927,6 +927,7 @@ Object.assign(I18N.dict.es,{
  "balance.stat_21": "Prob. crítico",
  "balance.stat_22": "Armadura/nivel",
  "balance.stat_23": "Resist. mágica/nivel",
+ "balance.stat_24": "Reducción de vel. de movimiento al atacar",
  "lobby.at_least_1_player_is_needed": "Se necesita al menos 1 jugador",
  "lobby.spectators": "👁 Espectadores {0}/{1}",
  "lobby.become_spectator": "👁 Ser espectador",

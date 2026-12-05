@@ -46,7 +46,7 @@
 //                  armor, 'AP' by magic resist), the stat it scales with and supportScaling (heals and shields); weapon
 //                  classes add apRatio to scaling entries
 //   basicAp()      caster classes: AP ratio of their basic attack when it scales with AP
-//   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
+//   onDash()       clean-up when the player dashes
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
 //   offhand        model also held in the other hand; weaponScale: model size; look: fig() flags (pad, hair, punk, shaman)

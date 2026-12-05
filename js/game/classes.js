@@ -102,9 +102,12 @@ const WPN_KIND = CLASS_IDS.map((id) => CLASS_BALANCE[id].kind);
 // Weapon row the engine reads, built from the stats row of class w.
 function weaponRowOf(stats, w) {
   const [, hitsPerSecond, arc, rng, ms, as, sm] = stats;
-  return { arc, rng, cd: TS / hitsPerSecond, ms, as, sm, ...WPN_KIND[w] };
+  const atkSlow = stats[24];
+  return { arc, rng, cd: TS / hitsPerSecond, ms, as, sm, atkSlow, ...WPN_KIND[w] };
 }
 const WPN = CLASSES.map(weaponRowOf);
+// Movement speed multiplier of class w while it is attacking, from its speed reduction stat.
+const attackMoveMult = (w) => Math.max(0, 1 - WPN[w].atkSlow);
 const DIFFICULTY_IDS = ['easy', 'normal', 'hard', 'expert'];
 if (CLASS_DIFFICULTY.length !== CLASSES.length || CLASS_DIFFICULTY.some((d) => !DIFFICULTY_IDS.includes(d))) {
   throw Error(

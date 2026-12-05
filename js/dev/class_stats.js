@@ -44,6 +44,7 @@ const STAT_LABELS = {
   crit: 'Prob. crítico',
   armorPerLevel: 'Armadura/nivel',
   magicResistPerLevel: 'Resist. mágica/nivel',
+  attackMoveSlow: 'Reducción vel. mov. al atacar',
 };
 
 const KIND_LABELS = {

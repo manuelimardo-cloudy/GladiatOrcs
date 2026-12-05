@@ -59,8 +59,6 @@ const CHARACTER = {
   dashCooldown: 4.5,          // seconds to recover one dash bar
   dashTime: 0.20,             // seconds a dash lasts
   dashSpeed: 23,              // dash speed (units per second); distance = dashTime * dashSpeed
-  velOnAttack: 0.33,          // movement speed multiplier while attacking or casting abilities (1 = no penalty)
-  velOnAttackClawsDaggers: 0.63, // same, but only for Claws and Double Daggers (they lose less speed)
   slowLight: 0.75,          // bow arrows and piercing strike (against players)
   slowMedium: 0.5,           // druid orb
 
@@ -85,6 +83,7 @@ const CHARACTER = {
 //  AD      = attack damage at level 1 (what the basic hit deals, before items); for casters, the base of their magic basic
 //  hp/s, mana/s = base health and mana regeneration per second at level 1 (items add on top)
 //  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
+//  atkSlow = share of movement speed lost while attacking (0.67 = 67 % slower, 0 = no penalty)
 // ===== CLASSES: STATS, DIFFICULTY AND ABILITY COOLDOWNS, ONE BLOCK PER CLASS =====
 //  Each class is identified by its id (the key of the block). Adding, moving or deleting a block never renumbers the others.
 //  wire     = the number the class travels as over the network and in logs/replays. NEVER change it once released;

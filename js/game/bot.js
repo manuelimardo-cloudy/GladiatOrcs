@@ -138,7 +138,8 @@ function botGo(me, g, goal, dt) {
     }
   }
   let a = avoid(me, p, PCR, ux, uz, me.side, d, goal);
-  a = stuckDir(me, p, dt, a.x, a.z, CHARACTER.speed * (me.sw > 0 ? 0.3 : 1));
+  const swingMult = me.sw > 0 ? attackMoveMult(me.w) : 1;
+  a = stuckDir(me, p, dt, a.x, a.z, CHARACTER.speed * swingMult);
   const u = steerP(p, PCR, me.side, a.x, a.z);
   me.inp.mv.set(u.x, 0, u.z);
 }

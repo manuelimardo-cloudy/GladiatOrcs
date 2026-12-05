@@ -268,7 +268,6 @@ defCharge('claws', {
   },
 });
 defClass(4, { skill: clawSkill, pose: ['shout', 0, 0] });
-defClass(4, { swingVel: CHARACTER.velOnAttackClawsDaggers });
 // Blocks the basic attack while Rip still has swipes pending; returns true during the channel.
 defClass(4, { noAttack: () => !!P.rg });
 defClass(4, {

@@ -869,7 +869,6 @@ defDamage({
 });
 // Speed multiplier: stealth speed and the malign blade speed bonus.
 defSpeed((pl) => (pl.stl > 0 ? nv(DAGGERS.stealth, 1).vel : 1) * (pl.mvB > 0 ? 1 + nv(DAGGERS.blade, 0).vel : 1));
-defClass(12, { swingVel: CHARACTER.velOnAttackClawsDaggers });
 defStatus({
   fields: { slowD: 0, mal: null },
   holds: ['slowD'],
