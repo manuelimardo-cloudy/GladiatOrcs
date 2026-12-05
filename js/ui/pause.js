@@ -75,7 +75,7 @@ $('pmb').addEventListener('pointerdown', (e) => {
   } else if (a == 'sur' || a == 'rem' || a == 'lob') {
     if (NET.role == 'guest') {
       $('pm').classList.add('h');
-    } else if (paused) {
+    } else if (paused || hostMenuOpen) {
       pause();
     }
     voteRequest(a);
