@@ -34,6 +34,7 @@ const NET_TYPES = new Set([
   'dvn', // host -> guests: cheat announcement
   'bal', // host -> guests: live class balance change
   'succ', // host -> guests: host-migration order
+  'kick', // host -> guest: you were voted out of the room
 ]);
 const NET = {
   role: 'solo', // 'solo' | 'host' | 'guest'
@@ -44,6 +45,7 @@ const NET = {
   conn: null, // guest: connection to the host
   conns: new Map(), // host: slot -> guest connection
   succ: [], // takeover order (slots) when the host is lost
+  kickedNames: new Set(), // host: lowercase names of kicked players, refused until the room closes
   gen: 0, // host-migration generation
   alias: null, // peer retrying to reclaim the room's original id
   started: false, // a match is running
@@ -227,6 +229,9 @@ function hostAccept(conn) {
       if (!seat) {
         return reject('full');
       }
+      if (NET.kickedNames.has(String(m.name || '').trim().toLowerCase())) {
+        return reject('kicked');
+      }
       if (NET.nameTaken && NET.nameTaken(m.name)) {
         return reject('name');
       }
@@ -369,6 +374,8 @@ function netStartWatch() {
   }, 2000);
 }
 function netClose() {
+  NET.kickedNames.clear();
+  voteKickReset();
   balanceDiscard();
   netForget();
   regSet(null);
@@ -442,6 +449,7 @@ function netClose() {
 // nobody could list rooms (v1 ids got stuck like that, hence v2).
 const REG_P = /^(localhost|127\.)/.test(location.hostname) ? 'orcg-dev-reg' : 'orcg-v2-reg',
   REG_N = 3, // directory holder slots
+  REG_JOIN_TIMEOUT = 3000, // ms to wait for a holder slot to answer before trying the next
   REG_STALE = 120000, // ms without a ping before the holder drops a room
   REG = {
     peer: null, // directory peer
@@ -645,11 +653,12 @@ function regNext(p, i) {
 }
 function regJoin(i) {
   const p = (REG.peer = new Peer(netOpts()));
+  // Give up on a silent holder slot quickly so a dead holder costs ~3 s per slot, not 7 s.
   setTimeout(() => {
     if (!(REG.conn && REG.conn.open)) {
       regNext(p, i);
     }
-  }, 7000);
+  }, REG_JOIN_TIMEOUT);
   p.on('open', () => {
     const c = (REG.conn = p.connect(REG_P + i, { reliable: true, serialization: 'json' }));
     const ping = () => {

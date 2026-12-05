@@ -3,6 +3,8 @@
 const tbEsc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const tbHex = (c) => '#' + (c || 0xffffff).toString(16).padStart(6, '0');
 let tabOn = false;
+// Slot whose avatar cell the pointer is on; kept in a variable because renderTab replaces the DOM under the pointer.
+let tabHoverSlot = -1;
 // [icon, class name key] per class; the name is the lobby's translated class name without its icon.
 const TB_WN = [
   ['🪓', 'warrior_axe'],
@@ -57,6 +59,59 @@ function tabPassive(pl, playerIndex) {
   }
   return '<span class="tb-ps" data-passive="' + playerIndex + '">✦ ' + tbEsc(passive.n) + '</span>';
 }
+// Kick-vote button under a guest's or bot's name (online, in a match, with enough voters).
+function tabKickButton(pl) {
+  const canKick = ONLINE() && voteCan() && !pl.gone && voteKickAllowed(pl.slot);
+  if (!canKick) {
+    return '';
+  }
+  const label = tbEsc(tl('score.vote_kick'));
+  return (
+    '<button class="tb-kick" data-kick="' +
+    pl.slot +
+    '" title="' +
+    label +
+    '" aria-label="' +
+    label +
+    '">' +
+    tbEsc(tl('score.kick')) +
+    '</button>'
+  );
+}
+// Applies freshly rendered panel HTML in place. Avatar cells that did not change stay untouched in the DOM so their
+// hover animation is not restarted (moving or recreating a node cancels CSS transitions); the rest is replaced.
+function patchTab(box, html) {
+  const fresh = document.createElement('div');
+  fresh.innerHTML = html;
+  const oldRows = box.querySelectorAll('tbody tr');
+  const newRows = fresh.querySelectorAll('tbody tr');
+  if (!oldRows.length || oldRows.length != newRows.length) {
+    box.innerHTML = html;
+    return;
+  }
+  box.querySelector('.tb-h').replaceChildren(...fresh.querySelector('.tb-h').childNodes);
+  newRows.forEach((newRow, rowIndex) => {
+    const oldRow = oldRows[rowIndex];
+    oldRow.className = newRow.className;
+    newRow.querySelectorAll('td').forEach((newCell, cellIndex) => {
+      const oldCell = oldRow.querySelectorAll('td')[cellIndex];
+      const oldAvatar = oldCell.querySelector('.tb-avc');
+      const newAvatar = newCell.querySelector('.tb-avc');
+      const isSameAvatar =
+        oldAvatar &&
+        newAvatar &&
+        oldAvatar.dataset.slot == newAvatar.dataset.slot &&
+        oldAvatar.innerHTML == newAvatar.innerHTML &&
+        oldAvatar.classList.contains('kickable') == newAvatar.classList.contains('kickable');
+      if (!isSameAvatar) {
+        oldCell.replaceChildren(...newCell.childNodes);
+      }
+    });
+  });
+  for (const avatar of box.querySelectorAll('.tb-avc.kickable')) {
+    avatar.classList.toggle('hov', +avatar.dataset.slot == tabHoverSlot);
+  }
+}
 function renderTab() {
   if (!tabOn) {
     return;
@@ -71,6 +126,7 @@ function renderTab() {
         col = tbHex(ARENA.on ? teamCol(pl.team) : PCOL[pl.slot != null ? pl.slot : i]),
         [ic, wn] = TB_WN[pl.w] || ['⚔️', ''],
         sh = Math.ceil(pl.sh || 0),
+        kickButton = tabKickButton(pl),
         st = pl.gone
           ? '<em class="tb-off">' + tl('score.disconnected') + '</em>'
           : pl.down
@@ -106,7 +162,11 @@ function renderTab() {
         (pl === LP ? 'me' : '') +
         (pl.gone || pl.down ? ' off' : '') +
         '">' +
-        '<td><div class="tb-av" style="border-color:' +
+        '<td><div class="tb-avc' +
+        (kickButton ? ' kickable' : '') +
+        '" data-slot="' +
+        pl.slot +
+        '"><div class="tb-av" style="border-color:' +
         col +
         ';box-shadow:0 0 8px ' +
         col +
@@ -114,7 +174,9 @@ function renderTab() {
         ic +
         '<small>' +
         (pl.fem ? '♀' : '♂') +
-        '</small></div></td>' +
+        '</small></div>' +
+        kickButton +
+        '</div></td>' +
         '<td class="tb-n"><b style="color:' +
         col +
         '">' +
@@ -152,8 +214,11 @@ function renderTab() {
       );
     })
     .join('');
+  // Room code badge, only while in an online room
+  const roomCodeHtml = NET.code ? '<span class="tb-room">' + tl('score.room', [NET.code]) + '</span>' : '';
   const h =
     '<div class="tb-h">' +
+    roomCodeHtml +
     (ARENA.on
       ? '<b>⚔️ Arena</b><span>' + arenaHud() + '</span>'
       : '<b>' +
@@ -186,7 +251,7 @@ function renderTab() {
     rows +
     '</tbody></table>';
   if (box._h !== h) {
-    box.innerHTML = h;
+    patchTab(box, h);
     box._h = h;
   }
 }
@@ -196,6 +261,7 @@ function setTab(on) {
     return;
   }
   tabOn = on;
+  tabHoverSlot = -1;
   $('tab').classList.toggle('h', !on);
   if (!on) {
     hideTip();
@@ -218,6 +284,30 @@ addEventListener('keyup', (e) => {
   }
 });
 addEventListener('blur', () => setTab(false));
+// Hovering an avatar cell with a kick button reveals it (state survives re-renders, see tabHoverSlot).
+$('tab').addEventListener('pointerover', (event) => {
+  const cell = event.target.closest('.tb-avc.kickable');
+  if (cell) {
+    tabHoverSlot = +cell.dataset.slot;
+    cell.classList.add('hov');
+  }
+});
+$('tab').addEventListener('pointerout', (event) => {
+  const cell = event.target.closest('.tb-avc.kickable');
+  if (cell && !cell.contains(event.relatedTarget)) {
+    tabHoverSlot = -1;
+    cell.classList.remove('hov');
+  }
+});
+// Click "Vote kick" on a player's row (the panel ignores the pointer except on these buttons).
+$('tab').addEventListener('pointerdown', (event) => {
+  const button = event.target.closest('.tb-kick');
+  if (!button) {
+    return;
+  }
+  event.stopPropagation();
+  voteRequestKick(+button.dataset.kick);
+});
 // Hover an item icon to see what it is (the panel ignores the pointer except on these icons).
 $('tab').addEventListener('pointerover', (e) => {
   const b = e.target.closest('.tb-it b[data-id]'),

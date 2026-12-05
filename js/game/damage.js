@@ -238,8 +238,9 @@ function defeatCheck() {
   showMsg(lk('msg.defeat', [wave, kills, lk(ONLINE() ? 'msg.tap_to_continue' : 'msg.tap_to_retry')]), 0, 1);
   return true;
 }
-function dropPlayer(slot) {
-  const pl = PL.find((o) => o.slot == slot && !o.bot);
+// Marks a player as gone from the match (disconnect or kick); `includeBots` also lets it remove a bot.
+function dropPlayer(slot, includeBots = false) {
+  const pl = PL.find((o) => o.slot == slot && (includeBots || !o.bot));
   if (!pl || pl.gone) {
     return;
   }
@@ -256,10 +257,12 @@ function dropPlayer(slot) {
     pl.nt.style.display = 'none';
   }
   chargeCancel(pl);
-  showMsg(
-    lk('msg.player_disconnected', [pl.name ? String(pl.name).replace(/[<>&]/g, '') : lk('lobby.a_player')]),
-    2500
-  );
+  if (!pl.bot) {
+    showMsg(
+      lk('msg.player_disconnected', [pl.name ? String(pl.name).replace(/[<>&]/g, '') : lk('lobby.a_player')]),
+      2500
+    );
+  }
   defeatCheck();
   checkShopGo();
 }
