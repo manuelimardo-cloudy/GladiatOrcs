@@ -172,7 +172,7 @@ function firePendingDamage(unit, caster) {
   }
   return pending;
 }
-// Conflagrate: finishes the burn of the picked enemy: it takes the pending burn damage x multiplier + base + AP at
+// Conflagrate: finishes the burn of the picked enemy: it takes the pending burn damage + base + AP at
 // once and the stacks are consumed; the effect depends on the stacks it had: 1 slows, 2 slows more, max stacks stun.
 function fireConflagrate() {
   const target = conflagTarget();
@@ -188,7 +188,7 @@ function fireConflagrate() {
   burst(V(x, 0, z), 0xffd040, 8);
   const pendingDamage = firePendingDamage(target, P);
   target.dots = target.dots.filter((stack) => !(stack.fs && stack.ow === P));
-  const finishDamage = pendingDamage * conflagRow.pendingMult + abilityDmg(conflagRow.base, conflagRow.ap) * skillDmgMult();
+  const finishDamage = pendingDamage + abilityDmg(conflagRow.base, conflagRow.ap) * skillDmgMult();
   hurt(target, finishDamage, false, false);
   if (target.dead) {
     return;
@@ -694,7 +694,6 @@ defClass(6, {
       tl('skill.instant_click_a_burning_enemy', [
         FIRE.conflag.range,
         FIRE.conflag.pick,
-        FIRE.conflag.pendingMult,
         nr(D(FIRE.conflag.base, FIRE.conflag.ap) * sk),
         apTxt(FIRE.conflag.ap * sk),
         nr(FIRE.conflag.slowWith1 * 100),
@@ -727,6 +726,7 @@ defClass(6, {
 });
 defClass(6, { atkMul: () => FIRE.ball.dm });
 defClass(6, { weaponName: 'levelup.fire_staff' });
+defClass(6, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(6, { damageStyle: FIRE_DAMAGE, basicAp: () => FIRE.ball.ap });
 // Passive slot: Firestarter. It has no counter of its own: the stacks live on the enemies.

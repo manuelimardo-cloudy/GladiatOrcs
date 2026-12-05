@@ -866,7 +866,7 @@ const bardSongList = () =>
       const [songName, songDesc] = bardSongText(songIndex);
       return '<b>' + (songIndex + 1) + ' · ' + songName + ':</b> ' + songDesc;
     })
-    .join('<br>');
+    .join('<br><span class="tip-gap"></span>');
 // Tooltip of a skill key while a song is being chosen.
 function bardSongTip(songIndex) {
   const [songName, songDesc] = bardSongText(songIndex);
@@ -1774,6 +1774,7 @@ defClass(16, { basicTip: () => bardBasicText() });
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(16, { damageStyle: BARD_DAMAGE, basicAp: () => BARD.combo.ap });
 defClass(16, { weaponName: 'levelup.bard_guitar' });
+defClass(16, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: free line for the war song while songs are armed; otherwise the leap shows the ally it would pick.
 function bardAimSpec(skillIndex) {

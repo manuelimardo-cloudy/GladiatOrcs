@@ -273,6 +273,7 @@ function arenaDown() {
 function arenaEnd(w, why) {
   state = 'over';
   overT = T;
+  celebrateWin(w);
   tmEnd('end', w);
   SFX.lvlUp();
   const lb = teamLabel(w);

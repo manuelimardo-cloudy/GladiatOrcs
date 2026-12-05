@@ -49,10 +49,14 @@
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
 //   offhand        model also held in the other hand; weaponScale: model size; look: fig() flags (pad, hair, punk, shaman)
+//   forearmGear(o) [{mount, model, scale, hand}] strapped to the off forearm (hand: true = the weapon forearm) at
+//                  GEAR_MOUNTS[mount] (js/anim/gear_mounts.js)
 //   dress(o,up)    adds gear before CLASS_GEAR; coat(g,o,parts): paints the figure before baking
 //   bakeTint(vertex,normal,color,mesh)  tints vertices while baking (also gives userData.skin = the baked meshes)
 //   onMake(g) / figureDone(g,o,leather)  run when the orc figure is made / finished
 //   anim           flags passed to anim() (dual, bow, shield)
+//   twoHanded      holds the weapon with both hands in its idle and walk clips (the female gait keeps the arms)
+//   animSet        weapon family of the animation clips (heavy, shield, dual, bow, spear, caster; see js/anim/clip_registry.js)
 const CLASS_API = [];
 function defClass(w, d) {
   CLASS_API[w] = Object.assign(CLASS_API[w] || {}, d);

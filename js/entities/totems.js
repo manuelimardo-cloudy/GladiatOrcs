@@ -491,14 +491,20 @@ classHooks({ end: totemEnd, down: totemOrphan });
 defClass(1, { skill: totem, pose: ['raise', 'raise', 'raise'] });
 defSpeed((pl) => 1 + totemMs(pl));
 // Arena durability appended to the three totem tooltips (general totem rules are in the passive).
-const totemTip = (c) => (ARENA.on ? tl('skill.arena_totem_health', [totemHits(c, 0)]) : '');
-// Empowered version of a totem (Totemic fury passive), c = its level block.
-const furyTip = (c, text) =>
-  tl('skill.empowered_totem', [
-    text,
-    totemHits(c, 1),
-    ARENA.on ? '' : tl('skill.matters_in_arena'),
-  ]);
+const totemTip = (c) => {
+  if (!ARENA.on) {
+    return '';
+  }
+  return tl('skill.arena_totem_health', [totemHits(c, 0)]);
+};
+// Empowered version of a totem (Totemic fury passive), c = its level block; the hit count only matters in the arena.
+const furyTip = (c, text) => {
+  let arenaText = '';
+  if (ARENA.on) {
+    arenaText = tl('skill.empowered_totem_arena', [totemHits(c, 1)]);
+  }
+  return tl('skill.empowered_totem', [text, arenaText]);
+};
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1, {
   tips: ({ TOTEMS, D, f, apx }) => [
@@ -568,6 +574,16 @@ defClass(1, {
   ],
 });
 defClass(1, { weaponName: 'levelup.shaman_mace' });
+defClass(1, { animSet: 'shield' }); // weapon family of the animation clips
+defClass(1, {
+  // Gear strapped to the off forearm of figure options o: the shield, placed by GEAR_MOUNTS.shaman_shield.
+  forearmGear: (o) => {
+    if (!o.shaman) {
+      return [];
+    }
+    return [{ mount: 'shaman_shield', model: shamanShield(), scale: SHAMAN_SHIELD_SCALE }];
+  },
+});
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(1, { damageStyle: SHAMAN_DAMAGE });
 // Share of pl's basic damage on enemy orcs returned as mana; 0 for other classes.

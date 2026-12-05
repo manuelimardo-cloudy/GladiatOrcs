@@ -142,6 +142,7 @@ function placeBearTrap() {
     armIn: trapRow.armDelay * TS, // time left before it opens
     radius: trapRow.radius, // distance at which it is stepped on
     root: trapRow.root * TS, // root duration
+    lifeLeft: trapRow.duration * TS, // time left before it expires
     ow: P, // owner
   });
   V_('trapset', bearTrapCounter, trapX, trapZ, trapRow.armDelay);
@@ -170,6 +171,12 @@ function bearTrapSnap(trap, e) {
 function bearTrapTick(dt) {
   for (let trapIndex = BEAR_TRAPS.length - 1; trapIndex >= 0; trapIndex--) {
     const trap = BEAR_TRAPS[trapIndex];
+    trap.lifeLeft -= dt;
+    if (trap.lifeLeft <= 0) {
+      V_('trapexpire', trap.id);
+      BEAR_TRAPS.splice(trapIndex, 1);
+      continue;
+    }
     trap.armIn -= dt;
     if (trap.armIn > 0) {
       continue;
@@ -298,19 +305,19 @@ function bowAttack() {
   fireArrow(atkDmg(), 0, 1, 1, BOW.arrow.vel, BOW.arrow.range / BOW.arrow.vel, onHit, onMiss);
   SFX.bowshot();
 }
+// Tooltip arguments of Hunter's Focus: per-stack and maximum attack speed (colored), duration, stacks.
+function huntersFocusTipArgs() {
+  const perStack = BOW.passive.attackSpeed * 100;
+  const maximum = perStack * BOW.passive.maxStacks;
+  return [tipPct(nr(perStack)), BOW.passive.dur, BOW.passive.maxStacks, BOW.trap.focusStacks, tipPct(nr(maximum))];
+}
 // Passive slot: icon, name, description and live stack counter.
 defClass(2, {
   passive: {
     ic: '🎯',
     n: tl('passive.hunters_focus'),
     d: () =>
-      tl('passive.hunters_focus_desc', [
-        nr(BOW.passive.attackSpeed * 100),
-        BOW.passive.dur,
-        BOW.passive.maxStacks,
-        BOW.trap.focusStacks,
-        nr(BOW.passive.attackSpeed * BOW.passive.maxStacks * 100),
-      ]),
+      tl('passive.hunters_focus_desc', huntersFocusTipArgs()),
     st: (pl) => {
       if (!pl.focusStacks) {
         return null;
@@ -335,13 +342,7 @@ defBuffs(59, (buffList) => {
     t: P.focusTimer,
     T: BOW.passive.dur * TS,
     c: '#ffd36a',
-    tip: tl('passive.hunters_focus_desc', [
-      nr(BOW.passive.attackSpeed * 100),
-      BOW.passive.dur,
-      BOW.passive.maxStacks,
-      BOW.trap.focusStacks,
-      nr(BOW.passive.attackSpeed * BOW.passive.maxStacks * 100),
-    ]),
+    tip: tl('passive.hunters_focus_desc', huntersFocusTipArgs()),
   });
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
@@ -352,8 +353,7 @@ defClass(2, {
       tl('skill.area_of_radius_at_the_cursor', [
         f(BOW.rain.radius),
         BOW.rain.max,
-        nr(D(BOW.rain.damage, BOW.rain.ap)),
-        apTxt(BOW.rain.ap),
+        tipDmg(D(BOW.rain.damage, BOW.rain.ap), BOW.rain.ap),
         rt(BOW.rain.dur),
       ]),
     ],
@@ -363,10 +363,9 @@ defClass(2, {
         f(BOW.piercing.cast),
         f(BOW.piercing.range),
         f(BOW.piercing.backJump),
-        nr(D(BOW.piercing.damage, BOW.piercing.ap)),
-        apTxt(BOW.piercing.ap),
+        tipDmg(D(BOW.piercing.damage, BOW.piercing.ap), BOW.piercing.ap),
         nr(BOW.piercing.pillarMult * 100),
-        nr(BOW.piercing.resistIgnore * 100),
+        tipNum(nr(BOW.piercing.resistIgnore * 100) + '%'),
       ]),
     ],
     [
@@ -376,6 +375,7 @@ defClass(2, {
         f(BOW.trap.root),
         BOW.trap.focusStacks,
         BOW.trap.basicCdReduce,
+        f(BOW.trap.duration),
       ]),
     ],
   ],
@@ -391,6 +391,7 @@ defClass(2, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(2, { damageStyle: BOW_DAMAGE });
 defClass(2, { weaponName: 'levelup.hunter_s_bow' });
+defClass(2, { animSet: 'bow' }); // weapon family of the animation clips
 
 // Aim preview: Rain of Arrows is a ground circle. Returns null for other skills (Piercing Arrow casts at once).
 function bowAimSpec(skillIndex) {
@@ -525,6 +526,15 @@ Object.assign(VX, {
     decal('wave', x, z, 2, 0xff6040, { from: 0.2, life: 0.35, alpha: 0.8 });
     spray(x, 0.3, z, 0xd8dce4, 8, 4, { lo: 0.4, hi: 1.4 });
     quake(x, z, 0.12);
+  },
+  // The trap with this id expires unsprung: it disappears without closing.
+  trapexpire(id) {
+    const effect = TRAP_EFFECTS.get(id);
+    if (!effect) {
+      return;
+    }
+    TRAP_EFFECTS.delete(id);
+    effect.life = effect.t;
   },
   // Removes every standing trap at once (new round).
   trapsclear() {

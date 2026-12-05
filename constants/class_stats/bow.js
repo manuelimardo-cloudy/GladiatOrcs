@@ -45,7 +45,7 @@ const BOW = {
   arrow: { vel: 29, range: 20.3, slowDur: 5 },
   rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [140, 160, 180, 200, 220], ap: 3, manaExtra: 10 },
   piercing: { damage: [100, 110, 120, 130, 140], ap: 1.5, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5, backJump: 4, resistIgnore: 0.5 },
-  trap: { armDelay: 1, root: 2, radius: 1.1, focusStacks: 3, basicCdReduce: 1 },
+  trap: { armDelay: 1, root: 2, duration: 20, radius: 1.1, focusStacks: 3, basicCdReduce: 1 },
   passive: { attackSpeed: 0.1, dur: 4, maxStacks: 5 },
 };
 defBalance('BOW', BOW);

@@ -16,6 +16,24 @@ Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambi
    el tooltip entero y corregí el texto, no solo los números.
 4. Antes de dar por terminado: abrí el código de la skill y verificá que cada frase del tooltip sea verdad.
 
+## Regla: estilo de los tooltips (modelo: el arquero, `js/weapons/bow.js` + `js/i18n/*/bow.js`)
+
+Todo tooltip nuevo o modificado (pasiva, skills, golpe básico, buffs que repiten esas descripciones) sigue este estilo en EN y ES:
+1. Lo más conciso y simple posible: frases cortas, un dato por frase, sin relleno ni aclaraciones de lo obvio. Se resume la
+   redacción, nunca la mecánica (duraciones, condiciones, qué cancela qué, a quién afecta).
+2. Párrafos separados con `<br><span class="tip-gap"></span>` (cómo se lanza/qué hace · efecto secundario o condición · bonus o
+   sinergia). Nunca un bloque de texto corrido.
+3. Colores: todo daño va como `<b>{n}</b>` seguido del ratio coloreado de `apTxt(...)` (AP violeta, AD rojo; `supportTxt`/`apx` para
+   curas y escudos). Los porcentajes de stats ofensivos van como `<b class="tip-ad">+{n}%</b>` (`tip-ap` si escalan con AP); los
+   demás números relevantes en `<b>`. Solo clases CSS existentes (`tip-ad`, `tip-ap`, `tip-gap`, `tip-now`, `tip-val`).
+4. Espaciado: espacios simples, unidad separada del número ("2 s", "3 meters"), nada pegado a los `<b>`, sin espacio antes de
+   signos de puntuación.
+5. Un helper por cada valor que se muestra: el marcado (`<b>`, `tip-ad`/`tip-ap`, ratio) NUNCA se escribe en los textos de
+   `js/i18n/*`; el código de la clase pasa el valor ya formateado con los helpers de `js/ui/pause.js`: `tipDmg(daño, ratio)` (daño + ratio
+   coloreado), `tipPct(porcentaje, 'AD'|'AP')` (stat ofensivo coloreado), `tipNum(valor)` (número relevante), más `apTxt`/`supportTxt`.
+   Si un valor modificado no encaja en ninguno, creá un helper nuevo ahí mismo en vez de escribir HTML en el texto. Si el mismo valor
+   se muestra en varios lugares (pasiva y buff, por ejemplo), una función `<clase>TipArgs()` arma los argumentos una sola vez.
+
 ## Regla: todo hechizo nuevo o modificado va en los menús de balance
 
 Al agregar o cambiar un hechizo/skill (en el mismo cambio que el tooltip, siempre):
@@ -116,6 +134,28 @@ Todo texto que ve el jugador (tooltips, UI, mensajes, HTML estático) existe en 
    id: `item.<id>.name|text|active` y `shop_cat.<catId>` (si cambiás un texto en `constants/shop.js`, actualizá esas claves).
 7. Lo que el host manda a los invitados (`showMsg`, `pop`) va como `lk('clave',[args])`, no como `tl(...)`: cada cliente lo
    traduce a su idioma al mostrarlo.
+
+## Regla: animaciones de los orcos (clips)
+
+Los orcos se animan con clips retargeteados desde Mixamo (`js/anim/animator.js`, `animOrc`), y lo que no tiene clip cae al
+procedural de `anim()` (`js/entities/animation.js`) con fade. Enemigos, clones y esqueletos siguen usando solo `anim()`.
+- Los clips (`js/anim/clips/<family>_<m|f>_<action>.js`) y `js/anim/clip_manifest.js` los genera el anim lab (`?animlab=1`, con `yarn dev`
+  para "Save to project"). Nunca se editan a mano: se reconvierten desde el FBX.
+- Los FBX originales van en `anim_src/` (ignorado por git): la licencia de Mixamo no permite redistribuirlos.
+- La familia de cada clase es `defClass(w, { animSet })` en su archivo; acciones y búsqueda de clips en `js/anim/clip_registry.js`.
+  Un clip se busca por clase (`<idClase>_m_attack_1`), después por familia (`heavy_m_attack_1`) y después en `common`.
+- Posado a mano: en el lab, "open a recipe clip" + "Pose mode". Clic en una articulación del orco, girarla con el gizmo
+  (cada cambio pone una key en el frame del cursor; una sola key vale para todo el clip) y "Save pose". Las keys van a
+  `js/dev/anim_poses.js` y la posición del equipo atado al antebrazo (`defClass(w,{forearmGear})`, p. ej. el escudo del chamán)
+  va a `js/anim/gear_mounts.js`. Los dos los genera el lab: no se editan a mano. Los builds de recetas reaplican las keys.
+- Armas a dos manos: la receta lleva `twoHanded: true`. El lab resuelve los brazos con IK, así que los dos puños van sobre
+  el mango y el arma apunta como la hoja de Mixamo (suelta la mano donde Mixamo separa las manos). Casts, hit y death también
+  generan `<prefijo>_f_<acción>` sobre la orca; los ataques no: la orca usa el clip `_m_`. No se ponen keys de brazos en Pose mode a esos clips salvo para retocar,
+  y la clase declara `defClass(w, { twoHanded: true })` para que la caminata femenina no le abra los brazos.
+- Qué FBX usa cada clip, y sus retoques (espejo, recorte, velocidad, posturas), van en las recetas de `js/dev/anim_recipes.js`.
+  Para regenerar todo: `?animlab=1&recipes=1&save=1` con el servidor de desarrollo. Por defecto el lab endereza el torso
+  (las guardias de Mixamo se inclinan 20–35°), gira el torso al frente en idle/walk/run (las guardias de combate lo giran
+  30–60°) y recorta ataques y casts alrededor del golpe.
 
 ## REGLAS OBLIGATORIAS DE ASSETS (aplican a toda persona e IA que use Claude CLI)
 

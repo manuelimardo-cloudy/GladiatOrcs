@@ -631,10 +631,10 @@ defClass(7, {
       String(ALC.basic.r).replace('.', I18N.dec),
       String(+(ALC.passive.slow * 100).toFixed(2)).replace('.', I18N.dec),
       ALC.passive.dur,
-      ALC.passive.stunStacks,
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });
+defClass(7, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(7, { damageStyle: ALCHEMY_DAMAGE, basicAp: () => ALC.basic.ap });
 

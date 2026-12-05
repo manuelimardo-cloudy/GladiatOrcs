@@ -352,6 +352,9 @@ const DEV_LOCAL = {
   sounds() {
     soundMixToggle();
   },
+  animLab() {
+    animLabOpen();
+  },
 };
 const DEV_TOG = ['god', 'noCd', 'mana', 'passive'];
 
@@ -495,6 +498,7 @@ function devBuild() {
     b('lang', tl('dev.language')) +
     b('balance', tl('balance.title')) +
     b('sounds', tl('sound_mix.title')) +
+    b('animLab', tl('dev.anim_lab')) +
     '</fieldset>' +
     '<fieldset><legend>' +
     tl('dev.flow') +

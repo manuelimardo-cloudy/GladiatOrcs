@@ -630,13 +630,13 @@ defClass(10, {
       nr(ICE.ball.slow * 100),
       ICE.ball.stacks,
       ICE.ball.slowDur,
-      nr(ICE.passive * 100),
       String(ICE.ball.mp * 100).replace('.', I18N.dec),
       String(+iceCost().toFixed(1)).replace('.', I18N.dec),
     ]),
 });
 defClass(10, { atkMul: () => ICE.ball.dm });
 defClass(10, { weaponName: 'levelup.ice_staff' });
+defClass(10, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(10, { damageStyle: ICE_DAMAGE, basicAp: () => ICE.ball.ap });
 

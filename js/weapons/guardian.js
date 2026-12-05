@@ -835,6 +835,7 @@ defClass(5, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(5, { damageStyle: GUARDIAN_DAMAGE });
 defClass(5, { weaponName: 'levelup.guardian_shield' });
+defClass(5, { animSet: 'shield' }); // weapon family of the animation clips
 
 // Aim preview: the cone and dash of the shield bash. Returns null for the other skills.
 function guardianAimSpec(skillIndex) {

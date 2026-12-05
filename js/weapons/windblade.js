@@ -1413,15 +1413,14 @@ defClass(15, {
       WINDBLADE.bleed.dur,
       nr(WINDBLADE.bleed.healOrc * 100),
       nr(WINDBLADE.bleed.healMonster * 100),
-      dec((P.ap || 0) * WINDBLADE.passive.apVel * 100),
-      dec(windStealAmount() * 100),
-      WINDBLADE.passive.stealDur,
     ]);
   },
 });
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(15, { damageStyle: WINDBLADE_DAMAGE });
 defClass(15, { weaponName: 'levelup.windblade_master' });
+defClass(15, { animSet: 'heavy' }); // weapon family of the animation clips
+defClass(15, { twoHanded: true }); // both hands on the weapon in idle and walk
 
 // Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.
 function windbladeAimSpec(skillIndex) {

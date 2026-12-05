@@ -685,6 +685,7 @@ function waveTick(dt) {
       if (wave >= TOTAL_WAVES) {
         state = 'over';
         overT = T;
+        celebrateWin(null);
         tmEnd('win');
         showMsg(
           lk('msg.victory', [TOTAL_WAVES, kills, lk(ONLINE() ? 'msg.tap_to_continue' : 'msg.tap_to_play_again')]),

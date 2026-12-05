@@ -601,6 +601,7 @@ defClass(9, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(9, { damageStyle: SPEAR_DAMAGE });
 defClass(9, { weaponName: 'levelup.two_handed_spear' });
+defClass(9, { animSet: 'spear' }); // weapon family of the animation clips
 
 // Aim preview: the lunge is a line with a dash, the multi-thrust is a cone. Returns null for the last skill.
 function spearAimSpec(skillIndex) {

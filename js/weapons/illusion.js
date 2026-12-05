@@ -1065,7 +1065,6 @@ defClass(13, {
         nr(ILLUSION.clone.dm * 100),
         Math.round(ILLUSION.clone.manaMover),
         Math.round(MC_LV[13][0][lv - 1]),
-        f(ILLUSION.clone.strikeVel),
         f(ILLUSION.clone.strikeWidth),
         f(ILLUSION.clone.strikeRadius),
         nr((ILLUSION.clone.strike + scaleAdd(ILLUSION.clone.strikeAp, 's0')) * sk),
@@ -1120,6 +1119,7 @@ defClass(13, {
     ]),
 });
 defClass(13, { weaponName: 'levelup.illusion_orb' });
+defClass(13, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(13, { damageStyle: ILLUSION_DAMAGE, basicAp: () => ILLUSION.cut.ap });
 
@@ -1179,6 +1179,10 @@ defClass(13, {
   cost: illusionSkillCost,
   glow: illusionButtonGlow,
   tipAlt: illusionSwapTip,
+});
+// The orb floats over the palm of the weapon hand, placed by GEAR_MOUNTS.illusion_orb. Returns the gear list.
+defClass(13, {
+  forearmGear: () => [{ mount: 'illusion_orb', model: illusionOrbModel(), scale: 1, hand: true }],
 });
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
 defBuffs(13, (buffList, formatSeconds, formatOne) => {

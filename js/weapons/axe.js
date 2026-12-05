@@ -185,6 +185,8 @@ defClass(0, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(0, { damageStyle: AXE_DAMAGE });
 defClass(0, { weaponName: 'levelup.warrior_axe' });
+defClass(0, { animSet: 'heavy' }); // weapon family of the animation clips
+defClass(0, { twoHanded: true }); // both hands on the weapon in idle and walk
 
 // Figure: berserker look (shoulder pads).
 defClass(0, {

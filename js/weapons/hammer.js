@@ -573,6 +573,8 @@ defClass(8, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(8, { damageStyle: HAMMER_DAMAGE });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
+defClass(8, { animSet: 'heavy' }); // weapon family of the animation clips
+defClass(8, { twoHanded: true }); // both hands on the weapon in idle and walk
 
 // Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.
 function hammerAimSpec(skillIndex) {

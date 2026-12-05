@@ -1701,6 +1701,7 @@ defClass(MUD_WEAPON, { basicTip: () => mudBasicText() }); // basic attack toolti
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(MUD_WEAPON, { damageStyle: MUD_DAMAGE, basicAp: () => MUD.basic.ap });
 defClass(MUD_WEAPON, { weaponName: 'levelup.mud_cultist' }); // i18n key of the class name
+defClass(MUD_WEAPON, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: the path of the rolling Dirt Charge ball. Returns null for the other skills.
 function mudAimSpec(skillIndex) {

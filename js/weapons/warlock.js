@@ -915,7 +915,7 @@ const FEAR_FACE = new THREE.Sprite(
 );
 noMip(FEAR_FACE.material.map);
 FEAR_FACE.renderOrder = 20;
-// Floating grimoire, tattoos that light up and the channel / leap look.
+// Grimoire on the palm, tattoos that light up and the channel / leap look.
 function warlockPlayerFx(player, dt) {
   let view = WARLOCK_VISUALS.get(player);
   if (!view) {
@@ -924,7 +924,6 @@ function warlockPlayerFx(player, dt) {
     player.g.traverse((part) => {
       if (part.userData.book) {
         view.book = part;
-        view.by = part.position.y;
       }
       if (part.userData.tat) {
         part.material = view.tat;
@@ -951,8 +950,7 @@ function warlockPlayerFx(player, dt) {
   const tattooHeat = warlockTattooHeat(view, isAlive, isLeaping, channelProgress, seconds);
   view.tat.color.copy(TAT_DIM).lerp(TAT_HOT, tattooHeat);
   if (view.book) {
-    view.book.position.y = view.by + Math.sin(seconds * 2.6) * 0.1;
-    view.book.rotation.z = Math.sin(seconds * 1.7) * 0.12;
+    view.book.rotation.z = Math.sin(seconds * 1.7) * 0.05; // rests on the palm, rocking a little
     if (view.pages) {
       view.pages.forEach((page, pageIndex) => {
         const flutterSpeed = channelProgress ? 22 : 3;
@@ -1693,16 +1691,10 @@ defClass(14, {
   ],
 });
 defClass(14, {
-  basicTip: () =>
-    tl('levelup.throws_a_blood_ball_toward_the', [
-      WARLOCK.orb.range,
-      nr(warlockCurseDamage()),
-      apTxt(WARLOCK.curse.ap, 'p'),
-      WARLOCK.curse.dur,
-      WARLOCK.curse.max,
-    ]),
+  basicTip: () => tl('levelup.throws_a_blood_ball_toward_the', [WARLOCK.orb.range]),
 });
 defClass(14, { weaponName: 'levelup.warlock_s_book' });
+defClass(14, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(14, { damageStyle: WARLOCK_DAMAGE, basicAp: () => WARLOCK.orb.ap });
 
@@ -1731,6 +1723,10 @@ function warlockBotShouldSkip(bot, skillIndex, target) {
   return isDetonation && !targetIsWellCursed;
 }
 
+// The grimoire rests open on the palm of the weapon hand, placed by GEAR_MOUNTS.warlock_book. Returns the gear list.
+defClass(14, {
+  forearmGear: () => [{ mount: 'warlock_book', model: warlockGrimoireModel(), scale: 1, hand: true }],
+});
 defClass(14, {
   mesh: 19,
   noMana: 1,

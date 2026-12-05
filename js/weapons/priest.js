@@ -1670,6 +1670,7 @@ defClass(PRIEST_WEAPON, { basicTip: () => priestBasicText() });
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(PRIEST_WEAPON, { damageStyle: PRIEST_DAMAGE, basicAp: () => PRIEST.basic.ap });
 defClass(PRIEST_WEAPON, { weaponName: 'levelup.priest_staff' });
+defClass(PRIEST_WEAPON, { animSet: 'caster' }); // weapon family of the animation clips
 
 // Aim preview: skills 1 and 2 charge on press (own preview, see charge.js; flags drive the touch drag); nova is a ground circle.
 function priestAimSpec(skillIndex) {

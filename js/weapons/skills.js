@@ -787,6 +787,7 @@ defClass(3, {
     ]),
 });
 defClass(3, { weaponName: 'levelup.druid_staff' });
+defClass(3, { animSet: 'caster' }); // weapon family of the animation clips
 // Damage type and scaling of each source, and the AP ratio of the caster basic attack.
 defClass(3, { damageStyle: DRUID_DAMAGE, basicAp: () => DRUID.basic.ap });
 
