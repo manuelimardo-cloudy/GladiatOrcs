@@ -85,18 +85,26 @@ function upstreamDistance() {
   return { ahead, behind };
 }
 
-// Pulls the latest from the upstream (fast-forward only); throws if local and remote diverged.
+// Rebases onto the upstream; if the rebase conflicts it is aborted so the repo is left as it was.
+function rebaseOntoUpstream() {
+  try {
+    git(['pull', '--rebase', '--quiet']);
+  } catch (error) {
+    gitOrNull(['rebase', '--abort']);
+    throw Error('could not rebase your local commits onto the remote (conflicts); run `git pull --rebase` and resolve them first');
+  }
+}
+
+// Pulls the latest from the upstream (fast-forward, or rebasing local commits that are not pushed yet).
 function pullLatest() {
   const distance = upstreamDistance();
   if (!distance) {
     return;
   }
-  if (distance.behind > 0 && distance.ahead > 0) {
-    throw Error('local and remote branches diverged (' + distance.ahead + ' ahead, ' + distance.behind + ' behind); pull or rebase first');
-  }
   if (distance.behind > 0) {
-    git(['merge', '--ff-only', '@{u}']);
-    console.log('Pulled ' + distance.behind + ' commit(s) from the remote.');
+    rebaseOntoUpstream();
+    const rebasedNote = distance.ahead > 0 ? ' (rebased ' + distance.ahead + ' local commit(s) on top)' : '';
+    console.log('Pulled ' + distance.behind + ' commit(s) from the remote' + rebasedNote + '.');
   }
   if (distance.ahead > 0) {
     console.log('Note: ' + distance.ahead + ' local commit(s) not yet pushed will be pushed too.');
@@ -138,7 +146,7 @@ export function releaseWithChanges({ applyChanges, bumpKind, shouldPush, commitT
   const version = nextVersion(readVersion(), bumpKind);
   const tagName = 'v' + version;
   assertTagIsFree(tagName, shouldPush);
-  let hasCommitted = false;
+  const baseCommit = git(['rev-parse', 'HEAD']);
   try {
     const { files, summary } = applyChanges();
     if (!files.length) {
@@ -147,20 +155,27 @@ export function releaseWithChanges({ applyChanges, bumpKind, shouldPush, commitT
     writeVersion(version);
     git(['add', '--', ...files, VERSION_PATH_IN_REPO]);
     git(['commit', '-m', commitTitle + ' (' + tagName + ')', '-m', summary.join('\n')]);
-    hasCommitted = true;
     git(['tag', '-a', tagName, '-m', 'Version ' + version]);
     if (shouldPush) {
       pushRelease(branchName, tagName);
     }
     return { version, tagName, pushed: shouldPush };
   } catch (error) {
-    if (hasCommitted) {
-      console.error('\nThe changes are committed locally but the release did not finish.');
-      console.error('Check `git log -1` and `git tag`; once fixed, push with: git push origin HEAD --follow-tags');
-    } else {
-      // The tree was clean before, so this only discards what the import wrote.
-      git(['reset', '--hard', 'HEAD']);
-    }
+    rollBackRelease(baseCommit, tagName, shouldPush);
     throw error;
   }
+}
+
+// Undoes a failed release (import files, version bump, commit, tag) so the repo is back at `baseCommit`.
+// The tree was clean before, so the reset only discards what the release wrote. If the tag did reach the
+// remote the release counts as done there, so nothing is undone.
+function rollBackRelease(baseCommit, tagName, shouldPush) {
+  const isOnRemote = shouldPush && gitOrNull(['ls-remote', '--tags', 'origin', 'refs/tags/' + tagName]);
+  if (isOnRemote) {
+    console.error('\nThe release ' + tagName + ' did reach the remote, so it was kept. Check `git log -1`.');
+    return;
+  }
+  gitOrNull(['tag', '-d', tagName]);
+  git(['reset', '--hard', baseCommit]);
+  console.error('\nThe release failed: no version was bumped (still ' + readVersion() + '), no tag was created and nothing was pushed.');
 }
