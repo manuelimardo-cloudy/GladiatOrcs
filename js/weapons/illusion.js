@@ -287,7 +287,7 @@ function cloneRun(dt) {
 }
 // True while pl can recast Magic Nova to swap places with the twin (once per nova).
 const canSwap = (pl) => pl.nvT > 0 && !!pl.nvSw && cloneOn(pl);
-// Swaps P with the twin (a travelling twin is taken where it is now) and bursts a pink nova around P's new spot.
+// Swaps P with the twin (a travelling twin is taken where it is now) and bursts a pink nova on both new spots; they stack.
 function novaSwap() {
   const novaRow = nv(ILLUSION.nova, 2);
   const twinSpot = P.cmv ? cloneAt(P.cmv, P.cmv.s) : { x: P.clx, z: P.clz };
@@ -304,6 +304,7 @@ function novaSwap() {
   SFX.illuhit();
   const damage = (novaRow.swapDamage + scaleAdd(novaRow.swapAp, 's2')) * skillDmgMult();
   eachE(P.p.x, P.p.z, novaRow.swapRadius, (enemy) => hurt(enemy, damage), true);
+  eachE(P.clx, P.clz, novaRow.swapRadius, (enemy) => hurt(enemy, damage), true);
 }
 // Casts skill `skillIndex` (0 soul twin, 1 shooting star, 2 magic nova) for P.
 function illuSkill(skillIndex) {
@@ -1009,6 +1010,8 @@ Object.assign(VX, {
     bolt(newX, 1.1, newZ, twinX, 1.1, twinZ, PINK_LIGHT, { n: 8, jit: 0.3, w: 0.12, life: 0.25 });
     explosion(newX, newZ, radius, PINK, PINK_LIGHT);
     decal('wave', newX, newZ, radius, PINK, { from: 0.1, life: 0.5 });
+    explosion(twinX, twinZ, radius, PINK, PINK_LIGHT);
+    decal('wave', twinX, twinZ, radius, PINK, { from: 0.1, life: 0.5 });
     pillar(twinX, twinZ, PINK, { r: 0.8, h: 4, life: 0.5 });
     puff(twinX, twinZ, 0.9, PINK_DARK, 12);
   },

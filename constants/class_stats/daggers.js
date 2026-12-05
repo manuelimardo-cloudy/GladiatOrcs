@@ -14,16 +14,16 @@ defClassBalance('daggers', {
     41.5, // health per level
     40, // mana per level
     7.149, // AD per level
-    60.8, // AD
+    55.8, // AD
     5, // health regen
     4.2, // mana regen
     1.15, // health regen per level
     1.3, // mana regen per level
-    16, // armor
+    15, // armor
     16, // magic resist
     50, // ability power
     5, // ability power per level
-    0.25, // crit chance
+    0.05, // crit chance
     1, // armor per level
     2, // magic resist per level
     0.22, // movement speed reduction while attacking
@@ -52,11 +52,11 @@ const DAGGERS = {
     apSlow: 0.001,
     slowDur: 1.5,
   },
-  blade: { range: 14, width: 0.28, dur: 10, vel: 0.2, slow: 0.75, healthMax: [0.2, 0.2, 0.225, 0.225, 0.25], ap: 0.7, damageDur: 7, pulses: 10 },
-  stealth: { dur: 7.5, sinDamage: 5, vel: 0.65, attack: [3.5, 4, 4.5, 5, 5.5], power: 2,
+  blade: { range: 14, width: 0.28, dur: 10, vel: 0.2, slow: 0.75, healthMax: [0.2, 0.2, 0.225, 0.225, 0.25], ap: 0.26, damageDur: 7, pulses: 10 },
+  stealth: { dur: 7.5, sinDamage: 5, vel: 0.65, attack: [3, 3.5, 4, 4.5, 5], power: 2,
     heal: [0.122, 0.1373, 0.1525, 0.1678, 0.183], apHeal: 0.001, healDur: 4 },
   manaBack: { missing: 0.45, dur: 5 },
-  slash: { range: 7, width: 0.8, channel: 0.2, markDur: 5, expiredShare: 0.5, damage: [69.6, 87, 98.6, 110.2, 133.4], ap: 2 },
+  slash: { range: 7, width: 0.49, channel: 0.21, markDur: 2.5, expiredShare: 1.4, damage: [79.6, 90, 105, 115, 133.4], ap: 1 },
 };
 defBalance('DAGGERS', DAGGERS, ['blade', 'stealth', 'slash']);
 const DAGGERS_DAMAGE = {
