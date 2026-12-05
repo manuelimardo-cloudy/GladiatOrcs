@@ -55,6 +55,7 @@
     host: tl('lobby.the_host_closed_the_room'),
     timeout: tl('lobby.lost_connection_to_the_host'),
     name: tl('lobby.name_already_in_use_in_the'),
+    kicked: tl('lobby.you_were_kicked'),
   };
   const me = { name: loadName(), fem: 0, w: 0, ready: false, team: 0, spec: 0 };
   let live = false,
@@ -2245,9 +2246,24 @@
       toRoom();
     } else if (m.t == 'bye' && NET.role == 'guest') {
       NET.on.closed('host', true);
+    } else if (m.t == 'kick' && NET.role == 'guest') {
+      kickedOut();
     }
   };
   // Host lost: if a successor order is known, the room moves on (see netMigrate in net.js) instead of closing.
+  // Guest: the room voted us out; leave without trying to migrate to another host.
+  function kickedOut() {
+    live = false;
+    netClose();
+    players = [];
+    chat = [];
+    me.ready = false;
+    showMenu(true);
+    if (typeof onHostPause == 'function') {
+      onHostPause(0);
+    }
+    msgScreen(WHY.kicked);
+  }
   let migrating = false;
   function migrateRoom(left) {
     migrating = true;
@@ -2405,6 +2421,11 @@
     players = players.filter((p) => p !== b);
     pubLobby();
     return b.name + ' quitada';
+  };
+  // Host: removes a bot from the room's player list (used by the kick vote, also mid-match).
+  window.lobbyDropBot = (slot) => {
+    players = players.filter((p) => !(p.bot && p.slot == slot));
+    pubLobby();
   };
   window.remakeNow = () => {
     if (NET.role != 'host' || !NET.started) {
