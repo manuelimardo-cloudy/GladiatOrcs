@@ -85,6 +85,8 @@ const voteSlots = (tm) =>
 // Arena surrender: FFA needs no vote (just a confirm); in teams only the surrendering player's team votes.
 const voteFFA = () => ARENA.on && ARENA.mode == 1,
   voteTeamed = (k) => k == 'sur' && ARENA.on && ARENA.mode != 1;
+// Online FFA with exactly two players (a duel): surrendering ends the match for both, back to the lobby.
+const voteIsDuel = () => ONLINE() && voteFFA() && PL.filter((p) => !p.gone).length == 2;
 const voteCan = () => (state == 'play' || state == 'rest' || state == 'shop') && !REPLAY.on;
 function voteUI() {
   if (VOTE.view) {
@@ -292,7 +294,14 @@ function voteHostRecv(slot, m) {
   if (!rl(slot, 'vote', 2, 3)) {
     return;
   }
-  if (m.a == 'sur' || m.a == 'rem' || m.a == 'lob') {
+  if (m.a == 'sur' && voteFFA() && !voteIsDuel() && voteCan() && voteSlots().includes(slot)) {
+    // FFA with 3+ players: only the surrendering guest leaves, for the lobby
+    surrenderToRoom(slot);
+  } else if (m.a == 'sur' && voteIsDuel() && voteCan() && voteSlots().includes(slot)) {
+    // Duel surrender needs no vote
+    showMsg(lk(VT_DONE.sur), 1800);
+    backToRoom();
+  } else if (m.a == 'sur' || m.a == 'rem' || m.a == 'lob') {
     voteOpen(m.a, slot);
   } else if (m.a == 'kick') {
     voteOpen('kick', slot, m.s);
@@ -350,6 +359,19 @@ function voteRequest(k) {
     return showMsg(lk('vote.already_in_progress'), 1800);
   }
   if (k == 'sur' && voteFFA()) {
+    if (ONLINE()) {
+      if (!confirm(tl('vote.confirm_surrender_lobby'))) {
+        return;
+      }
+      if (NET.role != 'host') {
+        netSend(NET.conn, { t: 'vote', a: 'sur' });
+        return;
+      }
+      // The host owns the match: its surrender ends it for everyone
+      showMsg(lk(VT_DONE.sur), 1800);
+      backToRoom();
+      return;
+    }
     if (confirm(tl('vote.confirm_surrender'))) {
       showMenu();
     }

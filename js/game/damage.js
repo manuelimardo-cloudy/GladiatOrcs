@@ -72,6 +72,17 @@ function gain1(x) {
     }
   }
 }
+// Damage a supply crate takes from the current hit: an ability breaks it outright, a basic hit takes half its health
+// (always 2 basic hits), and anything else (passives, items, damage over time) does nothing.
+function crateDamage(crate, isDot) {
+  if (/^s\d/.test(TSRC || '')) {
+    return crate.hp;
+  }
+  if (isDot || (TSRC && TSRC != 'b')) {
+    return 0;
+  }
+  return crate.max / 2 + 1e-6;
+}
 // P damages enemy e by d. isDot: damage over time (green number, no impact). Direct hits can crit unless canCrit is false.
 function hurt(e, d, isDot = false, canCrit = true) {
   const crit = canCrit && !isDot && Math.random() < (P.crit || 0);
@@ -96,6 +107,12 @@ function hurt(e, d, isDot = false, canCrit = true) {
     d *= NPC_ABILITIES.bruteFury.damageReceived;
   }
   d *= outMult(P, e, isDot);
+  if (e.t.crate) {
+    d = crateDamage(e, isDot);
+    if (d <= 0) {
+      return;
+    }
+  }
   if (!SKHIT) {
     necroFocus(e);
   }
