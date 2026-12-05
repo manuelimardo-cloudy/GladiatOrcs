@@ -234,15 +234,37 @@ function tipD() {
     : tl('levelup.passive_this_character_has_no_passive', [rt(CHARACTER.dashCooldown / (1 + (P.stR || 0)))]);
 }
 const TP = $('tip');
+// Skill button under the mouse (null = none) and whether its open tooltip is the alternate one.
+let hoveredSkill = null;
+let hoveredAlternate = false;
+// Redraws the open skill tooltip when the acting player's alternate tooltip appears or goes away.
+function refreshSkillTip() {
+  if (hoveredSkill === null) {
+    return;
+  }
+  const isAlternate = classAlternateTip(P.w, hoveredSkill) !== null;
+  if (isAlternate === hoveredAlternate) {
+    return;
+  }
+  hoveredAlternate = isAlternate;
+  showTipAt($('s' + hoveredSkill), tipS2(hoveredSkill));
+}
 [0, 1, 2, 3, 4].forEach((i) => {
   const b = $('s' + i);
   b.addEventListener('pointerenter', (e) => {
     if (e.pointerType == 'mouse') {
-      withP(viewPl(), () => showTipAt(b, i == 4 ? tipB() : i == 3 ? tipD() : tipS2(i)));
+      withP(viewPl(), () => {
+        if (i < 3) {
+          hoveredSkill = i;
+          hoveredAlternate = classAlternateTip(P.w, i) !== null;
+        }
+        showTipAt(b, i == 4 ? tipB() : i == 3 ? tipD() : tipS2(i));
+      });
     }
   });
   b.addEventListener('pointerleave', (e) => {
     if (e.pointerType == 'mouse') {
+      hoveredSkill = null;
       hideTip();
     }
   });

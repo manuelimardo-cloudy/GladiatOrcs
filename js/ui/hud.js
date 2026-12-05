@@ -39,6 +39,7 @@ function hud() {
   renderInv();
   goldHud();
   withP(who, hudPlayer);
+  withP(who, refreshSkillTip);
   renderTab();
   mmDraw();
   txt($('wave'), ARENA.on ? arenaHud() : tl('hud.wave', [wave]));
@@ -91,7 +92,9 @@ function hudPlayer() {
     css($('s3'), 'borderColor', s ? '#f5d58a' : '');
   }
   for (let i = 0; i < 3; i++) {
-    pct(under(i), 'height', P.cd[i] / (P.cmx[i] || CDM[i]));
+    // A skill usable during its cooldown shows no cooldown shade.
+    const isCooldownFree = classApi(P.w).cdFree?.(i);
+    pct(under(i), 'height', isCooldownFree ? 0 : P.cd[i] / (P.cmx[i] || CDM[i]));
     txt($('s' + i).querySelector('em'), mtxt(P.w, i, P.up[i]));
     css($('s' + i), 'opacity', skillButtonOpacity(i));
     const lv = '' + (P.up[i] | 0),

@@ -601,6 +601,7 @@ const ME_N = [
     'mkT',
     'mkDmg',
     'nvT',
+    'nvSw',
     'fearT',
     'wbN',
     'wbBT',

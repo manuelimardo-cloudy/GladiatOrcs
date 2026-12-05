@@ -47,6 +47,7 @@ const ILLUSION = {
     strike: [185, 210, 240, 268, 290], strikeAp: 1.8, strikeWidth: 1.5, strikeRadius: 2.8, manaOrc: 0.08, strikeVel: 20,
     shield: [130, 190, 250, 300, 350], shieldAp: 0.8, shieldDur: 6 },
   star: { damage: [168, 188, 228, 268, 300], ap: 1, range: 14, vel: 45, radius: 2.5, extra: 0.10, dur: 8, max: 4, mana: 0.15 },
-  nova: { damage: [145, 165, 185, 205, 250], ap: 1.7, radius: 5, dur: 5, tick: 0.45, heal: 0.2, apHeal: 0.3, mana: 0.10 },
+  nova: { damage: [145, 165, 185, 205, 250], ap: 1.7, radius: 5, dur: 5, tick: 0.45, heal: 0.2, apHeal: 0.3, mana: 0.10,
+    swapDamage: [20, 30, 40, 50, 60], swapAp: 0.3, swapRadius: 5 },
 };
 defBalance('ILLUSION', ILLUSION, ['clone', 'star', 'nova']);

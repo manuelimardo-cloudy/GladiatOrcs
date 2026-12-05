@@ -25,7 +25,7 @@
 //   altKit(pl)     'skill_short.*' keys replacing the three skill labels while pl has an alternate button set (null = normal)
 //   aim(i)         aim preview spec of skill i (see aimSpec in js/input/aim.js) or null; runs with P = local player
 //   basicAim()     aim spec of the basic attack when it lands on the cursor (touch controls)
-//   tipAlt(i)      tooltip of skill i while the alternate button set shows (null = normal)
+//   tipAlt(i)      replacement tooltip of skill i while it works differently (alternate button set, recast); null = normal
 //   dashRedirect(direction)  on dash key: return true if the class used the press for something else (no dash)
 //   holdAt()       hit-stop 'at' of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e): A hits e in the arena
 //   noMana         no mana bar (pays in health); noRepeat(i): holding the key must not re-cast skill i (it toggles)

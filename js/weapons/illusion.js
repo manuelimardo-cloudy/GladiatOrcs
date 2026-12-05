@@ -285,6 +285,26 @@ function cloneRun(dt) {
     }
   }
 }
+// True while pl can recast Magic Nova to swap places with the twin (once per nova).
+const canSwap = (pl) => pl.nvT > 0 && !!pl.nvSw && cloneOn(pl);
+// Swaps P with the twin (a travelling twin is taken where it is now) and bursts a pink nova around P's new spot.
+function novaSwap() {
+  const novaRow = nv(ILLUSION.nova, 2);
+  const twinSpot = P.cmv ? cloneAt(P.cmv, P.cmv.s) : { x: P.clx, z: P.clz };
+  const ownerX = P.p.x;
+  const ownerZ = P.p.z;
+  P.nvSw = 0;
+  P.cmv = null;
+  P.p.x = twinSpot.x;
+  P.p.z = twinSpot.z;
+  P.dest = null;
+  P.clx = ownerX;
+  P.clz = ownerZ;
+  V_('illuswap', pid(), P.p.x, P.p.z, ownerX, ownerZ, novaRow.swapRadius);
+  SFX.illuhit();
+  const damage = (novaRow.swapDamage + apAdd(novaRow.swapAp)) * skillDmgMult();
+  eachE(P.p.x, P.p.z, novaRow.swapRadius, (enemy) => hurt(enemy, damage), true);
+}
 // Casts skill `skillIndex` (0 soul twin, 1 shooting star, 2 magic nova) for P.
 function illuSkill(skillIndex) {
   const skillMultiplier = skillDmgMult();
@@ -312,6 +332,7 @@ function illuSkill(skillIndex) {
     P.nvNx = novaRow.tick * TS;
     P.nvD = (novaRow.damage + (P.ap || 0) * novaRow.ap) * novaRow.tick * skillMultiplier;
     P.nvOn = 1;
+    P.nvSw = 1;
     V_('novacast', P.p.x, P.p.z, novaRow.radius);
     if (cloneOn(P)) {
       cloneAct(P.clr || 0);
@@ -361,6 +382,7 @@ function illuEnd(pl) {
   pl.nvT = 0;
   pl.nvN = 0;
   pl.nvOn = 0;
+  pl.nvSw = 0;
 }
 
 // Host/solo simulation: lands pending cuts, moves stars, runs twin trips and nova ticks.
@@ -624,6 +646,15 @@ function illuFxTick(dtGame) {
       visuals.sw = Math.max(0, visuals.sw - dt);
     }
     const hasClone = cloneOn(pl);
+    // After a swap the twin jumps to its new spot instead of being dragged there.
+    if (hasClone && visuals.fig && visuals.jump > 0) {
+      visuals.jump -= dt;
+      visuals.vx = pl.clx;
+      visuals.vz = pl.clz;
+      visuals.tx = pl.clx;
+      visuals.tz = pl.clz;
+      visuals.dT = 1;
+    }
     if (hasClone) {
       if (!visuals.fig) {
         visuals.fig = cloneFig(pl);
@@ -971,6 +1002,16 @@ Object.assign(VX, {
       });
     }
   },
+  illuswap(playerIndex, newX, newZ, twinX, twinZ, radius) {
+    onPl(playerIndex, (position, pl) => {
+      illuVis(pl).jump = 0.25;
+    });
+    bolt(newX, 1.1, newZ, twinX, 1.1, twinZ, PINK_LIGHT, { n: 8, jit: 0.3, w: 0.12, life: 0.25 });
+    explosion(newX, newZ, radius, PINK, PINK_LIGHT);
+    decal('wave', newX, newZ, radius, PINK, { from: 0.1, life: 0.5 });
+    pillar(twinX, twinZ, PINK, { r: 0.8, h: 4, life: 0.5 });
+    puff(twinX, twinZ, 0.9, PINK_DARK, 12);
+  },
   novacast(x, z, radius) {
     decal('wave', x, z, radius, 0xc070ff, { from: 0.1, life: 0.5 });
     decal('rune', x, z, radius * 0.6, PINK, { life: 0.8, spin: 3, from: 0.3 });
@@ -980,8 +1021,16 @@ classHooks({ end: illuEnd, tick: illuTick, reset: illuReset });
 defClass(13, {
   skill: illuSkill, // casts skill i
   pose: ['raise', 'raise', 'shout'],
-  // Blocks the soul twin skill (index 0) while at the market.
+  // Magic Nova can be pressed during its cooldown while the swap is available.
+  cdFree: (skillIndex) => skillIndex == 2 && canSwap(P),
+  // Holding the Magic Nova key must not spend the swap by itself.
+  noRepeat: (skillIndex) => skillIndex == 2,
+  // Swaps instead of recasting Magic Nova; blocks the soul twin skill (index 0) while at the market.
   guard: (skillIndex) => {
+    if (skillIndex == 2 && canSwap(P)) {
+      novaSwap();
+      return true;
+    }
     if (skillIndex == 0 && state == 'shop') {
       if (P === LP) {
         pop(P.p, lk('passive.not_in_the_market'), '#c9a0ff');
@@ -1048,6 +1097,9 @@ defClass(13, {
         f(ILLUSION.nova.heal * 100 * arHeal()),
         apx(ILLUSION.nova.apHeal, arHeal()),
         f(ILLUSION.nova.mana * 100),
+        nr((ILLUSION.nova.swapDamage + apAdd(ILLUSION.nova.swapAp)) * sk),
+        apTxt(ILLUSION.nova.swapAp * sk),
+        f(ILLUSION.nova.swapRadius),
       ]),
     ],
   ],
@@ -1077,8 +1129,11 @@ function illusionAimSpec(skillIndex) {
   return null;
 }
 
-// Mana cost override: moving an existing clone costs less than summoning it. Returns null otherwise (table value).
+// Mana cost override: the nova swap is free and moving an existing clone costs less. Returns null otherwise (table value).
 function illusionSkillCost(skillIndex, level) {
+  if (skillIndex === 2 && P && canSwap(P)) {
+    return 0;
+  }
   const isMovingClone = skillIndex === 0 && P && P.clOn;
   if (!isMovingClone) {
     return null;
@@ -1086,11 +1141,37 @@ function illusionSkillCost(skillIndex, level) {
   return Math.round(lvAt(ILLUSION.clone, level).manaMover);
 }
 
+// Pink glow of the Magic Nova button while the swap is available; '' otherwise.
+function illusionButtonGlow(skillIndex) {
+  if (skillIndex !== 2 || !canSwap(P)) {
+    return '';
+  }
+  return '0 0 12px 3px #ff8ac8, inset 0 0 20px rgba(255, 138, 200, 0.6)';
+}
+// Tooltip of the Magic Nova button while the swap is available; null when the normal tooltip applies.
+function illusionSwapTip(skillIndex) {
+  if (skillIndex !== 2 || !canSwap(P)) {
+    return null;
+  }
+  const novaRow = nv(ILLUSION.nova, 2);
+  const damage = (novaRow.swapDamage + apAdd(novaRow.swapAp)) * skillDmgMult();
+  const description = tl('skill.swap_places_with_your_clone', [
+    nr(damage),
+    apTxt(novaRow.swapAp * skillDmgMult(), 's2'),
+    String(+novaRow.swapRadius.toFixed(1)).replace('.', I18N.dec),
+  ]);
+  const manaLine = tl('skill.mana') + ': <b style="color:#8fc0ff">' + mtxt(13, 2, P.up[2]) + '</b>';
+  const levelLine = tl('skill.level') + ' ' + P.up[2] + ' / ' + SK_MAX;
+  return `<b class="tip-t" style="color:#ff8ac8">${tl('skill.magic_nova_swap')}</b>${description}<br><span class="tip-gap"></span>${manaLine} · ${levelLine}`;
+}
+
 // mesh: weapon model id; aim: preview spec; cost: mana cost override.
 defClass(13, {
   mesh: 18,
   aim: illusionAimSpec,
   cost: illusionSkillCost,
+  glow: illusionButtonGlow,
+  tipAlt: illusionSwapTip,
 });
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
 defBuffs(13, (buffList, formatSeconds, formatOne) => {
