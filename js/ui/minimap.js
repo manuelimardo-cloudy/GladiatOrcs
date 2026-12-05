@@ -217,27 +217,6 @@ function mmAlly(g, pl) {
   g.stroke();
 }
 
-// Corners of the area the camera is showing, centered on (x, y).
-function mmCameraFrame(g, x, y) {
-  const scale = mmScale(),
-    halfWidth = ((cam.right - cam.left) / 2) * scale,
-    halfHeight = ((cam.top - cam.bottom) / 2) * scale * 1.7, // the ground is seen tilted
-    corner = Math.min(halfWidth, halfHeight) * 0.35;
-  g.strokeStyle = 'rgba(255,240,200,.45)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (const sideX of [-1, 1]) {
-    for (const sideY of [-1, 1]) {
-      const cornerX = x + sideX * halfWidth,
-        cornerY = y + sideY * halfHeight;
-      g.moveTo(cornerX - sideX * corner, cornerY);
-      g.lineTo(cornerX, cornerY);
-      g.lineTo(cornerX, cornerY - sideY * corner);
-    }
-  }
-  g.stroke();
-}
-
 // The local player: an arrow pointing where the orc faces.
 function mmSelf(g) {
   const [x, y] = mmP(P.p.x, P.p.z),
@@ -247,7 +226,6 @@ function mmSelf(g) {
     dirX = (forwardX - forwardZ) * MM_ISO,
     dirY = (forwardX + forwardZ) * MM_ISO,
     point = (along, across) => [x + dirX * along - dirY * across, y + dirY * along + dirX * across];
-  mmCameraFrame(g, x, y);
   g.beginPath();
   g.moveTo(...point(9, 0));
   g.lineTo(...point(-5, 6));
