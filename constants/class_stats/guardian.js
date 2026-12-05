@@ -5,19 +5,19 @@ defClassBalance('guardian', {
   stats: ['Guardian Shield',
     2.9036, // hits per second
     130, // melee arc
-    2.2, // range
+    2.1, // range
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    850, // health
+    800, // health
     440, // mana
-    98, // health per level
+    88, // health per level
     77, // mana per level
     13.95, // AD per level
     15, // AD
     5.45, // health regen
-    8, // mana regen
-    1.95, // health regen per level
+    5, // mana regen
+    1.05, // health regen per level
     1.65, // mana regen per level
     38, // armor
     38, // magic resist

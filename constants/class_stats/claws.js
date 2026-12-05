@@ -9,17 +9,17 @@ defClassBalance('claws', {
     0.1, // extra move speed
     0, // extra attack speed
     2, // dash bars
-    600, // health
+    500, // health
     200, // mana
-    56, // health per level
+    58, // health per level
     10, // mana per level
-    24, // AD per level
-    80, // AD
-    8.35, // health regen
+    22, // AD per level
+    70, // AD
+    5.35, // health regen
     10, // mana regen
-    1.45, // health regen per level
+    1.15, // health regen per level
     2, // mana regen per level
-    24, // armor
+    23, // armor
     20, // magic resist
     0, // ability power
     0, // ability power per level
