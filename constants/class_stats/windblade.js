@@ -24,6 +24,8 @@ defClassBalance('windblade', {
     0, // ability power
     0, // ability power per level
     0, // crit chance
+    0, // armor per level
+    0, // magic resist per level
   ],
   abilities: [
     ['Cut Clone',

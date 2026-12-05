@@ -322,6 +322,7 @@ function arenaRound() {
           P.ap += CLASS_BASE[P.w].apLv;
           P.mmp += CLASS_BASE[P.w].mpLv;
           regenLv(P);
+          resistLv(P);
           P.pend++;
         }
         capPend(P);
@@ -692,6 +693,7 @@ function fortSet(on) {
         pl.ap += CLASS_BASE[pl.w].apLv;
         pl.mmp += CLASS_BASE[pl.w].mpLv;
         regenLv(pl);
+        resistLv(pl);
       }
       pl.hp = pl.max;
       pl.mp = pl.mmp;

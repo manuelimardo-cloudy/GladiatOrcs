@@ -15,10 +15,17 @@ const lvlGainTxt = () => {
     classBase.mpRLv, // mana regen
     Math.round(CHARACTER.healPerLevel * 100), // restored percent
   ];
+  let text = lk('msg.level_gains', gains);
   if (classBase.apLv > 0) {
-    return lk('msg.level_gains_ap', [...gains, classBase.apLv]);
+    text = lk('msg.level_gains_ap', [...gains, classBase.apLv]);
   }
-  return lk('msg.level_gains', gains);
+  if (classBase.armorLv > 0) {
+    text = lk('msg.level_gains_armor', [text, classBase.armorLv]);
+  }
+  if (classBase.mrLv > 0) {
+    text = lk('msg.level_gains_magic_resist', [text, classBase.mrLv]);
+  }
+  return text;
 };
 // Skill points: no skill passes SK_MAX; points that can't be spent are dropped so the panel never gets stuck.
 const freeLv = (pl) => pl.up.reduce((n, u) => n + SK_MAX - u, 0),
@@ -63,6 +70,7 @@ function gain1(x) {
     V_('lvl', pid());
     P.mmp += CLASS_BASE[P.w].mpLv;
     regenLv(P);
+    resistLv(P);
     P.mp = Math.min(P.mmp, P.mp + P.mmp * B0.healPerLevel);
     const lm = lk('msg.level_up', [P.lvl, lvlGainTxt()]);
     if (P === LP) {

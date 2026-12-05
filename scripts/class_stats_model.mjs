@@ -30,6 +30,8 @@ export const STAT_COLUMNS = [
   'abilityPower', // starting ability power
   'apPerLevel', // ability power per level
   'crit', // starting crit chance (0.1 = 10 %)
+  'armorPerLevel', // armor per level
+  'magicResistPerLevel', // magic resist per level
 ];
 
 // Columns of one `abilities` entry, in file order.

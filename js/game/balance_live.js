@@ -142,8 +142,8 @@ function balanceShiftPlayer(pl, before, after, dashDelta) {
   pl.dmg = shifted(pl.dmg, 'dmg', 'dmgLv');
   pl.hpR = shifted(pl.hpR || 0, 'hpR', 'hpRLv');
   pl.mpBase = shifted(pl.mpBase || 0, 'mpR', 'mpRLv');
-  pl.armor = shifted(pl.armor || 0, 'armor');
-  pl.mr = shifted(pl.mr || 0, 'mr');
+  pl.armor = shifted(pl.armor || 0, 'armor', 'armorLv');
+  pl.mr = shifted(pl.mr || 0, 'mr', 'mrLv');
   pl.ap = shifted(pl.ap || 0, 'ap', 'apLv');
   pl.crit = shifted(pl.crit || 0, 'crit');
   pl.hp = pl.max * healthShare;

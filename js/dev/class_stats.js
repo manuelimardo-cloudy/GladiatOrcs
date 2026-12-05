@@ -42,6 +42,8 @@ const STAT_LABELS = {
   abilityPower: 'Poder de habilidad',
   apPerLevel: 'AP/nivel',
   crit: 'Prob. crítico',
+  armorPerLevel: 'Armadura/nivel',
+  magicResistPerLevel: 'Resist. mágica/nivel',
 };
 
 const KIND_LABELS = {

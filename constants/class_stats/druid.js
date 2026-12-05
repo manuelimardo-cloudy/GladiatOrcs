@@ -24,6 +24,8 @@ defClassBalance('druid', {
     50, // ability power
     5, // ability power per level
     0, // crit chance
+    0, // armor per level
+    0, // magic resist per level
   ],
   abilities: [
     ['Entangling Roots',

@@ -145,6 +145,8 @@ function classBaseOf(stats) {
     ap: stats[19],
     apLv: stats[20],
     crit: stats[21],
+    armorLv: stats[22],
+    mrLv: stats[23],
   };
 }
 const CLASS_BASE = CLASSES.map(classBaseOf);
@@ -153,6 +155,12 @@ const regenLv = (pl) => {
   const b = CLASS_BASE[pl.w];
   pl.hpR = Math.round(((pl.hpR || 0) + b.hpRLv) * 1e4) / 1e4;
   pl.mpBase = Math.round(((pl.mpBase || 0) + b.mpRLv) * 1e4) / 1e4;
+};
+// Raises armor and magic resist by one class level.
+const resistLv = (pl) => {
+  const classBase = CLASS_BASE[pl.w];
+  pl.armor = round4((pl.armor || 0) + classBase.armorLv);
+  pl.mr = round4((pl.mr || 0) + classBase.mrLv);
 };
 const {
   levelsExtra: ARENA_LV,
