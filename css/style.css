@@ -370,3 +370,15 @@ button,#m-name{transition:background-color .18s,border-color .18s,box-shadow .18
 /* Spectator: nothing to control, only the followed player's HUD. */
 body.spectating #hint,body.spectating #up,body.spectating #vendor,body.spectating #shop-go,body.spectating #shop-undo,body.spectating #tc-joy,body.spectating #tc-dash,body.spectating .tc-up{display:none!important}
 body.spectating #skills button{pointer-events:none}
+
+/* Countdown 3-2-1: every digit pops in from the same start size and opacity (no fade-in left over from the previous digit). */
+#msg:has(.cd){transition:none}
+#msg .cd{animation:cdPop .7s ease-out both}
+@keyframes cdPop{0%{transform:scale(1.35);opacity:0}15%{transform:scale(1);opacity:1}80%{transform:scale(.95);opacity:1}100%{transform:scale(.9);opacity:0}}
+/* The round banner moves up while the upgrade panel is open so they never overlap. */
+body:has(#up.np:not(.h)) #msg:not(.big){top:12%}
+/* Waiting for other players to pick: dark overlay with a small, softly pulsing text. */
+#upwait{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);pointer-events:none}
+#upwait.h{display:none}
+#upwait span{font:14px var(--fb);color:#f5d58a;letter-spacing:.04em;text-shadow:0 1px 4px #000;animation:waitPulse 1.8s ease-in-out infinite}
+@keyframes waitPulse{0%,100%{opacity:.35}50%{opacity:1}}

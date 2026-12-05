@@ -107,6 +107,7 @@ function lvlSync() {
     if (REPLAY.on || TOUCH()) {
       $('up').classList.add('h');
     }
+    $('upwait').classList.add('h');
     return;
   }
   const up = $('up'),
@@ -115,6 +116,9 @@ function lvlSync() {
     on = LP.pend > 0 && state != 'over' && state != 'menu';
   const pickSeconds = ARENA.on ? Math.ceil(ARENA.pickLeft || 0) : 0;
   pickTimer.textContent = pickSeconds > 0 ? pickSeconds : '';
+  // Local player is done picking while other players are still choosing: dim the screen and say so.
+  const isWaitingForOthers = ARENA.on && LP.pend <= 0 && pickSeconds > 0 && state != 'over' && state != 'menu';
+  $('upwait').classList.toggle('h', !isWaitingForOthers);
   if (on) {
     const sg = LP.up.join() + LP.pend;
     if (!shown || up._sg != sg) {

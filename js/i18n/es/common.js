@@ -320,6 +320,7 @@ Object.assign(I18N.dict.es,{
  "ui.join_code": "Unirse con código",
  "ui.level_up": "¡Subiste de nivel!",
  "ui.pick_power": "Elige un poder para mejorar",
+ "ui.waiting_picks": "Esperando a que los demás jugadores elijan sus habilidades…",
  "ui.pause": "Pausa",
  "ui.music": "Música",
  "ui.volume": "Volumen",
