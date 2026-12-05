@@ -99,9 +99,20 @@ const DAMAGE_COLORS = {
   AD: '#ff5a4a', // physical: red
   AP: '#c9a0ff', // magic: light violet
 };
+let resistIgnoreShare = 0; // share (0..1) of the target's armor/magic resist ignored by the hit being applied
+// Runs applyDamage with its hits ignoring the given share of the target's armor or magic resist.
+function withResistIgnore(share, applyDamage) {
+  const previousShare = resistIgnoreShare;
+  resistIgnoreShare = share;
+  try {
+    return applyDamage();
+  } finally {
+    resistIgnoreShare = previousShare;
+  }
+}
 // Share of a hit that gets through the target's armor or magic resist (points), capped by RESISTANCE.cap.
 function resistMultiplier(points) {
-  const reduction = Math.max(0, points || 0) * RESISTANCE.perPoint;
+  const reduction = Math.max(0, points || 0) * (1 - resistIgnoreShare) * RESISTANCE.perPoint;
   return 1 - Math.min(1, RESISTANCE.cap, reduction);
 }
 // Armor (AD hits) or magic resist (AP hits) points of monster type enemyType; 0 when it has no defense row.

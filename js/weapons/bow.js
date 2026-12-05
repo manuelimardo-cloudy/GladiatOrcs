@@ -1,6 +1,6 @@
 // Hunter's Bow skills.
 // Fires an arrow from the player toward the cursor. Takes damage, piercing flag, slow flag, basic-attack flag, speed and lifetime.
-function fireArrow(damage, pierce, slow, isBasicAttack, speed, life, onHit, onMiss) {
+function fireArrow(damage, pierce, slow, isBasicAttack, speed, life, onHit, onMiss, resistIgnore = 0) {
   aimCur();
   const facingAngle = P.g.rotation.y;
   let arrowMesh;
@@ -20,6 +20,7 @@ function fireArrow(damage, pierce, slow, isBasicAttack, speed, life, onHit, onMi
     slow, // applies the arrow slow on hit
     bas: isBasicAttack, // basic attack (counts as a basic hit)
     pen: pierce, // piercing arrow (ignores pillars)
+    resistIgnore, // share of the target's armor/magic resist the hit ignores
     bow: 1, // bow arrow (plays the miss sound when it ends without a hit)
     h: [], // enemies already hit
     onHit, // optional callback(enemy) when the arrow hits
@@ -246,7 +247,7 @@ defCharge('bow_piercing', {
     const arrowRow = nv(BOW.piercing, 1);
     P.cast = null;
     P.cd[1] = P.cmx[1] = CDM[1] * cdm(1);
-    fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel);
+    fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel, undefined, undefined, arrowRow.resistIgnore);
     SFX.bowpiercing();
     bowRecoilJump(arrowRow.backJump);
   },
@@ -365,6 +366,7 @@ defClass(2, {
         nr(D(BOW.piercing.damage, BOW.piercing.ap)),
         apTxt(BOW.piercing.ap),
         nr(BOW.piercing.pillarMult * 100),
+        nr(BOW.piercing.resistIgnore * 100),
       ]),
     ],
     [

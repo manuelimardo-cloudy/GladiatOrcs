@@ -157,7 +157,9 @@ function tick(dt) {
           if (Math.hypot(a.v.x * st - ex, a.v.z * st - ez) < 0.25 + e.cr) {
             a.h.push(e);
             const d = a.d * rnd(0.85, 1.15);
-            tmSplit(null, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)));
+            tmSplit(null, () =>
+              withResistIgnore(a.resistIgnore || 0, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)))
+            );
             if (a.k == 15) {
               necroHit(e);
             }

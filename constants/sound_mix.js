@@ -17,4 +17,5 @@ const SOUND_MIX = {
   fireground: -9.5,
   firewalk: -10.5,
   rain: -20,
+  w2_0: -15,
 };

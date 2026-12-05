@@ -35,7 +35,7 @@ defClassBalance('bow', {
       [60, 65, 70, 75, 80], // mana cost
     ],
     ['Bear Trap',
-      [35, 32.2, 29.4, 26.6, 22.8], // cooldown
+      [30, 29, 28, 24, 20], // cooldown
       [157, 180, 205, 225, 260], // mana cost
     ],
   ],
@@ -43,8 +43,8 @@ defClassBalance('bow', {
 
 const BOW = {
   arrow: { vel: 29, range: 20.3, slowDur: 5 },
-  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [326, 363.7, 411.8, 462.8, 535.9], ap: 6, manaExtra: 10 },
-  piercing: { damage: [174, 194.9, 220.4, 245.9, 287.1], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5, backJump: 4 },
+  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [140, 160, 180, 200, 220], ap: 3, manaExtra: 10 },
+  piercing: { damage: [100, 110, 120, 130, 140], ap: 1.5, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5, backJump: 4, resistIgnore: 0.5 },
   trap: { armDelay: 1, root: 2, radius: 1.1, focusStacks: 3, basicCdReduce: 1 },
   passive: { attackSpeed: 0.1, dur: 4, maxStacks: 5 },
 };
