@@ -156,8 +156,13 @@ function view(dt) {
     cam.updateProjectionMatrix();
   }
   camF.lerp(inShop ? V(FP.x - 1.1, FP.y, FP.z - 1.1) : V(FP.x, 0, FP.z), 1 - Math.pow(0.0005, dt));
-  camZ +=
-    ((REPLAY.amb ? REPLAY.cz : LP.down && !SPEC ? (state == 'over' ? 0.58 : 0.78) : 1) - camZ) * Math.min(1, dt * 1.6);
+  let camZTarget = 1;
+  if (REPLAY.amb) {
+    camZTarget = REPLAY.cz;
+  } else if (LP.down && !SPEC) {
+    camZTarget = state == 'over' ? 0.58 : 0.78;
+  }
+  camZ += (camZTarget - camZ) * Math.min(1, dt * 1.6);
   cam.position.copy(camF).addScaledVector(off, camZ);
   cam.lookAt(camF);
   if (shk > 0) {

@@ -226,7 +226,8 @@ function soulShield(cloneRow) {
   const novaRadius = nv(ILLUSION.nova, 2).radius;
   const shieldedIndexes = [];
   for (const player of PL) {
-    const isOutOfReach = player !== P && (!ally(player, P) || Math.hypot(player.p.x - P.p.x, player.p.z - P.p.z) > novaRadius + PCR);
+    const isFarAlly = Math.hypot(player.p.x - P.p.x, player.p.z - P.p.z) > novaRadius + PCR;
+    const isOutOfReach = player !== P && (!ally(player, P) || isFarAlly);
     if (player.down || player.gone || isOutOfReach) {
       continue;
     }
@@ -280,7 +281,8 @@ function cloneRun(dt) {
   V_('illuland', trip.x1, trip.z1, cloneRow.strikeRadius);
   SFX.illuhit();
   for (const enemy of E) {
-    if (!enemy.dead && Math.hypot(enemy.g.position.x - trip.x1, enemy.g.position.z - trip.z1) < cloneRow.strikeRadius + enemy.cr) {
+    const enemyDistance = Math.hypot(enemy.g.position.x - trip.x1, enemy.g.position.z - trip.z1);
+    if (!enemy.dead && enemyDistance < cloneRow.strikeRadius + enemy.cr) {
       cloneHit(trip, enemy);
     }
   }
@@ -528,7 +530,10 @@ function auraStep(auraGroup, x, z, isFoe, dt, radius) {
   if (often(30, dt)) {
     const angle = rnd(0, PI * 2);
     const distance = radius * Math.sqrt(Math.random());
-    glow(x + Math.cos(angle) * distance, rnd(0.2, 1.8), z + Math.sin(angle) * distance, Math.random() < 0.35 ? 0xffffff : auraColor, {
+    const auraX = x + Math.cos(angle) * distance;
+    const auraZ = z + Math.sin(angle) * distance;
+    const sparkColor = Math.random() < 0.35 ? 0xffffff : auraColor;
+    glow(auraX, rnd(0.2, 1.8), auraZ, sparkColor, {
       vy: rnd(0.1, 0.7),
       size: rnd(0.12, 0.3),
       life: rnd(0.4, 0.9),
@@ -581,7 +586,11 @@ function bubbleStep(visuals, pl, dt) {
     const angle = rnd(0, PI * 2);
     const height = rnd(-0.8, 1);
     const ringRadius = BUBBLE_RADIUS * Math.sqrt(1 - height * height);
-    glow(position.x + Math.cos(angle) * ringRadius, 1.2 + height * BUBBLE_RADIUS, position.z + Math.sin(angle) * ringRadius, Math.random() < 0.5 ? PINK_LIGHT : 0xc070ff, {
+    const glowX = position.x + Math.cos(angle) * ringRadius;
+    const glowY = 1.2 + height * BUBBLE_RADIUS;
+    const glowZ = position.z + Math.sin(angle) * ringRadius;
+    const glowColor = Math.random() < 0.5 ? PINK_LIGHT : 0xc070ff;
+    glow(glowX, glowY, glowZ, glowColor, {
       vy: rnd(0.1, 0.6),
       size: rnd(0.16, 0.32),
       life: rnd(0.3, 0.6),
@@ -1172,7 +1181,8 @@ function illusionSwapTip(skillIndex) {
   ]);
   const manaLine = tl('skill.mana') + ': <b style="color:#8fc0ff">' + mtxt(13, 2, P.up[2]) + '</b>';
   const levelLine = tl('skill.level') + ' ' + P.up[2] + ' / ' + SK_MAX;
-  return `<b class="tip-t" style="color:#ff8ac8">${tl('skill.magic_nova_swap')}</b>${description}<br><span class="tip-gap"></span>${manaLine} · ${levelLine}`;
+  const title = `<b class="tip-t" style="color:#ff8ac8">${tl('skill.magic_nova_swap')}</b>`;
+  return `${title}${description}<br><span class="tip-gap"></span>${manaLine} · ${levelLine}`;
 }
 
 // mesh: weapon model id; aim: preview spec; cost: mana cost override.

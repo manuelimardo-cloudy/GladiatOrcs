@@ -104,7 +104,8 @@ function hammerRupture() {
   P.sw = 0.3;
   let hitRivalOrc = false;
   let brokeShield = false;
-  const reach = groundReach(x, z, dirX, dirZ, balanceRow.len); // the rupture runs along the floor: pillars and half walls cut it short
+  // The rupture runs along the floor: pillars and half walls cut it short.
+  const reach = groundReach(x, z, dirX, dirZ, balanceRow.len);
   for (const e of E) {
     if (e.dead) {
       continue;

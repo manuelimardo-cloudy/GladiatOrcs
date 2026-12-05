@@ -6,12 +6,17 @@ const TUSK = 0xf0e6c8,
 // Orc primitives (same smooth look as before).
 const oHS = (r, c, x, y, z, sc, rot) => shp(mesh(geo('Sphere', r, 12, 5, 0, PI * 2, 0, PI / 2), c, x, y, z), sc, rot);
 const oSeg = (s) => (s < 5 ? s : Math.min(14, Math.round(s * 1.5)));
-const oball = (r, c, x, y, z, sc, rot) =>
-  shp(
-    mesh(r < 0.05 ? geo('Sphere', r, 7, 5) : r < 0.1 ? geo('Sphere', r, 10, 7) : geo('Sphere', r, 14, 10), c, x, y, z),
-    sc,
-    rot
-  );
+// Sphere geometry whose detail grows with the radius.
+function oSphereGeo(r) {
+  if (r < 0.05) {
+    return geo('Sphere', r, 7, 5);
+  }
+  if (r < 0.1) {
+    return geo('Sphere', r, 10, 7);
+  }
+  return geo('Sphere', r, 14, 10);
+}
+const oball = (r, c, x, y, z, sc, rot) => shp(mesh(oSphereGeo(r), c, x, y, z), sc, rot);
 const oTC = (rt, rb, h, c, x, y, z, seg = 7, sc, rot) =>
   shp(mesh(geo('Cylinder', rt, rb, h, oSeg(seg)), c, x, y, z), sc, rot);
 function orod(par, a, b, ra, rb, c, s = 6) {

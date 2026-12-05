@@ -200,7 +200,8 @@ function waveHit(f) {
   const arcRadius = 2.4;
   for (let circleIndex = -3; circleIndex <= 3; circleIndex++) {
     const sideOffset = (circleIndex / 3) * (WAVEW - circleRadius);
-    const trailBehind = arcRadius - Math.sqrt(arcRadius * arcRadius - sideOffset * sideOffset); // how far the arc trails behind its front
+    // How far the arc trails behind its front.
+    const trailBehind = arcRadius - Math.sqrt(arcRadius * arcRadius - sideOffset * sideOffset);
     const circleCenter = V(
       position.x + forwardZ * sideOffset - forwardX * trailBehind,
       0,

@@ -1512,8 +1512,9 @@ Object.assign(VX, {
     for (let index = 0; index < 18; index++) {
       const angle = rnd(0, PI * 2);
       const distance = rnd(0.5, radius);
+      const mudColor = index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK;
       BITS.add(
-        particle(x + Math.cos(angle) * distance, 0.3, z + Math.sin(angle) * distance, index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK, {
+        particle(x + Math.cos(angle) * distance, 0.3, z + Math.sin(angle) * distance, mudColor, {
           size: rnd(0.1, 0.2),
           vx: Math.cos(angle) * 2,
           vy: rnd(2, 5),
@@ -1548,8 +1549,9 @@ Object.assign(VX, {
     for (let index = 0; index < 30; index++) {
       const angle = rnd(0, PI * 2);
       const distance = rnd(0, radius);
+      const mudColor = index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK;
       BITS.add(
-        particle(x + Math.cos(angle) * distance, 0.4, z + Math.sin(angle) * distance, index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK, {
+        particle(x + Math.cos(angle) * distance, 0.4, z + Math.sin(angle) * distance, mudColor, {
           size: rnd(0.14, 0.3),
           vx: Math.cos(angle) * 3,
           vy: rnd(4, 9),
@@ -1572,8 +1574,9 @@ Object.assign(VX, {
     for (let index = 0; index < dropCount; index++) {
       const angle = rnd(0, PI * 2);
       const distance = rnd(0, radius * 0.6);
+      const mudColor = index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK;
       BITS.add(
-        particle(x + Math.cos(angle) * distance, 0.5, z + Math.sin(angle) * distance, index % 2 ? MUD_COLOR_MID : MUD_COLOR_DARK, {
+        particle(x + Math.cos(angle) * distance, 0.5, z + Math.sin(angle) * distance, mudColor, {
           size: rnd(0.14, hitWall ? 0.4 : 0.28),
           vx: Math.cos(angle) * rnd(3, 7),
           vy: rnd(4, hitWall ? 12 : 8),

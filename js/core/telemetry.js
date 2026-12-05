@@ -235,6 +235,36 @@ function tmEnd(res, wt) {
   }
   tmSend(PL.map((pl) => tmRow(pl, res, wt)));
 }
+// Per-player result code: 'left', 'quit', 'win'/'lose' (arena: by winning team) or the co-op result as is.
+function tmOutcome(pl, res, wt, isArena) {
+  if (pl.gone) {
+    return 'left';
+  }
+  if (res == 'quit') {
+    return 'quit';
+  }
+  if (isArena) {
+    return pl.team === wt ? 'win' : 'lose';
+  }
+  return res;
+}
+// Match mode label: 'coop', or 'ffa' / 'teams' in the arena.
+function tmModeName(isArena) {
+  if (!isArena) {
+    return 'coop';
+  }
+  return ARENA.mode == 1 ? 'ffa' : 'teams';
+}
+// Whether the player won: true / false for win / lose, null otherwise.
+function tmWon(outcome) {
+  if (outcome == 'win') {
+    return true;
+  }
+  if (outcome == 'lose') {
+    return false;
+  }
+  return null;
+}
 function tmRow(pl, res, wt) {
   const t = tmOf(pl),
     ar = ARENA.on,
@@ -249,14 +279,14 @@ function tmRow(pl, res, wt) {
       }
       return q;
     },
-    out = pl.gone ? 'left' : res == 'quit' ? 'quit' : ar ? (pl.team === wt ? 'win' : 'lose') : res;
+    out = tmOutcome(pl, res, wt, ar);
   return {
     match_id: TM.id,
     client_id: tmCid(),
     build: tmBuild(),
     bal: tmBal(),
     test: TM_LOCAL,
-    mode: ar ? (ARENA.mode == 1 ? 'ffa' : 'teams') : 'coop',
+    mode: tmModeName(ar),
     map: ar ? ARENA.map : null,
     online: ONLINE(),
     n_humans: PL.filter((p) => !p.bot).length,
@@ -268,7 +298,7 @@ function tmRow(pl, res, wt) {
     team: pl.team | 0,
     lvl: pl.lvl,
     result: out,
-    won: out == 'win' ? true : out == 'lose' ? false : null,
+    won: tmWon(out),
     wave: ar ? null : wave,
     rounds: ar ? ARENA.round : null,
     rounds_won: ar ? ARENA.score[pl.team] | 0 : null, // arena rounds won by the player's team

@@ -254,7 +254,9 @@ defCharge('bow_piercing', {
     const arrowRow = nv(BOW.piercing, 1);
     P.cast = null;
     P.cd[1] = P.cmx[1] = CDM[1] * cdm(1);
-    fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel, undefined, undefined, arrowRow.resistIgnore);
+    const arrowDamage = abilityDmg(arrowRow.damage, arrowRow.ap, 's1');
+    const arrowLife = arrowRow.range / arrowRow.vel;
+    fireArrow(arrowDamage, 1, 0, 0, arrowRow.vel, arrowLife, undefined, undefined, arrowRow.resistIgnore);
     SFX.bowpiercing();
     bowRecoilJump(arrowRow.backJump);
   },
@@ -440,7 +442,10 @@ function bearTrapJaw() {
     const angle = ((toothIndex + 0.5) / TRAP_TEETH) * PI;
     const isLongTooth = toothIndex % 2 == 0;
     const toothHeight = isLongTooth ? 0.42 : 0.3;
-    const tooth = mesh(geo('Cone', 0.11, toothHeight, 4), 0, Math.cos(angle) * TRAP_RADIUS, 0.07 + toothHeight / 2, Math.sin(angle) * TRAP_RADIUS, toothSteel);
+    const toothX = Math.cos(angle) * TRAP_RADIUS;
+    const toothY = 0.07 + toothHeight / 2;
+    const toothZ = Math.sin(angle) * TRAP_RADIUS;
+    const tooth = mesh(geo('Cone', 0.11, toothHeight, 4), 0, toothX, toothY, toothZ, toothSteel);
     tooth.rotation.y = PI / 4;
     jaw.add(tooth);
   }

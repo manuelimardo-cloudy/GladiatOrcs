@@ -160,6 +160,16 @@ const IRUNE = (() => {
   }
   return g;
 })();
+// Rune color: green for health, blue for mana (alternating when both), cream otherwise.
+function runeColor(s) {
+  if (s.hp && s.mp) {
+    return Math.sin(T * 3) > 0 ? 0x6fe07a : 0x7fb0ff;
+  }
+  if (s.hp) {
+    return 0x6fe07a;
+  }
+  return s.mp ? 0x7fb0ff : 0xf4eedc;
+}
 function itemState(pl) {
   if (NET.role == 'guest') {
     const f = pl.fl | 0;
@@ -191,7 +201,7 @@ function itemFx(dt) {
     P.irune.visible = !!on;
     if (on) {
       const g = P.irune,
-        c = s.hp && s.mp ? (Math.sin(T * 3) > 0 ? 0x6fe07a : 0x7fb0ff) : s.hp ? 0x6fe07a : s.mp ? 0x7fb0ff : 0xf4eedc,
+        c = runeColor(s),
         pu = 1 + Math.sin(T * 6) * 0.06;
       g.position.set(x, 0.06, z);
       g.rotation.y = T * (s.unt && !s.hp && !s.mp ? -6 : 1.5);

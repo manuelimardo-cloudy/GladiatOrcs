@@ -111,6 +111,16 @@ function guitarArm(arm, fore, hand, hint, stretch, armS) {
   fore.rotation.x = -bend;
 }
 // Runs after anim()'s regular pose and replaces torso, arms and guitar.
+// Strumming hand offset over a basic attack, t in [0, 1]: rises, slashes down, then returns.
+function guitarStrumAcross(t) {
+  if (t < 0.25) {
+    return (-0.24 * t) / 0.25;
+  }
+  if (t < 0.55) {
+    return -0.24 + (0.4 * (t - 0.25)) / 0.3;
+  }
+  return 0.16 * (1 - (t - 0.55) / 0.45);
+}
 function guitarPose(u, mov, sw, o) {
   const G = GUITAR_GRIP,
     g = u.guitar,
@@ -142,8 +152,7 @@ function guitarPose(u, mov, sw, o) {
   else if (sw > 0) {
     const t = Math.max(0, Math.min(1, 1 - sw / 0.3)),
       q = Math.sin(PI * t);
-    across =
-      t < 0.25 ? (-0.24 * t) / 0.25 : t < 0.55 ? -0.24 + (0.4 * (t - 0.25)) / 0.3 : 0.16 * (1 - (t - 0.55) / 0.45);
+    across = guitarStrumAcross(t);
     lift = 0.07 * q;
     pitch += 0.2 * q;
     tw -= 0.25 * q;

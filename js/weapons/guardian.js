@@ -631,7 +631,8 @@ function templeTrack(guardian, dt) {
     guardian.templeLinks = new Map();
   }
   const links = guardian.templeLinks;
-  const nearby = new Set(templeTargets(guardian).filter((target) => dist(guardian.p, templeTargetPos(target)) <= TEMPLE_LINK.radius));
+  const isLinkable = (target) => dist(guardian.p, templeTargetPos(target)) <= TEMPLE_LINK.radius;
+  const nearby = new Set(templeTargets(guardian).filter(isLinkable));
   for (const target of nearby) {
     if (!links.has(target)) {
       links.set(target, { nearTime: 0, isLinked: false, lingerTime: 0, mesh: null });

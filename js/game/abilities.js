@@ -153,7 +153,8 @@ function tick(dt) {
           }
           const ex = e.g.position.x - p.x,
             ez = e.g.position.z - p.z,
-            st = Math.max(-dt, Math.min(0, (ex * a.v.x + ez * a.v.z) / a.v.lengthSq())); // swept over this frame's path so fast arrows can't skip enemies
+            // Swept over this frame's path so fast arrows can't skip enemies.
+            st = Math.max(-dt, Math.min(0, (ex * a.v.x + ez * a.v.z) / a.v.lengthSq()));
           if (Math.hypot(a.v.x * st - ex, a.v.z * st - ez) < 0.25 + e.cr) {
             a.h.push(e);
             const d = a.d * rnd(0.85, 1.15);

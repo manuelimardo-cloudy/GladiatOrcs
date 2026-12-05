@@ -206,7 +206,13 @@ function priestDyeMat(src, u) {
       'attribute float dye;\nuniform float prDye;\n' +
       s.vertexShader.replace(
         '#include <color_vertex>',
-        '#include <color_vertex>\nif(dye>.5){float l=dot(vColor.rgb,vec3(.3,.59,.11));vColor.rgb=mix(vColor.rgb,dye>1.5?vec3(.72,.25,1.):vec3(.2,.035,.34)*(.4+.9*l),prDye);}'
+        [
+          '#include <color_vertex>',
+          'if(dye>.5){',
+          'float l=dot(vColor.rgb,vec3(.3,.59,.11));',
+          'vColor.rgb=mix(vColor.rgb,dye>1.5?vec3(.72,.25,1.):vec3(.2,.035,.34)*(.4+.9*l),prDye);',
+          '}',
+        ].join('\n')
       );
   };
   m.customProgramCacheKey = () => 'priest_dye_' + src.type;

@@ -47,10 +47,47 @@ function quietHit(fn) {
 const isSkillHit = () => !HIT_QUIET && !SKHIT && /^s\d/.test(TSRC || '');
 // Host: plays the impact here and sends it to guests. kind: 0 ability, 1 ranged basic, 2 melee basic.
 // target: a monster or an arena proxy (player, totem, skeleton).
+// Body that flashes and squashes on a hit: the skeleton view, nothing for arena players / totems, else the monster.
+function hitBodyOf(target) {
+  if (target.skel) {
+    return target.skel.g.userData.view;
+  }
+  if (target.pvp || target.tot) {
+    return null;
+  }
+  return target;
+}
+// World position of the hit target.
+function hitPointOf(target) {
+  if (target.pl) {
+    return target.pl.p;
+  }
+  return target.tot ? target.tot : target.g.position;
+}
+// Camera nudge strength: kill > crit > pvp hit > none.
+function hitKickStrength(kill, crit, pvp) {
+  if (kill) {
+    return HIT_FX.kick.kill;
+  }
+  if (crit) {
+    return HIT_FX.kick.crit;
+  }
+  return pvp ? HIT_FX.kick.pvp : 0;
+}
+// Spark count: faint hits first, then kill, crit, normal.
+function hitSparkCount(faint, kill, crit) {
+  if (faint) {
+    return HIT_FX.sparks.pvp;
+  }
+  if (kill) {
+    return HIT_FX.sparks.kill;
+  }
+  return crit ? HIT_FX.sparks.crit : HIT_FX.sparks.normal;
+}
 function hitFx(target, kind, crit, kill) {
   // body: what flashes and squashes (monster or skeleton view); arena players and totems have none.
-  const body = target.skel ? target.skel.g.userData.view : target.pvp || target.tot ? null : target,
-    p = target.pl ? target.pl.p : target.tot ? target.tot : target.g.position;
+  const body = hitBodyOf(target),
+    p = hitPointOf(target);
   const dx = p.x - P.p.x,
     dz = p.z - P.p.z,
     l = Math.hypot(dx, dz) || 1,
@@ -96,7 +133,7 @@ function playHit(monster, x, z, dx, dz, flags, attacker, victim) {
   }
   if (mine) {
     hitSound(melee, crit, kill, pvp ? HIT_FX.pvp.volume : 1);
-    hitNudge(dx, dz, kill ? HIT_FX.kick.kill : crit ? HIT_FX.kick.crit : pvp ? HIT_FX.kick.pvp : 0, skill && !kill);
+    hitNudge(dx, dz, hitKickStrength(kill, crit, pvp), skill && !kill);
   }
   // Other players' hits keep the plain blip. Arena hits on players stay silent for everyone but the attacker.
   else if (!pvp) {
@@ -105,7 +142,7 @@ function playHit(monster, x, z, dx, dz, flags, attacker, victim) {
 }
 // faint: an arena hit between two other players, or the one you receive.
 function hitSparks(x, z, dx, dz, crit, kill, faint) {
-  const n = faint ? HIT_FX.sparks.pvp : kill ? HIT_FX.sparks.kill : crit ? HIT_FX.sparks.crit : HIT_FX.sparks.normal,
+  const n = hitSparkCount(faint, kill, crit),
     c = crit ? HIT_FX.critColor : HIT_FX.color,
     a = Math.atan2(dx, dz),
     big = crit || kill;

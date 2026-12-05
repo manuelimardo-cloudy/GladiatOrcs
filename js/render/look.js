@@ -43,7 +43,14 @@ function rimMat(m) {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace(
       '#include <lights_lambert_vertex>',
-      '#include <lights_lambert_vertex>\n{float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);vLightFront+=vec3(1.,.82,.55)*(.55*rr*rr*rr);vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);}'
+      [
+        '#include <lights_lambert_vertex>',
+        '{',
+        'float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);',
+        'vLightFront+=vec3(1.,.82,.55)*(.55*rr*rr*rr);',
+        'vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);',
+        '}',
+      ].join('\n')
     );
   };
   m.customProgramCacheKey = () => 'rim';

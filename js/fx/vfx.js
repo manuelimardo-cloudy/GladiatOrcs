@@ -28,9 +28,32 @@ const GL = {
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader:
-      'uniform float uScale;attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;void main(){vC=aColor;vA=aAlpha;gl_PointSize=aSize*uScale;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      [
+        'uniform float uScale;',
+        'attribute vec3 aColor;',
+        'attribute float aSize;',
+        'attribute float aAlpha;',
+        'varying vec3 vC;',
+        'varying float vA;',
+        'void main(){',
+        'vC=aColor;',
+        'vA=aAlpha;',
+        'gl_PointSize=aSize*uScale;',
+        'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);',
+        '}',
+      ].join('\n'),
     fragmentShader:
-      'varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float h=1.-d;float a=vA*min(1.,h*h*1.8);gl_FragColor=vec4((vC*1.15+vec3(pow(h,5.))*.6)*a,a*.72);}',
+      [
+        'varying vec3 vC;',
+        'varying float vA;',
+        'void main(){',
+        'float d=length(gl_PointCoord-.5)*2.;',
+        'if(d>1.)discard;',
+        'float h=1.-d;',
+        'float a=vA*min(1.,h*h*1.8);',
+        'gl_FragColor=vec4((vC*1.15+vec3(pow(h,5.))*.6)*a,a*.72);',
+        '}',
+      ].join('\n'),
   });
   const pts = new THREE.Points(g, m);
   pts.frustumCulled = false;

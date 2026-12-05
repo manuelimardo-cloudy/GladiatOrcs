@@ -4,6 +4,50 @@
 //    entity counts, network and audio, and guesses the bottleneck. "Copy" puts it all on the clipboard as JSON.
 // Timing wrappers are installed when the panel first opens, so normal play pays nothing. ?prof=1 opens it on load.
 const pnow = () => performance.now();
+// Traffic-light color for an fps value (green >= 50, yellow >= 30, red below).
+function fpsColor(fps) {
+  if (fps >= 50) {
+    return '#9f9';
+  }
+  if (fps >= 30) {
+    return '#fd6';
+  }
+  return '#f77';
+}
+// Traffic-light color for a duration in ms: red above `redAbove`, yellow above `yellowAbove`, green otherwise.
+function msColor(ms, redAbove, yellowAbove) {
+  if (ms > redAbove) {
+    return '#f77';
+  }
+  if (ms > yellowAbove) {
+    return '#fd6';
+  }
+  return '#7fd060';
+}
+// Emoji marker for a diagnostic level (2 red, 1 yellow, 0 green).
+function diagMarker(level) {
+  if (level == 2) {
+    return '🔴 ';
+  }
+  if (level == 1) {
+    return '🟡 ';
+  }
+  return '🟢 ';
+}
+// Label of the quality-override button: auto / low / high.
+function qualityLabel(force) {
+  if (force == null) {
+    return 'Quality: auto';
+  }
+  return force ? 'Quality: low' : 'Quality: high';
+}
+// Next quality override in the cycle auto -> low -> high -> auto.
+function nextQualityForce(force) {
+  if (force == null) {
+    return true;
+  }
+  return force ? false : null;
+}
 const PF = {
   on: false, // panel open
   installed: false, // timing wrappers installed
@@ -218,7 +262,7 @@ function ovTick() {
     E.length +
     ' enemies' +
     (LOWFX ? ' · low' : QI ? ' · q' + QI : '');
-  perfEl.style.color = fps >= 50 ? '#9f9' : fps >= 30 ? '#fd6' : '#f77';
+  perfEl.style.color = fpsColor(fps);
   ovNet = { bIn: NET.bIn, bOut: NET.bOut };
   ovN = ovT = 0;
 }
@@ -400,7 +444,7 @@ function pfDiag(W) {
 // --- Panel ---
 let profEl = null,
   profCv = null;
-const QL_TXT = () => (QUAL.force == null ? 'Quality: auto' : QUAL.force ? 'Quality: low' : 'Quality: high');
+const QL_TXT = () => qualityLabel(QUAL.force);
 function profBuild() {
   profEl = document.createElement('div');
   profEl.id = 'prof';
@@ -419,7 +463,7 @@ function profBuild() {
     if (a == 'close') {
       profToggle(false);
     } else if (a == 'ql') {
-      qualForce(QUAL.force == null ? true : QUAL.force ? false : null);
+      qualForce(nextQualityForce(QUAL.force));
       b.textContent = QL_TXT();
     } else if (a == 'copy') {
       const t = JSON.stringify(
@@ -481,9 +525,9 @@ function pfRender(W) {
     return;
   }
   profEl.querySelector('#prof-d').innerHTML = W.diag
-    .map(([l, t]) => '<p class="l' + l + '">' + (l == 2 ? '🔴 ' : l == 1 ? '🟡 ' : '🟢 ') + t + '</p>')
+    .map(([l, t]) => '<p class="l' + l + '">' + diagMarker(l) + t + '</p>')
     .join('');
-  const fc = W.fps >= 50 ? '#9f9' : W.fps >= 30 ? '#fd6' : '#f77',
+  const fc = fpsColor(W.fps),
     bud = 16.7,
     h = W.heap;
   let s =
@@ -511,7 +555,7 @@ function pfRender(W) {
           x.k,
           x.ms.toFixed(2) + (x.n > 1 ? ' <small>×' + x.n + '</small>' : ''),
           x.ms / bud,
-          x.ms > 4 ? '#f77' : x.ms > 1.5 ? '#fd6' : '#7fd060'
+          msColor(x.ms, 4, 1.5)
         )
       )
       .join('') +
@@ -615,7 +659,7 @@ function pfSpark() {
     if (!ms) {
       continue;
     }
-    g.fillStyle = ms > 34 ? '#f77' : ms > 18 ? '#fd6' : '#7fd060';
+    g.fillStyle = msColor(ms, 34, 18);
     const x = (i * W) / n;
     g.fillRect(x, y(ms), W / n + 0.5, H - y(ms));
   }

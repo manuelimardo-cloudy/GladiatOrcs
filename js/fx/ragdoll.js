@@ -1,4 +1,14 @@
 // Death ragdolls.
+// Death-fall style: 3 for spectral / shade, 1 for slimes, scorpions and crates, 0 for the rest.
+function ragdollKind(type) {
+  if (type.spec || type.shade) {
+    return 3;
+  }
+  if (type.slime || type.scorp || type.crate) {
+    return 1;
+  }
+  return 0;
+}
 function ragdoll(e, from = P.p) {
   emit('rd', [e.id, from.x, from.z]);
   const g = e.g,
@@ -23,7 +33,7 @@ function ragdoll(e, from = P.p) {
   if (c0) {
     c0.visible = false;
   }
-  const k = e.t.spec || e.t.shade ? 3 : e.t.slime || e.t.scorp || e.t.crate ? 1 : 0;
+  const k = ragdollKind(e.t);
   monDeathFx(e);
   g.rotation.order = 'YXZ';
   g.rotation.set(0, k == 0 ? Math.atan2(-dx, -dz) + rnd(-0.4, 0.4) : g.rotation.y, 0);

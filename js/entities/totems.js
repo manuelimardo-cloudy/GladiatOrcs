@@ -226,6 +226,27 @@ function totemCrown(k) {
 }
 // Height over the ground of the point at height y of the unscaled model, for a normal or empowered totem.
 const totemY = (y, em) => y * TOTEMS.size.height * (em ? TOTEMS.size.empowered.scale : 1);
+// Ring color of totem kind k: kind 0 is orange for allies and red for foes, the rest use their own color.
+function totemRingColor(k, isAlly) {
+  if (k != 0) {
+    return TOTC[k];
+  }
+  return isAlly ? 0xff9a30 : 0xff2a20;
+}
+// Bar color of a totem: its owner's team / slot color, or the kind color when it has no owner.
+function totemBarColor(k, pl) {
+  if (!pl) {
+    return TOTC[k];
+  }
+  return ARENA.on ? teamCol(pl.team) : PCOL[pl.slot];
+}
+// Pip class: 'done' before the current step, 'next' on it, empty after.
+function totemPipClass(i, n) {
+  if (i < n) {
+    return 'done';
+  }
+  return i == n ? 'next' : '';
+}
 function totemFig(k, rad, tx, tz, oi, em) {
   let g = totemModel(k).clone();
   if (em) {
@@ -243,7 +264,7 @@ function totemFig(k, rad, tx, tz, oi, em) {
     g.add(
       flat(
         geo('Ring', rad - 0.15, rad, 24),
-        fx(k == 0 ? (ally(LP, pl) ? 0xff9a30 : 0xff2a20) : TOTC[k], k == 0 ? 0.7 : 0.5),
+        fx(totemRingColor(k, ally(LP, pl)), k == 0 ? 0.7 : 0.5),
         0,
         0.06,
         0
@@ -251,7 +272,7 @@ function totemFig(k, rad, tx, tz, oi, em) {
     );
   }
   S.add(g);
-  const col = pl ? (ARENA.on ? teamCol(pl.team) : PCOL[pl.slot]) : TOTC[k],
+  const col = totemBarColor(k, pl),
     bar = (g.userData.hpBar = makeBar(0.8, 0.12, 0.4, 0.8, [[0.08, col, 0]]));
   g.userData.hpY = totemY(em ? 3.23 : 3.3, em);
   bar.visible = false;
@@ -408,7 +429,7 @@ function totemHud() {
     );
   }
   [...pips.children].forEach((el, i) => {
-    const k = i < n ? 'done' : i == n ? 'next' : '';
+    const k = totemPipClass(i, n);
     if (el.className !== k) {
       el.className = k;
     }

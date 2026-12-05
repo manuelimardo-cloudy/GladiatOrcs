@@ -830,6 +830,12 @@ defDebuff({
     n: tl('debuff.necro_mark_name'),
     v: count + '/' + NECRO.passive.strikes,
     c: '#e8dcc0',
-    tip: tl('debuff.necro_mark', [count, NECRO.passive.strikes, nr(NECRO.passive.minExtra), dec(NECRO.passive.pct * 100), formatSeconds(timeLeft)]),
+    tip: tl('debuff.necro_mark', [
+      count,
+      NECRO.passive.strikes,
+      nr(NECRO.passive.minExtra),
+      dec(NECRO.passive.pct * 100),
+      formatSeconds(timeLeft),
+    ]),
   }),
 });

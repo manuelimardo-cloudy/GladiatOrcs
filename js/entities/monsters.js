@@ -4,17 +4,26 @@
 
 // --- Painted material ---
 const PAINT_GLSL = `varying vec3 vP;
-float mh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float mn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+float mh(vec3 p){
+ p=fract(p*.3183099+.1);
+ p*=17.;
+ return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
+}
+float mn(vec3 x){
+ vec3 i=floor(x),f=fract(x);
+ f=f*f*(3.-2.*f);
  float a=mix(mix(mh(i),mh(i+vec3(1,0,0)),f.x),mix(mh(i+vec3(0,1,0)),mh(i+vec3(1,1,0)),f.x),f.y);
  float b=mix(mix(mh(i+vec3(0,0,1)),mh(i+vec3(1,0,1)),f.x),mix(mh(i+vec3(0,1,1)),mh(i+vec3(1,1,1)),f.x),f.y);
- return mix(a,b,f.z);}
+ return mix(a,b,f.z);
+}
 `;
 // Orc skin/leather: soft blotches, pore grain and a fake emboss (noise sampled offset toward the light).
-const ORC_GLSL = `{float b=mn(vP*4.5),n=mn(vP*22.);
+const ORC_GLSL = `{
+ float b=mn(vP*4.5),n=mn(vP*22.);
  float bump=(mn(vP*22.+vec3(.3,.45,.2))-n)*2.2;
  diffuseColor.rgb*=(.92+.16*b)*(1.+.3*bump)*(.94+.12*n);
- diffuseColor.rgb*=mix(vec3(1.),vec3(1.07,1.,.88),n*.5);}
+ diffuseColor.rgb*=mix(vec3(1.),vec3(1.07,1.,.88),n*.5);
+}
  `;
 function paintMat(m, K = 1, key = 'paint', frag) {
   m.onBeforeCompile = (s) => {
@@ -24,7 +33,14 @@ function paintMat(m, K = 1, key = 'paint', frag) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;')
         .replace(
           '#include <lights_lambert_vertex>',
-          '#include <lights_lambert_vertex>\n{float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);vLightFront+=vec3(1.,.8,.5)*(.7*rr*rr*rr);vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);}'
+          [
+            '#include <lights_lambert_vertex>',
+            '{',
+            'float rr=1.-clamp(normalize(transformedNormal).z,0.,1.);',
+            'vLightFront+=vec3(1.,.8,.5)*(.7*rr*rr*rr);',
+            'vLightFront=vLightFront*.9+vec3(.05,.065,.11)*(1.-vLightFront);',
+            '}',
+          ].join('\n')
         );
     s.fragmentShader =
       PAINT_GLSL +
@@ -112,7 +128,11 @@ function monBake(root, key, facet, tint) {
       }
       const lm = mat !== VB;
       const G = memo('mon' + key + '_' + bi + mat.type + (facet ? 'F' : ''), () => {
-        const g = merge(parts, lm ? tint || (facet ? orcTint : monTint) : null);
+        let bakeTint = null;
+        if (lm) {
+          bakeTint = tint || (facet ? orcTint : monTint);
+        }
+        const g = merge(parts, bakeTint);
         return facet === 'f' && lm ? faceted(g) : g;
       });
       for (const [m] of parts) {

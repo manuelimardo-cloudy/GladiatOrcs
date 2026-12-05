@@ -2,19 +2,54 @@
 //   node sim/compare.mjs sim/out/<before> sim/out/<after>
 import fs from 'node:fs';
 import path from 'node:path';
+import {NAME, winRates} from './html.mjs';
 
-const [da,db]=process.argv.slice(2).map(d=>d&&path.resolve(d));
-if(!da||!db){console.error('Uso: node sim/compare.mjs <carpeta antes> <carpeta después>');process.exit(1)}
-const NAME=['Hacha','Mazo chamán','Arco','Druida','Garras','Guardián','Fuego','Alquimia','Martillo','Lanza','Hielo','Nigromante'];
-function load(d){const run=JSON.parse(fs.readFileSync(path.join(d,'run.json'),'utf8')),M=fs.readFileSync(path.join(d,'results.jsonl'),'utf8').split('\n').filter(Boolean).map(JSON.parse);
- const w=NAME.map(()=>0),n=NAME.map(()=>0);
- for(const m of M){if(m.mode!=2||m.cls.length!=2||m.cls[0]===m.cls[1])continue;const[a,b]=m.cls,sa=m.winner<0?.5:m.team[0]==m.winner?1:0;n[a]++;n[b]++;w[a]+=sa;w[b]+=1-sa}
- return{run,wr:w.map((x,i)=>n[i]?x/n[i]:null),n}}
-const A=load(da),B=load(db),pc=x=>x==null?'  – ':(x*100).toFixed(1).padStart(5)+'%';
-const mu=r=>r.mult&&Object.keys(r.mult).length?Object.entries(r.mult).map(([k,v])=>NAME[k]+' ×'+v).join(', '):'(sin cambios)';
-console.log(`Antes:   ${path.basename(da)}  ${mu(A.run)}  balance ${A.run.bal}\nDespués: ${path.basename(db)}  ${mu(B.run)}  balance ${B.run.bal}\n`);
+const [dirBefore, dirAfter] = process.argv.slice(2).map((dir) => dir && path.resolve(dir));
+if (!dirBefore || !dirAfter) {
+  console.error('Uso: node sim/compare.mjs <carpeta antes> <carpeta después>');
+  process.exit(1);
+}
+
+// Reads a run folder: its run.json and the win rate of every class.
+function load(dir) {
+  const run = JSON.parse(fs.readFileSync(path.join(dir, 'run.json'), 'utf8'));
+  return {run, winRate: winRates(dir)};
+}
+
+const before = load(dirBefore);
+const after = load(dirAfter);
+
+// Formats a win rate as a right-aligned percentage ('–' when the class has no matches).
+function formatPercent(value) {
+  if (value == null) {
+    return '  – ';
+  }
+  return (value * 100).toFixed(1).padStart(5) + '%';
+}
+
+// Describes the --mult multipliers of a run ("Hacha ×0.9, ...") or "(sin cambios)".
+function describeMultipliers(run) {
+  if (!run.mult || Object.keys(run.mult).length == 0) {
+    return '(sin cambios)';
+  }
+  return Object.entries(run.mult).map(([classIndex, factor]) => NAME[classIndex] + ' ×' + factor).join(', ');
+}
+
+console.log(`Antes:   ${path.basename(dirBefore)}  ${describeMultipliers(before.run)}  balance ${before.run.bal}\nDespués: ${path.basename(dirAfter)}  ${describeMultipliers(after.run)}  balance ${after.run.bal}\n`);
 console.log('Clase          antes   después   cambio');
-const rows=NAME.map((nm,i)=>({nm,a:A.wr[i],b:B.wr[i]})).filter(r=>r.a!=null&&r.b!=null).sort((x,y)=>y.b-x.b);
-for(const r of rows){const d=(r.b-r.a)*100;console.log(r.nm.padEnd(14),pc(r.a),' ',pc(r.b),'  ',(d>=0?'+':'')+d.toFixed(1)+' pts');}
-const spread=r=>Math.sqrt(rows.reduce((s,x)=>s+(x[r]-.5)**2,0)/rows.length)*100;
-console.log(`\nDesvío respecto de 50% (menor = más parejo): antes ${spread('a').toFixed(1)} pts → después ${spread('b').toFixed(1)} pts`);
+const rows = NAME
+  .map((name, index) => ({name, before: before.winRate[index], after: after.winRate[index]}))
+  .filter((row) => row.before != null && row.after != null)
+  .sort((x, y) => y.after - x.after);
+for (const row of rows) {
+  const change = (row.after - row.before) * 100;
+  const sign = change >= 0 ? '+' : '';
+  console.log(row.name.padEnd(14), formatPercent(row.before), ' ', formatPercent(row.after), '  ', sign + change.toFixed(1) + ' pts');
+}
+
+// Root mean square distance of the win rates from 50%, in points.
+function spread(side) {
+  const sumOfSquares = rows.reduce((sum, row) => sum + (row[side] - .5) ** 2, 0);
+  return Math.sqrt(sumOfSquares / rows.length) * 100;
+}
+console.log(`\nDesvío respecto de 50% (menor = más parejo): antes ${spread('before').toFixed(1)} pts → después ${spread('after').toFixed(1)} pts`);

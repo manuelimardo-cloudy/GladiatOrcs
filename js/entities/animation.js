@@ -101,7 +101,13 @@ function anim(g, mov, sw, o) {
   let kL = mov ? 0.12 + Math.max(0, -Math.cos(ph)) * 1.05 : 0.05,
     kR = mov ? 0.12 + Math.max(0, Math.cos(ph)) * 1.05 : 0.05;
   if (!u.up) {
-    u.wp.rotation.x = sw > 0 ? 2.4 - (1 - sw / 0.3) * 3.6 : o && o.dz ? 0.5 + Math.sin(T * 5 + o.ph) * 0.2 : -0.3;
+    if (sw > 0) {
+      u.wp.rotation.x = 2.4 - (1 - sw / 0.3) * 3.6;
+    } else if (o && o.dz) {
+      u.wp.rotation.x = 0.5 + Math.sin(T * 5 + o.ph) * 0.2;
+    } else {
+      u.wp.rotation.x = -0.3;
+    }
     if (u.sL) {
       u.sL.rotation.x = kL;
       u.sR.rotation.x = kR;

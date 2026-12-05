@@ -31,7 +31,13 @@ function weapon(k) {
       [0, -1],
     ]) {
       const s = mesh(geo('Cone', 0.08, 0.3, 5), 0xd0d0d0, a * 0.34, y + b * 0.34, 1.22);
-      s.rotation.z = a ? (-a * PI) / 2 : b < 0 ? PI : 0;
+      if (a) {
+        s.rotation.z = (-a * PI) / 2;
+      } else if (b < 0) {
+        s.rotation.z = PI;
+      } else {
+        s.rotation.z = 0;
+      }
       g.add(s);
     }
   }
@@ -194,6 +200,30 @@ function alchemyBag(up) {
     );
   }
 }
+// Leg thickness scale: skeletons are thinnest, then female figures (slimmer for orcs), then the default.
+function figureLegScale(o, isOrc) {
+  if (o.skel) {
+    return 0.62;
+  }
+  if (o.fem) {
+    return isOrc ? 0.8 : 0.88;
+  }
+  return 1;
+}
+// Arm x offset: female figures have narrower shoulders (narrowest for orcs).
+function figureArmX(o, isOrc) {
+  if (o.fem) {
+    return isOrc ? 0.5 : 0.56;
+  }
+  return 0.62;
+}
+// Forward hunch of the torso: only orcs hunch, females less.
+function figureHunch(o, isOrc) {
+  if (!isOrc) {
+    return 0;
+  }
+  return o.fem ? 0.06 : 0.14;
+}
 function fig(o) {
   const g = new THREE.Group(),
     up = new THREE.Group(),
@@ -212,7 +242,7 @@ function fig(o) {
     CL = PK ? 0x18181b : o.cloth,
     BR = o.cls != null && CLASS_BARE[CLASS_IDS[o.cls]],
     ORC = o.tusk && !o.skel,
-    th = o.skel ? 0.62 : o.fem ? (ORC ? 0.8 : 0.88) : 1;
+    th = figureLegScale(o, ORC);
   g.add(blob(0.7));
   const leg = (x) => {
     const p = new THREE.Group();
@@ -248,7 +278,7 @@ function fig(o) {
     }
     return p;
   };
-  const ax = o.fem ? (ORC ? 0.5 : 0.56) : 0.62,
+  const ax = figureArmX(o, ORC),
     lx = o.fem && ORC ? 0.25 : 0.22,
     lL = leg(-lx),
     lR = leg(lx),
@@ -462,7 +492,7 @@ function fig(o) {
     fR,
     sL,
     sR,
-    hunch: ORC ? (o.fem ? 0.06 : 0.14) : 0,
+    hunch: figureHunch(o, ORC),
   };
   return g;
 }

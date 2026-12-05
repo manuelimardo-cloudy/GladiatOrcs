@@ -260,7 +260,8 @@ function breakShields() {
   pop(P.p, lk('fx.shield_broken'), '#ffe040');
 }
 const BURN_HIT_FLASH = 0.22; // seconds of hit flash on a burn tick (longer than a normal hit so it reads between ticks)
-let silentHurtSound = false; // true while a burn tick is applied: the burning loop is its only sound (the hit flash and sparks still play)
+// True while a burn tick is applied: the burning loop is its only sound (the hit flash and sparks still play).
+let silentHurtSound = false;
 // Runs applyDamage with the hurt grunt muted (used by Firestarter burn ticks).
 function withSilentHurt(applyDamage) {
   silentHurtSound = true;

@@ -1054,6 +1054,13 @@ defStatus({
   slow: (e) => (e.slowD > 0 ? (e.slowDk ?? DAGGERS.blade.slow) : null),
 });
 defClass(12, { attack: dagAttack });
+// Evil Blade damage line for the tooltip ('' when the blade has no AP scaling); blade is the resolved balance row.
+function daggerBladeDamageText(blade, sk) {
+  if (!blade.ap) {
+    return '';
+  }
+  return tl('skill.damage', [nr(scaleAdd(blade.ap, 's0') * sk), apTxt(blade.ap * sk, 's0')]);
+}
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(12, {
   tips: ({ DAGGERS, D, sk, f }) => [
@@ -1065,7 +1072,7 @@ defClass(12, {
         nr((1 - DAGGERS.blade.slow) * 100),
         rt(DAGGERS.blade.dur),
         f(100 * DAGGERS.blade.healthMax * sk),
-        DAGGERS.blade.ap ? tl('skill.damage', [nr(scaleAdd(DAGGERS.blade.ap, 's0') * sk), apTxt(DAGGERS.blade.ap * sk, 's0')]) : '',
+        daggerBladeDamageText(DAGGERS.blade, sk),
         rt(DAGGERS.blade.damageDur),
         nr(DAGGERS.manaBack.missing * 100),
         rt(DAGGERS.manaBack.dur),

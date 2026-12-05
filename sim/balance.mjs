@@ -5,24 +5,67 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import {ROOT} from './lib.mjs';
-import {mdToHtml,page,compareHtml,openInBrowser} from './html.mjs';
+import {mdToHtml, page, compareHtml, openInBrowser} from './html.mjs';
 
-const argv=process.argv.slice(2),pick=k=>{const i=argv.indexOf('--'+k);return i>=0?argv.splice(i,2)[1]:null};
-const noOpen=argv.includes('--no-open')&&argv.splice(argv.indexOf('--no-open'),1);
-const only=pick('only'),tag=pick('tag');
-const stamp=new Date().toISOString().replace(/[:T]/g,'-').slice(0,16),base=path.join(ROOT,'sim/out',`balance-${stamp}${tag?'-'+tag:''}`);
-const variants=[['basic','off'],['skills','on']].filter(v=>!only||v[0]==only);
-if(!variants.length){console.error('--only debe ser basic o skills');process.exit(1)}
-if(!argv.includes('--games'))argv.push('--games','30');
-for(const[name,sk]of variants){
- const out=path.join(base,name);console.log(`\n=== ${name.toUpperCase()} ===`);
- let r=spawnSync('node',[path.join(ROOT,'sim/run.mjs'),...argv,'--skills',sk,'--out',out],{stdio:'inherit'});
- if(r.status)process.exit(r.status);
- r=spawnSync('node',[path.join(ROOT,'sim/analyze.mjs'),out],{stdio:['ignore',fs.openSync(path.join(base,name+'.log'),'w'),'inherit']});
- if(r.status)process.exit(r.status)}
-const secs=variants.map(([n],k)=>`<section class="tab">${mdToHtml(fs.readFileSync(path.join(base,n,'report.md'),'utf8'))}</section>`);
-const tabs=variants.map(([n])=>n[0].toUpperCase()+n.slice(1));
-if(variants.length>1){secs.push(`<section class="tab">${compareHtml(path.join(base,'basic'),path.join(base,'skills'),'Básicos','Poderes')}</section>`);tabs.push('Comparación')}
-const index=path.join(base,'index.html');fs.writeFileSync(index,page('Balance '+stamp,secs.join('\n'),tabs));
-if(!noOpen)openInBrowser(index);
-console.log(`\nListo. Todo en ${base}\n`+variants.map(([n])=>`  ${n}: ${path.join(base,n,'report.md')}  (replays en ${path.join(base,n,'replays')})`).join('\n')+`\n  HTML: ${index}`+(variants.length>1?`\nPara ver la diferencia: node sim/compare.mjs ${path.join(base,'basic')} ${path.join(base,'skills')}`:''));
+const argv = process.argv.slice(2);
+
+// Removes "--<key> <value>" from argv and returns the value (null when the option is absent).
+function pickOption(key) {
+  const index = argv.indexOf('--' + key);
+  if (index < 0) {
+    return null;
+  }
+  return argv.splice(index, 2)[1];
+}
+
+const skipOpen = argv.includes('--no-open');
+if (skipOpen) {
+  argv.splice(argv.indexOf('--no-open'), 1);
+}
+const only = pickOption('only');
+const tag = pickOption('tag');
+const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
+const base = path.join(ROOT, 'sim/out', `balance-${stamp}${tag ? '-' + tag : ''}`);
+// Each variant is [name, value of run.mjs --skills].
+const variants = [['basic', 'off'], ['skills', 'on']].filter((variant) => !only || variant[0] == only);
+if (!variants.length) {
+  console.error('--only debe ser basic o skills');
+  process.exit(1);
+}
+if (!argv.includes('--games')) {
+  argv.push('--games', '30');
+}
+
+for (const [name, skillsFlag] of variants) {
+  const outDir = path.join(base, name);
+  console.log(`\n=== ${name.toUpperCase()} ===`);
+  const simulation = spawnSync('node', [path.join(ROOT, 'sim/run.mjs'), ...argv, '--skills', skillsFlag, '--out', outDir], {stdio: 'inherit'});
+  if (simulation.status) {
+    process.exit(simulation.status);
+  }
+  const logFile = fs.openSync(path.join(base, name + '.log'), 'w');
+  const analysis = spawnSync('node', [path.join(ROOT, 'sim/analyze.mjs'), outDir], {stdio: ['ignore', logFile, 'inherit']});
+  if (analysis.status) {
+    process.exit(analysis.status);
+  }
+}
+
+const sections = variants.map(([name]) => `<section class="tab">${mdToHtml(fs.readFileSync(path.join(base, name, 'report.md'), 'utf8'))}</section>`);
+const tabs = variants.map(([name]) => name[0].toUpperCase() + name.slice(1));
+if (variants.length > 1) {
+  const comparison = compareHtml(path.join(base, 'basic'), path.join(base, 'skills'), 'Básicos', 'Poderes');
+  sections.push(`<section class="tab">${comparison}</section>`);
+  tabs.push('Comparación');
+}
+const indexFile = path.join(base, 'index.html');
+fs.writeFileSync(indexFile, page('Balance ' + stamp, sections.join('\n'), tabs));
+if (!skipOpen) {
+  openInBrowser(indexFile);
+}
+
+const reportLines = variants.map(([name]) => `  ${name}: ${path.join(base, name, 'report.md')}  (replays en ${path.join(base, name, 'replays')})`).join('\n');
+let compareHint = '';
+if (variants.length > 1) {
+  compareHint = `\nPara ver la diferencia: node sim/compare.mjs ${path.join(base, 'basic')} ${path.join(base, 'skills')}`;
+}
+console.log(`\nListo. Todo en ${base}\n` + reportLines + `\n  HTML: ${indexFile}` + compareHint);

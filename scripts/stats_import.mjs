@@ -1,6 +1,9 @@
 // `yarn stats:import <file>`: applies the edits of a /class-stats export to constants/class_stats/*.js.
 // Only the edited literals are rewritten, so the layout of the balance files is kept.
 // Flags: --dry-run (show the changes without writing), --force (overwrite values that changed after the export).
+// By default a real import is also a release: it needs a clean git tree (nothing to commit), pulls the latest, commits the
+// import together with a version bump (patch; --minor / --major to change it), tags vX.Y.Z and pushes.
+// Release flags: --no-release (only write the files), --no-push (commit and tag locally).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +22,7 @@ import {
   valueAt,
   valueError,
 } from './class_stats_model.mjs';
+import { bumpKindFromArgs, nextVersion, readVersion, releaseWithChanges } from './release_git.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATS_DIR = path.join(ROOT, 'constants', 'class_stats');
@@ -194,48 +198,104 @@ function report(title, lines) {
   }
 }
 
+// Plans every class of the export against the current files.
+function planAll(exported, force) {
+  return Object.entries(exported.classes).map(([classId, data]) => {
+    return planClass(classId, data, exported.base?.[classId], force);
+  });
+}
+
+// Prints the changes, skipped conflicts and errors of a set of plans.
+function reportPlans(plans, isDryRun) {
+  report(isDryRun ? 'Changes (dry run)' : 'Changes', plans.flatMap((plan) => plan.changes));
+  report('Skipped: the source changed after the export, use --force to overwrite', plans.flatMap((plan) => plan.conflicts));
+  report('Errors', plans.flatMap((plan) => plan.errors));
+}
+
+// Writes the new source of every plan that has changes and returns the repo-relative paths written.
+function writePlans(plans) {
+  const written = [];
+  for (const plan of plans) {
+    if (plan.filePath) {
+      fs.writeFileSync(plan.filePath, plan.source);
+      written.push(path.relative(ROOT, plan.filePath));
+    }
+  }
+  return written;
+}
+
 // Plans every class first and writes only when no field is invalid.
 function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes('--dry-run');
   const force = args.includes('--force');
+  const shouldRelease = !args.includes('--no-release');
+  const shouldPush = !args.includes('--no-push');
+  const bumpKind = bumpKindFromArgs(args);
   const fileArg = args.find((arg) => !arg.startsWith('--'));
   if (!fileArg) {
-    console.error('Usage: yarn stats:import <file.json> [--dry-run] [--force]');
+    console.error('Usage: yarn import:stats <file.json> [--dry-run] [--force] [--minor|--major] [--no-release] [--no-push]');
     process.exit(1);
   }
   const exported = readExport(path.resolve(process.env.INIT_CWD || process.cwd(), fileArg));
-  const plans = Object.entries(exported.classes).map(([classId, data]) => {
-    return planClass(classId, data, exported.base?.[classId], force);
-  });
-  const changes = plans.flatMap((plan) => plan.changes);
-  const conflicts = plans.flatMap((plan) => plan.conflicts);
-  const errors = plans.flatMap((plan) => plan.errors);
-  report(isDryRun ? 'Changes (dry run)' : 'Changes', changes);
-  report('Skipped: the source changed after the export, use --force to overwrite', conflicts);
-  report('Errors', errors);
-  if (errors.length) {
+  const plans = planAll(exported, force);
+  const hasChanges = plans.some((plan) => plan.changes.length);
+  const hasErrors = plans.some((plan) => plan.errors.length);
+  const hasConflicts = plans.some((plan) => plan.conflicts.length);
+  if (shouldRelease && !isDryRun) {
+    runRelease(exported, force, bumpKind, shouldPush);
+    return;
+  }
+  reportPlans(plans, isDryRun);
+  if (hasErrors) {
     console.error('\nNothing was written.');
     process.exit(1);
   }
-  if (!isDryRun) {
-    for (const plan of plans) {
-      if (plan.filePath) {
-        fs.writeFileSync(plan.filePath, plan.source);
-      }
-    }
-  }
-  if (!changes.length) {
+  if (!hasChanges) {
     console.log('\nNo changes to apply.');
   }
-  if (conflicts.length) {
+  if (isDryRun && hasChanges && shouldRelease) {
+    const current = readVersion();
+    console.log('\nWould release v' + nextVersion(current, bumpKind) + ' (from ' + current + ')' + (shouldPush ? ' and push it.' : '.'));
+  }
+  if (!isDryRun && hasChanges) {
+    writePlans(plans);
+  }
+  if (hasConflicts) {
     process.exitCode = 2;
   }
+}
+
+// Applies the import on a clean tree inside the release flow (clean tree, pull, commit, bump, tag, push).
+function runRelease(exported, force, bumpKind, shouldPush) {
+  const applyChanges = () => {
+    const plans = planAll(exported, force);
+    reportPlans(plans, false);
+    if (plans.some((plan) => plan.errors.length)) {
+      throw Error('the import is not valid on the committed files; nothing was written');
+    }
+    const files = writePlans(plans);
+    if (plans.some((plan) => plan.conflicts.length)) {
+      process.exitCode = 2;
+    }
+    return { files, summary: plans.flatMap((plan) => plan.changes) };
+  };
+  const release = releaseWithChanges({
+    applyChanges,
+    bumpKind,
+    shouldPush,
+    commitTitle: 'balance: import class stats',
+  });
+  if (!release) {
+    console.log('\nNo changes to apply.');
+    return;
+  }
+  console.log('\nReleased ' + release.tagName + (release.pushed ? ' (commit and tag pushed).' : ' locally (not pushed).'));
 }
 
 try {
   main();
 } catch (error) {
-  console.error('stats:import failed: ' + error.message);
+  console.error('import:stats failed: ' + error.message);
   process.exit(1);
 }

@@ -29,49 +29,115 @@ const POST = (() => {
   const LIN = 'float lin(vec2 uv){return uNear+texture2D(tDepth,uv).x*(uFar-uNear);}';
   // Horizon-style AO: taps are compared to the local tangent plane (from neighbouring depths), so only creases darken.
   const mAO = mk(
-    `uniform sampler2D tDepth;uniform vec2 uTexel;uniform float uNear,uFar,uPx,uRad,uStr;varying vec2 vUv;${LIN}
-  float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-  vec2 snap(vec2 uv){return(floor(uv/uTexel)+.5)*uTexel;}
-  void main(){vec2 c0=snap(vUv);if(texture2D(tDepth,c0).x>=.9999){gl_FragColor=vec4(1.);return;}
-   float dc=lin(c0),s=2.,ws=s/uPx;vec2 st=uTexel*s;
+    `uniform sampler2D tDepth;
+  uniform vec2 uTexel;
+  uniform float uNear,uFar,uPx,uRad,uStr;
+  varying vec2 vUv;
+  ${LIN}
+  float ign(vec2 p){
+   return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));
+  }
+  vec2 snap(vec2 uv){
+   return(floor(uv/uTexel)+.5)*uTexel;
+  }
+  void main(){
+   vec2 c0=snap(vUv);
+   if(texture2D(tDepth,c0).x>=.9999){
+    gl_FragColor=vec4(1.);
+    return;
+   }
+   float dc=lin(c0),s=2.,ws=s/uPx;
+   vec2 st=uTexel*s;
    float dR=lin(c0+vec2(st.x,0.)),dL=lin(c0-vec2(st.x,0.)),dU=lin(c0+vec2(0.,st.y)),dD=lin(c0-vec2(0.,st.y));
    // Tangent plane: central difference when both neighbours lie on the same plane (flat or tilted ground), else the smaller one-sided difference.
-   float gx=abs(dR+dL-2.*dc)<.04?(dR-dL)*.5:(abs(dR-dc)<abs(dc-dL)?dR-dc:dc-dL),gy=abs(dU+dD-2.*dc)<.04?(dU-dD)*.5:(abs(dU-dc)<abs(dc-dD)?dU-dc:dc-dD);
+   float gx=abs(dR+dL-2.*dc)<.04?(dR-dL)*.5:(abs(dR-dc)<abs(dc-dL)?dR-dc:dc-dL);
+   float gy=abs(dU+dD-2.*dc)<.04?(dU-dD)*.5:(abs(dU-dc)<abs(dc-dD)?dU-dc:dc-dD);
    vec2 g=vec2(gx,gy)/ws;
    float rot=ign(gl_FragCoord.xy)*6.2831853,occ=0.;
-   for(int i=0;i<8;i++){float a=rot+float(i)*2.3999632,r=sqrt((float(i)+.5)/8.);vec2 o=vec2(cos(a),sin(a))*r*uRad;
+   for(int i=0;i<8;i++){
+    float a=rot+float(i)*2.3999632,r=sqrt((float(i)+.5)/8.);
+    vec2 o=vec2(cos(a),sin(a))*r*uRad;
     float ds=lin(snap(c0+o*uPx*uTexel)),diff=dc+dot(o,g)-ds;
-    occ+=smoothstep(.12,.5,diff)*(1.-smoothstep(1.2,2.4,diff));}
-   gl_FragColor=vec4(1.-clamp(occ/8.*uStr,0.,1.),0.,0.,1.);}`,
+    occ+=smoothstep(.12,.5,diff)*(1.-smoothstep(1.2,2.4,diff));
+   }
+   gl_FragColor=vec4(1.-clamp(occ/8.*uStr,0.,1.),0.,0.,1.);
+  }`,
     { tDepth: T(null), uTexel: T(new V2()), uNear: T(0.1), uFar: T(200), uPx: T(50), uRad: T(0.8), uStr: T(1.3) }
   );
   const mBright = mk(
-    `uniform sampler2D tScene;uniform vec2 uTexel;uniform float uThr;varying vec2 vUv;
-  vec3 br(vec2 uv){vec3 c=texture2D(tScene,uv).rgb;float m=max(c.r,max(c.g,c.b));return c*smoothstep(uThr,uThr+.25,m);}
-  void main(){vec2 t=uTexel;gl_FragColor=vec4((br(vUv+t*vec2(-1.,-1.))+br(vUv+t*vec2(1.,-1.))+br(vUv+t*vec2(-1.,1.))+br(vUv+t*vec2(1.,1.)))*.25,1.);}`,
+    `uniform sampler2D tScene;
+  uniform vec2 uTexel;
+  uniform float uThr;
+  varying vec2 vUv;
+  vec3 br(vec2 uv){
+   vec3 c=texture2D(tScene,uv).rgb;
+   float m=max(c.r,max(c.g,c.b));
+   return c*smoothstep(uThr,uThr+.25,m);
+  }
+  void main(){
+   vec2 t=uTexel;
+   gl_FragColor=vec4((br(vUv+t*vec2(-1.,-1.))+br(vUv+t*vec2(1.,-1.))+br(vUv+t*vec2(-1.,1.))+br(vUv+t*vec2(1.,1.)))*.25,1.);
+  }`,
     { tScene: T(null), uTexel: T(new V2()), uThr: T(0.7) }
   );
   const mBlur = mk(
-    `uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;
-  void main(){vec3 c=texture2D(tSrc,vUv).rgb*.2270270;
+    `uniform sampler2D tSrc;
+  uniform vec2 uDir;
+  varying vec2 vUv;
+  void main(){
+   vec3 c=texture2D(tSrc,vUv).rgb*.2270270;
    c+=(texture2D(tSrc,vUv+uDir*1.3846).rgb+texture2D(tSrc,vUv-uDir*1.3846).rgb)*.3162162;
-   c+=(texture2D(tSrc,vUv+uDir*3.2308).rgb+texture2D(tSrc,vUv-uDir*3.2308).rgb)*.0702703;gl_FragColor=vec4(c,1.);}`,
+   c+=(texture2D(tSrc,vUv+uDir*3.2308).rgb+texture2D(tSrc,vUv-uDir*3.2308).rgb)*.0702703;
+   gl_FragColor=vec4(c,1.);
+  }`,
     { tSrc: T(null), uDir: T(new V2()) }
   );
   const mComp = mk(
-    `uniform sampler2D tScene,tDepth,tAO,tBloom;uniform vec2 uTexel,uAOTexel;uniform float uNear,uFar,uAOOn,uEdgeOn,uBloomK,uVig,uFxaa;uniform vec3 uEdgeCol;varying vec2 vUv;${LIN}
-  vec3 tex(vec2 uv){return texture2D(tScene,uv).rgb;}float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
-  vec3 fxaa(vec2 uv){vec2 t=uTexel;vec3 nw=tex(uv+vec2(-1.,-1.)*t),ne=tex(uv+vec2(1.,-1.)*t),sw=tex(uv+vec2(-1.,1.)*t),se=tex(uv+vec2(1.,1.)*t),m=tex(uv);
-   float lnw=luma(nw),lne=luma(ne),lsw=luma(sw),lse=luma(se),lm=luma(m),lmin=min(lm,min(min(lnw,lne),min(lsw,lse))),lmax=max(lm,max(max(lnw,lne),max(lsw,lse)));
-   vec2 d=vec2(-((lnw+lne)-(lsw+lse)),(lnw+lsw)-(lne+lse));float dr=max((lnw+lne+lsw+lse)*.03125,.0078125),rc=1./(min(abs(d.x),abs(d.y))+dr);
-   d=clamp(d*rc,-8.,8.)*t;vec3 a=.5*(tex(uv+d*(1./3.-.5))+tex(uv+d*(2./3.-.5))),b=a*.5+.25*(tex(uv-d*.5)+tex(uv+d*.5));float lb=luma(b);
-   return(lb<lmin||lb>lmax)?a:b;}
-  void main(){vec3 c=uFxaa>.5?fxaa(vUv):tex(vUv);
-   if(uAOOn>.5){vec2 o=uAOTexel*.75;float ao=(texture2D(tAO,vUv+vec2(o.x,o.y)).r+texture2D(tAO,vUv+vec2(-o.x,o.y)).r+texture2D(tAO,vUv+vec2(o.x,-o.y)).r+texture2D(tAO,vUv+vec2(-o.x,-o.y)).r)*.25;c*=mix(1.,ao,.9);}
-   if(uEdgeOn>.5&&texture2D(tDepth,vUv).x<.9999){float dc=lin(vUv),e=4.*dc-lin(vUv+vec2(uTexel.x,0.))-lin(vUv-vec2(uTexel.x,0.))-lin(vUv+vec2(0.,uTexel.y))-lin(vUv-vec2(0.,uTexel.y));
-    c=mix(c,uEdgeCol,smoothstep(.45,1.1,e)*.8);}
+    `uniform sampler2D tScene,tDepth,tAO,tBloom;
+  uniform vec2 uTexel,uAOTexel;
+  uniform float uNear,uFar,uAOOn,uEdgeOn,uBloomK,uVig,uFxaa;
+  uniform vec3 uEdgeCol;
+  varying vec2 vUv;
+  ${LIN}
+  vec3 tex(vec2 uv){
+   return texture2D(tScene,uv).rgb;
+  }
+  float luma(vec3 c){
+   return dot(c,vec3(.299,.587,.114));
+  }
+  vec3 fxaa(vec2 uv){
+   vec2 t=uTexel;
+   vec3 nw=tex(uv+vec2(-1.,-1.)*t),ne=tex(uv+vec2(1.,-1.)*t),sw=tex(uv+vec2(-1.,1.)*t),se=tex(uv+vec2(1.,1.)*t),m=tex(uv);
+   float lnw=luma(nw),lne=luma(ne),lsw=luma(sw),lse=luma(se),lm=luma(m);
+   float lmin=min(lm,min(min(lnw,lne),min(lsw,lse))),lmax=max(lm,max(max(lnw,lne),max(lsw,lse)));
+   vec2 d=vec2(-((lnw+lne)-(lsw+lse)),(lnw+lsw)-(lne+lse));
+   float dr=max((lnw+lne+lsw+lse)*.03125,.0078125),rc=1./(min(abs(d.x),abs(d.y))+dr);
+   d=clamp(d*rc,-8.,8.)*t;
+   vec3 a=.5*(tex(uv+d*(1./3.-.5))+tex(uv+d*(2./3.-.5))),b=a*.5+.25*(tex(uv-d*.5)+tex(uv+d*.5));
+   float lb=luma(b);
+   return(lb<lmin||lb>lmax)?a:b;
+  }
+  void main(){
+   vec3 c=uFxaa>.5?fxaa(vUv):tex(vUv);
+   if(uAOOn>.5){
+    vec2 o=uAOTexel*.75;
+    float ao=texture2D(tAO,vUv+vec2(o.x,o.y)).r;
+    ao+=texture2D(tAO,vUv+vec2(-o.x,o.y)).r;
+    ao+=texture2D(tAO,vUv+vec2(o.x,-o.y)).r;
+    ao+=texture2D(tAO,vUv+vec2(-o.x,-o.y)).r;
+    ao*=.25;
+    c*=mix(1.,ao,.9);
+   }
+   if(uEdgeOn>.5&&texture2D(tDepth,vUv).x<.9999){
+    float dc=lin(vUv);
+    float e=4.*dc-lin(vUv+vec2(uTexel.x,0.))-lin(vUv-vec2(uTexel.x,0.))-lin(vUv+vec2(0.,uTexel.y))-lin(vUv-vec2(0.,uTexel.y));
+    c=mix(c,uEdgeCol,smoothstep(.45,1.1,e)*.8);
+   }
    c+=texture2D(tBloom,vUv).rgb*uBloomK;
-   vec2 q=vUv-.5;c*=1.-uVig*dot(q,q)*2.;gl_FragColor=vec4(c,1.);}`,
+   vec2 q=vUv-.5;
+   c*=1.-uVig*dot(q,q)*2.;
+   gl_FragColor=vec4(c,1.);
+  }`,
     {
       tScene: T(null),
       tDepth: T(null),

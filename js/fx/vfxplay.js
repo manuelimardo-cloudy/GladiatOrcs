@@ -73,6 +73,27 @@ const SWINGC = [
   0x80ffb0, 0xb070ff, 0xff8ac8, 0xc01020, 0x80ffd0, 0xffd84a, 0xffe27a, 0x9a6a40,
 ];
 const faceOf = (pl) => pl.g.rotation.y;
+// Flame color from a random roll: yellow below `yellowBelow`, orange below `orangeBelow`, red otherwise.
+function flameColor(roll, yellowBelow, orangeBelow) {
+  if (roll < yellowBelow) {
+    return 0xffd840;
+  }
+  return roll < orangeBelow ? 0xff7a10 : 0xe83008;
+}
+// Absorb ring color by damage kind: 2 red, other non-zero blue, 0 pale.
+function absorbColor(kind) {
+  if (kind == 2) {
+    return 0xff5040;
+  }
+  return kind ? 0x6ab0ff : 0xd8d0b8;
+}
+// Shout ring color: the middle ring is white, the others red for foes and gold for allies.
+function shoutRingColor(ringIndex, isFoe) {
+  if (ringIndex == 1) {
+    return 0xffffff;
+  }
+  return isFoe ? 0xff3030 : 0xffc860;
+}
 // Signature flourish on skill cast, indexed [weapon][skill].
 const CASTFX = [
   [
@@ -460,7 +481,7 @@ const VX = {
   },
   absorb(i, kind) {
     onPl(i, (p) => {
-      const c = kind == 2 ? 0xff5040 : kind ? 0x6ab0ff : 0xd8d0b8;
+      const c = absorbColor(kind);
       decal('wave', p.x, p.z, 1.5, c, { from: 0.5, life: 0.25, follow: p });
       spray(p.x, 1.3, p.z, c, 6, 4);
     });
@@ -559,7 +580,7 @@ const VX = {
     onPl(i, (p, pl) => {
       const foe = !!(ARENA.on && pl && LP && pl !== LP && pl.team !== LP.team);
       for (let k = 0; k < 3; k++) {
-        decal('wave', p.x, p.z, r + 0.5, k == 1 ? 0xffffff : foe ? 0xff3030 : 0xffc860, {
+        decal('wave', p.x, p.z, r + 0.5, shoutRingColor(k, foe), {
           from: 0.05 + k * 0.12,
           life: 0.4 + k * 0.14,
           alpha: 0.9 - k * 0.2,
@@ -1285,12 +1306,22 @@ function buffBits(pl) {
   on('cmk', pl.pvpE && pl.pvpE.clawMark);
   return b;
 }
+// True when any slow source (generic, class or fire) is active on the enemy.
+const isEnemySlowed = (e) =>
+  e.slow > 0 ||
+  e.slow2 > 0 ||
+  e.slowH > 0 ||
+  e.slowB > 0 ||
+  e.slowD > 0 ||
+  e.slowW > 0 ||
+  e.slowF > 0 ||
+  e.fireSlowT > 0;
 // Enemy status bit mask, read by the status effects below and by class code (e.g. >>10 curse, >>20 alchemy
 // level).
 const enemyBits = (e) =>
   (e.stun > 0 ? 1 : 0) | // stunned
   (e.pz && e.pz.length ? 2 : 0) | // poisoned
-  (e.slow > 0 || e.slow2 > 0 || e.slowH > 0 || e.slowB > 0 || e.slowD > 0 || e.slowW > 0 || e.slowF > 0 || e.fireSlowT > 0 ? 4 : 0) | // slowed (any source)
+  (isEnemySlowed(e) ? 4 : 0) | // slowed (any source)
   (e.dots && e.dots.length ? 8 : 0) | // DoT/bleeding
   (e.chill > 0 || e.iceT > 0 ? 16 : 0) | // chilled
   (e.chillIn > 0 ? 32 : 0) | // frozen-in
@@ -1528,7 +1559,7 @@ function playerFx(pl, dt) {
   if (has('feet')) {
     const fl = () => {
       const hot = Math.random();
-      return hot < 0.25 ? 0xffd840 : hot < 0.7 ? 0xff7a10 : 0xe83008;
+      return flameColor(hot, 0.25, 0.7);
     };
     for (let k = 0; k < 4; k++) {
       if (often(34, dt)) {
@@ -1912,7 +1943,7 @@ function areaFx(dt) {
     for (let i = Math.floor(n + Math.random()); i > 0; i--) {
       const q = f.at(),
         hot = Math.random();
-      glow(q.x, rnd(0.2, 0.5), q.z, hot < 0.2 ? 0xffd840 : hot < 0.65 ? 0xff7a10 : 0xe83008, {
+      glow(q.x, rnd(0.2, 0.5), q.z, flameColor(hot, 0.2, 0.65), {
         vy: rnd(0.8, 1.4) * f.h * 0.5,
         size: rnd(0.45, 1),
         life: rnd(0.3, 0.6),

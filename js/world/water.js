@@ -26,12 +26,22 @@ function waterMat() {
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = WATER_TIME;
     s.vertexShader =
-      'attribute float aShore;varying float vShore;varying vec2 vWater;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShore=aShore;vWater=position.xz;');
+      'attribute float aShore;' +
+      'varying float vShore;' +
+      'varying vec2 vWater;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShore=aShore;\nvWater=position.xz;');
     s.fragmentShader =
-      `uniform float uTime;varying float vShore;varying vec2 vWater;
-float wHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float wNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wHash(i),wHash(i+vec2(1.,0.)),f.x),mix(wHash(i+vec2(0.,1.)),wHash(i+vec2(1.,1.)),f.x),f.y);}
+      `uniform float uTime;
+varying float vShore;
+varying vec2 vWater;
+float wHash(vec2 p){
+ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float wNoise(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(wHash(i),wHash(i+vec2(1.,0.)),f.x),mix(wHash(i+vec2(0.,1.)),wHash(i+vec2(1.,1.)),f.x),f.y);
+}
 ` +
       s.fragmentShader.replace(
         '#include <map_fragment>',

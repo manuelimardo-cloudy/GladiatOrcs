@@ -386,7 +386,9 @@ function burnStackFx(position, stacks, radius, height, dt) {
       const angle = rnd(0, PI * 2);
       const distance = radius * rnd(0.2, 1.3);
       const flameColor = Math.random() < 0.4 ? 0xffd040 : 0xff5a10;
-      glow(position.x + Math.cos(angle) * distance, rnd(0.05, height * 1.1), position.z + Math.sin(angle) * distance, flameColor, {
+      const flameX = position.x + Math.cos(angle) * distance;
+      const flameZ = position.z + Math.sin(angle) * distance;
+      glow(flameX, rnd(0.05, height * 1.1), flameZ, flameColor, {
         vy: rnd(2, 5),
         size: rnd(1.2, 2),
         life: 0.6,

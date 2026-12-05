@@ -75,6 +75,16 @@ function spawn(t, px, pz) {
     ap: 0,
   });
 }
+// Picks the material for a flash state: flash first, then rage, then the normal one.
+function pickLitMaterial(isFlashing, isRaging, flashMaterial, rageMaterial, normalMaterial) {
+  if (isFlashing) {
+    return flashMaterial;
+  }
+  if (isRaging) {
+    return rageMaterial;
+  }
+  return normalMaterial;
+}
 function setFlash(e, on) {
   const hot = !!e.rage;
   if (e.flash === on && !!e.hot === hot) {
@@ -84,9 +94,9 @@ function setFlash(e, on) {
   e.hot = hot;
   for (const o of e.lit) {
     if (o.material === MPT || o.material === MPF || o.material === MPR) {
-      o.material = on ? MPF : hot ? MPR : MPT;
+      o.material = pickLitMaterial(on, hot, MPF, MPR, MPT);
     } else if (o.material === VC || o.material === VCF || o.material === VCR) {
-      o.material = on ? VCF : hot ? VCR : VC;
+      o.material = pickLitMaterial(on, hot, VCF, VCR, VC);
     } else if (o.material === VL || o.material === VF) {
       o.material = on ? VF : VL;
     } else {
