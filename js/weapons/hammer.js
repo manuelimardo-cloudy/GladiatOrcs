@@ -25,8 +25,8 @@ function canBreak(e) {
   }
   return shieldOf(e.pl) > 0;
 }
-// Stuns e for secs as the acting player, who gets mana back with the orbs. Crates and totems are immune; only rival orcs give stacks.
-function hammerStun(e, secs, stacks = 1) {
+// Stuns e for secs as the acting player, who gets manaMult times the stun mana back with the orbs. Crates and totems are immune; only rival orcs give stacks.
+function hammerStun(e, secs, stacks = 1, manaMult = 1) {
   if (e.t.crate) {
     return false;
   }
@@ -36,9 +36,9 @@ function hammerStun(e, secs, stacks = 1) {
   if (e.pvp) {
     P.hmS = hammerStacks(P) + stacks;
   }
-  const orbStacks = e.pvp ? stacks : 1; // monsters drop one batch of orbs: mana only, no charge
-  V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), orbStacks);
-  stunSendMana(P, orbStacks);
+  const orbBatches = e.pvp ? stacks : manaMult; // monsters give no charges: their orbs only follow the mana
+  V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), orbBatches);
+  stunSendMana(P, orbBatches, manaMult);
   return true;
 }
 // Electric stomp: stuns and damages everything around the player.
@@ -169,9 +169,10 @@ function hammerSkill(skillIndex) {
     hammerRupture();
   }
 }
-// The mace blow threw e into a wall: long stun, with its own sound and crash so it can't be mistaken.
+// The mace blow threw e into a wall: long stun with multiplied mana, charges and orbs, with its own sound and crash so it can't be mistaken.
 function hammerSlam(e, ux, uz, secs) {
-  hammerStun(e, secs);
+  const rewardMult = HAMMER.mace.wallReward;
+  hammerStun(e, secs, rewardMult, rewardMult);
   const slamArgs = [e.pvp ? 1 : 0, e.pvp ? PL.indexOf(e.pl) : e.id, r2(ux), r2(uz)];
   slamFx(...slamArgs);
   emit('slam', slamArgs);
@@ -492,10 +493,10 @@ function hammerStealFx(x, z, playerIndex, stacks) {
 }
 // Stun mana travelling with its balls (host only): { player, amount, timeLeft (real seconds) }
 const STUN_MANA = [];
-// Splits the mana of one stun by player pl into one pending gain per ball.
-function stunSendMana(pl, stacks) {
-  const ballCount = stunBallCount(stacks);
-  const totalMana = stunMana(pl);
+// Splits the mana of one stun by player pl (times manaMult) into one pending gain per ball.
+function stunSendMana(pl, orbBatches, manaMult) {
+  const ballCount = stunBallCount(orbBatches);
+  const totalMana = stunMana(pl) * manaMult;
   for (let ballIndex = 0; ballIndex < ballCount; ballIndex++) {
     STUN_MANA.push({
       player: pl,
@@ -593,6 +594,7 @@ defClass(8, {
         rt(HAMMER.mace.stunWall),
         nr(HAMMER.mace.ms * 100),
         rt(HAMMER.mace.msDur),
+        tipNum(HAMMER.mace.wallReward),
       ]),
     ],
     [
@@ -649,9 +651,10 @@ defClass(8, {
         dec(HAMMER.passive.damage * damageMult),
         hammerStacks(P),
         dec(hammerBonus() * damageMult),
-        HAMMER.rupture.breakStacks,
+        tipNum(HAMMER.rupture.breakStacks),
         tipNum(dec(stunMana())),
         supportTxt(HAMMER.passive.manaAp, 'p'),
+        tipNum(HAMMER.mace.wallReward),
       ]);
     },
     st: (p) => (hammerStacks(p) ? { v: '×' + hammerStacks(p), f: 1 } : null),
