@@ -33,8 +33,11 @@ function mmP(x, z) {
   return [MM_CENTER + (x - z) * MM_ISO * scale, MM_CENTER + (x + z) * MM_ISO * scale];
 }
 
-// 0xrrggbb number to a CSS color.
+// 0xrrggbb number to a CSS color; white when there is none (e.g. the spectator body has team -1).
 function mmCss(color) {
+  if (color == null) {
+    return '#fff';
+  }
   return '#' + color.toString(16).padStart(6, '0');
 }
 
@@ -257,7 +260,7 @@ function mmSelf(g) {
 
 // Redraws the minimap; hidden outside a match.
 function mmDraw() {
-  if (state != 'play') {
+  if (state != 'play' || REPLAY.amb) {
     MMC.style.display = 'none';
     return;
   }
@@ -283,7 +286,9 @@ function mmDraw() {
     }
     mmAlly(g, pl);
   }
-  mmSelf(g);
+  if (!isSpectator()) {
+    mmSelf(g);
+  }
 }
 // True when a circle of radius r fits at (x, z): inside the map and clear of obstacles and reserved zones.
 function ptFree(x, z, r) {

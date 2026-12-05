@@ -110,7 +110,7 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
 #menu{overflow-y:auto}#menu>div{margin:auto;padding:16px 0}
 #gsel{display:flex;gap:10px;flex-direction:row!important}#gsel button{width:140px!important;padding:10px!important}
 #gsel button.on{border-color:#f5d58a;background:rgba(130,95,40,.9)}
-#mm{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:190px;height:190px;border-radius:50%;border:3px solid #9a7e4c;background:#171210;box-shadow:0 0 0 2px #17100a,0 0 0 3px rgba(245,213,138,.55),0 3px 12px #000}
+#mm{position:absolute;top:auto;left:auto;right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:190px;height:190px;border-radius:50%;border:3px solid #9a7e4c;background:#171210;box-shadow:0 0 0 2px #17100a,0 0 0 3px rgba(245,213,138,.55),0 3px 12px #000}
 @media(max-width:700px){#mm{width:110px;height:110px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}
 #shopbar button,#vendor button{width:auto;height:auto;padding:6px 12px;font-size:13px;color:#f5d58a}
 #vendor{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 80px);width:min(300px,86vw);max-height:62vh;overflow-y:auto;z-index:4;display:flex;flex-direction:column;gap:8px}
