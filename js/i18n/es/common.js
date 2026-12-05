@@ -137,7 +137,7 @@ Object.assign(I18N.dict.es,{
  "lobby.marks_a_zone_on_the_ground": "Marca una zona: tras {0} s inmoviliza a los enemigos dentro y deja un suelo que los frena, daña y debilita su curación y escudos.",
  "lobby.gradually_heals_an_ally_or_you": "Cura progresivamente a un aliado (o a vos).",
  "lobby.stone_armor_that_absorbs_damage_and": "Armadura de piedra que absorbe daño y explota al romperse o al terminar.",
- "lobby.very_fast_assassin_claw_swipe_with": "Asesino muy veloz: zarpazo en arco de {0} con ataques muy rápidos.<br><span class=\"tip-gap\"></span>Pasiva: robo de vida.",
+ "lobby.very_fast_assassin_claw_swipe_with": "Asesino muy veloz: zarpazo en arco de {0} con ataques muy rápidos.<br><span class=\"tip-gap\"></span>Pasiva: Cortar tendones, golpes acumulables que ralentizan y muerden la vida máxima.",
  "lobby.you_heal_from_part_of_the": "Te curás con parte del daño que infligís durante un tiempo.",
  "lobby.quick_claw_swipes_toward_the_cursor": "{0} zarpazos rápidos hacia el cursor sin frenarte.",
  "lobby.hold_to_charge_and_release_for": "Mantené para cargar y soltá para saltar en línea sobre muros bajos (los pilares te frenan): más carga, más daño y alcance.<br><span class=\"tip-gap\"></span>Atravesás monstruos y frenás al chocar con un orco rival. Los golpeados sangran y estallan poco después; los jugadores rivales además quedan frenados.",

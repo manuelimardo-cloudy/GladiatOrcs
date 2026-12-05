@@ -3,30 +3,30 @@ defClassBalance('daggers', {
   kind: { dagger: 1 },
   difficulty: 'hard',
   stats: ['Dual Daggers',
-    3.1, // hits per second
-    60, // melee arc
-    2.2, // range
+    3, // hits per second
+    50, // melee arc
+    2, // range
     0.1, // extra move speed
     0, // extra attack speed
     2, // dash bars
-    455, // health
+    400, // health
     360, // mana
     41.5, // health per level
     30, // mana per level
-    8.149, // AD per level
-    85.8, // AD
+    7.149, // AD per level
+    60.8, // AD
     6, // health regen
     4.2, // mana regen
     1.15, // health regen per level
     1.3, // mana regen per level
     16, // armor
     16, // magic resist
-    0, // ability power
-    0, // ability power per level
-    0, // crit chance
+    50, // ability power
+    5, // ability power per level
+    0.25, // crit chance
     0, // armor per level
     0, // magic resist per level
-    0.37, // movement speed reduction while attacking
+    0.1, // movement speed reduction while attacking
   ],
   abilities: [
     ['Evil Blade',

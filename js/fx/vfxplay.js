@@ -1306,6 +1306,7 @@ const enemyBits = (e) =>
   (e.slowBd > 0 ? 4 : 0) | // slowed (bard)
   (e.vulT > 0 ? BARD_VUL_BIT : 0) | // bard vulnerable
   (e.clawMark ? CLAW_MARK_BIT : 0) | // claws bleeding mark
+  (STATUS.some((status) => status.slow && status.slow(e) != null) ? 4 : 0) | // slowed (class status)
   (e.prSlow > 0 ? 4 : 0) | // slowed (priest)
   (e.mudSlow > 0 ? 4 : 0) | // slowed (mud)
   ((e.pvp ? e._sil : e.sil) > 0 ? PR_SIL_BIT : 0) | // silenced

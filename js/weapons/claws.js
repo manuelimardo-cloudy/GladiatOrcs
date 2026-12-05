@@ -37,7 +37,7 @@ function rendTick(dt) {
     const balanceRow = nv(CLAWS.rip, 1);
     V_('swipes', pid());
     SFX.rend();
-    arcHit(balanceRow.arc, balanceRow.range, rip.d, 0.1, 0.5, bloodStealHit);
+    arcHit(balanceRow.arc, balanceRow.range, rip.d, 0.1, 0.5, clawHit);
   }
   if (rip.n <= 0) {
     P.rg = null;
@@ -105,7 +105,7 @@ function clawStrike(enemy, dash) {
   }
   hurt(enemy, damage - burstDamage);
   clawShoveAside(enemy, dash);
-  bloodStealHit(enemy);
+  clawHit(enemy);
   if (enemy.pvp) {
     enemy.slow = Math.max(enemy.slow || 0, balanceRow.slowDur);
   }
@@ -223,6 +223,7 @@ function clawMarkTick(enemy, dt) {
     SFX.rend();
     bloodStealHit(enemy);
     hurt(enemy, mark.damage);
+    clawTendonHit(enemy);
   });
 }
 // Fades and removes the piercing-strike line indicators. Takes the frame time.
@@ -882,7 +883,97 @@ function bloodStealHit(enemy) {
     bloodSendHeals(P);
   }
 }
-defClass(4, { onBasicHit: bloodStealHit, holdLifesteal: bloodHold });
+defClass(4, { onBasicHit: clawHit, holdLifesteal: bloodHold });
+
+// --- Hamstring passive: every claw hit stacks on the target; full stacks slow it and add damage to later hits ---
+// One instance of claw damage landed on enemy. The bonus goes first so its lifesteal travels with the blood.
+function clawHit(enemy) {
+  clawTendonHit(enemy);
+  bloodStealHit(enemy);
+}
+// Bonus damage of a hit on a fully stacked enemy: a share of its maximum health plus a share of the attacker's AD.
+function clawTendonBonus(enemy) {
+  const maxHealth = enemy.max || enemy.hp || 0;
+  return maxHealth * CLAWS.passive.maxHpPct + scaleAdd(CLAWS.passive.adRatio, 'p');
+}
+// Deals the bonus if enemy was already fully stacked, then adds a stack and refreshes the duration and the slow.
+function clawTendonHit(enemy) {
+  const isPlainCrate = enemy.t.crate && !enemy.t.dummy;
+  if (enemy.dead || enemy.tot || isPlainCrate) {
+    return;
+  }
+  const passive = CLAWS.passive;
+  const stacks = enemy.clawTendonStacks || 0;
+  if (stacks >= passive.maxStacks) {
+    tmRun('p', null, () => hurt(enemy, clawTendonBonus(enemy), true));
+  }
+  enemy.clawTendonStacks = Math.min(passive.maxStacks, stacks + 1);
+  enemy.clawTendonTime = passive.dur * TS;
+  if (enemy.clawTendonStacks >= passive.maxStacks) {
+    enemy.clawTendonSlow = passive.dur * TS;
+  }
+}
+// Drops every stack once the duration runs out.
+function clawTendonExpire(enemy) {
+  if (enemy.clawTendonStacks && !(enemy.clawTendonTime > 0)) {
+    enemy.clawTendonStacks = 0;
+  }
+}
+defStatus({
+  fields: { clawTendonStacks: 0, clawTendonTime: 0, clawTendonSlow: 0 },
+  timers: ['clawTendonTime', 'clawTendonSlow'],
+  holds: ['clawTendonSlow'], // a cleanse lifts the slow; the next hit applies it again
+  tick: clawTendonExpire,
+  // Movement multiplier while the slow runs, or null.
+  slow: (enemy) => {
+    if (enemy.clawTendonSlow > 0) {
+      return 1 - CLAWS.passive.slow;
+    }
+    return null;
+  },
+  // A purge removes the stacks and the slow.
+  purge: (target) => {
+    target.clawTendonStacks = 0;
+    target.clawTendonTime = 0;
+    target.clawTendonSlow = 0;
+  },
+});
+// Values shown by the Hamstring passive tooltip.
+function clawsTipArgs() {
+  const passive = CLAWS.passive;
+  return [
+    tipNum(passive.maxStacks),
+    tipNum(dec(passive.dur)),
+    tipNum(`${dec(passive.slow * 100)}%`),
+    tipNum(`${dec(passive.maxHpPct * 100)}%`),
+    tipDmg(scaleAdd(passive.adRatio, 'p'), passive.adRatio, 'p'),
+  ];
+}
+// Passive slot: Hamstring. It has no counter of its own: the stacks live on the enemies.
+defClass(4, {
+  passive: {
+    ic: '🦵',
+    n: tl('passive.hamstring'),
+    d: () => tl('passive.hamstring_desc', clawsTipArgs()),
+  },
+});
+// Debuff icon: Hamstring stacks.
+defDebuff({
+  id: 'claw_tendon',
+  read: (proxy) => (proxy.clawTendonStacks ? [proxy.clawTendonTime, proxy.clawTendonStacks] : null),
+  view: ([stacks], formatSeconds, timeLeft) => ({
+    ic: '🦵',
+    n: tl('passive.hamstring'),
+    v: '×' + stacks,
+    c: '#ff7040',
+    tip: tl('debuff.claw_tendon', [
+      tipNum(stacks),
+      tipNum(CLAWS.passive.maxStacks),
+      tipNum(`${dec(CLAWS.passive.slow * 100)}%`),
+      formatSeconds(timeLeft),
+    ]),
+  }),
+});
 // Debuff icon: bleeding mark waiting to burst.
 defDebuff({
   id: 'claw_mark',

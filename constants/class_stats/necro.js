@@ -9,47 +9,47 @@ defClassBalance('necro', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    375, // health
+    365, // health
     525, // mana
-    58, // health per level
+    60, // health per level
     30, // mana per level
-    5.8, // AD per level
-    15.1, // AD
+    1, // AD per level
+    1, // AD
     4.15, // health regen
     7, // mana regen
     0.725, // health regen per level
     1.05, // mana regen per level
-    19, // armor
-    26, // magic resist
-    0, // ability power
-    0, // ability power per level
+    14, // armor
+    22, // magic resist
+    50, // ability power
+    5, // ability power per level
     0, // crit chance
-    0, // armor per level
-    0, // magic resist per level
-    0.67, // movement speed reduction while attacking
+    1, // armor per level
+    1, // magic resist per level
+    0.09, // movement speed reduction while attacking
   ],
   abilities: [
     ['Bone Shield',
-      [10, 9.3, 8.6, 8, 7.2], // cooldown
+      [9, 9, 8, 8, 7], // cooldown
       [100, 115, 130, 145, 165], // mana cost
     ],
     ['Summon Skeletons',
-      [30, 28, 26, 24, 22], // cooldown
-      [160, 180, 200, 220, 240], // mana cost
+      [27, 25, 25, 22.5, 20], // cooldown
+      [160, 180, 200, 220, 260], // mana cost
     ],
     ['Shadow Hook',
-      [20, 18.4, 16.8, 15.2, 13], // cooldown
+      [18, 18, 16, 16, 14], // cooldown
       [125, 145, 160, 180, 205], // mana cost
     ],
   ],
 });
 
 const NECRO = {
-  passive: { strikes: 4, pct: 0.1334, minExtra: 40.6, markDur: 7 },
-  bolt: { sp: 45, rng: 18.5, mp: 0.012, ap: 0.6 },
-  shield: { dur: 9, shield: [134.2, 167.8, 201.3, 234.9, 268.4], apShield: 0.427, low: 0.5, lowBonus: 0.5, r: 5, damage: [127.6, 153.1, 178.6, 204.2, 239.5], ap: 1.16, root: 1.05 },
-  skel: { amount: [1, 2, 3, 4, 5], hp: 120, dur: 8.7, damage: 49.3, ap: 0.928, iv: 1.6, seek: 19, spd: 1.3, size: 0.7375, rad: 0.875, reach: 0.6 },
-  hook: { sp: 12.9, rng: 35, w: 0.8, damage: [223.3, 255.2, 287.1, 319, 335.2], ap: 0.87, root: 3.15, boost: 1.52, boostBy: 0.4, leap: 0.4 },
+  passive: { strikes: 3, pct: 0.124, minExtra: 30.6, markDur: 10 },
+  bolt: { sp: 48, rng: 17, mp: 0.011, ap: 0.11 },
+  shield: { dur: 11, shield: [114.2, 132.8, 188, 244, 310], apShield: 0.527, low: 0.5, lowBonus: 0.5, r: 5, damage: [180.6, 200.1, 250.6, 300.2, 350.5], ap: 0.11, root: 1.05 },
+  skel: { amount: [2, 3, 4, 5, 6], hp: 150, dur: 7.5, damage: 10, ap: 0.15, iv: 1.8, seek: 22, spd: 1.2, size: 0.8375, rad: 0.875, reach: 0.9 },
+  hook: { sp: 12.9, rng: 30, w: 1, damage: [150.3, 165.2, 250.1, 300, 350.2], ap: 0.87, root: 3.5, boost: 3.52, boostBy: 0.8, leap: 0.4 },
 };
 defBalance('NECRO', NECRO, ['shield', 'skel', 'hook']);
 const NECRO_DAMAGE = {

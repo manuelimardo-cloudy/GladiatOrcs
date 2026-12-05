@@ -45,6 +45,7 @@ defClassBalance('claws', {
 });
 
 const CLAWS = {
+  passive: { maxStacks: 4, dur: 3.5, slow: 0.25, maxHpPct: 0.01, adRatio: 0.06 },
   sed: { dur: [12, 13, 14, 15, 16], steal: [0.2, 0.23, 0.26, 0.29, 0.32], apSteal: 0.001 },
   rip: { strikes: 7, every: 0.15, damage: [45, 50, 80, 90, 100], ap: 0.18, arc: 130, range: 4.2 },
   stab: {
@@ -70,5 +71,6 @@ const CLAWS_DAMAGE = {
   b: { type: 'AD', scaling: 'AD', apRatio: 1 },
   s1: { type: 'AD', scaling: 'AD' },
   s2: { type: 'AD', scaling: 'AD' },
+  p: { type: 'AD', scaling: 'AD' },
 };
 defBalance('CLAWS_DAMAGE', CLAWS_DAMAGE);

@@ -137,7 +137,7 @@ Object.assign(I18N.dict.en,{
  "lobby.marks_a_zone_on_the_ground": "Marks a zone: after {0} s it roots enemies inside and leaves ground that slows, damages and weakens their healing and shields.",
  "lobby.gradually_heals_an_ally_or_you": "Gradually heals an ally (or you).",
  "lobby.stone_armor_that_absorbs_damage_and": "Stone armor that absorbs damage and explodes when it breaks or ends.",
- "lobby.very_fast_assassin_claw_swipe_with": "Very fast assassin: {0} claw swipe with very quick attacks.<br><span class=\"tip-gap\"></span>Passive: life steal.",
+ "lobby.very_fast_assassin_claw_swipe_with": "Very fast assassin: {0} claw swipe with very quick attacks.<br><span class=\"tip-gap\"></span>Passive: Hamstring, stacking hits that slow and bite into maximum health.",
  "lobby.you_heal_from_part_of_the": "You heal from part of the damage you deal for a time.",
  "lobby.quick_claw_swipes_toward_the_cursor": "{0} quick claw swipes toward the cursor without stopping you.",
  "lobby.hold_to_charge_and_release_for": "Hold to charge, release to leap in a line over low walls (pillars stop you): more charge, more damage and range.<br><span class=\"tip-gap\"></span>Passes through monsters, stops on a rival orc. Enemies hit bleed and burst shortly after; rival players are slowed.",
