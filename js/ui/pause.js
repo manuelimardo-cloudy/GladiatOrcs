@@ -154,5 +154,5 @@ function tipS2(i) {
       }
       return tmRun('s' + i, null, () => CLASS_API[w].tips(c)[i]);
     })();
-  return `<b class="tip-t">${A[0]}${damageTypeBadge(w, 's' + i)}</b>${A[1]}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl('skill.mana')) + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
+  return `<b class="tip-t">${A[0]}${damageTypeBadge(w, 's' + i)}</b>${A[1]}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl(classUsesEnergy(w) ? 'skill.energy' : 'skill.mana')) + ': <b style="color:' + (classUsesEnergy(w) ? '#ffe14d' : '#8fc0ff') + '">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
 }

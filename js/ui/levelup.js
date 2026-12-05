@@ -7,7 +7,11 @@ function levelUpCostText(player, skillIndex, level, cooldownAt) {
   if (classHidesCost(player.w, skillIndex)) {
     return cooldownChange + newCost;
   }
-  const resource = payHpOf(player.w, skillIndex) ? tl('levelup.health') : tl('levelup.mana');
+  let resourceKey = classUsesEnergy(player.w) ? 'levelup.energy' : 'levelup.mana';
+  if (payHpOf(player.w, skillIndex)) {
+    resourceKey = 'levelup.health';
+  }
+  const resource = tl(resourceKey);
   if (!level) {
     return resource + newCost;
   }

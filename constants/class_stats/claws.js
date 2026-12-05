@@ -3,7 +3,7 @@ defClassBalance('claws', {
   kind: { claw: 1 },
   difficulty: 'easy',
   stats: ['Claws',
-    1.8, // hits per second
+    1.945, // hits per second
     120, // melee arc
     3.2, // range
     0.1, // extra move speed
@@ -13,12 +13,12 @@ defClassBalance('claws', {
     200, // mana
     58, // health per level
     10, // mana per level
-    22, // AD per level
-    70, // AD
-    5.35, // health regen
+    16.5, // AD per level
+    80, // AD
+    4.35, // health regen
     10, // mana regen
     1.15, // health regen per level
-    2, // mana regen per level
+    1, // mana regen per level
     23, // armor
     20, // magic resist
     0, // ability power
@@ -43,13 +43,13 @@ defClassBalance('claws', {
 
 const CLAWS = {
   sed: { dur: [12, 13, 14, 15, 16], steal: [0.2, 0.23, 0.26, 0.29, 0.32], apSteal: 0.001 },
-  rip: { strikes: 6, every: 0.16, damage: [60, 70, 80, 90, 100], ap: 0.25, arc: 110, range: 4.8 },
+  rip: { strikes: 7, every: 0.15, damage: [45, 50, 80, 90, 100], ap: 0.18, arc: 130, range: 4.2 },
   stab: {
     charge: 1.3,
     damageMin: [93.5, 105, 116, 132, 154],
-    apMin: 0.2,
-    damageMax: [220, 230, 240, 250, 280],
-    apMax: 1,
+    apMin: 0.21,
+    damageMax: [220, 230, 300, 350, 400],
+    apMax: 0.8,
     lenMin: 4,
     lenMax: 12,
     width: 0.5,

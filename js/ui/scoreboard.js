@@ -196,7 +196,7 @@ function renderTab() {
         '</td>' +
         '<td>' +
         tabBar(pl.hp / pl.max, 'hp', Math.ceil(pl.hp) + ' / ' + pl.max + (sh > 0 ? ' 🛡' + sh : '')) +
-        tabBar(pl.mp / pl.mmp, 'mp', Math.floor(pl.mp) + ' / ' + pl.mmp) +
+        tabBar(pl.mp / pl.mmp, classUsesEnergy(pl.w) ? 'mp energy' : 'mp', Math.floor(pl.mp) + ' / ' + pl.mmp) +
         tabBar(pl.xp / pl.nx, 'xp', Math.floor(pl.xp) + ' / ' + pl.nx + ' XP') +
         '</td>' +
         '<td class="tb-k">' +

@@ -29,6 +29,7 @@
 //   dashRedirect(direction)  on dash key: return true if the class used the press for something else (no dash)
 //   holdAt()       hit-stop 'at' of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e): A hits e in the arena
 //   noMana         no mana bar (pays in health); noRepeat(i): holding the key must not re-cast skill i (it toggles)
+//   energyBar      the mana resource is shown as a yellow energy bar (graphics and name only)
 //   statAtkMul(snap) attack-interval multiplier for the stats panel (same as atkInterval, from a stat snapshot)
 //   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
 //   cdFree(i)      skill i can be pressed while its cooldown runs
@@ -82,6 +83,11 @@ function classHidesCost(w, skillIndex) {
 // True when the class has no mana bar because it pays with health.
 function classHasNoMana(w) {
   return Boolean(classApi(w).noMana);
+}
+
+// True when class w shows its mana as an energy bar.
+function classUsesEnergy(w) {
+  return Boolean(classApi(w).energyBar);
 }
 
 // True when holding the key of skill `skillIndex` must not re-cast it (the skill toggles or channels).

@@ -343,6 +343,7 @@ defClass(4, {
 // Damage type (armor or magic resist) and scaling stat of each damage source.
 defClass(4, { damageStyle: CLAWS_DAMAGE });
 defClass(4, { weaponName: 'levelup.claws' });
+defClass(4, { energyBar: true }); // mana shown as a yellow energy bar
 defClass(4, { animSet: 'dual' }); // weapon family of the animation clips
 
 // Aim preview: the cone of Rip. Returns null for the other skills.

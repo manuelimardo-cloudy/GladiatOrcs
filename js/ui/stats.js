@@ -72,6 +72,10 @@ function resistDesc(key) {
   return tl(key, [asPercent(RESISTANCE.perPoint), asPercent(RESISTANCE.cap)]);
 }
 // Row: [icon, name, tooltip description, value(stats, weapon), decimals, unit, lower is better (optional)]
+// Name of the mana regeneration of player pl: energy for classes with an energy bar.
+function manaRegenName(pl) {
+  return tl(classUsesEnergy(pl.w) ? 'stats.energy_regen' : 'stats.mana_regen');
+}
 const STAT_ROWS = [
   [
     '⚔️', // icon
@@ -85,7 +89,14 @@ const STAT_ROWS = [
   ['❤️', tl('stats.health_regen'), tl('stats.health_regen_desc'), (s) => s.hpTotal, 1, ''],
   ['✨', tl('stats.ability_power'), tl('stats.ability_power_desc'), (s) => s.ap, 0, ''],
   ['🔮', tl('stats.magic_resist'), () => resistDesc('stats.magic_resist_desc'), (s) => s.mr, 0, ''],
-  ['💧', tl('stats.mana_regen'), tl('stats.mana_regen_desc'), (s) => s.mpTotal, 1, ''],
+  [
+    '💧', // icon
+    () => manaRegenName(viewPl()), // name
+    () => tl(classUsesEnergy(viewPl().w) ? 'stats.energy_regen_desc' : 'stats.mana_regen_desc'), // tooltip description
+    (s) => s.mpTotal, // value(stats, weapon)
+    1, // decimals
+    '', // unit
+  ],
   [
     '🗡️', // icon
     tl('stats.attack_speed'), // name
@@ -156,7 +167,7 @@ function renderStats() {
         '"><b>' +
         ic +
         '</b>' +
-        (bx.names ? '<i>' + n + '</i>' : '') +
+        (bx.names ? '<i>' + (typeof n == 'function' ? n() : n) + '</i>' : '') +
         '<span>' +
         numFmt(a, p) +
         u +
@@ -189,7 +200,7 @@ for (const bx of STAT_BOXES) {
       '<b>' +
         ic +
         ' ' +
-        n +
+        (typeof n == 'function' ? n() : n) +
         '</b><br>' +
         (typeof d == 'function' ? d() : d) +
         '<br>' +
@@ -229,9 +240,9 @@ function barPv(pl) {
   };
 }
 // Regen label at the empty end of the HP and mana bars: hover shows where it comes from.
-for (const [id, name, parts] of [
-  ['hpr', tl('stats.health_regen'), hpRegenParts],
-  ['mpr', tl('stats.mana_regen'), mpRegenParts],
+for (const [id, nameOf, parts] of [
+  ['hpr', () => tl('stats.health_regen'), hpRegenParts],
+  ['mpr', manaRegenName, mpRegenParts],
 ]) {
   const el = $(id);
   el.addEventListener('pointerover', (e) => {
@@ -242,7 +253,7 @@ for (const [id, name, parts] of [
     showTipAt(
       el,
       '<b>' +
-        name +
+        nameOf(viewPl()) +
         '</b><br>' +
         tl('stats.per_second') +
         ' <b>' +

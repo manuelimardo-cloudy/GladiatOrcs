@@ -121,9 +121,10 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
     g.userData.sel = sel;
   }
   // Fills as [height, colour, y] for bar.fg, bar.mg, bar.sg.
+  const resourceColor = classUsesEnergy(w) ? 0xe8c52a : 0x3a7bd5;
   const bar = makeBar(1.3, 0.24, 0.62, 1.24, [
     [0.12, local ? 0x40d040 : col, 0.04],
-    [0.06, 0x3a7bd5, -0.07],
+    [0.06, resourceColor, -0.07],
     [0.12, 0xb4bcc6, 0.04],
   ]);
   const B0 = CHARACTER,

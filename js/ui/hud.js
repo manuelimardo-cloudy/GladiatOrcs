@@ -84,6 +84,8 @@ function hudPlayer() {
   }
   pct($('mp'), 'width', P.mmp ? P.mp / P.mmp : 0);
   css($('mp').parentNode, 'display', classHasNoMana(P.w) ? 'none' : '');
+  const usesEnergy = classUsesEnergy(P.w);
+  $('mp').parentNode.classList.toggle('energy', usesEnergy);
   pct($('xp'), 'width', P.xp / P.nx);
   const bp = P === LP ? barPv(P) : null,
     dt = (k) => (bp ? deltaTag(bp[k]) : ''),
@@ -121,6 +123,7 @@ function hudPlayer() {
     const isCooldownFree = classApi(P.w).cdFree?.(i);
     pct(under(i), 'height', isCooldownFree ? 0 : P.cd[i] / (P.cmx[i] || CDM[i]));
     txt($('s' + i).querySelector('em'), mtxt(P.w, i, P.up[i]));
+    $('s' + i).classList.toggle('energy', usesEnergy);
     css($('s' + i), 'opacity', skillButtonOpacity(i));
     const lv = '' + (P.up[i] | 0),
       sb = $('s' + i);
