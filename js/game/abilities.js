@@ -60,7 +60,7 @@ const SK_KEYS = [
     ['fireball', 'conflagrate', 'flaming_feet'],
     ['healing_potion', 'stun_potion', 'war_potion'],
     ['electric_stomp', 'mace_strike', 'rupture'],
-    ['lunge_attack', 'multi_thrust', 'lancer_charge'],
+    ['arcane_lance', 'multi_thrust', 'heroic_charge'],
     ['cold_wave', 'blizzard', 'ice_cube'],
     ['bone_shield', 'summon_skeletons', 'shadow_hook'],
     ['evil_blade', 'stealth', 'stab_slash'],

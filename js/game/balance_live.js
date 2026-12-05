@@ -7,7 +7,7 @@ const BAL_ABILITY_COOLDOWN = 1; // column of an abilities entry
 const BAL_ABILITY_MANA = 2; // column of an abilities entry
 const BAL_STAT_HITS = 1; // stats column that must stay above 0
 const BAL_MONSTERS = 'monsters';
-const BAL_DAMAGE_KINDS = ['AD', 'AP']; // the only text values that can be edited
+const BAL_DAMAGE_KINDS = ['AD', 'AP', 'TRUE']; // the only text values that can be edited ('TRUE' only makes sense as a type)
 
 // Pristine copy of every class as written in constants/class_stats.
 const BAL_SOURCE = (() => {

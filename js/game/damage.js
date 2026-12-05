@@ -123,10 +123,10 @@ function resistMultiplier(points) {
   const reduction = Math.max(0, points || 0) * (1 - resistIgnoreShare) * RESISTANCE.perPoint;
   return 1 - Math.min(1, RESISTANCE.cap, reduction);
 }
-// Armor (AD hits) or magic resist (AP hits) points of monster type enemyType; 0 when it has no defense row.
+// Armor (AD hits) or magic resist (AP hits) points of monster type enemyType; 0 when it has no defense row or the hit is true damage.
 function monsterResist(enemyType, damageType) {
   const defense = MONSTER_DEFENSE[enemyType.n];
-  if (!defense) {
+  if (!defense || damageType === 'TRUE') {
     return 0;
   }
   if (damageType === 'AD') {
@@ -271,7 +271,8 @@ function withSilentHurt(applyDamage) {
     silentHurtSound = false;
   }
 }
-// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. 'AD' damage is reduced by armor, 'AP' by magic resist.
+// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. 'AD' damage is reduced by armor, 'AP' by magic resist,
+// 'TRUE' by neither.
 function hurtP(d, kind, damageType = 'AP', ignoreCap = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
@@ -280,7 +281,12 @@ function hurtP(d, kind, damageType = 'AP', ignoreCap = false) {
   if (!silentHurtSound) {
     SFX.hurt();
   }
-  const resist = damageType === 'AD' ? P.armor : P.mr;
+  let resist = P.mr;
+  if (damageType === 'AD') {
+    resist = P.armor;
+  } else if (damageType === 'TRUE') {
+    resist = 0;
+  }
   d = d * (1 - (P.dmgReduce || 0)) * resistMultiplier(resist) * inMult(kind);
   d = absorbDamage(d);
   if (d <= 0) {

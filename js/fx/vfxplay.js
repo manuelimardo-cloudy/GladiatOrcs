@@ -4,6 +4,7 @@ function V_(name, ...a) {
   VX[name](...a);
   emit('vx', [name, ...a.map(r2)]);
 }
+const LANCE_FLIGHTS = new Map(); // player index -> flying arcane lance (vobj), so 'lancestop' can end it
 const pid = (pl = P) => PL.indexOf(pl),
   onPl = (i, fn) => {
     const pl = PL[i];
@@ -1158,6 +1159,43 @@ const VX = {
       glow(x + sx * v, y, z + sz * v, 0xa0e8ff, { size: 0.7, life: 0.14 });
     }
   },
+  // Arcane lance thrown by player playerIndex from (x,z) at angle, flying range units at speed (stops early on 'lancestop').
+  lancethrow(playerIndex, x, z, angle, range, speed) {
+    const dirX = Math.sin(angle);
+    const dirZ = Math.cos(angle);
+    const lance = new THREE.Group();
+    const shaft = mesh(geo('Cylinder', 0.05, 0.05, 1.6, 6), 0, 0, 0, 0, MB(0x8a5a30));
+    shaft.rotation.x = PI / 2;
+    const tip = mesh(geo('Cone', 0.16, 0.5, 4), 0, 0, 0, 1, MB(0xe0ffff));
+    tip.rotation.x = PI / 2;
+    lance.add(shaft, tip);
+    lance.rotation.y = angle;
+    const flight = vobj(lance, range / speed, (q, progress) => {
+      const along = range * progress;
+      lance.position.set(x + dirX * along, 1.3, z + dirZ * along);
+      glow(lance.position.x, 1.3, lance.position.z, 0x80e0ff, { size: 0.8, life: 0.12 });
+    });
+    LANCE_FLIGHTS.set(playerIndex, flight);
+  },
+  // The thrown lance of player playerIndex stops at (x,z): flash and removal.
+  lancestop(playerIndex, x, z) {
+    const flight = LANCE_FLIGHTS.get(playerIndex);
+    if (flight) {
+      flight.life = flight.t;
+      LANCE_FLIGHTS.delete(playerIndex);
+    }
+    glow(x, 1.3, z, 0xe0ffff, { size: 2, life: 0.18 });
+    spray(x, 1.3, z, 0x80e0ff, 8, 5);
+  },
+  // Heal burst of the lance's wall hit, radius r around (x,z).
+  lanceheal(x, z, r) {
+    decal('wave', x, z, r, 0x80ffb0, { from: 0.2, life: 0.5 });
+    for (let i = 0; i < 12; i++) {
+      const a = rnd(0, PI * 2);
+      const d = rnd(0, r);
+      glow(x + Math.cos(a) * d, 0.3, z + Math.sin(a) * d, 0xa0ffc0, { vy: rnd(1, 3), size: 0.4, life: 0.6 });
+    }
+  },
   lancespin(x, z, r) {
     const p = V(x, 0, z);
     for (let i = 0; i < 3; i++) {
@@ -1260,7 +1298,6 @@ const FXB = {
   chg: 1 << 20, // charge pose
   spin: 1 << 23, // whirlwind spin
   feet: 1 << 24, // fire mage feet flames (ffOn)
-  emb: 1 << 25, // spear charge (emb)
   chill: 1 << 26, // chilled
   froz: 1 << 27, // frozen-in (chillIn)
   cube: 1 << 28, // ice cube
@@ -1295,7 +1332,6 @@ function buffBits(pl) {
   on('chg', chargePose(pl));
   on('spin', pl.spin > 0);
   on('feet', pl.ffOn);
-  on('emb', pl.emb > 0);
   on('chill', pl.pvpE && (pl.pvpE.chill > 0 || pl.pvpE.iceT > 0));
   on('froz', pl.pvpE && pl.pvpE.chillIn > 0);
   on('cube', pl.cube > 0);
@@ -1606,13 +1642,6 @@ function playerFx(pl, dt) {
   if (has('chg')) {
     implode(p, 0xff4040, 1, 1.8);
     glow(p.x, 1.2, p.z, 0xff3030, { size: 1.1 + Math.sin(T * 40) * 0.2, life: 0.08, alpha: 0.5 });
-  }
-  if (has('emb')) {
-    mote(0x80e0ff, 12);
-    orbit(p, 0xc0f4ff, 2, 0.9, 1, 8, 0.32);
-    if (sp > 3 && sp < 60 && often(18, dt)) {
-      glow(p.x + rnd(-0.4, 0.4), rnd(0.2, 1.4), p.z + rnd(-0.4, 0.4), 0x60e0ff, { size: 0.5, life: 0.3 });
-    }
   }
   if (pl.gcR > 0) {
     every('gc', 0.45, () => {

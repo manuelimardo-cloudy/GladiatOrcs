@@ -244,7 +244,6 @@ defCharge('claws', {
   slot: 2,
   color: 0xff3030,
   free: true,
-  attack: true,
   cdOnRelease: true,
   time: () => nv(CLAWS.stab, 2).charge,
   vel: () => nv(CLAWS.stab, 2).velCharging,
@@ -272,10 +271,11 @@ defClass(4, { skill: clawSkill, pose: ['shout', 0, 0] });
 // Blocks the basic attack while Rip still has swipes pending; returns true during the channel.
 defClass(4, { noAttack: () => !!P.rg });
 defClass(4, {
-  // Blocks attacks, dashing and every skill but Rip while leaping; takes the pressed skill (none for attacks).
+  // Blocks every skill but Rip while leaping; takes the pressed skill (none for basic attacks, which stay allowed).
   busy: (skillIndex) => {
+    const isBasicAttack = skillIndex === undefined;
     const isRip = skillIndex === 1;
-    return !!P.clawDash && !isRip;
+    return !!P.clawDash && !isBasicAttack && !isRip;
   },
   // Blocks the dash key while leaping.
   noDash: () => !!P.clawDash,

@@ -6,6 +6,7 @@
 //   end(pl)         drop the player's class state (death, respawn, new arena round)
 //   down(pl)        extra work when the player goes down (runs after end)
 //   interrupt(pl)   a stun landed: cancel whatever skill the class has in progress (runs with P = pl)
+//   cc(pl)          any crowd control (stun, root, fear, silence, knock-up) landed on pl: cancel what CC breaks (P = attacker)
 //   reset()         wipe the class's world objects (new game, new arena round)
 //   tick(dt)        per-frame world update, early phase
 //   fxTick(dt)      visual-only per-frame update; also runs on guests (which don't simulate)
@@ -29,7 +30,7 @@
 //   dashRedirect(direction)  on dash key: return true if the class used the press for something else (no dash)
 //   holdAt()       hit-stop 'at' of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e): A hits e in the arena
 //   noMana         no mana bar (pays in health); noRepeat(i): holding the key must not re-cast skill i (it toggles)
-//   energyBar      the mana resource is shown as a yellow energy bar (graphics and name only)
+//   energyBar      the mana resource is shown as a yellow energy bar (graphics, name and popup)
 //   statAtkMul(snap) attack-interval multiplier for the stats panel (same as atkInterval, from a stat snapshot)
 //   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
 //   cdFree(i)      skill i can be pressed while its cooldown runs
@@ -90,6 +91,14 @@ function classUsesEnergy(w) {
   return Boolean(classApi(w).energyBar);
 }
 
+// Text key of the popup shown when class w cannot pay a cost with its resource.
+function noResourceKey(w) {
+  if (classUsesEnergy(w)) {
+    return 'passive.no_energy';
+  }
+  return 'passive.no_mana';
+}
+
 // True when holding the key of skill `skillIndex` must not re-cast it (the skill toggles or channels).
 function classBlocksKeyRepeat(w, skillIndex) {
   const noRepeat = classApi(w).noRepeat;
@@ -102,7 +111,7 @@ function damageEntry(w, source) {
   return (style && style[source]) || {};
 }
 
-// 'AD' or 'AP': which resistance reduces the damage of a source of class w (no source = basic attack).
+// 'AD', 'AP' or 'TRUE' (no resistance): which resistance reduces the damage of a source of class w (no source = basic attack).
 function damageTypeOf(w, source) {
   return damageEntry(w, source || 'b').type || 'AP';
 }
@@ -227,6 +236,7 @@ const CLASS_HOOKS = {
   end: [],
   down: [],
   interrupt: [],
+  cc: [],
   reset: [],
   tick: [],
   fxTick: [],
@@ -256,6 +266,12 @@ const classDown = (pl) => {
 // Cancels the class skills pl has in progress; the caller makes pl the acting player.
 const classInterrupt = (pl) => {
   for (const hook of CLASS_HOOKS.interrupt) {
+    hook(pl);
+  }
+};
+// Lets every class cancel what any crowd control breaks on player pl.
+const classCc = (pl) => {
+  for (const hook of CLASS_HOOKS.cc) {
     hook(pl);
   }
 };

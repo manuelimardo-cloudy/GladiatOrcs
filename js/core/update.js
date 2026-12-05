@@ -202,8 +202,7 @@ function upd(dt) {
         itemFx(dt);
       });
     }
-    lungeFx();
-    lanceFx();
+      lanceFx();
     return;
   }
   localInput();
@@ -212,7 +211,6 @@ function upd(dt) {
   }
   gearTick(dt);
   guardFx();
-  lungeFx();
   lanceFx();
   for (const o of ORBS) {
     const oa = T * 7;

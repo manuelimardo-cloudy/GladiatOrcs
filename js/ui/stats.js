@@ -29,7 +29,6 @@ function statSnap(pl) {
     berserk: pl.berserk > 0,
     war: pl.warT > 0,
     pot: potMsOf(pl),
-    emb: pl.emb > 0,
     lz: spearMs(pl),
     tf: totemMs(pl),
     rup: pl.rupT > 0,
@@ -122,7 +121,6 @@ const STAT_ROWS = [
     tl('stats.move_speed_desc'), // tooltip description
     (s, w) => // value(stats, weapon)
       ((1 + s.msB) *
-        (s.emb ? 1 + SPEAR.charge.ms : 1) *
         (1 + s.lz) *
         (1 + s.tf) *
         (s.rup ? 1 + HAMMER.rupture.ms : 1) *

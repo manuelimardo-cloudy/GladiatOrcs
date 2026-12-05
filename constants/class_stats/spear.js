@@ -29,7 +29,7 @@ defClassBalance('spear', {
     0.67, // movement speed reduction while attacking
   ],
   abilities: [
-    ['Lunge Attack',
+    ['Arcane Lance',
       [6, 5.7, 5.4, 5.1, 4.8], // cooldown
       [90, 105, 115, 130, 150], // mana cost
     ],
@@ -37,7 +37,7 @@ defClassBalance('spear', {
       [14, 12.9, 11.8, 10.6, 9.1], // cooldown
       [105, 120, 135, 150, 175], // mana cost
     ],
-    ['Lancer Charge',
+    ['Heroic Charge',
       [19, 17.5, 16, 14.4, 12.3], // cooldown
       [90, 105, 115, 130, 150], // mana cost
     ],
@@ -47,15 +47,15 @@ defClassBalance('spear', {
 const SPEAR = {
   passive: { ms: 0.145, dur: 4.5, max: 4 },
   basic: { len: 4.5, w: 1.2 },
-  lunge: { dash: 6, speed: 70, delay: 0.4, len: 6, w: 0.3, damage: [226.2, 255.2, 287.1, 319, 354.4], ap: 2 },
+  lance: { time: 1.5, maxHold: 3, multiCharge: 0.1, moveMult: 0.6, rangeMin: 10, rangeMax: 20, speed: 40, w: 0.6, damageMin: [20, 30, 40, 50, 60], damageMax: [80, 100, 120, 140, 160], ad: 0.5, stun: [1.5, 1.5, 1.75, 1.75, 2], heal: [10, 11, 12, 13, 14], healAp: 0.3, healDur: 5, healR: 3.5 },
   multi: { arc: 100, r: 7, dur: 4, n: 16, damage: [633.9, 701.8, 749.9, 781.8, 813.7], ap: 7, stacks: 2 },
-  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.26, damage: [111.9, 127.6, 143.8, 175.7, 191.4], ap: 2, spin: 0.45 },
+  heroic: { dash: 8, speed: 70, crouch: 1.5, r: 4, up: [1.5, 1.6, 1.7, 1.8, 1.9], apScale: 0.03, healthPct: [0.16, 0.18, 0.22, 0.26, 0.3], slow: 0.4, slowDur: 2 },
 };
-defBalance('SPEAR', SPEAR, ['lunge', 'multi', 'charge']);
+defBalance('SPEAR', SPEAR, ['lance', 'multi', 'heroic']);
 const SPEAR_DAMAGE = {
   b: { type: 'AD', scaling: 'AD', apRatio: 1 },
-  s0: { type: 'AD', scaling: 'AD' },
+  s0: { type: 'AD', scaling: 'AD', supportScaling: 'AP' },
   s1: { type: 'AD', scaling: 'AD' },
-  s2: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'TRUE', scaling: 'AP' },
 };
 defBalance('SPEAR_DAMAGE', SPEAR_DAMAGE);

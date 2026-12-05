@@ -94,6 +94,7 @@ $('pmb').addEventListener('pointerdown', (e) => {
 // Inline SVG icons for the two scaling stats (AD: golden helm with red trim, AP: blue flame).
 const STAT_ICON_SVG = {
   AD: '<svg class="stat-ico" viewBox="0 0 24 24" aria-label="AD"><path fill="#c0392b" d="M3 17c4 4 12 4 18-2-3 6-12 8-18 2z"/><path fill="#e0b34a" d="M5 16c-1-5 3-9 9-8l3 5c-4 3-8 4-12 3z"/><path stroke="#f5dc8a" stroke-width="2.4" stroke-linecap="round" fill="none" d="M7 9l11-6"/></svg>',
+  TRUE: '<svg class="stat-ico" viewBox="0 0 24 24" aria-label="TRUE"><path fill="#f4f4f4" stroke="#9a9a9a" stroke-width="1.5" d="M12 2l9 10-9 10-9-10z"/></svg>',
   AP: '<svg class="stat-ico" viewBox="0 0 24 24" aria-label="AP"><path fill="#3f8fe8" d="M21 3C12 3 5 8 4 17c2-3 5-5 9-5-3 2-5 5-5 9 8-1 13-8 13-18z"/><path fill="#8cc8ff" d="M17 7c-5 1-8 4-9 8 3-3 6-4 9-4z"/></svg>',
 };
 // Scaling ratios in tooltips: AP in violet (.tip-ap), AD in red (.tip-ad); empty while the ratio is 0. k = effective
@@ -120,13 +121,16 @@ const tipPct = (percent, stat = 'AD', sign = '+') => {
   const colorClass = stat == 'AD' ? 'tip-ad' : 'tip-ap';
   return `<b class="${colorClass}">${sign}${dec(percent)}%</b>`;
 };
+// tipApPer100: AP ratio that grows a value by percent of itself per 100 AP, as a colored "(+3% per 100 AP)".
+const tipApPer100 = (percent) => apSpan(tl('skill.pct_per_100_ap', [dec(percent), statIcon('AP')]), 'AP');
 // Icon after the skill name for the damage type it deals (AD physical, AP magic); '' for sources that deal no damage.
 function damageTypeBadge(w, source) {
   const type = damageEntry(w, source).type;
   if (!type) {
     return '';
   }
-  const key = type === 'AD' ? 'skill.physical_damage' : 'skill.magic_damage';
+  const badgeKeys = { AD: 'skill.physical_damage', AP: 'skill.magic_damage', TRUE: 'skill.true_damage' };
+  const key = badgeKeys[type] || badgeKeys.AP;
   return ` <span class="tip-dmgtype" title="${tl(key)}">${statIcon(type)}</span>`;
 }
 // Every description is built with the skill blocks resolved at the skill's current level (params shadow the

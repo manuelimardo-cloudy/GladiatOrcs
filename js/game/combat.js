@@ -151,7 +151,7 @@ function attack() {
     P.atk > 0 ||
     P.spin > 0 ||
     P.down ||
-    (P.chan && P.chan.k != 'lunge') ||
+    P.chan ||
     (cl.busy && cl.busy()) ||
     (cl.noAttack && cl.noAttack()) ||
     chargeLocksAttack()
@@ -163,7 +163,7 @@ function attack() {
     const now = performance.now();
     if (P === LP && !(now < P.nmT)) {
       P.nmT = now + 800;
-      pop(P.p, lk('passive.no_mana'), '#7fb0ff');
+      pop(P.p, lk(noResourceKey(P.w)), '#7fb0ff');
     }
     return;
   }

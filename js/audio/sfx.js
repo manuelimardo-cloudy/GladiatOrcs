@@ -1014,7 +1014,7 @@ Object.entries({
     }
     T(0.18, 420, 90, 0.7, 'sine', 0.16, 0.02, 13);
   },
-  // Two-handed spear: lunge,multi thrust, lancer's charge.
+  // Two-handed spear: arcane lance, multi thrust, heroic charge.
   w9_0: (T, N) => {
     N(0, 0.2, 900, 3500, 0.16, 'bandpass', 2);
     T(0, 220, 520, 0.18, 'sawtooth', 0.08);

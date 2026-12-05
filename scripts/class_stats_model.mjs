@@ -4,7 +4,7 @@ export const EXPORT_FORMAT = 'gladiatorcs/class-stats';
 export const EXPORT_VERSION = 1;
 export const SKILL_LEVELS = 5; // must match CHARACTER.levelMaxAbility
 export const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert'];
-export const DAMAGE_KINDS = ['AD', 'AP'];
+export const DAMAGE_KINDS = ['AD', 'AP', 'TRUE']; // 'TRUE' ignores armor and magic resist
 
 // Columns of the `stats` array, in file order.
 export const STAT_COLUMNS = [

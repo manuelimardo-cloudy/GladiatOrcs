@@ -342,7 +342,7 @@ function buildSnap(fullData = false) {
         r2(p.gcR || 0), // gear param (gcR)
         p.skinOn ? 1 : 0, // stoneskin on
         buffBits(p), // FXB buff bits
-        Math.round(lungeW(p) * 100), // lunge weight x100
+        0, // free slot (kept so older replays line up)
         p.clOn ? 1 : 0, // illusion clone on
         r2(p.clx || 0), // clone x
         r2(p.clz || 0), // clone z
@@ -603,7 +603,6 @@ const ME_N = [
     'potSh',
     'potMs',
     'ffOn',
-    'emb',
     'lzS',
     'lzT',
     'rupT',
@@ -1005,7 +1004,6 @@ function applySnap(m) {
     pl.gcR = a[11] || 0;
     pl.skinOn = a[12] == 1;
     pl.fxb = a[13] | 0;
-    pl.lgW = (a[14] | 0) / 100;
     pl.clOn = a[15] == 1 ? 1 : 0;
     pl.clx = a[16] || 0;
     pl.clz = a[17] || 0;
@@ -1409,7 +1407,6 @@ function gUpd(dt) {
           rev: !!(f & 128) && !mov,
           dash: f & 2 ? 1 : 0,
           spin: f & 4 ? 1 : 0,
-          wind: pl.lgW,
           cast: ck && pl.castT > 0 ? { k: ck, t: pl.castT, d: pl.castD || 0.38 } : null,
           hit: pl.hitFx || 0,
           emote: PL_EMOTES[pl.animBits >> 1] || null,
@@ -1491,7 +1488,6 @@ function gUpd(dt) {
   }
   gearTick(dt);
   guardFx();
-  lungeFx();
   lanceFx();
   slTick(dt);
   flsTick(dt);

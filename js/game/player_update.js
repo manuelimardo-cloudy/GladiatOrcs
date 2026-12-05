@@ -163,7 +163,7 @@ function updPlayer(dt) {
       tgt = P.dest;
     }
     const dch = !!P.chan && (P.chan.k == 'deton' || P.chan.k == 'drums');
-    const isChannelRooted = P.chan && !dch && !(P.chan.k == 'lunge' && P.chan.left <= 0);
+    const isChannelRooted = P.chan && !dch;
     const isInForcedMove = P.bash || P.wj || P.mudRoll || windBusy(P) || classMoveLocked(P);
     if (isChannelRooted || isInForcedMove) {
       tgt = null;
@@ -207,7 +207,6 @@ function updPlayer(dt) {
         d = Math.hypot(dx, dz);
       if (d > 0.15) {
         spd *= moveMult(P, dx / d, dz / d);
-        spd *= 1 + chargeMs(dx / d, dz / d);
         tryMove(P, P.p, PCR, (dx / d) * spd * dt, (dz / d) * spd * dt);
         P.g.rotation.y = Math.atan2(dx, dz);
         mov = true;
@@ -247,7 +246,7 @@ function updPlayer(dt) {
     tmRun('s' + P.chg.slot, null, () => chargeTick(dt));
   }
   if (P.chan) {
-    tmRun(P.chan.k == 'lunge' ? 's0' : 's1', null, () => chanTick(dt));
+    tmRun('s1', null, () => chanTick(dt));
   }
   if (P.flur) {
     tmRun('s1', null, () => flurryTick(dt));
@@ -299,9 +298,6 @@ function updPlayer(dt) {
   if (P.brj) {
     tmRun('s2', null, () => bardLeapTick(dt));
   }
-  if (P.emb > 0) {
-    tmRun('s2', null, () => spearEmberTick(dt, mov || !!(P.chan && P.chan.left > 0)));
-  }
   if (!airborne(P) && !classPhasing(P)) {
     solid(P.p, 0.5);
   }
@@ -318,7 +314,6 @@ function updPlayer(dt) {
     ...classAnimFlags(P),
     rev: rv,
     cast: P.cast,
-    wind: lungeW(P),
     dash: P.dash,
     hit: P.hit,
     emote: P.emote || null,

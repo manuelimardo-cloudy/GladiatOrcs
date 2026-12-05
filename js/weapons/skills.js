@@ -581,7 +581,7 @@ function paySkillCost(skillIndex, classApi) {
   }
   if (P.mp < cost) {
     if (P === LP) {
-      pop(P.p, lk('passive.no_mana'), '#7fb0ff');
+      pop(P.p, lk(noResourceKey(P.w)), '#7fb0ff');
     }
     return false;
   }

@@ -21,14 +21,16 @@ function interruptActions(pl) {
     classInterrupt(P);
   });
 }
+// Cancels what any new crowd control breaks on player pl (class skills in progress, wind channels).
+function ccBreak(pl) {
+  classCc(pl);
+  windCancel(pl);
+}
 // CC on a player is scaled only by their own CC resistance.
-// A new stun/root/fear also cancels lunge and wind channels; re-applying while already rooted doesn't.
+// A new stun/root/fear also cancels what CC breaks (see ccBreak); re-applying while already rooted doesn't.
 const ccSet = (o, k, v) => {
   if (v > 0 && o.pl) {
-    if (o.pl.chan && o.pl.chan.k == 'lunge') {
-      o.pl.chan = null;
-    }
-    windCancel(o.pl);
+    ccBreak(o.pl);
   }
   if (v > o[k]) {
     const resistMultiplier = o.pl ? ccDurationMult(o.pl) : 1;
@@ -41,6 +43,12 @@ const ccSet = (o, k, v) => {
     interruptActions(o.pl);
   }
 };
+// Stuns arena proxy o for its knock-up time, ignoring CC resistance on purpose (see js/game/knockup.js).
+function ccForce(o) {
+  ccBreak(o.pl);
+  o._st = Math.max(o._st, o.kup);
+  interruptActions(o.pl);
+}
 function pvpProxy(pl) {
   return {
     pl,

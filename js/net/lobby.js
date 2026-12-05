@@ -286,9 +286,9 @@
       [
         tl('lobby.spearman_long_range_straight_thrust_passive'),
         [
-          [tl('skill.lunge_attack'), tl('lobby.short_dash_toward_the_cursor_followed')],
+          [tl('skill.arcane_lance'), tl('lobby.charge_and_throw_the_spear')],
           [tl('skill.multi_thrust'), tl('lobby.many_thrusts_in_a_cone_toward')],
-          [tl('skill.lancer_charge'), tl('lobby.you_gain_speed_when_you_collide')],
+          [tl('skill.heroic_charge'), tl('lobby.dash_crouch_and_spin')],
         ],
       ],
       [

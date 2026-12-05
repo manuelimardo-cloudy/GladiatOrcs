@@ -1,7 +1,7 @@
-// Two-handed spear (weapon 9): straight thrust, lunge attack, multi thrust and lancer's charge.
-// Times are in seconds (x TS when used); ability damage = abilityDmg(damage, ap) = skill-level damage + AP x ap.
-// w: half-width of a straight thrust. speed: units per game-time unit, like the dash (22).
-// SPEAR is in constants/class_stats/spear.js. charge.msIn replaces charge.ms while heading (within cone°) at an enemy up to seek away.
+// Two-handed spear (weapon 9): straight thrust, arcane lance, multi thrust and heroic charge.
+// Times are in seconds (x TS when used); ability damage = abilityDmg(damage, ap) = skill-level damage + AD/AP x ratio.
+// w: half-width of a straight thrust or throw. speed: units per game-time unit, like the dash (22).
+// SPEAR is in constants/class_stats/spear.js.
 // Passive: every thrust or spin that damages a rival orc gives a stack of move speed; a new stack restarts the timer.
 // spearHurt returns whether the hit landed on a rival orc (not dodged or immune).
 function spearHurt(e, damage, isBasic) {
@@ -51,34 +51,15 @@ function lineHit(len, halfWidth, damage, knockback, isBasic) {
 }
 // Basic attack: straight thrust.
 function spearAttack() {
+  P.lanceThrow = 0;
   const balanceRow = SPEAR.basic;
   SFX.swing();
   V_('thrust', P.p.x, P.p.z, P.g.rotation.y, balanceRow.len);
   lineHit(balanceRow.len, balanceRow.w, atkDmg(), 0.8, true);
 }
-// Casts skill number skillIndex (0 lunge, 1 multi thrust, 2 lancer's charge).
+// Casts skill number skillIndex (1 multi thrust, 2 heroic charge). The arcane lance (0) is the 'spear_lance' charge.
 function spearSkill(skillIndex) {
-  const p = P.p;
-  const skillDamage = (balanceRow, source) => abilityDmg(balanceRow.damage, balanceRow.ap, source) * skillDmgMult();
-  // The lunge uses the channel slot: no casting until it strikes. The caster can attack, and walk once the dash ends.
-  // Dashing cancels it, and so does being stunned, rooted or feared (see ccSet).
-  if (skillIndex == 0) {
-    const balanceRow = nv(SPEAR.lunge, 0);
-    const target = aimPoint(balanceRow.dash, balanceRow.dash);
-    const dx = target.x - p.x;
-    const dz = target.z - p.z;
-    const distance = Math.hypot(dx, dz);
-    P.chan = {
-      k: 'lunge',
-      x: distance ? dx / distance : 0,
-      z: distance ? dz / distance : 0,
-      left: distance,
-      t: balanceRow.delay * TS,
-      d: skillDamage(balanceRow, 's0'),
-    };
-    P.dest = null;
-    P.cast = null;
-  }
+  P.lanceThrow = 0;
   // The flurry doesn't pin the caster: it can walk, and every thrust goes toward the cursor.
   if (skillIndex == 1) {
     const balanceRow = nv(SPEAR.multi, 1);
@@ -86,131 +67,440 @@ function spearSkill(skillIndex) {
       n: balanceRow.n,
       iv: (balanceRow.dur * TS) / balanceRow.n,
       t: 0.001,
-      d: skillDamage(balanceRow, 's1') / balanceRow.n,
+      d: (abilityDmg(balanceRow.damage, balanceRow.ap, 's1') * skillDmgMult()) / balanceRow.n,
       st: 0,
     };
   }
   if (skillIndex == 2) {
-    const balanceRow = nv(SPEAR.charge, 2);
-    P.emb = balanceRow.dur * TS;
-    P.embD = skillDamage(balanceRow, 's2');
-    ring(p.x, p.z, 2, 0x60e0ff);
-    burst(p, 0x60e0ff, 18);
-    pop(p, lk('float.charge'), '#80e8ff');
+    heroicStart();
   }
 }
-// Faces the cursor during the lunge. The dash usually ends right on top of the cursor, where the angle is erratic, so
-// a cursor that close keeps the dash direction. Clearing aimT stops the regular aiming from overriding it.
-// lunge: the channel state P.chan (x,z dash direction, left distance).
-function lungeFace(lunge) {
-  let faceX = lunge.x;
-  let faceZ = lunge.z;
-  if (lunge.left <= 0 && cursorAim()) {
-    const dx = CUR.x - P.p.x;
-    const dz = CUR.z - P.p.z;
-    if (Math.hypot(dx, dz) > 1.5) {
-      faceX = dx;
-      faceZ = dz;
-    }
-  }
-  if (faceX || faceZ) {
-    P.g.rotation.y = Math.atan2(faceX, faceZ);
-  }
-  P.aimT = 0;
+
+// --- Arcane Lance (skill 1): hold to charge, release to throw ---
+// The charge state runs for the whole allowed hold (maxHold); full power is reached after `time` of it.
+// Share 0..1 of full power reached at holdShare (0..1 of the allowed hold, as chargeK gives it).
+function lanceChargeOf(holdShare) {
+  const lanceRow = SPEAR.lance;
+  return Math.min(1, (holdShare * lanceRow.maxHold) / lanceRow.time);
 }
-// Called from chanTick: dash first, then wind up and strike toward wherever the cursor is by then.
-// The dash moves in short steps so a slow frame can't carry it through a wall.
-function lungeTick(dt) {
-  const lunge = P.chan;
-  const balanceRow = nv(SPEAR.lunge, 0);
-  if (lunge.left > 0) {
-    let remaining = Math.min(lunge.left, balanceRow.speed * dt);
-    lunge.left -= remaining;
-    for (; remaining > 0; remaining -= 0.4) {
-      const step = Math.min(remaining, 0.4);
-      P.p.x += lunge.x * step;
-      P.p.z += lunge.z * step;
-      solid(P.p, 0.5);
+// Throw range at chargeShare (0..1 of full power).
+function lanceRange(lanceRow, chargeShare) {
+  return lanceRow.rangeMin + (lanceRow.rangeMax - lanceRow.rangeMin) * chargeShare;
+}
+// Full damage of a throw at chargeShare, AD ratio included; the impact deals half and a wall the other half.
+function lanceDamage(lanceRow, chargeShare) {
+  const baseDamage = lanceRow.damageMin + (lanceRow.damageMax - lanceRow.damageMin) * chargeShare;
+  return abilityDmg(baseDamage, lanceRow.ad, 's0') * skillDmgMult();
+}
+// Extra charge state: remembers whether the charge began during the multi thrust.
+function lanceChargeStart() {
+  return { duringFlurry: !!P.flur };
+}
+// Per frame while charging: a charge begun during the multi thrust throws itself at its cap (multiCharge share of
+// full power). Otherwise it rings once at full power, and bots throw as soon as it is reached.
+function lanceChargeTick(charge) {
+  if (charge.duringFlurry) {
+    const cappedTime = SPEAR.lance.multiCharge * SPEAR.lance.time * TS;
+    if (charge.t >= cappedTime) {
+      charge.t = cappedTime; // a long frame can't add power past the cap
+      chargeRelease();
     }
-    lungeFace(lunge);
     return;
   }
-  lunge.t -= dt;
-  lungeFace(lunge);
-  if (lunge.t > 0) {
+  const isFull = lanceChargeOf(charge.t / charge.mx) >= 1;
+  if (!isFull || charge.full) {
     return;
   }
-  P.chan = null;
+  charge.full = true;
+  ring(P.p.x, P.p.z, 1.5, 0x60e0ff);
+  SFX.charged();
+  if (P.bot) {
+    chargeRelease();
+  }
+}
+// Key released, or the allowed hold ran out (holdShare 1): throws the lance, or cancels it with the mana back.
+function lanceRelease(holdShare) {
+  P.cd[0] = P.cmx[0] = CDM[0] * cdm(0);
+  if (holdShare >= 1) {
+    P.mp = Math.min(P.mmp, P.mp + mcost(P.w, 0, P.up[0]));
+    pop(P.p, lk('float.lance_fizzled'), '#80e8ff');
+    return;
+  }
+  const lanceRow = nv(SPEAR.lance, 0);
+  const chargeShare = lanceChargeOf(holdShare);
+  const facingAngle = P.g.rotation.y;
+  const range = lanceRange(lanceRow, chargeShare);
+  P.lanceShot = {
+    x: P.p.x,
+    z: P.p.z,
+    dirX: Math.sin(facingAngle),
+    dirZ: Math.cos(facingAngle),
+    travelled: 0,
+    range,
+    damage: lanceDamage(lanceRow, chargeShare),
+  };
   P.sw = 0.3;
+  P.lanceThrow = LANCE_THROW_TIME * TS;
   SFX.pierce();
-  V_('thrust', P.p.x, P.p.z, P.g.rotation.y, balanceRow.len);
-  lineHit(balanceRow.len, balanceRow.w, lunge.d, 1, false);
+  V_('lancethrow', pid(), P.p.x, P.p.z, facingAngle, range, lanceRow.speed);
 }
-// Wind-up progress (0 = not lunging). The host reads the channel; guests and replays read the snapshot (lgW).
-function lungeW(pl) {
-  const isLunging = pl.chan && pl.chan.k == 'lunge';
-  if (!isLunging) {
-    return pl.lgW || 0;
+const LANCE_THROW_TIME = 0.5; // seconds of the javelin throw animation
+// Progress 0..1 of the throw animation (0 = not throwing). The host reads the timer; guests and replays the synced value (ltW).
+function lanceThrowProgress(pl) {
+  if (pl.lanceThrow === undefined) {
+    return pl.ltW || 0;
   }
-  const windUp = nv(SPEAR.lunge, 0, pl).delay * TS;
-  return Math.max(0.01, Math.min(1, 1 - pl.chan.t / windUp));
+  if (!(pl.lanceThrow > 0)) {
+    return 0;
+  }
+  return Math.max(0.01, 1 - pl.lanceThrow / (LANCE_THROW_TIME * TS));
 }
-// Ground telegraph of the coming thrust (everyone): hit area, a fill reaching the tip on impact, and its edges.
-const LUNGE_IND = new Map();
-function lungeMark() {
+defPlayerSync(
+  (pl) => Math.round(lanceThrowProgress(pl) * 100), // throw progress x100
+  (pl, value) => {
+    pl.ltW = (value | 0) / 100;
+  }
+);
+// Counts down the throw animation; runs as the lancer.
+function lanceThrowTick(dt) {
+  if (P.lanceThrow > 0) {
+    P.lanceThrow = Math.max(0, P.lanceThrow - dt);
+  }
+}
+// First enemy the lance at (x,z) touches, or null.
+function lanceTargetAt(x, z, halfWidth) {
+  for (const e of E) {
+    if (e.dead || e.t.crate) {
+      continue;
+    }
+    if (Math.hypot(e.g.position.x - x, e.g.position.z - z) < halfWidth + e.cr) {
+      return e;
+    }
+  }
+  return null;
+}
+// True when the lance at (x,z) hits a pillar, a half wall or the arena edge.
+function lanceBlocked(x, z) {
+  const arenaRadius = ARENA.on ? ARENA.R : AR;
+  return inGround({ x, z }) || Math.hypot(x, z) > arenaRadius;
+}
+// Flies the thrown lance in short steps (so a slow frame can't skip a body); runs as its owner P.
+function lanceShotTick(dt) {
+  const shot = P.lanceShot;
+  if (!shot) {
+    return;
+  }
+  const lanceRow = nv(SPEAR.lance, 0);
+  let remaining = Math.min(shot.range - shot.travelled, lanceRow.speed * dt);
+  while (remaining > 0) {
+    const step = Math.min(remaining, 0.4);
+    remaining -= step;
+    const nextX = shot.x + shot.dirX * step;
+    const nextZ = shot.z + shot.dirZ * step;
+    if (lanceBlocked(nextX, nextZ)) {
+      lanceStop(shot);
+      return;
+    }
+    shot.x = nextX;
+    shot.z = nextZ;
+    shot.travelled += step;
+    const target = lanceTargetAt(shot.x, shot.z, lanceRow.w);
+    if (target) {
+      tmRun('s0', null, () => lanceImpact(shot, target));
+      lanceStop(shot);
+      return;
+    }
+  }
+  if (shot.travelled >= shot.range - 1e-6) {
+    lanceStop(shot);
+  }
+}
+// Ends the flight (hit, wall or full range) for everyone.
+function lanceStop(shot) {
+  P.lanceShot = null;
+  V_('lancestop', pid(), shot.x, shot.z);
+}
+// The lance hits target: half the damage, then a push over the rest of the range; a wall at the end of the push
+// deals the other half, stuns and starts the heal.
+function lanceImpact(shot, target) {
+  const lanceRow = nv(SPEAR.lance, 0);
+  const halfDamage = shot.damage / 2;
+  let hitRivalOrc = spearHurt(target, halfDamage * rnd(0.95, 1.05), false);
+  const pushDistance = shot.range - shot.travelled;
+  const pushFrom = { x: target.g.position.x - shot.dirX, z: target.g.position.z - shot.dirZ };
+  kbShove(target, pushFrom, pushDistance, () => {
+    tmRun('s0', null, () => {
+      if (spearHurt(target, halfDamage * rnd(0.95, 1.05), false)) {
+        spearStack();
+      }
+      lanceWallStun(target, lanceRow.stun);
+      lanceHealStart(lanceRow);
+      pop(target.g.position, lk('float.lance_wall'), '#80e8ff');
+    });
+  });
+  if (hitRivalOrc) {
+    spearStack();
+  }
+}
+// Stuns e for seconds (a regular stun: crowd control reduction shortens it on rival orcs).
+function lanceWallStun(e, seconds) {
+  if (e.dead || e.t.crate) {
+    return;
+  }
+  e.stun = Math.max(e.stun || 0, seconds * TS);
+  e.dz = e.stun;
+  e.ap = 0;
+}
+// Heal per second of the wall hit: level value + AP ratio.
+function lanceHealRate(lanceRow) {
+  return lanceRow.heal + supportAdd(lanceRow.healAp, 's0');
+}
+// Starts the heal over time on the lancer and every ally near the lancer right now.
+function lanceHealStart(lanceRow) {
+  const perSecond = lanceHealRate(lanceRow);
+  const allies = PL.filter((pl) => {
+    if (pl.down || pl.gone || !ally(pl, P) || pl.cube > 0) {
+      return false;
+    }
+    return Math.hypot(pl.p.x - P.p.x, pl.p.z - P.p.z) <= lanceRow.healR;
+  });
+  P.lanceHeals = (P.lanceHeals || []).concat(
+    allies.map((pl) => ({ pl, left: lanceRow.healDur * TS, rate: perSecond / TS }))
+  );
+  V_('lanceheal', P.p.x, P.p.z, lanceRow.healR);
+}
+// Ticks the heals over time the lancer started; runs as the lancer.
+function lanceHealTick(dt) {
+  if (!P.lanceHeals || !P.lanceHeals.length) {
+    return;
+  }
+  for (const heal of P.lanceHeals) {
+    const step = Math.min(dt, heal.left);
+    heal.left -= step;
+    if (!heal.pl.down && !heal.pl.gone) {
+      tmHeal(heal.pl, heal.rate * step, 's0', P);
+    }
+  }
+  P.lanceHeals = P.lanceHeals.filter((heal) => heal.left > 0);
+}
+// Aim preview while charging (everyone sees it): the throw line, growing with the charge.
+function lanceViewMake() {
   const group = new THREE.Group();
-  const length = SPEAR.lunge.len;
-  // One flat colored quad of the telegraph, centered at (x,z) with size width x quadLength.
   const addQuad = (color, opacity, x, z, width, quadLength) => {
     const quad = flat(geo('Plane', 1, 1), fx(color, opacity, { depthWrite: false }), x, 0, z);
     quad.scale.set(width, quadLength, 1);
     group.add(quad);
-    return quad;
   };
-  addQuad(0x60e0ff, 0.22, 0, length / 2, 1, length);
-  group.userData.fill = addQuad(0x60e0ff, 0.4, 0, 0, 1, 0.01);
+  addQuad(0x60e0ff, 0.22, 0, 0.5, 1, 1);
   for (const x of [-0.5, 0.5]) {
-    addQuad(0xe0ffff, 0.9, x, length / 2, 0.06, length);
+    addQuad(0xe0ffff, 0.9, x, 0.5, 0.06, 1);
   }
-  addQuad(0xe0ffff, 0.9, 0, length, 1.06, 0.2);
-  group.scale.x = SPEAR.lunge.w * 2;
+  S.add(group);
+  return [group];
+}
+// Places the preview at the charging player, scaled to the range at its current charge (holdShare).
+function lanceViewUpdate(meshes, pl, holdShare) {
+  const group = meshes[0];
+  const lanceRow = nv(SPEAR.lance, 0, pl);
+  group.position.set(pl.p.x, 0.12, pl.p.z);
+  group.rotation.y = pl.g.rotation.y;
+  group.scale.set(lanceRow.w * 2, 1, lanceRange(lanceRow, lanceChargeOf(holdShare)));
+}
+defCharge('spear_lance', {
+  w: 9,
+  slot: 0,
+  dashCancel: true, // dashing cuts the charge
+  cdOnRelease: true, // cooldown starts when the lance leaves
+  hold: 1, // keeps facing the cursor
+  time: () => SPEAR.lance.maxHold, // the whole allowed hold; full power comes at SPEAR.lance.time
+  vel: () => SPEAR.lance.moveMult, // walks slower while charging
+  start: lanceChargeStart,
+  tick: lanceChargeTick,
+  release: lanceRelease,
+  view: { own: false, make: lanceViewMake, update: lanceViewUpdate },
+});
+// Charge progress 0..1 for the javelin pose (0 = not charging). The host reads the charge; guests and replays the synced value (lzW).
+function lanceWind(pl) {
+  if (!pl.chg) {
+    return pl.lzW || 0;
+  }
+  if (pl.chg.kind != 'spear_lance') {
+    return 0;
+  }
+  return Math.max(0.01, lanceChargeOf(chargeK(pl)));
+}
+defPlayerSync(
+  (pl) => Math.round(lanceWind(pl) * 100), // lance charge x100
+  (pl, value) => {
+    pl.lzW = (value | 0) / 100;
+  }
+);
+
+// --- Heroic Charge (skill 3): dash, crouch, spin and knock up ---
+const HEROIC_SPIN_POSE = 0.45; // seconds of the spin pose after the crouch
+// Dashes toward the cursor (up to the dash range) and then crouches before the spin.
+function heroicStart() {
+  const heroicRow = nv(SPEAR.heroic, 2);
+  const target = aimPoint(heroicRow.dash, heroicRow.dash);
+  const dx = target.x - P.p.x;
+  const dz = target.z - P.p.z;
+  const distance = Math.hypot(dx, dz);
+  P.heroic = {
+    dirX: distance ? dx / distance : 0,
+    dirZ: distance ? dz / distance : 0,
+    left: distance,
+    t: heroicRow.crouch * TS,
+  };
+  P.dest = null;
+  P.cast = null;
+}
+// Per frame: the dash in short steps (no tunnelling through walls), then the crouch countdown and the spin.
+function heroicTick(dt) {
+  const heroic = P.heroic;
+  if (!heroic) {
+    return;
+  }
+  const heroicRow = nv(SPEAR.heroic, 2);
+  if (heroic.dirX || heroic.dirZ) {
+    P.g.rotation.y = Math.atan2(heroic.dirX, heroic.dirZ);
+  }
+  P.aimT = 0;
+  if (heroic.left > 0) {
+    let remaining = Math.min(heroic.left, heroicRow.speed * dt);
+    heroic.left -= remaining;
+    for (; remaining > 0; remaining -= 0.4) {
+      const step = Math.min(remaining, 0.4);
+      P.p.x += heroic.dirX * step;
+      P.p.z += heroic.dirZ * step;
+      solid(P.p, 0.5);
+    }
+    return;
+  }
+  heroic.t -= dt;
+  if (heroic.t <= 0) {
+    tmRun('s2', null, heroicSpin);
+  }
+}
+// Knock-up time of the heroic charge: the level value, +apScale of it per 100 AP of the caster.
+function heroicUpTime(heroicRow, pl = P) {
+  return heroicRow.up * (1 + (heroicRow.apScale * (pl.ap || 0)) / 100);
+}
+// The spin: knocks up every enemy around; they take the max health damage and the slow when they land.
+function heroicSpin() {
+  const heroicRow = nv(SPEAR.heroic, 2);
+  const { x, z } = P.p;
+  P.heroic = null;
+  P.spin = HEROIC_SPIN_POSE;
+  P.spinA = P.g.rotation.y;
+  ring(x, z, heroicRow.r, 0x60e0ff);
+  V_('lancespin', x, z, heroicRow.r);
+  SFX.whirl();
+  const upTime = heroicUpTime(heroicRow);
+  let hitRivalOrc = false;
+  eachE(
+    x,
+    z,
+    heroicRow.r,
+    (e) => {
+      if (e.t.crate) {
+        return;
+      }
+      applyKnockUp(e, upTime, heroicLand);
+      if (e.pvp) {
+        hitRivalOrc = true;
+      }
+    },
+    true
+  );
+  if (hitRivalOrc) {
+    spearStack();
+  }
+}
+// A knocked-up enemy lands: true damage of a share of its max health and the slow. Runs as the lancer.
+function heroicLand(e) {
+  const heroicRow = nv(SPEAR.heroic, 2);
+  tmRun('s2', null, () => hurt(e, e.max * heroicRow.healthPct, false, false));
+  e.heroicSlowTime = heroicRow.slowDur * TS;
+  e.heroicSlowPower = heroicRow.slow;
+}
+// Movement multiplier of the landing slow, or null when it is over.
+function heroicSlowFactor(e) {
+  if (!(e.heroicSlowTime > 0)) {
+    return null;
+  }
+  return 1 - e.heroicSlowPower;
+}
+// Removes the landing slow from a purged unit.
+function heroicSlowPurge(e) {
+  e.heroicSlowTime = 0;
+}
+defStatus({
+  fields: { heroicSlowTime: 0, heroicSlowPower: 0 },
+  timers: ['heroicSlowTime'],
+  holds: ['heroicSlowTime'],
+  slow: heroicSlowFactor,
+  purge: heroicSlowPurge,
+});
+// Crouch progress 0..1 (0 = not crouching). The host reads the state; guests and replays the synced value (hcW).
+function heroicW(pl) {
+  const heroic = pl.heroic;
+  if (!heroic) {
+    return pl.hcW || 0;
+  }
+  if (heroic.left > 0) {
+    return 0;
+  }
+  const crouchTime = nv(SPEAR.heroic, 2, pl).crouch * TS;
+  return Math.max(0.01, Math.min(1, 1 - heroic.t / crouchTime));
+}
+defPlayerSync(
+  (pl) => Math.round(heroicW(pl) * 100), // crouch progress x100
+  (pl, value) => {
+    pl.hcW = (value | 0) / 100;
+  }
+);
+// Ground telegraph of the coming spin (everyone): the radius and a fill that reaches the edge on the spin.
+const HEROIC_IND = new Map();
+function heroicMark() {
+  const group = new THREE.Group();
+  const edge = flat(geo('Ring', 0.94, 1, 48), fx(0xe0ffff, 0.9, { depthWrite: false }));
+  const area = flat(geo('Circle', 1, 48), fx(0x60e0ff, 0.18, { depthWrite: false }));
+  const fill = flat(geo('Circle', 1, 48), fx(0x60e0ff, 0.35, { depthWrite: false }));
+  group.add(edge, area, fill);
+  group.userData.fill = fill;
   S.add(group);
   return group;
 }
-// Creates, updates and removes the lunge telegraph of every player (everyone sees it).
-function lungeFx() {
-  for (const [pl, indicator] of LUNGE_IND) {
+// Creates, updates and removes the spin telegraph of every player.
+function heroicFx() {
+  for (const [pl, indicator] of HEROIC_IND) {
     if (!PL.includes(pl)) {
       kill(indicator);
-      LUNGE_IND.delete(pl);
+      HEROIC_IND.delete(pl);
     }
   }
   for (const pl of PL) {
     const isHidden = state == 'over' || pl.down || pl.gone;
-    const windUp = isHidden ? 0 : lungeW(pl);
-    let indicator = LUNGE_IND.get(pl);
-    if (!windUp) {
+    const crouch = isHidden ? 0 : heroicW(pl);
+    let indicator = HEROIC_IND.get(pl);
+    if (!crouch) {
       if (indicator) {
         kill(indicator);
-        LUNGE_IND.delete(pl);
+        HEROIC_IND.delete(pl);
       }
       continue;
     }
     if (!indicator) {
-      indicator = lungeMark();
-      LUNGE_IND.set(pl, indicator);
+      indicator = heroicMark();
+      HEROIC_IND.set(pl, indicator);
     }
-    const balanceRow = nv(SPEAR.lunge, 0, pl);
+    const radius = nv(SPEAR.heroic, 2, pl).r;
     indicator.position.set(pl.p.x, 0.12, pl.p.z);
-    indicator.rotation.y = pl.g.rotation.y;
-    indicator.scale.x = balanceRow.w * 2;
-    indicator.scale.z = balanceRow.len / SPEAR.lunge.len;
-    const fill = indicator.userData.fill;
-    const fillLength = SPEAR.lunge.len * windUp;
-    fill.position.set(0, 0.005, fillLength / 2);
-    fill.scale.y = fillLength;
+    indicator.scale.set(radius, 1, radius);
+    indicator.userData.fill.scale.set(crouch, crouch, 1);
   }
 }
+classHooks({ fxTick: heroicFx });
 // Runs the multi thrust: every f.iv seconds one cone thrust toward the cursor; stops when all thrusts are out.
 function flurryTick(dt) {
   const flurry = P.flur;
@@ -252,71 +542,14 @@ function flurryTick(dt) {
     P.flur = null;
   }
 }
-// Move speed bonus of the charge while walking in direction (ux,uz).
-function chargeMs(ux, uz) {
-  if (!(P.emb > 0)) {
-    return 0;
-  }
-  const balanceRow = nv(SPEAR.charge, 2);
-  const minCosine = Math.cos((balanceRow.cone * PI) / 180);
-  for (const e of E) {
-    if (e.dead || e.t.crate || (e.pvp && e.pl.stl > 0)) {
-      continue;
-    }
-    const dx = e.g.position.x - P.p.x;
-    const dz = e.g.position.z - P.p.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance < balanceRow.seek && dx * ux + dz * uz >= distance * minCosine) {
-      return balanceRow.msIn;
-    }
-  }
-  return balanceRow.ms;
-}
-// Runs after the player's movement (mov: whether it moved). Bumping into an enemy while moving spends the charge on a stunning spin.
-function spearEmberTick(dt, mov) {
-  P.emb -= dt;
-  if (!mov) {
-    return;
-  }
-  const balanceRow = nv(SPEAR.charge, 2);
-  const p = P.p;
-  const touchesEnemy = E.some(
-    (e) => !e.dead && !e.t.crate && Math.hypot(e.g.position.x - p.x, e.g.position.z - p.z) < e.cr + PCR + 0.2
-  );
-  if (!touchesEnemy) {
-    return;
-  }
-  P.emb = 0;
-  P.spin = balanceRow.spin;
-  P.spinA = P.g.rotation.y;
-  ring(p.x, p.z, balanceRow.r, 0x60e0ff);
-  V_('lancespin', p.x, p.z, balanceRow.r);
-  SFX.whirl();
-  let hitRivalOrc = false;
-  eachE(
-    p.x,
-    p.z,
-    balanceRow.r,
-    (e) => {
-      if (!e.t.crate) {
-        e.stun = Math.max(e.stun || 0, balanceRow.stun * TS);
-        e.dz = e.stun;
-        e.ap = 0;
-      }
-      if (spearHurt(e, P.embD * rnd(0.95, 1.05), false)) {
-        hitRivalOrc = true;
-      }
-    },
-    true
-  );
-  if (hitRivalOrc) {
-    spearStack();
-  }
-}
-// Clears the flurry, charge and passive stacks (fall or new round).
+// Clears the flurry, thrown lance, heals, heroic charge and passive stacks (fall or new round).
 function spearEnd(pl) {
   pl.flur = null;
-  pl.emb = 0;
+  pl.lanceShot = null;
+  pl.lanceThrow = undefined;
+  pl.ltW = 0;
+  pl.lanceHeals = null;
+  pl.heroic = null;
   pl.lzS = 0;
   pl.lzT = 0;
   pl.lzK = 0;
@@ -409,9 +642,10 @@ const _spB = V();
 const _spH = V();
 // Two-bone IK: bends the elbow (fore) just enough for the hand to reach target (torso coordinates), then turns the
 // shoulder so the hand lands on it. Out of reach, the arm straightens and stretches a little.
+// elbowPole (optional): direction the elbow should point to.
 const ARM_UP = -ELBOW.y;
 const ARM_LO = SPEAR_GRIP.arm - ARM_UP;
-function armTo(arm, fore, target) {
+function armTo(arm, fore, target, elbowPole) {
   const toTarget = _spA.copy(target).sub(arm.position);
   const distance = toTarget.length() || 1e-3;
   const upperLen = ARM_UP;
@@ -424,16 +658,150 @@ function armTo(arm, fore, target) {
     fore.rotation.x = -bend;
   }
   _spH.set(0, -upperLen - lowerLen * Math.cos(bend), lowerLen * Math.sin(bend)).normalize();
-  arm.quaternion.setFromUnitVectors(_spH, toTarget.divideScalar(distance));
+  const aimDir = toTarget.divideScalar(distance);
+  arm.quaternion.setFromUnitVectors(_spH, aimDir);
+  if (elbowPole) {
+    turnElbow(arm, aimDir, elbowPole);
+  }
   if (fore) {
     arm.scale.y = Math.min(1.35, Math.max(1, distance / (upperLen + lowerLen)));
   } else {
     arm.scale.y = Math.max(0.75, Math.min(1.35, distance / SPEAR_GRIP.arm));
   }
 }
+const _spElbow = V();
+const _spPole = V();
+const _spCross = V();
+const _spRoll = new THREE.Quaternion();
+// Rolls the arm around the shoulder-to-hand axis (aimDir) until the elbow points toward pole.
+function turnElbow(arm, aimDir, pole) {
+  _spElbow.set(0, -1, 0).applyQuaternion(arm.quaternion).projectOnPlane(aimDir);
+  const wanted = pole.clone().projectOnPlane(aimDir);
+  const sine = aimDir.dot(_spCross.crossVectors(_spElbow, wanted));
+  const cosine = _spElbow.dot(wanted);
+  arm.quaternion.premultiply(_spRoll.setFromAxisAngle(aimDir, Math.atan2(sine, cosine)));
+}
+// Javelin hold of the charging arcane lance, in torso coordinates. hand: rear hand over the shoulder (x is added to the
+// shoulder's).
+const SPEAR_JAVELIN = {
+  start: { y: 0.5, z: 0.24 }, // hand height and depth where the lift begins
+  hand: { x: 0.3, y: 1.52, z: -0.08 }, // hand over the shoulder
+  drawBack: 0.16, // how much further back the hand goes at full charge
+  pitch: 0.12, // tip raise, radians
+  twist: 0.55, // torso turn that draws the throwing shoulder back
+  twistCharge: 0.25, // extra torso turn at full charge
+  aimHand: { x: 0.12, y: 1.02, z: 0.85 }, // free hand, facing forward (x is added to its shoulder's)
+  liftShare: 0.2, // share of the charge it takes to get the spear up
+};
+// Holds the lance over the shoulder with one hand while the free arm aims forward. charge: 0..1 of full power.
+function javelinPose(figure, charge) {
+  const hold = SPEAR_JAVELIN;
+  const lifted = Math.min(1, charge / hold.liftShare);
+  const torsoTwist = hold.twist + hold.twistCharge * charge;
+  const shoulderX = figure.ax;
+  figure.up.rotation.y = torsoTwist;
+  figure.hd.rotation.y = -torsoTwist * 0.85;
+  const spearGroup = figure.lance;
+  const raisedZ = hold.hand.z - hold.drawBack * charge;
+  spearGroup.position.set(
+    shoulderX + hold.hand.x * lifted,
+    hold.start.y + (hold.hand.y - hold.start.y) * lifted,
+    hold.start.z + (raisedZ - hold.start.z) * lifted
+  );
+  // The torso is twisted, so the spear turns back to keep pointing forward.
+  spearGroup.rotation.set(-hold.pitch * lifted, -torsoTwist, 0);
+  figure.wp.position.set(shoulderX, 0.87, 0);
+  armTo(figure.wp, figure.fR, spearGroup.position, _spPole.set(0.6, -1, 0.3));
+  figure.aL.position.set(-shoulderX, 0.87, 0);
+  const aimHand = { ...hold.aimHand, x: -shoulderX + hold.aimHand.x };
+  armTo(figure.aL, figure.fL, torsoPoint(aimHand, torsoTwist), _spPole.set(-0.5, -1, 0));
+}
+// Converts a point written facing forward into the coordinates of a torso twisted by torsoTwist.
+function torsoPoint(point, torsoTwist) {
+  const cosTwist = Math.cos(torsoTwist);
+  const sinTwist = Math.sin(torsoTwist);
+  return _spB.set(point.x * cosTwist - point.z * sinTwist, point.y, point.x * sinTwist + point.z * cosTwist);
+}
+// Keyframes of the javelin throw, from the fully charged hold to the two-handed guard.
+// at: share of the animation; twist: torso turn; hand: rear hand in torso coordinates (x is added to its shoulder's);
+// free: free hand facing forward (x is added to its shoulder's); yaw, pitch: lance direction.
+const SPEAR_THROW = [
+  // cocked
+  { at: 0, twist: 0.8, hand: { x: 0.3, y: 1.52, z: -0.24 }, free: { x: 0.12, y: 1.02, z: 0.85 }, yaw: 0, pitch: 0.12 },
+  // release, arm stretched forward
+  { at: 0.2, twist: -0.3, hand: { x: 0.05, y: 1.32, z: 0.68 }, free: { x: -0.12, y: 0.85, z: 0.3 }, yaw: 0, pitch: 0 },
+  // follow through, arm down across the body
+  { at: 0.4, twist: -0.6, hand: { x: -0.4, y: 0.55, z: 0.5 }, free: { x: -0.2, y: 0.7, z: -0.3 }, yaw: -0.2, pitch: -0.2 },
+  // a new lance in hand
+  { at: 0.65, twist: -0.4, hand: { x: -0.35, y: 0.5, z: 0.48 }, free: { x: -0.15, y: 0.65, z: -0.15 }, yaw: -0.3, pitch: -0.1 },
+  // guard
+  { at: 1, twist: 0.5, hand: { x: -0.35, y: 0.42, z: 0.41 }, free: { x: 0.88, y: 0.42, z: 0.56 }, yaw: -0.42, pitch: 0.12 },
+];
+const SPEAR_THROW_REGRIP = 0.65; // share of the animation where the lance shows up in hand again
+// Mix of the two throw keyframes around progress (0..1).
+function throwFrame(progress) {
+  let next = 1;
+  while (next < SPEAR_THROW.length - 1 && SPEAR_THROW[next].at < progress) {
+    next++;
+  }
+  const from = SPEAR_THROW[next - 1];
+  const to = SPEAR_THROW[next];
+  const share = Math.max(0, Math.min(1, (progress - from.at) / (to.at - from.at)));
+  const mix = (a, b) => a + (b - a) * share;
+  const mixPoint = (a, b) => ({ x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z) });
+  return {
+    twist: mix(from.twist, to.twist),
+    hand: mixPoint(from.hand, to.hand),
+    free: mixPoint(from.free, to.free),
+    yaw: mix(from.yaw, to.yaw),
+    pitch: mix(from.pitch, to.pitch),
+  };
+}
+// Throws the lance like a javelin: whip forward, follow through (empty-handed), then back to the guard.
+function throwPose(figure, progress) {
+  const frame = throwFrame(progress);
+  const shoulderX = figure.ax;
+  figure.up.rotation.y = frame.twist;
+  figure.hd.rotation.y = -frame.twist * 0.85;
+  const spearGroup = figure.lance;
+  const hasLance = progress >= SPEAR_THROW_REGRIP;
+  spearGroup.visible = hasLance;
+  spearGroup.position.set(shoulderX + frame.hand.x, frame.hand.y, frame.hand.z);
+  spearGroup.rotation.set(-frame.pitch, frame.yaw - frame.twist, 0);
+  figure.wp.position.set(shoulderX, 0.87, 0);
+  // The elbow is steered only while empty-handed, so the arm ends like the guard's.
+  const elbowPole = hasLance ? null : _spPole.set(0.6, -1, 0.3);
+  armTo(figure.wp, figure.fR, spearGroup.position, elbowPole);
+  figure.aL.position.set(-shoulderX, 0.87, 0);
+  const freeHand = { ...frame.free, x: -shoulderX + frame.free.x };
+  armTo(figure.aL, figure.fL, torsoPoint(freeHand, frame.twist));
+}
+// True when a state with its own spear pose (spin, crouch, revive, stun, fear, dash) overrides the javelin ones.
+function hasOtherSpearPose(figureState) {
+  return !!(
+    figureState.spin > 0 ||
+    figureState.crouch > 0 ||
+    figureState.rev ||
+    figureState.dz ||
+    figureState.zz ||
+    figureState.fear ||
+    figureState.dash > 0
+  );
+}
 // Runs after anim()'s regular pose and replaces torso twist, arms and spear. Poses are written facing forward:
 // x,y,z: rear hand; yaw: negative angles the tip across the body; pitch: positive raises the tip; torsoTwist: torso twist.
 function spearPose(figure, mov, swing, figureState) {
+  figure.lance.visible = true;
+  if (figureState && !hasOtherSpearPose(figureState)) {
+    if (figureState.toss > 0) {
+      throwPose(figure, figureState.toss);
+      return;
+    }
+    if (figureState.wind > 0 && !(swing > 0)) {
+      javelinPose(figure, figureState.wind);
+      return;
+    }
+  }
   const lerp = (from, to, amount) => from + (to - from) * amount;
   const spearGroup = figure.lance;
   const armX = figure.ax;
@@ -453,6 +821,14 @@ function spearPose(figure, mov, swing, figureState) {
     yaw = -1.45;
     pitch = 0;
     torsoTwist = 0;
+  } else if (figureState && figureState.crouch > 0) {
+    // Heroic charge crouch: the spear is held low and level, drawn back for the spin.
+    x = 0.45;
+    y = 0.22;
+    z = 0.1;
+    yaw = -1.2;
+    pitch = -0.05;
+    torsoTwist = 0.5 + 0.4 * figureState.crouch;
   } else if (figureState && (figureState.rev || figureState.dz || figureState.zz)) {
     isTwoHanded = false;
     x = armX + 0.12;
@@ -488,13 +864,6 @@ function spearPose(figure, mov, swing, figureState) {
     pitch = lerp(pitch, 0, Math.max(pullback, thrustOut));
     torsoTwist += 0.25 * pullback - 0.35 * thrustOut;
     reach = thrustOut;
-  } else if (figureState && figureState.wind > 0) {
-    const windProgress = Math.min(1, figureState.wind * 3);
-    y = 0.46 + bob;
-    z = 0.24 - 0.4 * windProgress;
-    yaw = -0.42 + 0.34 * windProgress;
-    pitch = 0.12 - 0.12 * windProgress;
-    torsoTwist = 0.5 + 0.4 * windProgress;
   } else if (figureState && figureState.cast) {
     const cast = figureState.cast;
     const castPulse = Math.sin(Math.max(0, Math.min(1, 1 - cast.t / cast.d)) * PI);
@@ -523,6 +892,7 @@ function spearPose(figure, mov, swing, figureState) {
 }
 // Falling: arms back to their resting shoulders and size.
 function spearDrop(figure) {
+  figure.lance.visible = true;
   for (const [arm, x] of [
     [figure.aL, -figure.ax],
     [figure.wp, figure.ax],
@@ -534,59 +904,87 @@ function spearDrop(figure) {
 }
 classHooks({ end: spearEnd });
 classHooks({
-  // A stun cancels the multi thrust and the lancer's charge.
+  // A stun cancels the multi thrust and the heroic charge (the thrown lance keeps flying).
   interrupt: (pl) => {
     pl.flur = null;
-    pl.emb = 0;
+    pl.heroic = null;
+    if (pl.lanceThrow > 0) {
+      pl.lanceThrow = 0;
+    }
+  },
+  // Any crowd control (stun, root, fear, silence) on the lancer cancels the heroic charge before its spin.
+  cc: (pl) => {
+    pl.heroic = null;
+  },
+  // Per frame, as the lancer: the thrown lance, the heals it started and the heroic charge.
+  playerTick: (dt) => {
+    tmRun('s0', null, () => lanceShotTick(dt));
+    tmRun('s0', null, () => lanceHealTick(dt));
+    heroicTick(dt);
+    lanceThrowTick(dt);
   },
 });
 // Registers the skill, cast poses and the guard that blocks recasting the flurry while it runs.
 defClass(9, { skill: spearSkill, pose: [0, 0, 'shout'], guard: (skillIndex) => skillIndex == 1 && !!P.flur });
 defSpeed((pl) => 1 + spearMs(pl));
 defClass(9, { attack: spearAttack, noAttack: () => !!P.flur });
+defClass(9, {
+  busy: () => !!P.heroic, // no skills, basic attacks or dash while dashing or crouching
+  moveLocked: (pl) => !!pl.heroic, // the heroic charge steers the lancer
+  animState: (pl) => ({ wind: lanceWind(pl), toss: lanceThrowProgress(pl), crouch: heroicW(pl) }), // charging, throwing and crouching poses
+});
+// Formatted tooltip values of the arcane lance at its resolved level row (lanceRow) and skill multiplier sk.
+function lanceTipArgs(lanceRow, sk, apx) {
+  const halfRatio = (lanceRow.ad / 2) * sk;
+  const lowDamage = (abilityDmg(lanceRow.damageMin, lanceRow.ad) * sk) / 2;
+  const highDamage = (abilityDmg(lanceRow.damageMax, lanceRow.ad) * sk) / 2;
+  return [
+    tipNum(rt(lanceRow.time)),
+    tipNum(lanceRow.rangeMin),
+    tipNum(lanceRow.rangeMax),
+    tipNum(rt(lanceRow.maxHold)),
+    tipDmg(lowDamage, halfRatio),
+    tipDmg(highDamage, halfRatio),
+    tipNum(rt(lanceRow.stun)),
+    tipNum(rt(lanceRow.healR)),
+    tipNum(nr(lanceRow.heal)) + apx(lanceRow.healAp),
+    tipNum(nr(lanceRow.healDur)),
+  ];
+}
+// Formatted tooltip values of the multi thrust at its resolved level row; totalDamage already includes sk.
+function multiTipArgs(multiRow, totalDamage, sk) {
+  return [
+    tipNum(rt(multiRow.dur)),
+    tipNum(multiRow.n),
+    tipNum(multiRow.arc + '°'),
+    tipNum(multiRow.r),
+    tipDmg(totalDamage, multiRow.ap * sk),
+    tipNum(multiRow.stacks),
+    tipNum(nr(SPEAR.lance.multiCharge * 100) + '%'),
+  ];
+}
+// Formatted tooltip values of the heroic charge at its resolved level row.
+function heroicTipArgs(heroicRow) {
+  return [
+    tipNum(heroicRow.dash),
+    tipNum(rt(heroicRow.crouch)),
+    tipNum(heroicRow.r),
+    tipNum(rt(heroicUpTime(heroicRow))),
+    tipApPer100(heroicRow.apScale * 100),
+    tipNum(nr(heroicRow.healthPct * 100) + '%'),
+    tipNum(nr(heroicRow.slow * 100) + '%'),
+    tipNum(rt(heroicRow.slowDur)),
+  ];
+}
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(9, {
-  tips: ({ SPEAR, D, sk, f }) => [
-    [
-      tl('skill.lunge_attack'),
-      tl('skill.dash_of_up_to_toward_the', [
-        SPEAR.lunge.dash,
-        rt(SPEAR.lunge.delay),
-        SPEAR.lunge.len,
-        f(SPEAR.lunge.w * 2),
-        nr(D(SPEAR.lunge.damage, SPEAR.lunge.ap) * sk),
-        apTxt(SPEAR.lunge.ap * sk),
-      ]),
-    ],
+  tips: ({ SPEAR, D, sk, apx }) => [
+    [tl('skill.arcane_lance'), tl('skill.arcane_lance_desc', lanceTipArgs(SPEAR.lance, sk, apx))],
     [
       tl('skill.multi_thrust'),
-      tl('skill.for_s_you_launch_thrusts_in', [
-        rt(SPEAR.multi.dur),
-        SPEAR.multi.n,
-        SPEAR.multi.arc,
-        SPEAR.multi.r,
-        nr(D(SPEAR.multi.damage, SPEAR.multi.ap) * sk),
-        apTxt(SPEAR.multi.ap * sk),
-        SPEAR.multi.stacks,
-      ]),
+      tl('skill.for_s_you_launch_thrusts_in', multiTipArgs(SPEAR.multi, D(SPEAR.multi.damage, SPEAR.multi.ap) * sk, sk)),
     ],
-    [
-      tl('skill.lancer_charge'),
-      tl('skill.for_s_you_gain_speed_with', [
-        rt(SPEAR.charge.dur),
-        nr(SPEAR.charge.ms * 100),
-        nr(SPEAR.charge.msIn * 100),
-        SPEAR.charge.seek,
-        SPEAR.charge.cone >= 180
-          ? tl('skill.regardless_of_which_way_you_go')
-          : tl('skill.and_within_of_your_direction', [SPEAR.charge.cone]),
-        rt(SPEAR.charge.spin),
-        rt(SPEAR.charge.stun),
-        SPEAR.charge.r,
-        nr(D(SPEAR.charge.damage, SPEAR.charge.ap) * sk),
-        apTxt(SPEAR.charge.ap * sk),
-      ]),
-    ],
+    [tl('skill.heroic_charge'), tl('skill.heroic_charge_desc', heroicTipArgs(SPEAR.heroic))],
   ],
 });
 defClass(9, {
@@ -603,15 +1001,15 @@ defClass(9, { damageStyle: SPEAR_DAMAGE });
 defClass(9, { weaponName: 'levelup.two_handed_spear' });
 defClass(9, { animSet: 'spear' }); // weapon family of the animation clips
 
-// Aim preview: the lunge is a line with a dash, the multi-thrust is a cone. Returns null for the last skill.
+// Aim preview: the heroic charge lands on a circle; the arcane lance shows its own line while charging (defCharge view).
 function spearAimSpec(skillIndex) {
-  if (skillIndex === 0) {
-    const lunge = nv(SPEAR.lunge, 0);
-    return { line: lunge.len, dash: lunge.dash, wide: lunge.w * 2, c: 0x60e0ff };
-  }
   if (skillIndex === 1) {
     const multi = nv(SPEAR.multi, 1);
     return { cone: multi.arc, r: multi.r, c: 0x60e0ff };
+  }
+  if (skillIndex === 2) {
+    const heroicRow = nv(SPEAR.heroic, 2);
+    return { def: heroicRow.dash, max: heroicRow.dash, r: heroicRow.r, c: 0x60e0ff };
   }
   return null;
 }
@@ -639,19 +1037,6 @@ defClass(9, {
 });
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
 defBuffs(21, (L, s, f1) => {
-  if (P.emb > 0) {
-    const balanceRow = nv(SPEAR.charge, 2);
-    L.push({
-      id: 'emb',
-      ic: '🔱',
-      n: tl('buff.charge'),
-      v: '+' + nr(balanceRow.ms * 100) + '%',
-      t: P.emb,
-      T: balanceRow.dur * TS,
-      c: '#80e8ff',
-      tip: tl('buff.lancer_charge_movement_speed_when_moving', [nr(balanceRow.ms * 100), nr(balanceRow.msIn * 100), s(P.emb)]),
-    });
-  }
   if (P.lzT > 0) {
     const balanceRow = SPEAR.passive;
     const speedPercent = nr(spearMs(P) * 100);

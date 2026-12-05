@@ -277,10 +277,6 @@ function chanTick(dt) {
     channel.tick(dt);
     return;
   }
-  if (channel.k == 'lunge') {
-    lungeTick(dt);
-    return;
-  }
   if (channel.k == 'drums') {
     drumTick(dt);
     return;
