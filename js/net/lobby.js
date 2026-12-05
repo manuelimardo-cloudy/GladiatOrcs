@@ -30,7 +30,20 @@
       tl('lobby.mud_cultist'),
     ],
     // player colors by slot
-    COL = ['#40ff60', '#40a0ff', '#ffc040', '#ff60e0', '#ff8030', '#40e8e0', '#a070ff', '#e8e8e8'];
+    COL = [
+      '#40ff60',
+      '#40a0ff',
+      '#ffc040',
+      '#ff60e0',
+      '#ff8030',
+      '#40e8e0',
+      '#a070ff',
+      '#e8e8e8',
+      '#ff5050',
+      '#c8e840',
+      '#8090ff',
+      '#c89060',
+    ];
   // join failure reason -> message
   const WHY = {
     notfound: tl('lobby.no_room_exists_with_that_code'),
@@ -43,7 +56,7 @@
     timeout: tl('lobby.lost_connection_to_the_host'),
     name: tl('lobby.name_already_in_use_in_the'),
   };
-  const me = { name: loadName(), fem: 0, w: 0, ready: false, team: 0 };
+  const me = { name: loadName(), fem: 0, w: 0, ready: false, team: 0, spec: 0 };
   let live = false,
     priv = false,
     players = [],
@@ -431,6 +444,7 @@
       w: Number.isInteger(o && o.w) && o.w >= 0 && o.w < WN.length ? o.w : 0,
       ready: !!(o && o.ready),
       team: o && o.team ? 1 : 0,
+      spec: o && o.spec ? 1 : 0,
     };
   };
   // Game mode chosen by the host: 0 co-op waves, 1 arena free-for-all, 2 arena red vs blue teams. Entries:
@@ -449,14 +463,17 @@
       [tl('lobby.classic'), tl('lobby.open_ring')],
       [tl('lobby.fortress'), tl('lobby.central_fortress_with_4_exits')],
     ];
-  const teamN = (t) => players.filter((p) => p.team === t).length,
+  // Room members that take a player seat (everyone but voluntary spectators).
+  const activePlayers = () => players.filter((p) => !p.spec),
+    spectators = () => players.filter((p) => p.spec);
+  const teamN = (t) => activePlayers().filter((p) => p.team === t).length,
     lessTeam = () => (teamN(1) < teamN(0) ? 1 : 0);
-  // Why the arena can't start yet ('' when it can).
-  function arenaErr() {
+  // Why the match can't start yet ('' when it can).
+  function startErr() {
     if (!mode) {
-      return '';
+      return activePlayers().length ? '' : tl('lobby.at_least_1_player_is_needed');
     }
-    if (players.length < 2) {
+    if (activePlayers().length < 2) {
       return tl('lobby.at_least_2_players_are_needed');
     }
     if (mode == 2 && (!teamN(0) || !teamN(1))) {
@@ -470,8 +487,7 @@
       return;
     }
     mode = m;
-    players
-      .slice()
+    activePlayers()
       .sort((a, b) => a.slot - b.slot)
       .forEach((p, i) => (p.team = i % 2));
     const h = players.find((p) => p.slot == 0);
@@ -485,7 +501,7 @@
     if (NET.role != 'host' || NET.started || mode != 2) {
       return;
     }
-    const o = players.slice();
+    const o = activePlayers();
     for (let i = o.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [o[i], o[j]] = [o[j], o[i]];
@@ -1092,9 +1108,15 @@
         if (onOk) {
           onOk();
         }
-        roomScreen();
+        openJoinedRoom();
       }
     });
+  }
+  // Guest: shows the room after joining, unless the match in progress already took over the screen.
+  function openJoinedRoom() {
+    if (!NET.started) {
+      roomScreen();
+    }
   }
   function joinScreen(code, err) {
     const n = nameField(),
@@ -1125,7 +1147,7 @@
           e.textContent = WHY[er] || WHY.error;
           return;
         }
-        roomScreen();
+        openJoinedRoom();
       });
     };
     b.addEventListener('pointerdown', (ev) => {
@@ -1159,6 +1181,7 @@
       mode = 1; // new rooms default to arena free-for-all
       priv = false;
       me.team = 0;
+      me.spec = 0;
       players = [{ slot: 0, ...clean({ ...me, name: myName() }), ready: true }];
       regSync();
       roomScreen();
@@ -1174,8 +1197,9 @@
         host: myName(),
         mode,
         map,
-        n: players.length,
+        n: activePlayers().length,
         c: NET.cap,
+        s: spectators().length,
         live: NET.started,
         v: NET_VER,
       });
@@ -1286,9 +1310,11 @@
       let fresh = 0;
       const rows = last.slice(page * ROOMS_PER_PAGE, (page + 1) * ROOMS_PER_PAGE).map((r) => {
         const cp = r.c || 4,
-          full = r.n >= cp,
+          seatsFull = r.n >= cp,
+          full = seatsFull && r.s >= NET_MAX_SPECTATORS,
+          openLabel = seatsFull ? tl('lobby.watch') : tl('lobby.join'),
           b = btn(
-            full ? tl('lobby.full') : tl('lobby.join'),
+            full ? tl('lobby.full') : openLabel,
             () => {
               if (!full) {
                 r.p ? lockJoin() : join(r.code);
@@ -1630,32 +1656,21 @@
       isH = NET.role == 'host';
     let editing = false,
       drawn = false;
-    const occ = [];
+    const specList = el('div', null, 'pls'),
+      specTitle = el('h3'),
+      specB = btn('', () => setSpec(NET.slot, !me.spec));
+    let occupied = new Set();
     const togRd = () => {
         me.ready = !me.ready;
         sendPick();
         draw();
       },
       start = () => {
-        if (players.length < 1 || NET.started || arenaErr()) {
+        if (NET.started || startErr()) {
           return;
         }
         NET.started = true;
-        players.forEach((p) => (p.wait = 0));
-        const roster = players
-          .slice()
-          .sort((a, b) => a.slot - b.slot)
-          .map((p) => ({
-            slot: p.slot,
-            name: p.name,
-            fem: p.fem,
-            w: p.w,
-            bot: p.bot ? 1 : 0,
-            lv: p.lv | 0,
-            team: mode == 1 ? p.slot : p.team | 0,
-          }));
-        netBroadcast({ t: 'start', roster, mode, win, map });
-        beginOnline(roster, mode, win, map);
+        launchMatch();
       },
       go = btn(
         tl('lobby.start_match'),
@@ -1692,7 +1707,7 @@
       });
       n.addEventListener('blur', done);
       n.addEventListener('pointerdown', (e) => e.stopPropagation());
-      const b = list.children[NET.slot].querySelector('b');
+      const b = list.querySelector('.pl.me b') || specList.querySelector('.pl.me b');
       if (b) {
         b.replaceWith(n);
         setTimeout(() => {
@@ -1701,11 +1716,12 @@
         });
       }
     };
-    const row = (s, p) => {
+    const row = (p) => {
       if (!p) {
         return el('div', tl('lobby.open'), 'pl free');
       }
-      const mine = s == NET.slot;
+      const s = p.slot,
+        mine = s == NET.slot;
       const nm = el('b', (p.bot ? '🤖 ' : '') + (p.name || tl('lobby.gladiator')) + (mine ? tl('lobby.you') : ''));
       // The host is always ready (shows a crown). Others show a green "ready" / red "not ready" label; click
       // your own to toggle.
@@ -1714,13 +1730,16 @@
         e.textContent = on ? tl('lobby.ready') : tl('lobby.not_ready');
         return e;
       };
-      const st = p.bot
+      let st = p.bot
         ? el('span', tl('lobby.ai_level_tag', [BOT_LV[p.lv | 0][1]]), 'pl-st')
         : s == 0
           ? el('span', '👑', 'pl-host')
           : mine
             ? rd(me.ready, btn('', togRd, 'rdy'))
             : rd(p.ready, el('span', null, 'pl-st'));
+      if (p.spec) {
+        st = el('span', s == 0 ? '👑 👁' : '👁', 'pl-host');
+      }
       const cls = el('span', null, 'pl-cls', [el('span', WN[p.w].split(' ')[0] + ' ' + (p.fem ? '♀️' : '♂️'), 'cl-a')]);
       // Host picks each bot's class from a dropdown on its row.
       if (isH && p.bot) {
@@ -1779,14 +1798,14 @@
       }
       const canT = mine || (isH && p.bot),
         tch =
-          mode != 2
+          mode != 2 || p.spec
             ? []
             : [
                 canT
                   ? btn(TEAMI[p.team] + ' ' + TEAMN[p.team], () => setTeam(s, p.team ? 0 : 1), 'pl-team t' + p.team)
                   : el('span', TEAMI[p.team] + ' ' + TEAMN[p.team], 'pl-team t' + p.team),
               ];
-      if (canT && mode == 2) {
+      if (tch.length && canT) {
         tch[0].title = tl('lobby.click_to_switch_teams');
       }
       const r = el('div', null, 'pl', [
@@ -1797,7 +1816,7 @@
         st,
         ...(isH && p.bot ? [btn('✕', () => lobbyBot(false, s), 'pl-x')] : []),
       ]);
-      r.firstChild.style.background = mode == 2 ? TCOL[p.team] : COL[s];
+      r.firstChild.style.background = mode == 2 && !p.spec ? TCOL[p.team] : COL[s];
       if (mine) {
         r.classList.add('me');
         nm.title = tl('lobby.click_to_change_your_name');
@@ -1810,12 +1829,31 @@
         });
         r.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          if (!isH) {
+          if (!isH && !p.spec) {
             togRd();
           }
         });
       }
       return r;
+    };
+    // Replaces rows one by one so the name being edited keeps its focus; an undefined entry is an open seat.
+    const drawRows = (box, entries) => {
+      while (box.children.length < entries.length) {
+        box.appendChild(el('div'));
+      }
+      while (box.children.length > entries.length) {
+        box.lastChild.remove();
+      }
+      entries.forEach((p, i) => {
+        const isEdited = editing && p && p.slot == NET.slot && box.children[i].querySelector('input');
+        if (isEdited) {
+          return;
+        }
+        box.children[i].replaceWith(row(p));
+        if (drawn && p && !occupied.has(p.slot)) {
+          box.children[i].classList.add('in');
+        }
+      });
     };
     const draw = () => {
       picker.draw();
@@ -1823,23 +1861,17 @@
         pv.textContent = priv ? '🔒 ' + tl('lobby.room_private') : '🌐 ' + tl('lobby.room_public');
         pv.title = priv ? tl('lobby.private_room_tip') : tl('lobby.public_room_tip');
       }
-      while (list.children.length < NET_MAXP) {
-        list.appendChild(el('div'));
-      }
-      // Rows are replaced one by one so the name being edited keeps its focus.
-      for (let s = 0; s < NET_MAXP; s++) {
-        {
-          const p = players.find((q) => q.slot == s);
-          if (!(editing && s == NET.slot)) {
-            list.children[s].replaceWith(row(s, p));
-            if (drawn && p && !occ[s]) {
-              list.children[s].classList.add('in');
-            }
-          }
-          occ[s] = !!p;
-        }
-        list.children[s].style.display = s < NET.cap ? '' : 'none';
-      }
+      const seated = activePlayers().sort((a, b) => a.slot - b.slot);
+      const watching = spectators().sort((a, b) => a.slot - b.slot);
+      const seats = Array.from({ length: Math.max(NET.cap, seated.length) }, (_, i) => seated[i]);
+      drawRows(list, seats);
+      drawRows(specList, watching);
+      occupied = new Set(players.map((p) => p.slot));
+      specTitle.textContent = tl('lobby.spectators', [watching.length, NET_MAX_SPECTATORS]);
+      const isWatching = watching.some((p) => p.slot == NET.slot);
+      const isTargetFull = isWatching ? seated.length >= NET.cap : watching.length >= NET_MAX_SPECTATORS;
+      specB.textContent = isWatching ? tl('lobby.play_again') : tl('lobby.become_spectator');
+      specB.disabled = NET.started || live || isTargetFull;
       capV.textContent = NET.cap;
       capM.disabled = !isH || NET.started || NET.cap <= capMin();
       capP.disabled = !isH || NET.started || NET.cap >= NET_MAXP;
@@ -1863,11 +1895,11 @@
       winLbl.style.opacity = mode ? '' : '0';
       winLbl.style.pointerEvents = mode ? '' : 'none';
       winLbl.disabled = !isH || NET.started;
-      reveal(addB, !!(isH && mode && players.length < NET.cap), mode ? 280 : 0);
-      reveal(shufB, !!(isH && mode == 2 && !NET.started && players.length > 1), mode == 2 ? 280 : 0);
+      reveal(addB, !!(isH && mode && seated.length < NET.cap), mode ? 280 : 0);
+      reveal(shufB, !!(isH && mode == 2 && !NET.started && seated.length > 1), mode == 2 ? 280 : 0);
       if (isH) {
         const n = players.filter((p) => !p.ready).length,
-          ae = arenaErr();
+          ae = startErr();
         go.disabled = !!ae;
         go.textContent = ae ? '⚠ ' + ae : n ? tl('lobby.force_start_3') + notReady(n) : tl('lobby.start_game');
         go.classList.toggle('force', n > 0 && !ae);
@@ -1936,7 +1968,7 @@
     const capMin = () =>
         Math.max(
           2,
-          players.reduce((m, p) => Math.max(m, p.slot + 1), 0)
+          activePlayers().length
         ),
       setCap = (d) => {
         if (NET.role != 'host' || NET.started) {
@@ -1969,7 +2001,7 @@
         el('div', null, 'phb', [fmtLbl, winLbl, mapLbl]),
         el('span'),
       ]),
-      left = el('div', null, 'col', [list, caprow, addB, shufB, ...(isH ? [go] : [])]);
+      left = el('div', null, 'col', [list, caprow, addB, shufB, specTitle, specList, specB, ...(isH ? [go] : [])]);
     const right = el('div', null, 'col', [chatPanel()]);
     const classes = el('div', null, 'classes', picker.els);
     show(
@@ -2002,6 +2034,7 @@
           map,
           cap: NET.cap,
           bots: players.filter((p) => p.bot),
+          sp: me.spec,
           t: Date.now(),
         })
       );
@@ -2018,6 +2051,8 @@
   }
   function sendPick() {
     const q = clean({ ...me, name: myName() });
+    // The seat only changes through setSpec.
+    delete q.spec;
     if (NET.role == 'host') {
       q.ready = true;
       const p = players.find((x) => x.slot == 0);
@@ -2043,19 +2078,70 @@
       )
     );
   };
-  NET.on.join = (slot, m) => {
+  // Host: seat for a newcomer as {slot, spec}, or null when player seats and spectator places are all taken.
+  NET.admit = () => {
+    const isTaken = (slot) =>
+      NET.conns.has(slot) || players.some((p) => p.slot == slot) || (NET.started && PL.some((p) => p.slot == slot));
+    let slot = 1;
+    while (slot < NET_SLOTS && isTaken(slot)) {
+      slot++;
+    }
+    if (slot >= NET_SLOTS) {
+      return null;
+    }
+    // Players who left the running match keep their seat until it ends.
+    const reserved = NET.started ? PL.filter((p) => p.gone && !players.some((q) => q.slot == p.slot)).length : 0;
+    if (activePlayers().length + reserved < NET.cap) {
+      return { slot, spec: 0 };
+    }
+    if (spectators().length < NET_MAX_SPECTATORS) {
+      return { slot, spec: 1 };
+    }
+    return null;
+  };
+  NET.isSpec = (slot) => players.some((p) => p.slot == slot && p.spec);
+  NET.on.join = (slot, m, spec) => {
     const q = clean(m);
     if (!q.name) {
       q.name = tl('lobby.gladiator_2') + (slot + 1);
     }
     q.team = lessTeam();
+    q.spec = spec;
+    q.ready = !!spec;
     players.push({ slot, ...q, wait: NET.started ? 1 : 0 });
     pubLobby();
-    balanceSyncTo(NET.conns.get(slot));
+    const conn = NET.conns.get(slot);
+    balanceSyncTo(conn);
     if (NET.started && state != 'menu') {
-      showMsg(tl('lobby.is_waiting_in_the_lobby', [q.name.replace(/[<>&"']/g, '')]), 2500);
+      sendRunningMatch(conn);
+      showMsg(tl('lobby.is_watching_the_match', [q.name.replace(/[<>&"']/g, '')]), 2500);
     }
   };
+  // Moves a member between player seats and spectator places while no match runs; guests ask the host.
+  function setSpec(slot, on) {
+    if (NET.role == 'guest') {
+      netSend(NET.conn, { t: 'spec', on: on ? 1 : 0 });
+      return;
+    }
+    const p = players.find((q) => q.slot == slot);
+    if (NET.role != 'host' || NET.started || !p || !!p.spec == !!on) {
+      return;
+    }
+    const isFull = on ? spectators().length >= NET_MAX_SPECTATORS : activePlayers().length >= NET.cap;
+    if (isFull) {
+      return;
+    }
+    if (!on) {
+      p.team = lessTeam();
+    }
+    p.spec = on ? 1 : 0;
+    p.ready = !!on || slot == 0;
+    if (slot == 0) {
+      me.spec = p.spec;
+      me.team = p.team;
+    }
+    pubLobby();
+  }
   NET.on.leave = (slot) => {
     if (NET.started) {
       dropPlayer(slot);
@@ -2075,7 +2161,7 @@
       voteGuestRecv(m);
     } else if (NET.role == 'host' && m.t == 'chat') {
       chatHost(slot, m.x);
-    } else if (NET.role == 'guest' && m.t == 'chat' && Number.isInteger(m.s) && m.s >= 0 && m.s < NET_MAXP) {
+    } else if (NET.role == 'guest' && m.t == 'chat' && Number.isInteger(m.s) && m.s >= 0 && m.s < NET_SLOTS) {
       const x = cleanChat(m.x);
       if (x) {
         chatAdd({
@@ -2086,6 +2172,8 @@
           x,
         });
       }
+    } else if (NET.role == 'host' && m.t == 'spec') {
+      setSpec(slot, !!m.on);
     } else if (NET.role == 'host' && m.t == 'pick') {
       const p = players.find((x) => x.slot == slot);
       if (p) {
@@ -2093,14 +2181,19 @@
         if (!q.name) {
           q.name = p.name;
         }
+        delete q.spec;
+        // Spectators have no ready toggle.
+        if (p.spec) {
+          q.ready = true;
+        }
         Object.assign(p, q);
         pubLobby();
       }
     } else if (NET.role == 'guest' && m.t == 'lobby' && Array.isArray(m.players)) {
       const old = players;
       players = m.players
-        .slice(0, NET_MAXP)
-        .filter((p) => p && Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_MAXP)
+        .slice(0, NET_SLOTS)
+        .filter((p) => p && Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_SLOTS)
         .map((p) => ({ slot: p.slot, ...clean(p), bot: p.bot ? 1 : 0, lv: p.lv | 0 }));
       live = !!m.live;
       NET.cap = Number.isInteger(m.cap) && m.cap >= 2 && m.cap <= NET_MAXP ? m.cap : 4;
@@ -2111,6 +2204,7 @@
       const mine = players.find((p) => p.slot == NET.slot);
       if (mine) {
         me.team = mine.team;
+        me.spec = mine.spec;
       }
       for (const o of old) {
         if (!players.some((p) => p.slot == o.slot)) {
@@ -2127,14 +2221,11 @@
           slot: p.slot,
           ...clean(p),
           bot: p.bot ? 1 : 0,
-          team: Number.isInteger(p.team) && p.team >= 0 && p.team < NET_MAXP ? p.team : 0,
+          team: Number.isInteger(p.team) && p.team >= 0 && p.team < NET_SLOTS ? p.team : 0,
         }))
-        .filter((p) => Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_MAXP);
-      if (ro.some((p) => p.slot == NET.slot)) {
-        beginOnline(ro, [0, 1, 2].includes(m.mode) ? m.mode : 0, WINS.includes(m.win) ? m.win : 3, m.map == 1 ? 1 : 0);
-      }
-    } else if (NET.role == 'guest' && m.t == 'addp') {
-      addLate(m.p);
+        .filter((p) => Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_SLOTS);
+      // A member left out of the roster watches the match.
+      beginOnline(ro, [0, 1, 2].includes(m.mode) ? m.mode : 0, WINS.includes(m.win) ? m.win : 3, m.map == 1 ? 1 : 0);
     } else if (NET.role == 'guest' && m.t == 'snap') {
       if (NET.started) {
         applySnap(m);
@@ -2161,6 +2252,7 @@
   function migrateRoom(left) {
     migrating = true;
     const was = NET.started,
+      wasSpectator = me.spec,
       bots = players.filter((p) => p.bot),
       name = myName();
     live = false;
@@ -2191,7 +2283,10 @@
         } else {
           players = [];
           sendPick();
-          roomScreen();
+          if (wasSpectator) {
+            setSpec(NET.slot, true);
+          }
+          openJoinedRoom();
           toast(
             role == 'back'
               ? was
@@ -2232,64 +2327,48 @@
     live = false;
     NET.started = false;
     me.ready = false;
-    players.forEach((p) => (p.ready = !!p.bot || p.slot == 0));
+    players.forEach((p) => {
+      p.wait = 0;
+      p.ready = !!p.bot || !!p.spec || p.slot == 0;
+    });
     if (typeof onHostPause == 'function') {
       onHostPause(false);
     }
     showMenu(true);
     roomScreen();
   }
-  // Late joiners wait in the lobby. Arena: they play from the next match. Co-op: the host adds them when the
-  // market opens (lateJoin), sending the newcomer the full roster and everyone else an 'addp'.
-  window.lateJoin = () => {
-    if (NET.role != 'host' || !NET.started || ARENA.on) {
-      return;
+  // Roster entry of a lobby member or of a player already in the match.
+  const rosterEntry = (p, team) => ({
+    slot: p.slot,
+    name: p.name,
+    fem: p.fem ? 1 : 0,
+    w: p.w,
+    bot: p.bot ? 1 : 0,
+    lv: p.lv | 0,
+    team,
+  });
+  // Host: starts (or restarts) the match with every seated member; spectators are left out.
+  function launchMatch() {
+    players.forEach((p) => (p.wait = 0));
+    const roster = activePlayers()
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => rosterEntry(p, mode == 1 ? p.slot : p.team | 0));
+    netBroadcast({ t: 'start', roster, mode, win, map });
+    beginOnline(roster, mode, win, map);
+  }
+  // Host: brings a newcomer into the running match as a viewer (roster in PL order, so player ids match).
+  function sendRunningMatch(conn) {
+    netSend(conn, {
+      t: 'start',
+      roster: PL.map((p) => rosterEntry(p, p.team | 0)),
+      mode: ARENA.on ? ARENA.mode : 0,
+      win: ARENA.WIN,
+      map: ARENA.map | 0,
+    });
+    syncWelcome(conn);
+    if (paused) {
+      netSend(conn, { t: 'pause', on: 1 });
     }
-    for (const p of players.filter((q) => q.wait && !q.bot)) {
-      const c = NET.conns.get(p.slot);
-      if (!c || PL.length >= NET.cap || PL.some((o) => o.slot == p.slot)) {
-        continue;
-      }
-      p.wait = 0;
-      const hs = PL.filter((o) => !o.bot && !o.gone),
-        o = { slot: p.slot, name: p.name, fem: p.fem, w: p.w, bot: 0, team: 0 },
-        pl = addPlayer(o, PL.length);
-      pl.gold = hs.length ? Math.round(hs.reduce((s, x) => s + (x.gold || 0), 0) / hs.length) : 0;
-      marketSpawn(pl, PL.length - 1);
-      const roster = PL.map((x) => ({
-        slot: x.slot,
-        name: x.name,
-        fem: x.fem ? 1 : 0,
-        w: x.w,
-        bot: x.bot ? 1 : 0,
-        team: 0,
-      }));
-      for (const [s, k] of NET.conns) {
-        netSend(k, s == p.slot ? { t: 'start', roster, mode: 0, win, map } : { t: 'addp', p: o });
-      }
-      showMsg(tl('lobby.joined_the_match', [String(p.name || tl('lobby.a_player')).replace(/[<>&"']/g, '')]), 2500);
-    }
-    pubLobby();
-  };
-  // Guest: another player joined mid-match (same append order as the host, so ids match).
-  function addLate(p) {
-    if (
-      !NET.started ||
-      !p ||
-      state == 'menu' ||
-      !Number.isInteger(p.slot) ||
-      p.slot < 0 ||
-      p.slot >= NET_MAXP ||
-      PL.length >= NET_MAXP ||
-      PL.some((o) => o.slot == p.slot)
-    ) {
-      return;
-    }
-    const q = clean(p);
-    addPlayer(
-      { slot: p.slot, name: q.name || tl('lobby.gladiator_2') + (p.slot + 1), fem: q.fem, w: q.w, bot: 0, team: 0 },
-      PL.length
-    );
   }
   // Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never
   // connect.
@@ -2300,10 +2379,10 @@
     }
     if (add) {
       let s = 1;
-      while (s < NET.cap && players.some((p) => p.slot == s)) {
+      while (s < NET_SLOTS && players.some((p) => p.slot == s)) {
         s++;
       }
-      if (s >= NET.cap) {
+      if (s >= NET_SLOTS || activePlayers().length >= NET.cap) {
         return tl('lobby.the_room_is_full_2');
       }
       players.push({
@@ -2331,21 +2410,7 @@
     if (NET.role != 'host' || !NET.started) {
       return;
     }
-    players.forEach((p) => (p.wait = 0));
-    const roster = players
-      .slice()
-      .sort((a, b) => a.slot - b.slot)
-      .map((p) => ({
-        slot: p.slot,
-        name: p.name,
-        fem: p.fem,
-        w: p.w,
-        bot: p.bot ? 1 : 0,
-        lv: p.lv | 0,
-        team: mode == 1 ? p.slot : p.team | 0,
-      }));
-    netBroadcast({ t: 'start', roster, mode, win, map });
-    beginOnline(roster, mode, win, map);
+    launchMatch();
   };
   window.backToRoom = () => {
     if (NET.role != 'host') {
@@ -2385,8 +2450,9 @@
       win = WINS.includes(o.win) ? o.win : 3;
       map = o.map == 1 ? 1 : 0;
       me.team = 0;
+      me.spec = o.sp ? 1 : 0;
       const bots = (Array.isArray(o.bots) ? o.bots : [])
-        .filter((b) => b && Number.isInteger(b.slot) && b.slot > 0 && b.slot < NET.cap)
+        .filter((b) => b && Number.isInteger(b.slot) && b.slot > 0 && b.slot < NET_SLOTS)
         .map((b) => ({ slot: b.slot, ...clean(b), bot: 1, lv: b.lv | 0, ready: true }));
       players = [{ slot: 0, ...clean({ ...me, name: myName() }), ready: true }, ...bots];
       regSync();

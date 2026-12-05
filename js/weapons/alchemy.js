@@ -24,10 +24,6 @@ const alcLvl = (enemy) => (enemy.alcT > 0 ? Math.min(15, enemy.alcN | 0) : 0);
 function alcApply(enemy, stackCount) {
   const previousStacks = enemy.alcT > 0 ? enemy.alcN || 0 : 0;
   enemy.alcN = previousStacks + stackCount;
-  const startsDot = previousStacks < ALC.passive.dotStacks && enemy.alcN >= ALC.passive.dotStacks;
-  if (startsDot) {
-    SFX.alcDot();
-  }
   enemy.alcT = ALC.passive.dur * TS;
   enemy.alcAp = P.ap || 0;
   enemy.alcOw = P;
@@ -46,6 +42,7 @@ function alcManaRefund(enemy) {
     owner.mp += manaGained;
     pop(owner.p, '+' + Math.round(manaGained), '#7fb0ff');
     V_('alcsteal', enemy.g.position.x, enemy.g.position.z, pid(owner));
+    SFX.alcDot();
   }
   V_('alcmana', ...packTargetId(enemy.id), ALC.passive.manaCd);
 }
@@ -396,14 +393,15 @@ function potBubbleTick(dtGame) {
 // --- Mana refund countdown: an arc around the target that shortens until it can refund mana again. ---
 const ALC_MANA_RINGS = []; // {targetId, mesh, timeLeft, duration}
 const ALC_MANA_RING_STEPS = 48; // arc resolution (one cached geometry per step)
-const ALC_MANA_RING_COLOR = 0x4aa0ff;
+const ALC_MANA_RING_COLOR = 0x38d0ff;
+const ALC_MANA_RING_TRACK_COLOR = 0x04102e; // dark full circle behind the arc
 const ALC_ID_BASE = 256; // 'vx' arguments must stay under 400, so target ids travel in two parts
 // Splits a target id into [high, low] for the 'vx' event.
 const packTargetId = (targetId) => [Math.trunc(targetId / ALC_ID_BASE), targetId % ALC_ID_BASE];
 // Rebuilds the target id from the two parts of packTargetId.
 const unpackTargetId = (high, low) => high * ALC_ID_BASE + low;
 // Ring geometry showing `steps` of ALC_MANA_RING_STEPS of the circle.
-const manaRingGeometry = (steps) => geo('Ring', 0.86, 1, 48, 1, PI / 2, (steps / ALC_MANA_RING_STEPS) * PI * 2);
+const manaRingGeometry = (steps) => geo('Ring', 0.68, 1, 48, 1, PI / 2, (steps / ALC_MANA_RING_STEPS) * PI * 2);
 // The unit a ring follows: a player (negative id, -1 - slot) or a monster; null when it is gone.
 function manaRingTarget(targetId) {
   if (targetId < 0) {
@@ -520,11 +518,11 @@ function alcStackFxTick(dtGame) {
 }
 // Blue balls and particles knocked out of a target that fly back to the alchemist when the passive returns mana.
 const ALC_STEAL = {
-  balls: 8, // balls per refund
+  balls: 24, // balls per refund
   style: {
     colors: [0x2f7bff, 0x4aa0ff, 0x8fe0ff], // blue and light blue
     radius: [0.11, 0.18], // ball size range
-    motes: 18, // small particles per refund
+    motes: 54, // small particles per refund
     moteRadius: [0.04, 0.07], // particle size range
   },
 };
@@ -536,8 +534,13 @@ Object.assign(VX, {
   },
   alcmana(idHigh, idLow, duration) {
     const targetId = unpackTargetId(idHigh, idLow);
-    const material = fx(ALC_MANA_RING_COLOR, 0.9, { depthWrite: false });
+    const material = fx(ALC_MANA_RING_COLOR, 1, { depthWrite: false });
     const ringMesh = flat(manaRingGeometry(ALC_MANA_RING_STEPS), material, 0, 0.14, 0);
+    const trackMaterial = fx(ALC_MANA_RING_TRACK_COLOR, 0.65, { depthWrite: false });
+    // The arc is rotated flat, so its local -z is just below it.
+    const track = mesh(geo('Ring', 0.6, 1.08, 48), 0, 0, 0, -0.01, trackMaterial);
+    ringMesh.renderOrder = 1;
+    ringMesh.add(track);
     ringMesh.visible = false;
     S.add(ringMesh);
     ALC_MANA_RINGS.push({ targetId, mesh: ringMesh, timeLeft: duration * TS, duration: duration * TS });

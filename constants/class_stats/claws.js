@@ -43,7 +43,7 @@ defClassBalance('claws', {
 
 const CLAWS = {
   sed: { dur: [13, 14, 15.1, 16.1, 18.2], steal: [0.25, 0.28, 0.32, 0.35, 0.41], apSteal: 0 },
-  rip: { strikes: 5, every: 0.2, damage: [90, 100, 110, 120, 135], ap: 1.7, arc: 100, range: 5 },
-  stab: { charge: 1.3, damageMin: [93.5, 105, 116, 132, 154], apMin: 1, damageMax: [220, 230, 240, 250, 280], apMax: 5, lenMin: 4, lenMax: 12, width: 0.5, velCharging: 0.4, slowDur: 2 },
+  rip: { strikes: 5, every: 0.2, damage: [70, 80, 90, 100, 110], ap: 1, arc: 100, range: 5 },
+  stab: { charge: 1.3, damageMin: [93.5, 105, 116, 132, 154], apMin: 0.2, damageMax: [220, 230, 240, 250, 280], apMax: 1, lenMin: 4, lenMax: 12, width: 0.5, velCharging: 0.4, slowDur: 2 },
 };
 defBalance('CLAWS', CLAWS);

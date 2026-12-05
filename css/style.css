@@ -367,3 +367,6 @@ button,#m-name{transition:background-color .18s,border-color .18s,box-shadow .18
 
 #upt{font:bold 34px/1 var(--fd);color:#ffd24a;text-align:center;text-shadow:0 2px 8px #000}#upt:empty{display:none}#msg .cd{display:block;font-size:2.8em;line-height:1}#msg .cd-go{font-size:1.6em}
 #bal .bal-revert{padding:0 5px}#bal .bal-revert:disabled{opacity:.35;cursor:default}
+/* Spectator: nothing to control, only the followed player's HUD. */
+body.spectating #hint,body.spectating #up,body.spectating #vendor,body.spectating #shop-go,body.spectating #shop-undo,body.spectating #tc-joy,body.spectating #tc-dash,body.spectating .tc-up{display:none!important}
+body.spectating #skills button{pointer-events:none}

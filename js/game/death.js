@@ -301,7 +301,16 @@ const SPL = document.createElement('div');
 SPL.style.cssText =
   'position:fixed;left:50%;bottom:158px;transform:translateX(-50%);pointer-events:none;font:bold 15px var(--fb);color:#f0e0c0;text-shadow:0 1px 4px #000;z-index:3;display:none;text-align:center';
 document.body.appendChild(SPL);
-const specOk = (o) => o && o !== LP && !o.down && !o.gone;
+// Whether the camera may follow a player; spectators also stay on downed ones when nobody is standing.
+function specOk(o) {
+  if (!o || o === LP || o.gone) {
+    return false;
+  }
+  if (!o.down) {
+    return true;
+  }
+  return isSpectator() && PL.every((other) => other.down || other.gone);
+}
 // Player whose HUD is on screen: the spectated teammate, or yourself.
 const viewPl = () => (SPEC && PL.includes(SPEC) ? SPEC : LP);
 function specCycle() {
@@ -316,7 +325,7 @@ function specCycle() {
 function camFocus() {
   if (!LP || !LP.down || state == 'over' || state == 'menu') {
     SPEC = null;
-  } else if (SPEC && !specOk(SPEC)) {
+  } else if (SPEC ? !specOk(SPEC) : isSpectator()) {
     specCycle();
   }
   const n = LP && LP.down && state != 'over' && state != 'menu' ? PL.filter(specOk).length : 0;
@@ -335,6 +344,11 @@ function camFocus() {
     SPL.style.display = 'block';
   } else {
     SPL.style.display = 'none';
+  }
+  if (isSpectator()) {
+    R.domElement.style.filter = '';
+    DVG.style.opacity = 0;
+    return SPEC ? SPEC.p : LP.p;
   }
   R.domElement.style.filter =
     LP && LP.down && state != 'menu'

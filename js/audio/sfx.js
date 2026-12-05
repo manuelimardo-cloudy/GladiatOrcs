@@ -775,7 +775,7 @@ Object.entries({
     N(0.03, 0.3, 900, 200, 0.14);
     T(0, 2200, 1400, 0.08, 'triangle', 0.07);
   },
-  // Alchemy passive reaching its damage over time: fast rising bubbles and a sour dissonant chime.
+  // Alchemy passive refunding mana: fast rising bubbles and a sour dissonant chime.
   alcDot: (T, N) => {
     for (let bubbleIndex = 0; bubbleIndex < 6; bubbleIndex++) {
       const pitch = 260 + bubbleIndex * 110;

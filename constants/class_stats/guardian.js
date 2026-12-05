@@ -9,9 +9,9 @@ defClassBalance('guardian', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    800, // health
+    850, // health
     440, // mana
-    95, // health per level
+    98, // health per level
     77, // mana per level
     13.95, // AD per level
     15, // AD
@@ -46,13 +46,13 @@ const SHIELD_BASH = {
   damage: [22, 24.75, 27.5, 33, 38.5],
   ap: 0.5,
   arc: 180,
-  stun: 1.5,
+  stun: 1.9,
   wall: 4.5,
   knockback: 3.5,
-  dash: 2.5,
-  dashVel: 22,
+  dash: 4.5,
+  dashVel: 27,
   hitMana: [20, 22, 24, 26, 40],
-  warn: 0.2,
+  warn: 0.15,
 };
 defBalance('SHIELD_BASH', SHIELD_BASH);
 const DEFLECT = {
@@ -80,15 +80,16 @@ const DSTANCE = {
   hitMana: [2, 3, 4, 5, 6],
   hitHeal: [3, 4, 5, 6, 7],
   hitRadius: 7,
+  maxHit: 0.25,
 };
 defBalance('DSTANCE', DSTANCE);
 const TEMPLE_LINK = {
-  radius: 5.6,
-  linkTime: 0.4,
-  linger: 3,
+  radius: 6,
+  linkTime: 0.2,
+  linger: 5,
   maxLinks: 5,
-  manaRegen: 5,
-  hpRegen: 4.5,
+  manaRegen: 8,
+  hpRegen: 6.5,
   damageCut: 0.03,
   ccResist: 0.15,
 };

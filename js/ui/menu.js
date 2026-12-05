@@ -19,7 +19,11 @@ function pause() {
       return;
     }
     const pm = $('pm');
-    if (pm.classList.contains('h')) {
+    if (pm.classList.contains('h') && isSpectator()) {
+      $('pmt').textContent = tl('ui.menu');
+      $('pmb').innerHTML = tl('spectator.guest_menu', [MUSIC.btn()]);
+      pm.classList.remove('h');
+    } else if (pm.classList.contains('h')) {
       $('pmt').textContent = tl('ui.menu');
       $('pmb').innerHTML =
         '<button data-a="r">' +
@@ -67,6 +71,7 @@ function showMenu(keepNet) {
   }
   exitMarket();
   state = 'menu';
+  document.body.classList.remove('spectating');
   dirty = true;
   paused = chooseOn = false;
   lvlWait = 0;

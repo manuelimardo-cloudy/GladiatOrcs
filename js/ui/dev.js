@@ -62,7 +62,7 @@ function devDown(pl) {
     if (dv) {
       dv.god = false;
     }
-    hurtP(P.hp / (1 - (P.dmgReduce || 0)) + 1);
+    hurtP(P.hp / (1 - (P.dmgReduce || 0)) + 1, undefined, false, true);
     if (dv) {
       dv.god = g;
     }

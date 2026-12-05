@@ -19,7 +19,9 @@ function reset(w = 0, ros) {
   }
   E = [];
   Q = [];
-  for (const pl of PL) {
+  // The spectator's hidden body lives outside PL but owns the same kind of scene objects.
+  const oldPlayers = isSpectator() ? [...PL, LP] : PL;
+  for (const pl of oldPlayers) {
     if (pl.nt) {
       pl.nt.remove();
     }
@@ -70,6 +72,11 @@ function reset(w = 0, ros) {
   } catch (_) {}
   const roster = ros || [{ w, fem: GENDER == 'f', local: 1, name: nm }];
   roster.forEach((o, i) => addPlayer(o, i));
+  const isViewer = NET.role != 'solo' && !roster.some((o) => o.local);
+  if (isViewer) {
+    LP = makeSpectatorBody();
+  }
+  document.body.classList.toggle('spectating', isViewer);
   P = LP;
   gI = 0;
   wave = 0;
@@ -85,6 +92,25 @@ function reset(w = 0, ros) {
   if (NET.role != 'guest' && !ARENA.on) {
     nextWave();
   }
+}
+// True while this client only watches the match.
+function isSpectator() {
+  return !!(LP && LP.spec);
+}
+// Hidden stand-in for LP when this client has no player: down and gone, never added to PL.
+function makeSpectatorBody() {
+  const body = makeOrc(0, false, PCLOTH[0], false);
+  body.spec = 1;
+  body.down = true;
+  body.gone = 1;
+  body.pend = 0;
+  body.id = -1;
+  body.team = -1;
+  body.slot = NET.slot;
+  body.name = '';
+  body.g.visible = false;
+  body.bar.visible = false;
+  return body;
 }
 // Builds one player from a roster entry and appends it to PL (also used to add late joiners mid-match).
 function addPlayer(o, i) {

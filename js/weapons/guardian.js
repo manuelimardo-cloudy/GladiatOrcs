@@ -770,6 +770,8 @@ defClass(5, { skill: guardSkill, pose: [0, 'raise', 'shout'] });
 // Incoming damage multiplier from the stance and any covering circle.
 defDamage({ in: (pl, kind) => guardMult(kind) });
 defDamage({ onHurt: stanceOnHit });
+// hitCap hook: while in stance, returns the largest share of max health one hit can take.
+defDamage({ hitCap: (pl) => (pl.dstT > 0 ? nv(DSTANCE, 2, pl).maxHit : Infinity) });
 defShield(hpShield('skin', { order: 4, color: '#d8d0b8' }));
 defClass(5, {
   // Cannot attack while bashing.
@@ -826,6 +828,7 @@ defClass(5, {
         f(DSTANCE.hitHeal * arHeal()),
         f(DSTANCE.hitRadius),
         f(DSTANCE.manaRegen),
+        nr(DSTANCE.maxHit * 100),
       ]),
     ],
   ],
@@ -890,6 +893,7 @@ defBuffs(20, (L, s, f1) => {
         dec(balanceRow.hitHeal * arHeal()),
         nr(balanceRow.hitRadius),
         nr(stanceMana(P)),
+        nr(balanceRow.maxHit * 100),
       ]),
     });
   }

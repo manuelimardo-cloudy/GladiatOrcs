@@ -307,7 +307,7 @@ function syncHost() {
   syncSend(m);
 }
 // Shared part of a snapshot (no per-guest fields). Also used by the replay recorder in solo.
-function buildSnap() {
+function buildSnap(fullData = false) {
   const m = {
     t: 'snap', // message type
     q: ++snapSeq, // sequence number
@@ -448,7 +448,7 @@ function buildSnap() {
     m.ar = [ARENA.round, ...ARENA.score]; // arena round, scores
     m.az = Math.round((ARENA.pickLeft || 0) * 10) / 10; // arena pick time left
   }
-  if (snapSeq % 5 == 0) {
+  if (fullData || snapSeq % 5 == 0) {
     m.tb = PL.map((p) => [
       p.id, // player id
       p.lvl, // level
@@ -467,9 +467,16 @@ function buildSnap() {
   }
   return m;
 }
+// Private HUD data of the players matching the filter, as [id, data] pairs.
+const hudBlocks = (filter) => PL.filter(filter).map((o) => [o.id, meBlock(o)]);
+// Host: one full snapshot for a viewer who just joined, so it renders even while the match is paused.
+function syncWelcome(conn) {
+  const al = hudBlocks((o) => !o.gone);
+  netSend(conn, { ...buildSnap(true), al, ev: [] });
+}
 function syncSend(m) {
-  // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
-  const al = snapSeq % 2 ? null : PL.filter((o) => !o.down && !o.gone).map((o) => [o.id, meBlock(o)]);
+  // Downed guests and spectators also get the players' private HUD data (10 Hz) to follow them.
+  const al = snapSeq % 2 ? undefined : hudBlocks((o) => !o.gone);
   for (const c of NET.conns.values()) {
     const dc = c.dataChannel;
     if (dc && dc.bufferedAmount > 65536) {
@@ -477,7 +484,11 @@ function syncSend(m) {
     }
     const pl = PL.find((o) => o.slot == c._slot),
       ev = EVQ.filter((x) => x[2] < 0 || x[2] == c._slot).map((x) => [x[0], x[1]]);
-    netSend(c, pl ? { ...m, me: meBlock(pl), al: pl.down && al ? al : undefined, ev } : { ...m, ev });
+    if (pl) {
+      netSend(c, { ...m, me: meBlock(pl), al: pl.down ? al : undefined, ev });
+    } else {
+      netSend(c, { ...m, al, ev });
+    }
   }
   EVQ.length = 0;
 }
@@ -783,7 +794,7 @@ let inT = 0,
 function sendInput() {
   tcTick();
   const now = performance.now();
-  if (now - inT < 33 || !NET.conn) {
+  if (now - inT < 33 || !NET.conn || isSpectator()) {
     return;
   }
   const k = moveDir(),
@@ -884,7 +895,7 @@ function applySnap(m) {
   if (Number.isInteger(m.w)) {
     wave = m.w;
   }
-  if (Array.isArray(m.ar) && m.ar.length == 9 && m.ar.every(Number.isInteger)) {
+  if (Array.isArray(m.ar) && m.ar.length == NET_SLOTS + 1 && m.ar.every(Number.isInteger)) {
     ARENA.round = m.ar[0];
     ARENA.score = m.ar.slice(1);
   }

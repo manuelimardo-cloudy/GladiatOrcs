@@ -176,7 +176,7 @@ function breakShields() {
   pop(P.p, lk('fx.shield_broken'), '#ffe040');
 }
 // Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. Physical damage is reduced by armor, magic by magic resist.
-function hurtP(d, kind, isPhysical = false) {
+function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
   }
@@ -187,6 +187,9 @@ function hurtP(d, kind, isPhysical = false) {
   d = absorbDamage(d);
   if (d <= 0) {
     return;
+  }
+  if (!ignoreCap) {
+    d = capHit(d);
   }
   tmOf(P).taken += Math.min(d, Math.max(0, P.hp));
   P.hp -= d;

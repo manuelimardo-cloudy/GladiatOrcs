@@ -684,7 +684,7 @@ function fortSet(on) {
     if (!ARENA.on) {
       return;
     }
-    ARENA.score = [0, 0, 0, 0, 0, 0, 0, 0];
+    ARENA.score = new Array(NET_SLOTS).fill(0);
     ARENA.round = ARENA.next = ARENA.frz = 0;
     if (NET.role == 'guest') {
       return;

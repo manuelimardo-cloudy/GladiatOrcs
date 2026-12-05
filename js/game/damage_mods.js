@@ -1,10 +1,11 @@
 // Class modifiers on damage and speed: classes register them and the engine multiplies them, never naming a class.
-//   defDamage({out(A,e,q), objects, in(pl,kind), vamp(pl), basicMana(pl), onHurt(pl,kind)})
+//   defDamage({out(A,e,q), objects, in(pl,kind), vamp(pl), basicMana(pl), onHurt(pl,kind), hitCap(pl)})
 //     out     damage multiplier of attacker A vs target e (q = DoT tick); objects:true also applies it to totems/skeletons
 //     in      multiplier on the damage player pl receives (kind: 'melee' | 'proj' | 'dot')
 //     vamp    share of the damage dealt that heals the attacker
 //     basicMana  share of the basic-attack damage dealt to an enemy orc that returns as mana
 //     onHurt  runs when the player takes a hit
+//     hitCap  largest share of pl's max health a single hit can take (Infinity = no cap)
 //   defSpeed((pl, headingX, headingZ) => multiplier)  movement speed multiplier of pl moving along that unit vector
 //   defAttackSpeed(pl => multiplier)  attack speed multiplier of player pl
 //   defCcResist(pl => share)  share of the duration of stuns, roots, fears and silences that player pl shrugs off
@@ -46,6 +47,16 @@ const onHurtMods = (kind) => {
       m.onHurt(P, kind);
     }
   }
+};
+// Health the acting player loses to one hit of the given damage, after the tightest class cap.
+const capHit = (damage) => {
+  let share = Infinity;
+  for (const mod of DMG_MODS) {
+    if (mod.hitCap) {
+      share = Math.min(share, mod.hitCap(P));
+    }
+  }
+  return Math.min(damage, P.max * share);
 };
 // Share of the damage dealt that heals pl through its class.
 const vampOf = (pl) => {

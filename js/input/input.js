@@ -4,7 +4,7 @@ const pl = new THREE.Plane(V(0, 1, 0), 0),
   rc = new THREE.Raycaster(),
   mv = new THREE.Vector2();
 function command(pl, type, d) {
-  if (REPLAY.on) {
+  if (REPLAY.on || (isSpectator() && pl === LP)) {
     return;
   }
   // The on-screen inventory is the spectated player's: don't act on your own with its slots.
@@ -222,7 +222,7 @@ addEventListener('keyup', (e) => {
   }
 });
 function localInput() {
-  if (!LP) {
+  if (!LP || isSpectator()) {
     return;
   }
   tcTick();

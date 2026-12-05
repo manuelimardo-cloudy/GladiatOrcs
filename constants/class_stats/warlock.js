@@ -19,8 +19,8 @@ defClassBalance('warlock', {
     8, // mana regen
     1.65, // health regen per level
     0, // mana regen per level
-    20, // armor
-    26, // magic resist
+    17, // armor
+    22, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance

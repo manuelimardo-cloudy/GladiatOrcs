@@ -67,6 +67,11 @@ function recFlush() {
   return REC.chain;
 }
 function recStart() {
+  // Viewers have no player of their own to record from.
+  if (isSpectator()) {
+    REC.pending = false;
+    return;
+  }
   Object.assign(REC, {
     on: true,
     pending: false,

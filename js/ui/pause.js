@@ -26,7 +26,11 @@ function pmShow(c) {
     mp = ONLINE() && voteSlots().length > 1,
     vs = mp ? tl('skill.everyone_votes') : '',
     svs = ff ? '' : tmv ? tl('skill.your_team_votes') : vs;
-  if (!c) {
+  if (!c && isSpectator()) {
+    // A spectating host restarts or leaves the match without a vote.
+    $('pmt').textContent = tl('skill.paused');
+    b.innerHTML = tl('spectator.host_menu', [MUSIC.btn(), pmDevBtns()]);
+  } else if (!c) {
     $('pmt').textContent = tl('skill.paused');
     b.innerHTML = tl('skill.resume_or_press_p_back_to', [
       MUSIC.btn(),
@@ -40,6 +44,22 @@ function pmShow(c) {
   } else {
     $('pmt').textContent = tl('skill.back_to_main_menu');
     b.innerHTML = tl('skill.yes_leave_current_progress_will_be', [ONLINE() ? tl('skill.and_room_closes') : '']);
+  }
+}
+// Spectating host: restarts the match ('srem') or returns everyone to the lobby ('slob') after a confirmation.
+function spectatorHostAction(action) {
+  const isRestart = action == 'srem';
+  if (!confirm(tl(isRestart ? 'vote.confirm_restart' : 'vote.confirm_lobby'))) {
+    return;
+  }
+  voteEnd(false);
+  if (paused) {
+    pause();
+  }
+  if (isRestart) {
+    remakeNow();
+  } else {
+    backToRoom();
   }
 }
 $('pmb').addEventListener('pointerdown', (e) => {
@@ -59,6 +79,8 @@ $('pmb').addEventListener('pointerdown', (e) => {
       pause();
     }
     voteRequest(a);
+  } else if (a == 'srem' || a == 'slob') {
+    spectatorHostAction(a);
   } else if (a == 'r') {
     pause();
   } else if (a == 'n') {
