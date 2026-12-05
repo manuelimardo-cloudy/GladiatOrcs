@@ -11,9 +11,10 @@ const warRow = () => lvAt(ALC.war, P.warL);
 const warDamageCut = () => (ARENA.on ? lvAt(ARENA_SETTINGS, P.warL).potionWarReduction : warRow().cut);
 // War potion buff on the acting player's attack speed and basic attack damage.
 const warAttackSpeed = () => (P.warT > 0 ? 1 + warRow().as : 1);
-const atkDmg = () => P.dmg * (P.warT > 0 ? 1 + warRow().dmg : 1);
+// Damage of P's basic attack (AD, or base + AP for casters; see basicPower), with the war potion bonus.
+const atkDmg = () => basicPower(P) * (P.warT > 0 ? 1 + warRow().dmg : 1);
 // War potion shield and move speed (fraction) at pl's AP; warPotionRow = ALC.war at the skill's level. Shared with the tooltip.
-const potShield = (warPotionRow, pl = P) => (warPotionRow.shield + apAdd(warPotionRow.shieldAp, pl)) * arHeal();
+const potShield = (warPotionRow, pl = P) => warPotionRow.shield + apAdd(warPotionRow.shieldAp, pl);
 const potSpeed = (warPotionRow, pl = P) => warPotionRow.ms + apAdd(warPotionRow.msAp, pl);
 // Movement speed the war potion is giving pl right now (fixed when it hit).
 const potMsOf = (pl) => (pl.warT > 0 ? pl.potMs || 0 : 0);
@@ -233,7 +234,7 @@ function alcTick(dt) {
           if (pl.down || !ally(pl, cloud.ow) || Math.hypot(pl.p.x - cloud.x, pl.p.z - cloud.z) > cloud.r + PCR) {
             continue;
           }
-          const cloudHeal = (pl.max * cloud.pct + cloud.flat) * arHeal() * sustainMult(pl);
+          const cloudHeal = (pl.max * cloud.pct + cloud.flat) * sustainMult(pl);
           const healAmount = Math.min(cloudHeal, pl.max - pl.hp);
           if (healAmount > 0) {
             pl.hp += healAmount;
@@ -585,8 +586,8 @@ defClass(7, {
         ALC.heal.r,
         rt(ALC.heal.dur),
         Math.round(ALC.heal.dur / ALC.heal.tick),
-        f(ALC.heal.pct * 100 * arHeal()),
-        apx(ALC.heal.apHeal, arHeal()),
+        f(ALC.heal.pct * 100),
+        apx(ALC.heal.apHeal),
         rt(ALC.heal.tick),
       ]),
     ],
@@ -598,7 +599,6 @@ defClass(7, {
         ALC.stun.r,
         nr(D(ALC.stun.damage, ALC.stun.ap) * sk),
         apTxt(ALC.stun.ap * sk),
-        nr(ARENA_SETTINGS.controls * 100),
         ALC.passive.stunStacks,
       ]),
     ],
@@ -612,7 +612,7 @@ defClass(7, {
         nr(ALC.war.dmg * 100),
         rt(ALC.war.dur),
         nr(potShield(ALC.war)),
-        apTxt(ALC.war.shieldAp * arHeal()),
+        apTxt(ALC.war.shieldAp),
         dec(potSpeed(ALC.war) * 100),
         apTxt(ALC.war.msAp * 100),
       ]),
@@ -631,6 +631,8 @@ defClass(7, {
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(7, { basicAp: () => ALC.basic.ap });
 
 // Aim preview: each potion lands on a ground circle of its own radius.
 function alchemyAimSpec(skillIndex) {

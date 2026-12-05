@@ -218,7 +218,7 @@ function cloneHit(trip, enemy) {
   }
 }
 // Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
-const soulAmount = (cloneRow) => (cloneRow.shield + apAdd(cloneRow.shieldAp)) * arHeal();
+const soulAmount = (cloneRow) => cloneRow.shield + apAdd(cloneRow.shieldAp);
 // P and every ally within Magic Nova's radius of P get a timed shield. A new one replaces the old one.
 function soulShield(cloneRow) {
   const shieldHp = soulAmount(cloneRow);
@@ -366,7 +366,7 @@ function novaPulse() {
   if (!hitByBoth) {
     return;
   }
-  tmHeal(P, (P.max * novaRow.heal + apAdd(novaRow.apHeal)) * novaRow.tick * arHeal(), 's2');
+  tmHeal(P, (P.max * novaRow.heal + apAdd(novaRow.apHeal)) * novaRow.tick, 's2');
   if (P.mp < P.mmp) {
     const manaGain = Math.min(P.mmp - P.mp, P.mmp * novaRow.mana * novaRow.tick);
     P.mp += manaGain;
@@ -1069,7 +1069,7 @@ defClass(13, {
         f(ILLUSION.nova.radius),
         rt(ILLUSION.clone.shieldDur),
         nr(soulAmount(CL)),
-        apTxt(ILLUSION.clone.shieldAp * arHeal()),
+        apTxt(ILLUSION.clone.shieldAp),
       ]),
     ],
     [
@@ -1094,8 +1094,8 @@ defClass(13, {
         nr((ILLUSION.nova.damage + (P.ap || 0) * ILLUSION.nova.ap) * sk),
         apTxt(ILLUSION.nova.ap * sk),
         nr(CL.dm * 100),
-        f(ILLUSION.nova.heal * 100 * arHeal()),
-        apx(ILLUSION.nova.apHeal, arHeal()),
+        f(ILLUSION.nova.heal * 100),
+        apx(ILLUSION.nova.apHeal),
         f(ILLUSION.nova.mana * 100),
         nr((ILLUSION.nova.swapDamage + apAdd(ILLUSION.nova.swapAp)) * sk),
         apTxt(ILLUSION.nova.swapAp * sk),
@@ -1115,6 +1115,8 @@ defClass(13, {
     ]),
 });
 defClass(13, { weaponName: 'levelup.illusion_orb' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(13, { basicAp: () => ILLUSION.cut.ap });
 
 // Aim preview: ground circle for the clone, and for the star at its fixed range. Returns null for the last skill.
 function illusionAimSpec(skillIndex) {

@@ -289,7 +289,7 @@ defClass(4, {
   tips: ({ CLAWS, D, sk, f }) => {
     let strikeApText = '';
     if (CLAWS.stab.apMin || CLAWS.stab.apMax) {
-      strikeApText = apSpan(`+${dec(100 * CLAWS.stab.apMin * sk)}–${dec(100 * CLAWS.stab.apMax * sk)}% ${scaleStatLabel()}`);
+      strikeApText = apSpan(`+${dec(100 * CLAWS.stab.apMin * sk)}–${dec(100 * CLAWS.stab.apMax * sk)}% ${scaleStatLabel()}`, scaleStatLabel());
     }
     return [
       [

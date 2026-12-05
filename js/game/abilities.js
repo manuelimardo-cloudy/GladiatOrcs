@@ -57,7 +57,7 @@ const SK_KEYS = [
     ['entangling_roots', 'rejuvenate', 'stoneskin'],
     ['bloodthirst', 'rip', 'piercing_strike'],
     ['shield_bash', 'defensive_circle', 'defensive_stance'],
-    ['fireball', 'fire_nova', 'flaming_feet'],
+    ['fireball', 'conflagrate', 'flaming_feet'],
     ['healing_potion', 'stun_potion', 'war_potion'],
     ['electric_stomp', 'mace_strike', 'rupture'],
     ['lunge_attack', 'multi_thrust', 'lancer_charge'],
@@ -229,7 +229,7 @@ function rejTick(dt) {
       heal.n--;
       heal.t += heal.iv;
       rejuvenatePulseCooldown(P, heal.ow);
-      const healed = Math.min(heal.per * arHeal() * sustainMult(P), P.max - P.hp);
+      const healed = Math.min(heal.per * sustainMult(P), P.max - P.hp);
       P.hp += healed;
       tmHealed(P, healed, 's1', heal.ow);
     }
@@ -248,7 +248,13 @@ function dotTick(e, dt) {
     while (o.t <= 0 && o.n > 0) {
       o.n--;
       o.t += o.iv;
-      tmRun(o.src, o.ow, () => hurt(e, o.per, true));
+      const stackCount = o.st || 1; // stacking DoTs (Firestarter) deal per x stacks on each tick
+      const applyTick = () => tmRun(o.src, o.ow, () => hurt(e, o.per * stackCount, true));
+      if (o.fs) {
+        withSilentHurt(applyTick);
+      } else {
+        applyTick();
+      }
       if (e.dead) {
         return;
       }

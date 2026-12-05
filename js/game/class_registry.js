@@ -42,6 +42,8 @@
 //   onBasicHit(enemy)  a basic-attack hit (melee or ranged) of the acting player P landed on enemy
 //   holdLifesteal(pl, amount)  lifesteal pl just earned; return true to keep it and heal pl later
 //   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
+//   basicAp()      caster classes: AP ratio of the basic attack; the basic then deals magic damage from the class's own base
+//                  damage (AD column, without items) plus AP x this ratio. Omit it for weapon classes (basic = AD, physical)
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
@@ -83,8 +85,19 @@ function classBlocksKeyRepeat(w, skillIndex) {
   return Boolean(noRepeat && noRepeat(skillIndex));
 }
 
+// True when the basic attack of class w deals magic damage that scales with AP (the class registers basicAp).
+function classBasicIsMagic(w) {
+  return Boolean(classApi(w).basicAp);
+}
+
+// AP ratio of the basic attack of class w; 0 for weapon classes.
+function classBasicApRatio(w) {
+  const basicAp = classApi(w).basicAp;
+  return basicAp ? basicAp() : 0;
+}
+
 // True when the damage tagged with source ('s0'..'s2', 'b', 'p'...) from a player of class w is physical (reduced by armor).
-// Basic hits are marked physical by the caller; here only skill slots declared in physicalSkills count.
+// Basic hits are physical unless classBasicIsMagic (decided by the caller); here only skill slots declared in physicalSkills count.
 function classSourceIsPhysical(w, source) {
   const physicalSkills = classApi(w).physicalSkills;
   if (!physicalSkills || !/^s\d$/.test(source || '')) {
@@ -244,6 +257,36 @@ function defConcealed(check) {
 }
 // True while any class conceals player pl.
 const isConcealed = (pl) => CONCEALMENTS.some((check) => check(pl));
+// Extra per-player network fields: defPlayerSync(write(pl) -> number, read(pl, value)); the host sends them after the
+// fixed player fields, in registration order, and guests read them back with read.
+const PLAYER_SYNC = [];
+function defPlayerSync(write, read) {
+  PLAYER_SYNC.push({ write, read });
+}
+const SYNCED_TIMER_PRECISION = 1000; // timers travel as integers: game units x this
+// Countdown the host owns and guests must see: framesLeft(pl) gives the time left in game units on the host. Guests get
+// it every snapshot and keep counting it down locally between snapshots, so it drops smoothly like a local timer.
+// Returns timeLeft(pl): the time left in game units on any client (0 when over), ready for a buff's `t`.
+function defPlayerTimer(name, framesLeft) {
+  const field = 'syncedTimer_' + name;
+  defPlayerSync(
+    (pl) => Math.round(framesLeft(pl) * SYNCED_TIMER_PRECISION),
+    (pl, value) => {
+      pl[field] = { left: value / SYNCED_TIMER_PRECISION, at: performance.now() };
+    }
+  );
+  return (pl) => {
+    if (NET.role != 'guest') {
+      return framesLeft(pl);
+    }
+    const synced = pl[field];
+    if (!synced) {
+      return 0;
+    }
+    const elapsedGameTime = ((performance.now() - synced.at) / 1000) * TS;
+    return Math.max(0, synced.left - elapsedGameTime);
+  };
+}
 // Buff icons: defBuffs(order, (L,s,f1)=>{...}) adds entries to list L (s formats seconds, f1 = rt).
 // Every function runs for the acting player whatever the class (allies can hold each other's shields); order = on-screen order.
 const BUFFS = [];

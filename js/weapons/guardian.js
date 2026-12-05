@@ -316,7 +316,7 @@ function guardTick(dt) {
     const activeTime = Math.min(dt, P.dstT);
     P.mp = Math.min(P.mmp, P.mp + (stanceMana(P) * activeTime) / TS);
     P.dstT -= dt;
-    tmHeal(P, (P.dstH * arHeal() * activeTime) / TS, 's2');
+    tmHeal(P, (P.dstH * activeTime) / TS, 's2');
   }
 }
 // onHurt hook: a direct hit on a guardian in stance restores health and mana to itself and nearby allies.
@@ -331,7 +331,7 @@ function stanceOnHit(guardian, kind) {
     if (!isInReach || pl.down || pl.gone) {
       continue;
     }
-    tmHeal(pl, balanceRow.hitHeal * arHeal(), 's2', guardian);
+    tmHeal(pl, balanceRow.hitHeal, 's2', guardian);
     pl.mp = Math.min(pl.mmp, pl.mp + balanceRow.hitMana);
   }
 }
@@ -596,7 +596,7 @@ function templeCount(pl) {
 }
 // Totals granted by the current links of pl.
 const templeMana = (pl) => templeCount(pl) * TEMPLE_LINK.manaRegen;
-const templeHeal = (pl) => templeCount(pl) * TEMPLE_LINK.hpRegen * arHeal();
+const templeHeal = (pl) => templeCount(pl) * TEMPLE_LINK.hpRegen;
 const templeCut = (pl) => templeCount(pl) * TEMPLE_LINK.damageCut;
 const templeResist = (pl) => templeCount(pl) * TEMPLE_LINK.ccResist;
 // Seconds-left share of the longest linger, or 1 while any link is tied.
@@ -715,7 +715,7 @@ function templeText() {
     templeDec(TEMPLE_LINK.linkTime),
     templeDec(TEMPLE_LINK.radius),
     templeDec(TEMPLE_LINK.manaRegen),
-    templeDec(TEMPLE_LINK.hpRegen * arHeal()),
+    templeDec(TEMPLE_LINK.hpRegen),
     templePct(TEMPLE_LINK.damageCut),
     templePct(TEMPLE_LINK.ccResist),
     TEMPLE_LINK.maxLinks,
@@ -783,7 +783,7 @@ defClass(5, {
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(5, {
-  tips: ({ SHIELD_BASH, DEFLECT, GCIR, DSTANCE, ARENA_SETTINGS, D, sk, f }) => [
+  tips: ({ SHIELD_BASH, DEFLECT, GCIR, DSTANCE, D, sk, f }) => [
     [
       tl('skill.shield_bash'),
       tl('skill.dash_of_toward_the_cursor_stops', [
@@ -793,7 +793,6 @@ defClass(5, {
         f(SHIELD_BASH.knockback),
         rt(SHIELD_BASH.stun),
         rt(SHIELD_BASH.wall),
-        nr(ARENA_SETTINGS.controls * 100),
         nr(bashDmg()),
         dec(100 * SHIELD_BASH.healthMax * sk),
         nr(D(SHIELD_BASH.damage, SHIELD_BASH.ap) * sk),
@@ -822,10 +821,10 @@ defClass(5, {
         nr(stanceCut().melee * 100),
         nr(stanceCut().proj * 100),
         nr(stanceCut().skill * 100),
-        f((DSTANCE.regen + apAdd(DSTANCE.apHeal)) * arHeal()),
-        apTxt(DSTANCE.apHeal * arHeal()),
+        f(DSTANCE.regen + apAdd(DSTANCE.apHeal)),
+        apTxt(DSTANCE.apHeal),
         nr(DSTANCE.hitMana),
-        f(DSTANCE.hitHeal * arHeal()),
+        f(DSTANCE.hitHeal),
         f(DSTANCE.hitRadius),
         f(DSTANCE.manaRegen),
         nr(DSTANCE.maxHit * 100),
@@ -873,7 +872,7 @@ defBuffs(12, (L, s, f1) => {
 defBuffs(20, (L, s, f1) => {
   if (P.dstT > 0) {
     const cut = stanceCut();
-    const healPerSecond = f1(P.dstH * arHeal());
+    const healPerSecond = f1(P.dstH);
     const balanceRow = nv(DSTANCE, 2);
     L.push({
       id: 'ds',
@@ -890,7 +889,7 @@ defBuffs(20, (L, s, f1) => {
         healPerSecond,
         s(P.dstT),
         nr(balanceRow.hitMana),
-        dec(balanceRow.hitHeal * arHeal()),
+        dec(balanceRow.hitHeal),
         nr(balanceRow.hitRadius),
         nr(stanceMana(P)),
         nr(balanceRow.maxHit * 100),

@@ -62,6 +62,7 @@ function openLevelPanel() {
   paused = chooseOn = true;
   $('upb').innerHTML = SN[P.w].map((title, skillIndex) => lvBtn(P, title, skillIndex)).join('');
   $('msg').style.opacity = 0;
+  $('up').style.bottom = '';
   $('up').classList.remove('h');
 }
 // Counts down a scheduled panel in real seconds; it only advances while the match is being played.
@@ -102,6 +103,18 @@ function applyLvl(i) {
     }
   }
 }
+// Minimum gap in px between the non-modal level-up buttons and the top of the HUD bars.
+const LEVEL_PANEL_BAR_GAP = 20;
+// Anchors the non-modal level-up panel above the bars, which grow when the shield row appears.
+function placeLevelPanel(up) {
+  const barsRect = $('bars').getBoundingClientRect();
+  if (barsRect.height <= 0) {
+    up.style.bottom = '';
+    return;
+  }
+  const bottomOffset = Math.round(innerHeight - barsRect.top + LEVEL_PANEL_BAR_GAP);
+  up.style.bottom = bottomOffset + 'px';
+}
 function lvlSync() {
   if (!ONLINE() || !LP || REPLAY.on || TOUCH()) {
     if (REPLAY.on || TOUCH()) {
@@ -127,6 +140,7 @@ function lvlSync() {
       up.classList.add('np');
       up.classList.remove('h');
     }
+    placeLevelPanel(up);
   } else if (shown && up.classList.contains('np')) {
     up.classList.add('h');
     hideTip();
@@ -209,13 +223,22 @@ $('upb').addEventListener('pointerover', (e) => {
   withP(LP, () => showTipAt(b, tipUp(+b.dataset.i)));
 });
 $('upb').addEventListener('pointerleave', hideTip);
+// Basic attack tooltip of P: damage (AD, or magic + AP ratio for casters), class description and cooldown.
 function tipB() {
   const w = WPN[P.w],
     cl = CLASS_API[P.w];
+  const damageMult = cl.atkMul ? cl.atkMul() : 1;
+  const shownDamage = atkDmg() * damageMult;
+  const basicPowerNow = basicPower(P);
+  const isMagicBasic = classBasicIsMagic(P.w);
+  // Casters: same damage line in magic color, with the AP share that the shown damage really carries.
+  const powerToShown = basicPowerNow > 0 ? shownDamage / basicPowerNow : damageMult;
+  const damageLine = isMagicBasic
+    ? tl('levelup.basic_magic_damage', [nr(shownDamage), apTxt(classBasicApRatio(P.w) * powerToShown, 'b')])
+    : tl('levelup.basic_attack_damage', [nr(shownDamage)]);
   return tl('levelup.basic_attack_attack_damage_ad_ability', [
     tl(cl.weaponName),
-    nr(atkDmg() * (cl.atkMul ? cl.atkMul() : 1)),
-    nr(P.ap || 0),
+    damageLine,
     cl.basicTip
       ? cl.basicTip()
       : tl('levelup.arc_strike_of_toward_the_cursor', [

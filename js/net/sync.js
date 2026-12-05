@@ -374,7 +374,8 @@ function buildSnap(fullData = false) {
         p.mudSh > 0 ? Math.ceil(p.mudSh) : 0, // mud shield
         r2(p.mudRing || 0), // mud charge ring radius
         p.mudRolling ? 1 : 0, // mud rolling
-        r2(p.mudCn || 0) // mud tide cone range
+        r2(p.mudCn || 0), // mud tide cone range
+        ...PLAYER_SYNC.map((field) => field.write(p)) // class-registered fields (defPlayerSync)
       )
     ),
     e: E.filter((e) => !e.pvp && !e.dead).map((e) => [
@@ -1003,6 +1004,10 @@ function applySnap(m) {
     pl.mudRing = a[42] || 0;
     pl.mudRolling = a[43] | 0;
     pl.mudCn = a[44] || 0;
+    const FIRST_REGISTERED_FIELD = 45; // index of the first defPlayerSync field
+    PLAYER_SYNC.forEach((field, fieldIndex) => {
+      field.read(pl, a[FIRST_REGISTERED_FIELD + fieldIndex] || 0);
+    });
     if (pl !== LP) {
       pl.prSh = a[39] || 0;
       pl.prCN = (pl.prSt >> 9) & 7;

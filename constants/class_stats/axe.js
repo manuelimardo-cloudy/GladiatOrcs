@@ -13,8 +13,8 @@ defClassBalance('axe', {
     400, // mana
     105, // health per level
     20, // mana per level
-    16.5, // AD per level
-    110, // AD
+    9.57, // AD per level
+    63.8, // AD
     4, // health regen
     6.5, // mana regen
     1.075, // health regen per level
@@ -44,7 +44,7 @@ defClassBalance('axe', {
 const AXE = {
   whirlwind: { spins: [4, 4, 4, 4, 5], dur: 1.2, radius: 3.5, damageMult: [1, 1.07, 1.2, 1.3, 1.3] },
   shout: {
-    stun: [2, 2.1, 2.2, 2.3, 2.4],
+    stun: [1.4, 1.47, 1.54, 1.61, 1.68],
     radius: [5, 5.91, 6.9, 7.96, 9.1],
     radiusMin: 3.2,
     charge: [1, 0.9, 0.8, 0.7, 0.6],

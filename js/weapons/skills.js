@@ -468,7 +468,7 @@ function druidAura(pl, dt) {
     }
   }
 }
-// Total healing of one Rejuvenecer cast by pl (the arena reduction applies on each pulse). Shared with the tooltip.
+// Total healing of one Rejuvenate cast by pl. Shared with the tooltip.
 const rejTotal = (pl) => {
   const balanceRow = nv(DRUID.rejuvenate, 1, pl);
   return (balanceRow.heal + apAdd(balanceRow.apHeal, pl)) * skillDmgMult() * druidBonus(pl);
@@ -532,7 +532,7 @@ function druidSkill(skillIndex) {
   if (skillIndex == 2) {
     const balanceRow = nv(STONESKIN, 2);
     const target = allyAim();
-    const shieldHp = (balanceRow.shield + apAdd(balanceRow.apShield)) * damageMult * arHeal() * sustainMult(target);
+    const shieldHp = (balanceRow.shield + apAdd(balanceRow.apShield)) * damageMult * sustainMult(target);
     const duration = balanceRow.dur * TS;
     target.skin = {
       hp: shieldHp,
@@ -641,7 +641,10 @@ function skillCast(skillIndex) {
   } else if (poseKind) {
     P.cast = { k: poseKind, t: 0.38, d: 0.38 };
   }
-  SFX['w' + P.w + '_' + skillIndex]();
+  const castSound = SFX['w' + P.w + '_' + skillIndex]; // generic synth cast; classes with recorded sounds have none
+  if (castSound) {
+    castSound();
+  }
   V_('cast', pid(), P.w, skillIndex);
   classApi.skill(skillIndex);
 }
@@ -726,7 +729,7 @@ defClass(3, {
 });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(3, {
-  tips: ({ DRUID, STONESKIN, ARENA_SETTINGS, D, sk, sd, f }) => [
+  tips: ({ DRUID, STONESKIN, D, sk, sd, f }) => [
     [
       tl('skill.entangling_roots'),
       tl('skill.marks_an_area_on_the_ground', [
@@ -734,7 +737,6 @@ defClass(3, {
         DRUID.roots.max,
         f(DRUID.roots.cast),
         rt(DRUID.roots.root),
-        nr(ARENA_SETTINGS.controls * 100),
         f(DRUID.roots.dur),
         nr(DRUID.roots.slow * 100),
         nr(D(DRUID.roots.dps, DRUID.roots.apDps) * sd),
@@ -746,8 +748,8 @@ defClass(3, {
     [
       tl('skill.rejuvenate'),
       tl('skill.aim_the_cursor_at_an_ally', [
-        f(rejTotal(P) * arHeal()),
-        apTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P) * arHeal()),
+        f(rejTotal(P)),
+        apTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P)),
         DRUID.rejuvenate.pulses,
         f(DRUID.rejuvenate.pulses / DRUID.rejuvenate.dur),
         f(DRUID.rejuvenate.dur),
@@ -759,8 +761,8 @@ defClass(3, {
       tl('skill.stoneskin'),
       tl('skill.stone_armor_on_the_ally_under', [
         rt(STONESKIN.dur),
-        f((STONESKIN.shield + apAdd(STONESKIN.apShield)) * sd * arHeal()),
-        apTxt(STONESKIN.apShield * sd * arHeal()),
+        f((STONESKIN.shield + apAdd(STONESKIN.apShield)) * sd),
+        apTxt(STONESKIN.apShield * sd),
         rt(STONESKIN.warning),
         f(STONESKIN.r),
         nr(D(STONESKIN.damage, STONESKIN.ap) * sd),
@@ -781,6 +783,8 @@ defClass(3, {
     ]),
 });
 defClass(3, { weaponName: 'levelup.druid_staff' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(3, { basicAp: () => DRUID.basic.ap });
 
 // Aim preview: Entangling Roots is a ground circle; the others target an ally (self-cast when none is aimed).
 function druidAimSpec(skillIndex) {
@@ -830,9 +834,9 @@ defClass(3, {
 defBuffs(4, (L, s, f1) => {
   if (P.rjs && P.rjs.length) {
     const heals = P.rjs;
-    const remainingHeal = heals.reduce((sum, heal) => sum + heal.per * heal.n, 0) * arHeal();
+    const remainingHeal = heals.reduce((sum, heal) => sum + heal.per * heal.n, 0);
     const timeLeft = Math.max(...heals.map((heal) => (heal.n - 1) * heal.iv + heal.t));
-    const healPerPulse = heals.reduce((sum, heal) => sum + heal.per, 0) * arHeal();
+    const healPerPulse = heals.reduce((sum, heal) => sum + heal.per, 0);
     const pulsesPerSecond = TS / heals[0].iv;
     const isStacked = heals.length > 1;
     L.push({

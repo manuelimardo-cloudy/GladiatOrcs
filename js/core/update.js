@@ -169,6 +169,12 @@ function view(dt) {
   }
   hitKick();
   camCull();
+  // Dummy readouts are placed last so they follow the final camera position.
+  for (const enemy of E) {
+    if (enemy.t.dummy) {
+      dummyReadoutPlace(enemy);
+    }
+  }
 }
 function upd(dt) {
   reflectTick();
@@ -377,7 +383,7 @@ function totemsTick(dt) {
             tmHeal(pl, (healTotemRate(t.c, em, pl) * dt) / TS, 's1', P);
             pl.inHeal = t;
           } else if (t.k == 2) {
-            const shieldGain = (((t.c.shield + apAdd(t.c.apShield)) * arHeal() * dt) / t.life_total) * sustainMult(pl);
+            const shieldGain = (((t.c.shield + apAdd(t.c.apShield)) * dt) / t.life_total) * sustainMult(pl);
             pl.sh += shieldGain;
             tmShield(P, shieldGain, 's2');
             pl.inStone = t;
@@ -492,6 +498,9 @@ function enemyStep(e, dt) {
   if (e.t.crate || DEV.passive) {
     e.stun = e.dz = 0;
     enemyBar(e, ep, enemyVis(e, ep));
+    if (e.t.dummy) {
+      dummyReadoutTick(e, dt);
+    }
     return;
   }
   // A started melee swing always lands (apT) even if the target left range; stun, stealth and dash still avoid it.

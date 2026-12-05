@@ -1,6 +1,6 @@
 // en texts of the ice class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
- "skill.fires_projectiles_one_every_s_each": "{0} projectiles (one every {1} s, range {2}) exploding in radius {3}: <b>{4}</b>{5} damage and root {6} s; then chill {8} s (−{9}% speed).",
+ "skill.fires_projectiles_one_every_s_each": "{0} projectiles (one every {1} s, range {2}) exploding in radius {3}: <b>{4}</b>{5} damage and root {6} s; then chill {7} s (−{8}% speed).",
  "skill.storm_at_the_cursor_max_with": "Storm (max {0}, radius {1}, {2} s): <b>{3}</b>{4} damage/s, slows {5}% and chills {6} s.",
  "skill.for_s_you_are_invulnerable_and": "Invulnerable and untargetable for {0} s, unable to act; you can leave after {1} s. Entering and leaving casts a radius {2} nova that chills {3} s. Restores up to {4}% max mana.",
  "levelup.ice_staff": "Ice Staff",

@@ -1,7 +1,7 @@
 // es texts of the guardian class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
  "skill.shield_bash": "Golpe de escudo (Shield Bash)",
- "skill.dash_of_toward_the_cursor_stops": "Dash de {0} y golpe en {1}° (alcance {2}) que empuja {3} y aturde <b>{4} s</b> (<b>{5} s</b> contra una pared). Daño: <b>{7}</b> ({8}% de vida máx + {9}{10}). Tras el dash, el área a golpear se marca durante <b>{12} s</b> antes del impacto; un aturdimiento o un dash lo cancela. Ganás <b>{11}</b> de maná por cada enemigo golpeado.",
+ "skill.dash_of_toward_the_cursor_stops": "Dash de {0} y golpe en {1}° (alcance {2}) que empuja {3} y aturde <b>{4} s</b> (<b>{5} s</b> contra una pared). Daño: <b>{6}</b> ({7}% de vida máx + {8}{9}). Tras el dash, el área a golpear se marca durante <b>{11} s</b> antes del impacto; un aturdimiento o un dash lo cancela. Ganás <b>{10}</b> de maná por cada enemigo golpeado.",
  "skill.for_s_a_circle_of_radius": "Círculo de radio {1} por {0} s que te sigue y bloquea <b>{2}%</b> {3} del daño a vos y aliados. Clic al entrar un proyectil: lo devolvés con +{4}% y alarga el círculo {6} s (espera {5} s). Ganás <b>{7}</b> de maná/s por cada enemigo o aliado (sin contarte) dentro del círculo.",
  "skill.for_s_you_take_melee_damage": "Durante {0} s: −<b>{1}%</b> daño melee, −<b>{2}%</b> proyectiles, −<b>{3}%</b> habilidades y <b>{4}</b>{5} de vida/s y <b>{9}</b> de maná/s. Cada golpe directo que recibís (no el daño en el tiempo) regenera <b>{6}</b> de maná y <b>{7}</b> de vida a vos y aliados en radio {8}. Ningún impacto puede quitarte más del <b>{10}%</b> de tu vida máxima.",
  "levelup.guardian_shield": "Escudo de guardián",

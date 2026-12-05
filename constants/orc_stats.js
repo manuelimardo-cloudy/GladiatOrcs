@@ -33,7 +33,8 @@ function defBalance(name, table, levelledKeys) {
 //  - apHeal, apShield = health / shield POINTS added per point of AP (0.5 = +50 % of AP).
 //  - apSteal, apBlock = add to the adjacent PERCENTAGE per point of AP
 //    (0.001 = +0.1 percentage points per point of AP, i.e. +5 % at 50 AP).
-//  - The basic hit uses AD, not AP.
+//  - The basic hit uses AD, not AP. Caster classes (basicAp in the class file) instead deal magic damage: the AD column
+//    (and AD/lvl) of their class, without items, plus "ap" x AP from the "ap" of their basic-attack row.
 //  - "slow" and "frena" = fraction of speed the enemy KEEPS (0.2 = slows 80 %).
 //  ABILITY LEVELS (1 to 5, CHARACTER.levelMaxAbility)
 //  - A single number is the same at every level.  radius: 4
@@ -76,7 +77,7 @@ const CHARACTER = {
 //  dashes  = dash bars
 //  hp / mana = initial max health and mana
 //  hp/lvl, mana/lvl, AD/lvl, AP/lvl = max health, max mana, AD and ability power gained per level up
-//  AD      = attack damage at level 1 (what the basic hit deals, before items)
+//  AD      = attack damage at level 1 (what the basic hit deals, before items); for casters, the base of their magic basic
 //  hp/s, mana/s = base health and mana regeneration per second at level 1 (items add on top)
 //  hp/s lvl, mana/s lvl = how much each level up adds to that per-second regeneration
 // ===== CLASSES: STATS, DIFFICULTY AND ABILITY COOLDOWNS, ONE BLOCK PER CLASS =====
@@ -96,9 +97,6 @@ function defClassBalance(id, block) {
 
 // ===== ARENA (PvP) =====
 const ARENA_SETTINGS = {
-  damage: 0.58,                // multiplier of all damage between players
-  healing: 0.61,             // multiplier of heals and shields
-  controls: 0.7,            // duration of stuns and roots
   levelsExtra: 2,           // stat levels you start with
   points: 2,                 // ability points to distribute
   levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)

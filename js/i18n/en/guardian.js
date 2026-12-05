@@ -1,7 +1,7 @@
 // en texts of the guardian class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
  "skill.shield_bash": "Shield Bash",
- "skill.dash_of_toward_the_cursor_stops": "Dash of {0} and a {1}° strike (range {2}) that pushes {3} and stuns <b>{4} s</b> (<b>{5} s</b> against a wall). Damage: <b>{7}</b> ({8}% max health + {9}{10}). After the dash, the area to be hit is marked for <b>{12} s</b> before the strike; a stun or a dash cancels it. You gain <b>{11}</b> mana for each enemy hit.",
+ "skill.dash_of_toward_the_cursor_stops": "Dash of {0} and a {1}° strike (range {2}) that pushes {3} and stuns <b>{4} s</b> (<b>{5} s</b> against a wall). Damage: <b>{6}</b> ({7}% max health + {8}{9}). After the dash, the area to be hit is marked for <b>{11} s</b> before the strike; a stun or a dash cancels it. You gain <b>{10}</b> mana for each enemy hit.",
  "skill.for_s_a_circle_of_radius": "Circle of radius {1} for {0} s that follows you and blocks <b>{2}%</b> {3} of damage to you and allies. Click as a projectile enters to return it with +{4}% and extend the circle {6} s ({5} s wait). You gain <b>{7}</b> mana/s for each enemy or ally (not counting yourself) inside the circle.",
  "skill.for_s_you_take_melee_damage": "For {0} s: −<b>{1}%</b> melee damage, −<b>{2}%</b> projectiles, −<b>{3}%</b> skills and <b>{4}</b>{5} health/s and <b>{9}</b> mana/s. Each direct hit you take (not damage over time) restores <b>{6}</b> mana and <b>{7}</b> health to you and allies within radius {8}. No single hit can take more than <b>{10}%</b> of your max health.",
  "levelup.guardian_shield": "Guardian Shield",

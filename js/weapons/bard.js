@@ -39,11 +39,11 @@ const bardWarDmg = () => {
 };
 const bardHealTot = () => {
   const healRow = nv(BARD.heal, 0);
-  return bardDmg(healRow.heal, healRow.ap) * arHeal();
+  return bardDmg(healRow.heal, healRow.ap);
 };
 const bardSongShield = () => {
   const healRow = nv(BARD.heal, 0);
-  return bardDmg(healRow.shield, healRow.apShield) * arHeal();
+  return bardDmg(healRow.shield, healRow.apShield);
 };
 const bardDanceK = () => {
   const danceRow = nv(BARD.dance, 0);
@@ -51,7 +51,7 @@ const bardDanceK = () => {
 };
 const bardLeapRed = (leapRow = nv(BARD.leap, 2)) => Math.min(0.9, leapRow.reduction + apAdd(leapRow.apReduction));
 // Health per second of one passive stack.
-const bardStackRegen = (pl = P) => (BARD.passive.regen + apAdd(BARD.passive.apRegen, pl)) * arHeal();
+const bardStackRegen = (pl = P) => BARD.passive.regen + apAdd(BARD.passive.apRegen, pl);
 const bardStacks = (pl) => (pl.brPT > 0 ? pl.brPS | 0 : 0);
 // Share added to mana regeneration by a number of passive stacks.
 const bardStackMana = (n) => n * BARD.passive.manaRegen;
@@ -75,6 +75,7 @@ const bardCut = (pl) => (pl.brRedT > 0 ? pl.brRedK : 0);
 const bardVuln = (e) => (e.vulT > 0 ? 1 + e.vulK : 1);
 // Speed kept by a slowed player once the drums' crowd control resistance is applied.
 const bardResist = (pl, k) => (pl.brResT > 0 ? 1 - (1 - k) * (1 - pl.brResK) : k);
+defSlowResist(bardResist);
 // The drums' resistance also shortens stuns, roots, fears and silences.
 defCcResist((pl) => (pl.brResT > 0 ? pl.brResK : 0));
 // Untouchable and off the ground: the Windblade's leap and the Bard's.
@@ -861,11 +862,11 @@ function bardSongText(songIndex) {
       tl('skill.bard_healing_song_desc', [
         healRow.radius,
         nr(bardHealTot()),
-        apTxt(healRow.ap * skillMult * arHeal()),
+        apTxt(healRow.ap * skillMult),
         rt(healRow.healDur),
         nr(healRow.shieldBelow * 100),
         nr(bardSongShield()),
-        apTxt(healRow.apShield * skillMult * arHeal()),
+        apTxt(healRow.apShield * skillMult),
         rt(healRow.shieldDur),
         nr(BARD.leap.songCdCut * 100),
       ]),
@@ -1793,6 +1794,8 @@ defClass(16, {
   ],
 });
 defClass(16, { basicTip: () => bardBasicText() });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(16, { basicAp: () => BARD.combo.ap });
 defClass(16, { weaponName: 'levelup.bard_guitar' });
 
 // Aim preview: free line for the war song while songs are armed; otherwise the leap shows the ally it would pick.
@@ -1836,12 +1839,11 @@ defClass(16, {
     n: tl('passive.musical_sonata'),
     d: () => {
       const passiveRow = BARD.passive;
-      const healMult = arHeal();
       return tl('passive.every_unit_hit_by_your_skills', [
         passiveRow.max,
         passiveRow.dur,
-        dec(passiveRow.regen * healMult),
-        dec(passiveRow.apRegen * 100 * healMult),
+        dec(passiveRow.regen),
+        dec(passiveRow.apRegen * 100),
         dec(bardStackRegen(P)),
         dec(passiveRow.radius),
         dec(bardStacks(P) * bardStackRegen(P)),

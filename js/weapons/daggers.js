@@ -3,7 +3,7 @@
 const DKN = []; // thrown blades in flight (host/solo only)
 const DSKULL = new Map(); // skulls over marked targets (everyone)
 const DCROSS = new Map(); // crosses on rivals that can be blinked to (everyone)
-// True while the malign blade ticks, so arena multipliers don't shrink its "% of max health".
+// True while the malign blade ticks, so damage modifiers (outMult) don't change its "% of max health".
 let DGPURE = false;
 
 // --- Stealth state (guests only know what travels in the snapshot flags) ---
@@ -21,7 +21,7 @@ const stealthHealPct = (pl = P) => {
 function stealthHealOn() {
   const healDuration = nv(DAGGERS.stealth, 1).healDur * TS;
   P.stlH = healDuration;
-  P.stlHr = ((P.max - P.hp) * stealthHealPct() * arHeal()) / healDuration;
+  P.stlHr = ((P.max - P.hp) * stealthHealPct()) / healDuration;
 }
 // Restores a share of the missing mana over time; the total is fixed on trigger and a new trigger replaces it.
 function manaBackOn() {

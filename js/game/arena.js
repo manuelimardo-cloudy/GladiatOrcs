@@ -3,10 +3,8 @@
 // Each player has a proxy in E (the enemy list) so every weapon/skill/projectile hits opponents without per-class code.
 // A proxy reads as dead to its own team (P = acting player); hurt() hands its damage to pvpHurt, which applies it
 // to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from constants/orc_stats.js via classes.js.
-// ARENA_HEAL scales heals/shields in the arena (they are fractions of max health, so ~3x stronger than in waves; arHeal()).
 // ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in waves.
 // ARENA_POIS_AS / ARENA_POIS_T: poisoned-arrows frenzy (attack-interval multiplier; seconds in game time units, x TS).
-const arHeal = () => (ARENA.on ? ARENA_HEAL : 1);
 // A stun cancels everything pl is doing: charges, channels, spins, dashes and every class skill in progress.
 // Effects already launched (projectiles, zones, totems) and timed buffs stay.
 function interruptActions(pl) {
@@ -24,7 +22,7 @@ function interruptActions(pl) {
     classInterrupt(P);
   });
 }
-// CC lands at ARENA_CC strength (a 2 s stun on a monster is 1 s on a player).
+// CC on a player is scaled only by their own CC resistance.
 // A new stun/root/fear also cancels lunge and wind channels; re-applying while already rooted doesn't.
 const ccSet = (o, k, v) => {
   if (v > 0 && o.pl) {
@@ -35,7 +33,7 @@ const ccSet = (o, k, v) => {
   }
   if (v > o[k]) {
     const resistMultiplier = o.pl ? ccDurationMult(o.pl) : 1;
-    o[k] += (v - o[k]) * ARENA_CC * resistMultiplier;
+    o[k] += (v - o[k]) * resistMultiplier;
   } else {
     o[k] = v;
   }
@@ -127,7 +125,7 @@ function pvpHurt(e, d, crit, q, hk) {
     return;
   }
   if (!DGPURE) {
-    d *= ARENA_DMG * outMult(A, e, q);
+    d *= outMult(A, e, q);
   }
   if (!q) {
     e.src = A;
@@ -143,7 +141,8 @@ function pvpHurt(e, d, crit, q, hk) {
     if (!q) {
       necroFocus(A.pvpE);
     }
-    const isPhysical = isBasicHit || classSourceIsPhysical(A.w, TSRC);
+    const isPhysicalBasic = isBasicHit && !classBasicIsMagic(A.w);
+    const isPhysical = isPhysicalBasic || classSourceIsPhysical(A.w, TSRC);
     hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isPhysical);
   });
   const dealt = Math.max(0, b - pool());
@@ -753,9 +752,9 @@ function fortSet(on) {
     if (hold && !(P.dash > 0 || P.wj || windBusy(P))) {
       P.p.x = x;
       P.p.z = z;
-    } else if (e && !ff && isSlowed(e) && !(P.dash > 0 || P.mudRoll || P.wj || windBusy(P))) {
+    } else if (e && isSlowed(e) && !(P.dash > 0 || P.mudRoll || P.wj || windBusy(P))) {
       const k = moveSlow(e),
-        kr = bardResist(P, k);
+        kr = slowResisted(P, k);
       P.p.x = x + (P.p.x - x) * kr;
       P.p.z = z + (P.p.z - z) * kr;
     }

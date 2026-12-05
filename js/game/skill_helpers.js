@@ -11,6 +11,22 @@ function skillScaleStat(source = TSRC, pl = P) {
 const abilityDmg = (damage, ratio, source = TSRC) => damage + skillScaleStat(source) * ratio;
 // Share ratio of the skill's scaling stat added to a non-damage-table value (poison, extra strikes).
 const scaleAdd = (ratio, source = TSRC, pl = P) => skillScaleStat(source, pl) * ratio;
+// Class stat levels pl has gained: XP levels plus the arena's starting bonus levels.
+function classLevelGains(pl) {
+  return pl.lvl - 1 + (ARENA.on ? ARENA_LV : 0);
+}
+// Base basic damage of a caster: its class AD column at its level, without items or temporary AD buffs.
+function basicBaseDamage(pl = P) {
+  const classBase = CLASS_BASE[pl.w];
+  return classBase.dmg + classBase.dmgLv * classLevelGains(pl);
+}
+// Basic attack damage of pl before multipliers: AD for weapon classes; casters use their base damage plus AP x basicAp.
+function basicPower(pl = P) {
+  if (!classBasicIsMagic(pl.w)) {
+    return pl.dmg || 0;
+  }
+  return basicBaseDamage(pl) + (pl.ap || 0) * classBasicApRatio(pl.w);
+}
 // Share k of AP added to heals, shields and percentages.
 const apAdd = (k, pl = P) => (pl.ap || 0) * k;
 function faceCur() {

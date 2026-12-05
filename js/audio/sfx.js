@@ -14,7 +14,8 @@ try {
 } catch (e) {}
 // Squared so the slider feels even to the ear (loudness is roughly logarithmic).
 const masterGain = () => masterVol * masterVol;
-const audioOut = () => {
+// Master gain node, created on first use.
+const masterOut = () => {
   if (!OUT) {
     OUT = AC.createGain();
     OUT.gain.value = masterGain();
@@ -22,6 +23,72 @@ const audioOut = () => {
   }
   return OUT;
 };
+// Per-sound mix: each sound plays through its own gain bus (trim in dB) into the master gain.
+// SOUND_MIX holds the committed trims, localStorage the unexported edits made in the sound mix panel.
+const MIX_KEY = 'orcSoundMix'; // localStorage key
+const MIX_MIN_DB = -30; // lowest trim
+const MIX_MAX_DB = 6; // highest trim
+let mixKey = null; // sound being played right now: audioOut() routes to its bus
+const mixBuses = {}; // sound id -> gain node
+let mixEdits = {}; // sound id -> dB, only where it differs from SOUND_MIX
+try {
+  mixEdits = JSON.parse(localStorage.getItem(MIX_KEY)) || {};
+} catch (e) {}
+// Trim of a sound in dB: the panel edit, else the committed value, else 0.
+const mixDb = (key) => mixEdits[key] ?? SOUND_MIX[key] ?? 0;
+// Trim of a sound as a gain multiplier.
+const mixGain = (key) => 10 ** (mixDb(key) / 20);
+// Gain bus of a sound, created on first use.
+const mixBus = (key) => {
+  if (!mixBuses[key]) {
+    mixBuses[key] = AC.createGain();
+    mixBuses[key].gain.value = mixGain(key);
+    mixBuses[key].connect(masterOut());
+  }
+  return mixBuses[key];
+};
+// Sets the trim of a sound (live), keeping only edits that differ from the committed value.
+const setMixDb = (key, db) => {
+  const clamped = Math.max(MIX_MIN_DB, Math.min(MIX_MAX_DB, db));
+  if (clamped === (SOUND_MIX[key] ?? 0)) {
+    delete mixEdits[key];
+  } else {
+    mixEdits[key] = clamped;
+  }
+  try {
+    localStorage.setItem(MIX_KEY, JSON.stringify(mixEdits));
+  } catch (e) {}
+  if (mixBuses[key]) {
+    mixBuses[key].gain.value = mixGain(key);
+  }
+};
+// Drops every panel edit, back to the committed mix.
+const resetMix = () => {
+  mixEdits = {};
+  try {
+    localStorage.removeItem(MIX_KEY);
+  } catch (e) {}
+  for (const key of Object.keys(mixBuses)) {
+    mixBuses[key].gain.value = mixGain(key);
+  }
+};
+// Runs `play` with every node it creates routed to the bus of sound `key`.
+const withMix = (key, play) => {
+  const previous = mixKey;
+  mixKey = key;
+  try {
+    play();
+  } finally {
+    mixKey = previous;
+  }
+};
+// setTimeout that keeps the sound bus of the caller.
+const mixLater = (play, delayMs) => {
+  const key = mixKey;
+  setTimeout(() => withMix(key, play), delayMs);
+};
+// Output node of the sound being played (its bus), or the master gain outside a sound.
+const audioOut = () => (mixKey ? mixBus(mixKey) : masterOut());
 const setVolume = (v) => {
   masterVol = Math.max(0, Math.min(1, v));
   try {
@@ -44,7 +111,14 @@ const SREC = {},
     chit: 'cold_wave_hit.ogg',
     cube: 'ice_cube.ogg',
     knife: 'evil_knife_hit.ogg',
-    fireboom: 'fireball_ground_burn.ogg',
+    fireboom: 'fireball_explosion.ogg',
+    fireballcast: 'fireball_cast.ogg',
+    firecast: 'fire_basic_whoosh.ogg',
+    fireburn: 'fire_burn_stack.ogg',
+    fireground: 'fire_ground_burn.ogg',
+    firefizzle: 'fire_extinguish.ogg',
+    conflagrate: 'fire_conflagrate.ogg',
+    firewalk: 'fire_walk.ogg',
     thorn1: 'thorns_1.ogg',
     thorn2: 'thorns_2.ogg',
     thorn3: 'thorns_3.ogg',
@@ -163,6 +237,16 @@ const SFX = {
     sTone(0.1, rnd(150, 190), 60, 0.07, 'triangle', 0.06);
   },
   fire: () => snd(700, 200, 0.12, 'sawtooth', 0.04),
+  // Fire mage basic attack: recorded fire whoosh, falls back to the synth blip until loaded.
+  firecast: () => {
+    if (!recSnd('firecast', 0.6)) {
+      snd(700, 200, 0.12, 'sawtooth', 0.04);
+    }
+  },
+  // Fire mage basic fireball dying on a wall or at the end of its range: recorded fire-extinguish sound.
+  firefizzle: () => {
+    recSnd('firefizzle', 0.7);
+  },
   wave: () => {
     if (!AC || mute) {
       return;
@@ -194,12 +278,12 @@ const SFX = {
   },
   allPicked: () => {
     snd(660, 660, 0.1, 'sine', 0.06);
-    setTimeout(() => snd(880, 880, 0.18, 'sine', 0.06), 90);
+    mixLater(() => snd(880, 880, 0.18, 'sine', 0.06), 90);
   },
   lvl: () => {
     snd(440, 440, 0.12, 'triangle', 0.1);
-    setTimeout(() => snd(554, 554, 0.12, 'triangle', 0.1), 110);
-    setTimeout(() => snd(660, 660, 0.25, 'triangle', 0.1), 220);
+    mixLater(() => snd(554, 554, 0.12, 'triangle', 0.1), 110);
+    mixLater(() => snd(660, 660, 0.25, 'triangle', 0.1), 220);
   },
 };
 let NZB = null;
@@ -307,7 +391,10 @@ function levelUpSound(gain, useFallback) {
   if (!AC || mute) {
     return;
   }
-  const played = recSnd('lvlup', gain);
+  let played = false;
+  withMix('level_up', () => {
+    played = recSnd('lvlup', gain);
+  });
   if (!played && useFallback) {
     localOnly(() => SFX.lvlUp());
   }
@@ -417,6 +504,13 @@ SFX.over = () => {
 const lastFx = {}; // last play time per effect (dedupe within 40 ms)
 // Plays a recorded buffer; returns false while it isn't loaded so the caller can fall back to the synth.
 const recSnd = (k, v) => {
+  if (!mixKey) {
+    let played = false;
+    withMix(k, () => {
+      played = recSnd(k, v);
+    });
+    return played;
+  }
   const d = SREC[k];
   if (!d) {
     const a = SAUD[k];
@@ -427,7 +521,7 @@ const recSnd = (k, v) => {
       return true;
     }
     const c = a.cloneNode();
-    c.volume = Math.min(1, v * masterGain());
+    c.volume = Math.min(1, v * masterGain() * (mixKey ? mixGain(mixKey) : 1));
     c.play().catch(() => {});
     return true;
   }
@@ -443,6 +537,74 @@ const recSnd = (k, v) => {
   voice(b);
   b.start();
   return true;
+};
+// Plays recorded sound `key` and returns a handle to fade it; null while it isn't loaded or audio is off.
+// options: delay (s before it starts), fadeIn (s from silence to `volume`), loop (repeat until stopped),
+// overlap (s each repeat starts before the previous ends, so the clip's own fades crossfade).
+// Handle: fadeTo(volume, startIn, duration) ramps the gain; stop(fadeSeconds) fades out and ends it.
+const recVoice = (key, volume, options = {}) => {
+  if (!AC || mute) {
+    return null;
+  }
+  const buffer = SREC[key];
+  if (!buffer) {
+    return null;
+  }
+  const delay = options.delay || 0;
+  const fadeIn = options.fadeIn || 0;
+  const overlap = options.overlap || 0;
+  const gainNode = AC.createGain();
+  withMix(key, () => gainNode.connect(audioOut()));
+  const startAt = AC.currentTime + delay;
+  gainNode.gain.setValueAtTime(fadeIn > 0 ? 0 : volume, startAt);
+  if (fadeIn > 0) {
+    gainNode.gain.linearRampToValueAtTime(volume, startAt + fadeIn);
+  }
+  const sources = [];
+  let stopped = false;
+  // Starts one copy of the clip at audio time `at` and, when looping, books the next copy.
+  const playCopy = (at) => {
+    if (stopped) {
+      return;
+    }
+    const source = AC.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gainNode);
+    voice(source);
+    source.start(at);
+    sources.push(source);
+    source.addEventListener('ended', () => sources.splice(sources.indexOf(source), 1));
+    if (!options.loop) {
+      return;
+    }
+    const nextAt = at + buffer.duration - overlap;
+    const bookAheadSeconds = 0.5;
+    setTimeout(() => playCopy(nextAt), Math.max(0, nextAt - AC.currentTime - bookAheadSeconds) * 1000);
+  };
+  playCopy(startAt);
+  // Ramps the gain to `target` over `duration` s, starting `startIn` s from now.
+  const fadeTo = (target, startIn, duration) => {
+    const rampStart = AC.currentTime + startIn;
+    gainNode.gain.cancelScheduledValues(rampStart);
+    gainNode.gain.setValueAtTime(gainNode.gain.value, rampStart);
+    gainNode.gain.linearRampToValueAtTime(target, rampStart + duration);
+  };
+  // Fades out over `fadeSeconds` and ends every copy, booked ones included.
+  const stop = (fadeSeconds) => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    const now = AC.currentTime;
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+    gainNode.gain.linearRampToValueAtTime(0, now + fadeSeconds);
+    for (const source of sources) {
+      source.stop(now + fadeSeconds);
+    }
+    setTimeout(() => gainNode.disconnect(), (fadeSeconds + 0.1) * 1000);
+  };
+  return { fadeTo, stop };
 };
 const addFx = (k, fn) => {
   SFX[k] = () => {
@@ -728,30 +890,6 @@ Object.entries({
   w5_2: (T, N) => {
     [262, 330, 392].forEach((f) => T(0, f, f, 0.6, 'triangle', 0.08, 0.04));
     T(0, 90, 60, 0.2, 'sine', 0.25);
-  },
-  // Fire mage: great fireball, nova channel (and each nova), fire column.
-  w6_0: (T, N) => {
-    N(0, 0.45, 600, 2600, 0.2, 'bandpass', 2);
-    T(0, 140, 320, 0.35, 'sawtooth', 0.1, 0.05, 0, 1200);
-  },
-  w6_1: (T, N) => {
-    T(0, 80, 320, 1.2, 'sawtooth', 0.1, 0.3, 9, 900);
-    N(0, 1.2, 300, 1800, 0.08, 'bandpass', 2);
-  },
-  w6_2: (T, N) => {
-    if (P.ffOn) {
-      return;
-    }
-    N(0, 0.9, 500, 2200, 0.22, 'bandpass', 1.2);
-    N(0.05, 0.7, 3000, 400, 0.14);
-    T(0, 90, 45, 0.8, 'sawtooth', 0.12, 0.02, 0, 700);
-    for (let i = 0; i < 7; i++) {
-      N(0.1 + i * 0.09 + Math.random() * 0.05, 0.05, 2500 + Math.random() * 2500, 900, 0.12, 'highpass');
-    }
-  },
-  nova: (T, N) => {
-    N(0, 0.3, 2200, 200, 0.3);
-    T(0, 160, 50, 0.25, 'sine', 0.22);
   },
   // Alchemy: healing, stun and war potions, plus the throw and the shattering flask.
   w7_0: (T, N) => {
@@ -1264,8 +1402,23 @@ Object.entries({
     N(0, 0.6, 3000, 60, 0.45);
     T(0, 100, 26, 0.55, 'sine', 0.45);
   },
+  // Fire mage great fireball cast: recorded clip, falls back to a short synth whoosh until loaded.
+  fireballcast: (T, N) => {
+    if (recSnd('fireballcast', 0.7)) {
+      return;
+    }
+    N(0, 0.25, 600, 3000, 0.12, 'bandpass', 2);
+  },
   fireboom: (T, N) => {
     if (recSnd('fireboom', 0.7)) {
+      return;
+    }
+    N(0, 0.6, 3000, 60, 0.45);
+    T(0, 100, 26, 0.55, 'sine', 0.45);
+  },
+  // Fire mage Conflagrate: recorded explosion, falls back to the synth boom until loaded.
+  conflagrate: (T, N) => {
+    if (recSnd('conflagrate', 0.7)) {
       return;
     }
     N(0, 0.6, 3000, 60, 0.45);
@@ -1304,6 +1457,146 @@ Object.entries({
     T(0, 140, 40, 0.3, 'sine', 0.25);
   },
 }).forEach(([k, fn]) => addFx(k, fn));
+// Routes every sound through its own mix bus (sync.js wraps these afterwards to broadcast them).
+for (const key of Object.keys(SFX)) {
+  const play = SFX[key];
+  SFX[key] = (...args) => withMix(key, () => play(...args));
+}
+for (const key of Object.keys(UISND)) {
+  const play = UISND[key];
+  UISND[key] = () => withMix('ui_' + key, play);
+}
+// Ids of every sound the mix panel lists: effects, UI clicks, the recorded level-up and the music.
+const mixKeys = () => [
+  ...Object.keys(SFX),
+  ...Object.keys(UISND).map((key) => 'ui_' + key),
+  'level_up',
+  'fireburn',
+  'fireground',
+  'firewalk',
+  'music',
+];
+// Mix panel order of each class's own sounds, by class id: [sound id, slot]. Slots: 0 passive, 1 basic attack,
+// 2-4 skills 1-3. Within a slot, the skill cast `w<wire>_<skill>` goes first, then this list's order.
+const SOUND_SLOTS = {
+  axe: [
+    ['axeswing', 1],
+    ['whirl', 2],
+    ['axewhirl', 2],
+  ],
+  shaman: [
+    ['fire', 2],
+    ['fury0', 2],
+    ['fury1', 3],
+    ['fury2', 4],
+  ],
+  bow: [['rain', 2]],
+  druid: [
+    ['rootgrab', 2],
+    ['rootburst', 2],
+    ['skinwarn', 4],
+    ['skinboom', 4],
+  ],
+  claws: [
+    ['rend', 3],
+    ['charged', 4],
+    ['pierce', 4],
+  ],
+  guardian: [['bash_warn', 2]],
+  fire: [
+    ['fireburn', 0],
+    ['firecast', 1],
+    ['firefizzle', 1],
+    ['fireballcast', 2],
+    ['fireboom', 2],
+    ['fireground', 2],
+    ['conflagrate', 3],
+    ['firewalk', 4],
+  ],
+  alchemy: [
+    ['alcDot', 0],
+    ['flask', 1],
+    ['shatter', 1],
+  ],
+  hammer: [['wallslam', 3]],
+  ice: [
+    ['iceshot', 1],
+    ['iceboom', 1],
+    ['coldwave', 2],
+    ['coldhit', 2],
+  ],
+  necro: [
+    ['necropop', 0],
+    ['boneshot', 1],
+    ['hookhit', 4],
+  ],
+  daggers: [
+    ['knifehit', 2],
+    ['stealth', 3],
+    ['dagblink', 4],
+    ['dagslice', 4],
+  ],
+  illusion: [
+    ['illucast', 1],
+    ['illuhit', 1],
+    ['starboom', 3],
+  ],
+  warlock: [
+    ['wlkshot', 1],
+    ['wlkboom', 3],
+    ['wlkfear', 3],
+    ['wlkhop', 4],
+    ['wlkblast', 4],
+    ['wlkland', 4],
+  ],
+  windblade: [
+    ['windwarn', 1],
+    ['windshot', 1],
+    ['windland', 4],
+  ],
+  bard: [
+    ['bardwave', 1],
+    ['bardcone', 1],
+    ['bardfinale', 1],
+    ['bardwar', 2],
+    ['bardheal', 2],
+    ['barddance', 2],
+    ['barddrum', 3],
+    ['bardroll', 4],
+    ['bardland', 4],
+  ],
+  priest: [
+    ['prshot', 1],
+    ['prorb', 2],
+    ['prshield', 3],
+    ['prslow', 4],
+    ['prsilence', 4],
+    ['prheal', 4],
+  ],
+  mud: [
+    ['mudpunch', 1],
+    ['mudboom', 2],
+    ['mudroll', 3],
+  ],
+};
+// Plays a sound by mix id on this client only, for the mix panel preview.
+const mixPreview = (key) => {
+  if (!AC) {
+    return;
+  }
+  if (AC.state == 'suspended') {
+    AC.resume();
+  }
+  if (key == 'level_up') {
+    levelUpSound(LEVEL_UP_FX.ownGain, true);
+  } else if (key == 'ui_primary' || key == 'ui_secondary') {
+    UISND[key.slice(3)]();
+  } else if (SFX[key]) {
+    localOnly(() => SFX[key]());
+  } else if (SRECF[key]) {
+    recSnd(key, 1);
+  }
+};
 // Volume slider pinned bottom-right of the pause overlay, next to the music button (outside #pmb: survives
 // redraws).
 {

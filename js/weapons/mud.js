@@ -23,11 +23,11 @@ const MUD_COLOR_LIGHT = 0xa8784a;
 const MUD_LINGER = 0.15;
 
 // --- Values shared by the code and the tooltips ---
-const mudShieldVal = (pl = P) => (MUD.shield.base + MUD.shield.perStack * (pl.mudN | 0)) * arHeal();
+const mudShieldVal = (pl = P) => MUD.shield.base + MUD.shield.perStack * (pl.mudN | 0);
 const mudShieldDur = (pl = P) => MUD.shield.dur + MUD.shield.durLv * pl.lvl;
 const mudRadius = () => MUD.shield.radius;
 const mudRange = () => WPN[MUD_WEAPON].rng;
-const mudHealK = () => MUD.shield.heal * arHeal();
+const mudHealK = () => MUD.shield.heal;
 
 // --- Stacks ---
 // The acting cultist hit an enemy: permanent max health. Crates, totems and skeletons give nothing.
@@ -675,8 +675,8 @@ const mudDec = (value) => String(+value.toFixed(2)).replace('.', I18N.dec);
 function mudShieldText() {
   const table = MUD.shield;
   return tl('passive.mud_shield_desc', [
-    mudDec(table.base * arHeal()),
-    mudDec(table.perStack * arHeal()),
+    mudDec(table.base),
+    mudDec(table.perStack),
     nr(mudShieldVal()),
     mudDec(table.dur),
     mudDec(table.durLv),
@@ -1698,6 +1698,8 @@ defClass(MUD_WEAPON, {
   ],
 });
 defClass(MUD_WEAPON, { basicTip: () => mudBasicText() }); // basic attack tooltip
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(MUD_WEAPON, { basicAp: () => MUD.basic.ap });
 defClass(MUD_WEAPON, { weaponName: 'levelup.mud_cultist' }); // i18n key of the class name
 
 // Aim preview: the path of the rolling Dirt Charge ball. Returns null for the other skills.

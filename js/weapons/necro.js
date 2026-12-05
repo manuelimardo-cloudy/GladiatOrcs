@@ -195,7 +195,7 @@ function necroSkill(skillIndex) {
 // Points of a new shield; low: cast below NECRO.shield.low health. Shared with the tooltip.
 const boneAmount = (low) => {
   const shieldRow = nv(NECRO.shield, 0);
-  return (shieldRow.shield + apAdd(shieldRow.apShield)) * (low ? 1 + shieldRow.lowBonus : 1) * arHeal();
+  return (shieldRow.shield + apAdd(shieldRow.apShield)) * (low ? 1 + shieldRow.lowBonus : 1);
 };
 // The shield was destroyed by damage (running as its owner, inside hurtP): the nova goes off on the next necroTick,
 // so nobody is hurt from inside another hit, and it still happens if that same hit kills the necromancer.
@@ -458,7 +458,7 @@ function skelHurt(proxy, damage, crit, isDot, hitKind) {
     return;
   }
   const skeleton = proxy.skel;
-  damage *= ARENA_DMG * outMult(P, skeleton, isDot, true);
+  damage *= outMult(P, skeleton, isDot, true);
   const isKillingBlow = damage >= skeleton.hp;
   if (isKillingBlow) {
     skeleton.from = { x: P.p.x, z: P.p.z };
@@ -711,20 +711,19 @@ defShield(numShield('boneSh', { order: 5, color: '#f0e8d0', broke: () => boneBre
 defClass(11, { attack: necroAttack, attackCost: () => necroCost() });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(11, {
-  tips: ({ NECRO, ARENA_SETTINGS, D, sk, f }) => [
+  tips: ({ NECRO, D, sk, f }) => [
     [
       tl('skill.bone_shield'),
       tl('skill.for_s_you_gain_a_bone_shield', [
         rt(NECRO.shield.dur),
         f(boneAmount(false)),
-        apTxt(NECRO.shield.apShield * arHeal()),
+        apTxt(NECRO.shield.apShield),
         f(boneAmount(true)),
         nr(NECRO.shield.low * 100),
         f(NECRO.shield.r),
         nr(D(NECRO.shield.damage, NECRO.shield.ap) * sk),
         apTxt(NECRO.shield.ap * sk),
         rt(NECRO.shield.root),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
     [
@@ -748,7 +747,6 @@ defClass(11, {
         nr(D(NECRO.hook.damage, NECRO.hook.ap) * sk),
         apTxt(NECRO.hook.ap * sk),
         rt(NECRO.hook.root),
-        nr(ARENA_SETTINGS.controls * 100),
         nr(NECRO.hook.boostBy * 100),
         rt(NECRO.hook.boost),
       ]),
@@ -769,6 +767,8 @@ defClass(11, {
     ]),
 });
 defClass(11, { weaponName: 'levelup.necromancer_rod' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(11, { basicAp: () => NECRO.bolt.ap });
 
 // Aim preview: the bone hook is a line. Returns null for the other skills.
 function necroAimSpec(skillIndex) {

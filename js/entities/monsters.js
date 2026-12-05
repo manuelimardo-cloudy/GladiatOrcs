@@ -1916,6 +1916,25 @@ function crateFig(y) {
   return blobFig(g, y, bodyStub());
 }
 
+// --- Training dummy: wooden post with a straw-stuffed torso and a target mark. ---
+function dummyFig(y) {
+  const g = new THREE.Group(),
+    wood = 0x7a5530,
+    straw = 0xc9a85c,
+    cloth = 0x8a6a3a;
+  g.add(
+    B(0.9, 0.12, 0.9, 0x4a3420, 0, 0.06, 0), // base
+    B(0.16, 1.7, 0.16, wood, 0, 0.9, 0), // post
+    B(1.1, 0.14, 0.14, wood, 0, 1.45, 0), // arms
+    ball(0.38, straw, 0, 1.2, 0, [1, 1.3, 0.8]), // torso
+    ball(0.24, cloth, 0, 1.95, 0), // head
+    ball(0.15, 0x6a1c14, 0, 1.22, 0.3, [1, 1, 0.2]), // target mark
+    ball(0.07, 0xd8b868, 0, 1.22, 0.33, [1, 1, 0.3])
+  );
+  monBake(g, 'dummy');
+  return blobFig(g, y, bodyStub());
+}
+
 // Model factory used by enemyView(), in the order of TY.
 const MONFIG = [
   goblinFig, // mob_goblin
@@ -1930,6 +1949,7 @@ const MONFIG = [
   warriorFig, // mob_skeleton_warrior
   shadeFig, // mob_dark_sorcerer
   minoFig, // mob_minotaur
+  dummyFig, // mob_training_dummy
 ];
 function monsterModel(t, y) {
   const g = MONFIG[t](y);

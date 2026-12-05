@@ -13,8 +13,8 @@ defClassBalance('bow', {
     500, // mana
     55, // health per level
     35, // mana per level
-    20.9, // AD per level
-    60.5, // AD
+    12.1, // AD per level
+    35.1, // AD
     7.7, // health regen
     1.2, // mana regen
     1.375, // health regen per level
@@ -43,9 +43,9 @@ defClassBalance('bow', {
 
 const BOW = {
   arrow: { vel: 29, range: 20.3, slowDur: 5 },
-  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [562, 627, 710, 798, 924], ap: 6, manaExtra: 10 },
-  piercing: { damage: [300, 336, 380, 424, 495], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5 },
-  poison: { dur: [30, 32.4, 34.8, 37.2, 42], damageHit: [25.988, 29.15, 33, 36.85, 42.9], apHit: 0.3375, damageDot: [36.383, 40.7, 45.65, 51.5, 60], apDot: 0.4725,
+  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [326, 363.7, 411.8, 462.8, 535.9], ap: 6, manaExtra: 10 },
+  piercing: { damage: [174, 194.9, 220.4, 245.9, 287.1], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5 },
+  poison: { dur: [30, 32.4, 34.8, 37.2, 42], damageHit: [15.1, 16.9, 19.1, 21.4, 24.9], apHit: 0.3375, damageDot: [21.1, 23.6, 26.5, 29.9, 34.8], apDot: 0.4725,
     dotDur: 3, frenzyInterval: 0.45, frenzyDur: 11.66667 },
 };
 defBalance('BOW', BOW);

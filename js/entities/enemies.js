@@ -99,6 +99,7 @@ function removeEnemy(e, keepBody) {
     kill(e.g);
   }
   S.remove(e.bar);
+  dummyReadoutRemove(e);
   if (e.ind) {
     kill(e.ind);
     e.ind = null;

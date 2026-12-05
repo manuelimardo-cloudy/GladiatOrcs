@@ -1,7 +1,7 @@
 // en texts of the necro class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
  "skill.summons_skeleton_s_for_s_replaces": "<b>{0}</b> skeleton(s) for {1} s (speed x{2}, <b>{3}</b> health): <b>{5}</b>{6} every {4} s. They attack the closest enemy (up to {7}) or your target.",
- "skill.spectral_projectile_toward_the_cursor_range": "Hook (range {0}, width {1}) on the first enemy: <b>{2}</b>{3} damage, roots {4} s and interrupts. Your skeletons leap on it: +{6}% damage and speed for {7} s.",
+ "skill.spectral_projectile_toward_the_cursor_range": "Hook (range {0}, width {1}) on the first enemy: <b>{2}</b>{3} damage, roots {4} s and interrupts. Your skeletons leap on it: +{5}% damage and speed for {6} s.",
  "levelup.necromancer_rod": "Necromancer Rod",
  "levelup.throws_a_bone_spike_in_a": "Spike in a line (range {0}, x{1} arrow speed). Costs {2}% max mana ({3}).<br>Passive: every {4}th on the same target adds {6}% of its max health (min {7}).",
  "passive.death_touch": "Death Touch",

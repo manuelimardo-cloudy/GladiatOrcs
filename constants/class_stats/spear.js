@@ -13,8 +13,8 @@ defClassBalance('spear', {
     425, // mana
     55, // health per level
     25, // mana per level
-    27.5, // AD per level
-    132, // AD
+    15.9, // AD per level
+    76.6, // AD
     8.8, // health regen
     5, // mana regen
     1.65, // health regen per level
@@ -44,8 +44,8 @@ defClassBalance('spear', {
 const SPEAR = {
   passive: { ms: 0.145, dur: 4.5, max: 4 },
   basic: { len: 4.5, w: 1.2 },
-  lunge: { dash: 6, speed: 70, delay: 0.4, len: 6, w: 0.3, damage: [390, 440, 495, 550, 611], ap: 2 },
-  multi: { arc: 100, r: 7, dur: 4, n: 16, damage: [1093, 1210, 1293, 1348, 1403], ap: 7, stacks: 2 },
-  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.8, damage: [193, 220, 248, 303, 330], ap: 2, spin: 0.45 },
+  lunge: { dash: 6, speed: 70, delay: 0.4, len: 6, w: 0.3, damage: [226.2, 255.2, 287.1, 319, 354.4], ap: 2 },
+  multi: { arc: 100, r: 7, dur: 4, n: 16, damage: [633.9, 701.8, 749.9, 781.8, 813.7], ap: 7, stacks: 2 },
+  charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.26, damage: [111.9, 127.6, 143.8, 175.7, 191.4], ap: 2, spin: 0.45 },
 };
 defBalance('SPEAR', SPEAR, ['lunge', 'multi', 'charge']);

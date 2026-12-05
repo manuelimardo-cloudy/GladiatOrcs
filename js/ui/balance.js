@@ -195,7 +195,7 @@ function balanceRender() {
     balanceRender();
   });
   const button = (text, onClick) => balanceNode('button', { textContent: text, onclick: onClick });
-  const header = balanceNode('h4', {}, [tl('balance.title'), button('✕', balanceToggle)]);
+  const header = balanceNode('h4', {}, [devTabsBar('balance'), button('✕', balanceClose)]);
   const bar = balanceNode('div', { className: 'bal-bar' }, [
     select,
     button(tl('balance.export'), balanceExport),
@@ -218,15 +218,20 @@ function balanceClose() {
   }
 }
 
-// Opens (on the local player's class) or closes the panel.
+// Dev menu button: closes the panel, or opens it as the active dev tab.
 function balanceToggle() {
   if (balanceOpen()) {
     balanceClose();
     return;
   }
+  devTabOpen('balance');
+}
+
+// Shows the panel (on the local player's class the first time). Returns false for guests, who cannot edit balance.
+function balanceShow() {
   if (NET.role === 'guest') {
     devNote(tl('balance.host_only'));
-    return;
+    return false;
   }
   if (!balancePanel) {
     balancePanel = balanceNode('div', { id: 'bal' });
@@ -239,4 +244,5 @@ function balanceToggle() {
   }
   balancePanel.style.display = 'block';
   balanceRender();
+  return true;
 }

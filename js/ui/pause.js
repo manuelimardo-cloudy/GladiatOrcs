@@ -91,11 +91,12 @@ $('pmb').addEventListener('pointerdown', (e) => {
     showMenu();
   }
 });
-// Scaling ratios in tooltips, in violet (.tip-ap); empty while the ratio is 0. k = effective fraction of the stat
-// (skill level never changes it). The stat is AD for physical skill slots and AP otherwise (see skillScaleStat).
+// Scaling ratios in tooltips: AP in violet (.tip-ap), AD in yellow (.tip-ad); empty while the ratio is 0. k = effective
+// fraction of the stat (skill level never changes it). The stat is AD for physical skill slots and AP otherwise (see skillScaleStat).
 const scaleStatLabel = (source = TSRC) => (classSourceIsPhysical(P.w, source) ? 'AD' : 'AP'),
-  apSpan = (t) => ` <span class="tip-ap">(${t})</span>`,
-  apTxt = (k, source = TSRC) => (k ? apSpan(`+${dec(100 * k)}% ${scaleStatLabel(source)}`) : ''),
+  // Wraps a ratio text in parentheses, colored by the stat it scales with ('AP' or 'AD').
+  apSpan = (t, stat = 'AP') => ` <span class="${stat == 'AD' ? 'tip-ad' : 'tip-ap'}">(${t})</span>`,
+  apTxt = (k, source = TSRC) => (k ? apSpan(`+${dec(100 * k)}% ${scaleStatLabel(source)}`, scaleStatLabel(source)) : ''),
   // Ratios that add to a percentage (apSteal, apBlock...): percentage points per point of AP.
   apPt = (k) => (k ? apSpan(tl('skill.per_ap_point', [String(+(100 * k).toFixed(3)).replace('.', I18N.dec)])) : '');
 // Every description is built with the skill blocks resolved at the skill's current level (params shadow the

@@ -526,7 +526,7 @@ defStatus({
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(8, {
-  tips: ({ HAMMER, ARENA_SETTINGS, L, D, sk, f }) => [
+  tips: ({ HAMMER, L, D, sk, f }) => [
     [
       tl('skill.electric_stomp'),
       tl('skill.stuns_enemies_in_radius_around_you', [
@@ -534,7 +534,6 @@ defClass(8, {
         HAMMER.stomp.r,
         nr(D(HAMMER.stomp.damage, HAMMER.stomp.ap) * sk),
         apTxt(HAMMER.stomp.ap * sk),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
     [
@@ -548,7 +547,6 @@ defClass(8, {
         rt(HAMMER.mace.dur),
         HAMMER.mace.knockback,
         rt(HAMMER.mace.stunWall),
-        nr(ARENA_SETTINGS.controls * 100),
         nr(HAMMER.mace.ms * 100),
         rt(HAMMER.mace.msDur),
       ]),

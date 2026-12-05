@@ -137,7 +137,7 @@ defClass(0, {
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(0, {
-  tips: ({ AXE, TRANCE, ARENA_SETTINGS, sk, f }) => [
+  tips: ({ AXE, TRANCE, sk, f }) => [
     [
       tl('skill.whirlwind'),
       tl('skill.you_spin_you_can_move_meanwhile', [
@@ -168,7 +168,6 @@ defClass(0, {
         f(AXE.shout.radiusMin),
         f(AXE.shout.radius),
         rt(AXE.shout.stun * sk),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
   ],

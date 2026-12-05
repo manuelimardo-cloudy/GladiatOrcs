@@ -155,9 +155,6 @@ const regenLv = (pl) => {
   pl.mpBase = Math.round(((pl.mpBase || 0) + b.mpRLv) * 1e4) / 1e4;
 };
 const {
-  damage: ARENA_DMG,
-  healing: ARENA_HEAL,
-  controls: ARENA_CC,
   levelsExtra: ARENA_LV,
   points: ARENA_PTS,
   levelsPerRound: ARENA_LV_ROUND,

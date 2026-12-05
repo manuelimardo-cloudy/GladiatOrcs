@@ -42,7 +42,7 @@ defClassBalance('illusion', {
 });
 
 const ILLUSION = {
-  cut: { len: 6, width: 0.35, delay: 0.7, dm: 1, slow: 0.5, slowDur: 0.75 },
+  cut: { len: 6, width: 0.35, delay: 0.7, dm: 1, slow: 0.5, slowDur: 0.75, ap: 0.6 },
   clone: { dm: [0.55, 0.58, 0.62, 0.66, 0.73], def: 6, max: 12, manaMover: [70, 80, 90, 100, 110],
     strike: [185, 210, 240, 268, 290], strikeAp: 1.8, strikeWidth: 1.5, strikeRadius: 2.8, manaOrc: 0.08, strikeVel: 20,
     shield: [130, 190, 250, 300, 350], shieldAp: 0.8, shieldDur: 6 },

@@ -12,8 +12,10 @@ const DEV = {
   god: !!DEV_SAVED.god, // invulnerable
   noCd: !!DEV_SAVED.noCd, // no cooldowns
   mana: !!DEV_SAVED.mana, // infinite mana
-  passive: false, // monsters don't attack
+  passive: !!DEV_SAVED.passive, // monsters don't attack
   healClick: false, // clicking a target in the arena heals it (local only)
+  dummySpawn: false, // clicking the arena places a training dummy (local only)
+  dummyRemove: false, // clicking a training dummy removes it (local only)
   spd: 1, // game speed multiplier
   prof: false, // performance panel open
   perf: new URLSearchParams(location.search).get('debug') == '1', // FPS/ping overlay (?debug=1)
@@ -128,11 +130,25 @@ function devTargetAt(v) {
   return best;
 }
 
-// Dev "heal on click": a click on a target heals it instead of attacking.
+// Dev click modes: a click in the arena heals, places a dummy or removes a dummy instead of attacking.
+// Returns the cheat id of the active click mode, or null when none is on.
+function devClickAction() {
+  if (DEV.healClick) {
+    return 'healAt';
+  }
+  if (DEV.dummySpawn) {
+    return 'dummyAt';
+  }
+  if (DEV.dummyRemove) {
+    return 'dummyDel';
+  }
+  return null;
+}
 R.domElement.addEventListener(
   'pointerdown',
   (ev) => {
-    if (!DEV.healClick || !devCan()) {
+    const action = devClickAction();
+    if (!action || !devCan()) {
       return;
     }
     ev.stopImmediatePropagation();
@@ -140,7 +156,7 @@ R.domElement.addEventListener(
     rc.setFromCamera(mv, cam);
     const point = V();
     if (rc.ray.intersectPlane(pl, point)) {
-      devRun('healAt', { x: point.x, z: point.z });
+      devRun(action, { x: point.x, z: point.z });
     }
   },
   true
@@ -157,6 +173,8 @@ const DEV_LBL = {
   gold1k: 'dev.gold_1000',
   heal: 'dev.heal_revive',
   healAt: 'dev.heal_click',
+  dummyAt: 'dev.dummy_spawn',
+  dummyDel: 'dev.dummy_remove',
   lvl: 'dev.level_up',
   spawn: 'dev.spawn_enemies',
   die: 'dev.go_down',
@@ -232,6 +250,33 @@ const DEV_ACT = {
       target.enemy.hp = target.enemy.max;
     }
   },
+  // Places a training dummy at the world point v = {x, z}.
+  dummyAt(pl, v) {
+    if (state != 'play' && state != 'shop') {
+      return devNote(tl('dev.only_in_match'));
+    }
+    const dummyType = TY.findIndex((type) => type.dummy);
+    spawn(dummyType, v.x, v.z);
+  },
+  // Removes the training dummy closest to the world point v = {x, z}, if one is within click range.
+  dummyDel(pl, v) {
+    let closest = null;
+    let closestDist = DEV_CLICK_RADIUS;
+    for (const enemy of E) {
+      if (!enemy.t.dummy || enemy.dead) {
+        continue;
+      }
+      const distance = Math.hypot(enemy.g.position.x - v.x, enemy.g.position.z - v.z);
+      if (distance < closestDist) {
+        closestDist = distance;
+        closest = enemy;
+      }
+    }
+    if (closest) {
+      closest.dead = 1;
+      removeEnemy(closest);
+    }
+  },
   lvl(pl) {
     withP(pl, () => gain1(P.nx - P.xp));
   },
@@ -282,6 +327,15 @@ const DEV_ACT = {
 const DEV_LOCAL = {
   healClick() {
     DEV.healClick = !DEV.healClick;
+    DEV.dummySpawn = DEV.dummyRemove = false;
+  },
+  dummySpawn() {
+    DEV.dummySpawn = !DEV.dummySpawn;
+    DEV.healClick = DEV.dummyRemove = false;
+  },
+  dummyRemove() {
+    DEV.dummyRemove = !DEV.dummyRemove;
+    DEV.healClick = DEV.dummySpawn = false;
   },
   perf() {
     devPerfShow(!DEV.perf);
@@ -294,6 +348,9 @@ const DEV_LOCAL = {
   },
   balance() {
     balanceToggle();
+  },
+  sounds() {
+    soundMixToggle();
   },
 };
 const DEV_TOG = ['god', 'noCd', 'mana', 'passive'];
@@ -377,7 +434,8 @@ function devRun(a, v) {
     DEV[a] = !DEV[a];
     v = DEV[a] ? 1 : 0;
     try {
-      localStorage.setItem('gcsDev', JSON.stringify({ god: DEV.god, noCd: DEV.noCd, mana: DEV.mana }));
+      const savedToggles = { god: DEV.god, noCd: DEV.noCd, mana: DEV.mana, passive: DEV.passive };
+      localStorage.setItem('gcsDev', JSON.stringify(savedToggles));
     } catch (_) {}
   }
   if (NET.role == 'guest') {
@@ -396,7 +454,7 @@ function devRecv(slot, m) {
     return;
   }
   let v = m.v;
-  if (a == 'healAt') {
+  if (a == 'healAt' || a == 'dummyAt' || a == 'dummyDel') {
     const isPoint = v && Number.isFinite(v.x) && Number.isFinite(v.z);
     if (!isPoint) {
       return;
@@ -436,6 +494,7 @@ function devBuild() {
     b('prof', tl('dev.performance')) +
     b('lang', tl('dev.language')) +
     b('balance', tl('balance.title')) +
+    b('sounds', tl('sound_mix.title')) +
     '</fieldset>' +
     '<fieldset><legend>' +
     tl('dev.flow') +
@@ -472,10 +531,18 @@ function devBuild() {
     '<fieldset><legend>' +
     tl('dev.enemies') +
     '</legend><label><select id="dev-ety">' +
-    TY.map((t, i) => '<option value="' + i + '">' + mobName(t) + '</option>').join('') +
+    TY.map((t, i) => (t.dummy ? '' : '<option value="' + i + '">' + mobName(t) + '</option>')).join('') +
     '</select> × <input id="dev-ecnt" type="number" min="1" max="50" value="1">' +
     b('spawn', tl('dev.spawn')) +
     '</label></fieldset>' +
+    '<fieldset><legend>' +
+    tl('dev.dummy') +
+    '</legend>' +
+    b('dummySpawn', tl('dev.dummy_spawn')) +
+    b('dummyRemove', tl('dev.dummy_remove')) +
+    '<div>' +
+    tl('dev.dummy_help') +
+    '</div></fieldset>' +
     '<fieldset><legend>' +
     tl('dev.ai_coop_room') +
     '</legend>' +
@@ -528,7 +595,7 @@ function devSync() {
   if (!devEl || devEl.style.display == 'none') {
     return;
   }
-  for (const k of ['god', 'noCd', 'mana', 'passive', 'healClick', 'perf', 'prof']) {
+  for (const k of ['god', 'noCd', 'mana', 'passive', 'healClick', 'dummySpawn', 'dummyRemove', 'perf', 'prof']) {
     devEl.querySelector('[data-a="' + k + '"]').classList.toggle('on', !!DEV[k]);
   }
   devEl.querySelectorAll('[data-spd]').forEach((x) => x.classList.toggle('on', +x.dataset.spd == DEV.spd));
@@ -545,6 +612,62 @@ function devSync() {
     : tl('dev.bots_help', [BOT_LV[1][1]]);
 }
 
+// Dev side panels, shown one at a time on the left as tabs. open() returns false when it cannot open;
+// available() says whether the dev menu may open it on its own.
+const DEV_TABS = [
+  {
+    id: 'balance',
+    title: () => tl('balance.title'),
+    open: () => balanceShow(),
+    close: () => balanceClose(),
+    available: () => NET.role !== 'guest',
+  },
+  {
+    id: 'sounds',
+    title: () => tl('sound_mix.title'),
+    open: () => soundMixShow(),
+    close: () => soundMixClose(),
+    available: () => true,
+  },
+];
+let devTabId = 'balance'; // last tab opened
+
+// Opens one dev tab and closes the others. Returns false (changing nothing) when that tab cannot open.
+function devTabOpen(tabId) {
+  const tab = DEV_TABS.find((candidate) => candidate.id === tabId);
+  if (!tab.open()) {
+    return false;
+  }
+  devTabId = tabId;
+  for (const other of DEV_TABS) {
+    if (other !== tab) {
+      other.close();
+    }
+  }
+  return true;
+}
+
+// Tab buttons for the header of a dev panel; activeId is the panel's own tab.
+function devTabsBar(activeId) {
+  const bar = document.createElement('span');
+  bar.className = 'dev-tabs';
+  for (const tab of DEV_TABS) {
+    const button = document.createElement('button');
+    button.textContent = tab.title();
+    button.classList.toggle('on', tab.id === activeId);
+    button.onclick = () => devTabOpen(tab.id);
+    bar.appendChild(button);
+  }
+  return bar;
+}
+
+// Opens the last used dev tab, or the first one available when that one is not.
+function devTabsShow() {
+  const lastTab = DEV_TABS.find((tab) => tab.id === devTabId);
+  const tab = lastTab.available() ? lastTab : DEV_TABS.find((candidate) => candidate.available());
+  devTabOpen(tab.id);
+}
+
 const devOpen = () => !!devEl && devEl.style.display == 'block';
 function devToggle() {
   if (!devEl) {
@@ -552,6 +675,11 @@ function devToggle() {
   }
   const on = !devOpen();
   devEl.style.display = on ? 'block' : 'none';
+  if (!on) {
+    // Closing the panel cancels the arena click modes
+    DEV.dummySpawn = false;
+    DEV.dummyRemove = false;
+  }
   if (on) {
     if (LP) {
       $('dev-gold').value = LP.gold;
@@ -559,6 +687,7 @@ function devToggle() {
     if (wave) {
       $('dev-wave').value = Math.min(TOTAL_WAVES, wave + 1);
     }
+    devTabsShow();
     devSync();
   }
 }

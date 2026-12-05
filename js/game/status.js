@@ -73,6 +73,19 @@ function moveSlow(e) {
   }
   return Math.min(g, k) * m;
 }
+// Class modifiers of the slows a player suffers: fn(pl, factor) -> factor, where factor is the movement multiplier (< 1 = slowed).
+const SLOW_RESISTS = [];
+function defSlowResist(resist) {
+  SLOW_RESISTS.push(resist);
+}
+// Movement multiplier player pl really moves at, once every class slow modifier has changed `factor`.
+function slowResisted(pl, factor) {
+  let resisted = factor;
+  for (const resist of SLOW_RESISTS) {
+    resisted = resist(pl, resisted);
+  }
+  return resisted;
+}
 // Whether anything is slowing e right now.
 function isSlowed(e) {
   if (e.slow > 0 || e.slow2 > 0) {
@@ -89,8 +102,8 @@ function isSlowed(e) {
   }
   return false;
 }
-// A cleanse: breaks every root (unless roots is false) and removes every slow on a unit; true if there was any.
-function clearHolds(e, roots = true) {
+// A cleanse: breaks every root (unless roots is false) and removes every slow (unless slows is false) on a unit; true if there was any.
+function clearHolds(e, roots = true, slows = true) {
   let had = false;
   if (roots && e._rt > 0) {
     had = true;
@@ -100,6 +113,9 @@ function clearHolds(e, roots = true) {
         r.t = 0;
       }
     }
+  }
+  if (!slows) {
+    return had;
   }
   for (const k of ['slow', 'slow2']) {
     if (e[k] > 0) {

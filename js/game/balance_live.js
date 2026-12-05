@@ -120,7 +120,7 @@ function balanceWriteAbility(w, skillIndex, column, value) {
 
 // Moves a living player from the old class base stats to the new ones, keeping items and other bonuses.
 function balanceShiftPlayer(pl, before, after, dashDelta) {
-  const levelGains = pl.lvl - 1 + (ARENA.on ? ARENA_LV : 0);
+  const levelGains = classLevelGains(pl);
   const shifted = (current, base, perLevel) => {
     const delta = after[base] - before[base] + (perLevel ? levelGains * (after[perLevel] - before[perLevel]) : 0);
     return round4(current + delta);

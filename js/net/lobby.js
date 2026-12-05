@@ -259,7 +259,7 @@
         tl('lobby.fire_mage_slow_powerful_fireball_that'),
         [
           [tl('skill.fireball'), tl('lobby.large_fireball_toward_the_cursor_that')],
-          [tl('skill.fire_nova'), tl('lobby.channel_without_moving_and_cast_several')],
+          [tl('skill.conflagrate'), tl('lobby.instant_click_on_a_burning_enemy')],
           [tl('skill.flaming_feet'), tl('lobby.toggles_on_and_off_you_gain')],
         ],
       ],

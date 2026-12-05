@@ -275,7 +275,7 @@ function waveShot(damage, balanceRow) {
   });
   SFX.coldwave();
 }
-// Cold wave impact: damages and roots everything in radius; chillIn reads root back (halved in the arena).
+// Cold wave impact: damages and roots everything in radius; chillIn reads the root back.
 function waveBoom(f) {
   const balanceRow = f.c;
   const { x, z } = f.m.position;
@@ -582,7 +582,7 @@ defStatus({
 defClass(10, { attack: iceAttack, attackCost: () => iceCost(), busy: () => P.cube > 0, noDash: () => P.cube > 0 });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(10, {
-  tips: ({ ICE, ARENA_SETTINGS, D, sk }) => [
+  tips: ({ ICE, D, sk }) => [
     [
       tl('skill.cold_wave'),
       tl('skill.fires_projectiles_one_every_s_each', [
@@ -593,7 +593,6 @@ defClass(10, {
         nr(D(ICE.wave.damage, ICE.wave.ap) * sk),
         apTxt(ICE.wave.ap * sk),
         rt(ICE.wave.root),
-        nr(ARENA_SETTINGS.controls * 100),
         ICE.chill.dur,
         nr((1 - ICE.chill.slow) * 100),
       ]),
@@ -637,6 +636,8 @@ defClass(10, {
 });
 defClass(10, { atkMul: () => ICE.ball.dm });
 defClass(10, { weaponName: 'levelup.ice_staff' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(10, { basicAp: () => ICE.ball.ap });
 
 // Aim preview: the wave is a line that keeps firing, the blizzard is a ground circle. Returns null for the cube.
 function iceAimSpec(skillIndex) {

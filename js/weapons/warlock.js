@@ -28,7 +28,7 @@ function warlockHeal(player, amount, source) {
   if (player.down || player.gone) {
     return 0;
   }
-  return tmHeal(player, amount * arHeal(), source, player);
+  return tmHeal(player, amount, source, player);
 }
 const BLOOD = 0xc01020;
 const BLOOD_LIGHT = 0xff4050;
@@ -1637,7 +1637,7 @@ defStatus({
 defClass(14, { attack: warlockAttack, busy: () => !!P.wj, noDash: () => !!P.wj });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(14, {
-  tips: ({ WARLOCK, ARENA_SETTINGS, sk }) => [
+  tips: ({ WARLOCK, sk }) => [
     [
       tl('skill.blood_ball'),
       tl('skill.thick_blood_ball_toward_the_cursor', [
@@ -1659,8 +1659,8 @@ defClass(14, {
         nr((WARLOCK.detonate.damage + (P.ap || 0) * WARLOCK.detonate.ap) * sk),
         apTxt(WARLOCK.detonate.ap * sk),
         nr(WARLOCK.detonate.extra * 100),
-        nr(WARLOCK.healMark * 100 * arHeal()),
-        nr(WARLOCK.clot.health * 100 * arHeal()),
+        nr(WARLOCK.healMark * 100),
+        nr(WARLOCK.clot.health * 100),
         rt(WARLOCK.clot.healDur),
         rt(WARLOCK.clot.dur),
         tl('skill.fear_leap'),
@@ -1675,7 +1675,6 @@ defClass(14, {
         apTxt(WARLOCK.jump.ap * sk),
         WARLOCK.jump.charges,
         rt(WARLOCK.jump.fear),
-        ARENA.on ? tl('skill.against_rival_orcs_s', [rt(WARLOCK.jump.fear * ARENA_SETTINGS.controls)]) : '',
         nr((1 - WARLOCK.jump.fearVel) * 100),
         rt(WARLOCK.jump.trailDur),
         WARLOCK.jump.trailCharges,
@@ -1695,6 +1694,8 @@ defClass(14, {
     ]),
 });
 defClass(14, { weaponName: 'levelup.warlock_s_book' });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(14, { basicAp: () => WARLOCK.orb.ap });
 
 // Aim preview: the blood ball is a line, the jump is a thin line. Returns null for the curse detonation.
 function warlockAimSpec(skillIndex) {

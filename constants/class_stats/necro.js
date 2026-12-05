@@ -13,8 +13,8 @@ defClassBalance('necro', {
     525, // mana
     58, // health per level
     30, // mana per level
-    10, // AD per level
-    26, // AD
+    5.8, // AD per level
+    15.1, // AD
     4.15, // health regen
     7, // mana regen
     0.725, // health regen per level
@@ -42,10 +42,10 @@ defClassBalance('necro', {
 });
 
 const NECRO = {
-  passive: { strikes: 4, pct: 0.23, minExtra: 70, markDur: 7 },
-  bolt: { sp: 45, rng: 18.5, mp: 0.012 },
-  shield: { dur: 9, shield: [220, 275, 330, 385, 440], apShield: 0.7, low: 0.5, lowBonus: 0.5, r: 5, damage: [220, 264, 308, 352, 413], ap: 2, root: 1.5 },
-  skel: { amount: [1, 2, 3, 4, 5], hp: 120, dur: 8.7, damage: 85, ap: 1.6, iv: 1.6, seek: 19, spd: 1.3, size: 0.7375, rad: 0.875, reach: 0.6 },
-  hook: { sp: 12.9, rng: 35, w: 0.8, damage: [385, 440, 495, 550, 578], ap: 1.5, root: 4.5, boost: 1.52, boostBy: 0.4, leap: 0.4 },
+  passive: { strikes: 4, pct: 0.1334, minExtra: 40.6, markDur: 7 },
+  bolt: { sp: 45, rng: 18.5, mp: 0.012, ap: 0.6 },
+  shield: { dur: 9, shield: [134.2, 167.8, 201.3, 234.9, 268.4], apShield: 0.427, low: 0.5, lowBonus: 0.5, r: 5, damage: [127.6, 153.1, 178.6, 204.2, 239.5], ap: 1.16, root: 1.05 },
+  skel: { amount: [1, 2, 3, 4, 5], hp: 120, dur: 8.7, damage: 49.3, ap: 0.928, iv: 1.6, seek: 19, spd: 1.3, size: 0.7375, rad: 0.875, reach: 0.6 },
+  hook: { sp: 12.9, rng: 35, w: 0.8, damage: [223.3, 255.2, 287.1, 319, 335.2], ap: 0.87, root: 3.15, boost: 1.52, boostBy: 0.4, leap: 0.4 },
 };
 defBalance('NECRO', NECRO, ['shield', 'skel', 'hook']);

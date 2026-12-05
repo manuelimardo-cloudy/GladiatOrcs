@@ -13,8 +13,8 @@ defClassBalance('windblade', {
     200, // mana
     66, // health per level
     10, // mana per level
-    8.1, // AD per level
-    40, // AD
+    4.698, // AD per level
+    23.2, // AD
     4, // health regen
     8, // mana regen
     1.075, // health regen per level
@@ -44,11 +44,11 @@ defClassBalance('windblade', {
 const WINDBLADE = {
   combo: { dm: [1.1, 0.8, 1.35], window: 2.4, cooldown: 0.3, warning: 0.28 },
   cut: { range: 17.5, vel: 22.5, width: 0.45 },
-  bleed: { damage: 108, ap: 0.15, dur: 3, every: 0.5, healOrc: 0.38, healMonster: 0.15 },
+  bleed: { damage: 62.6, ap: 0.087, dur: 3, every: 0.5, healOrc: 0.38, healMonster: 0.15 },
   passive: { apVel: 0.0005, steal: 0.04, apSteal: 0.001, stealDur: 3 },
   deflect: { active: true, cooldown: 9, window: 0.22, rangeExtra: 0.4, dm: 1 },
-  clone: { dist: 12, vel: 60, width: 1.8, delay: 1, velClone: 95, damage1: [120, 148, 164, 175, 219], ap1: 0.2, damage2: [308, 353, 408, 458, 508], ap2: 0.55, slow: 0.8, slowDur: 2 },
+  clone: { dist: 12, vel: 60, width: 1.8, delay: 1, velClone: 95, damage1: [69.6, 85.8, 95.1, 101.5, 127], ap1: 0.116, damage2: [178.6, 204.7, 236.6, 265.6, 294.6], ap2: 0.319, slow: 0.8, slowDur: 2 },
   cuts: { dur: 6, attacks: 2, extra: [0.05, 0.08, 0.1, 0.13, 0.15], apExtra: 0.003 },
-  jump: { def: 7, max: 12, air: 1, radius: 5, damage: [148, 203, 258, 308, 359], ap: 1, cloneDamage: [55, 60.5, 71.5, 77, 88], cloneAp: 0.15, strikes: 4, apStrikes: 0.02, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 25 },
+  jump: { def: 7, max: 12, air: 1, radius: 5, damage: [85.8, 117.7, 149.6, 178.6, 208.2], ap: 1, cloneDamage: [31.9, 35.1, 41.5, 44.7, 51], cloneAp: 0.15, strikes: 4, apStrikes: 0.0345, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 25 },
 };
 defBalance('WINDBLADE', WINDBLADE, ['clone', 'cuts', 'jump']);

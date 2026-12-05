@@ -1,7 +1,7 @@
 // en texts of the alchemy class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
  "skill.throws_a_potion_at_the_cursor": "Potion at the cursor (max {0}): healing smoke of radius {1} for {2} s. Heals you and allies <b>{4}%</b> max health{5} every {6} s.",
- "skill.throws_a_potion_at_the_cursor_2": "Potion at the cursor (max {0}): stuns <b>{1} s</b> in radius {2} and deals <b>{3}</b>{4} damage. Applies {6} passive charges.",
+ "skill.throws_a_potion_at_the_cursor_2": "Potion at the cursor (max {0}): stuns <b>{1} s</b> in radius {2} and deals <b>{3}</b>{4} damage. Applies {5} passive charges.",
  "skill.throws_a_potion_at_the_cursor_3": "Potion at the cursor (max {0}): for <b>{5} s</b>, you and allies in radius {1} get −<b>{2}%</b> damage taken, +<b>{3}%</b> attack speed, +<b>{4}%</b> attack damage, +<b>{8}%</b>{9} movement speed and a <b>{6}</b>{7} shield. Does not stack.",
  "levelup.alchemy_potions": "Alchemy Potions",
  "levelup.throws_a_potion_that_flies_slowly": "Slow potion to the cursor ({0} to {1}) that explodes in radius {2}.<br>Passive: each hit slows {3}% for {4} s (stacks). Stun Potion applies {5} charges.",

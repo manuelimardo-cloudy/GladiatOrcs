@@ -1,6 +1,6 @@
 // es texts of the ice class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
- "skill.fires_projectiles_one_every_s_each": "{0} proyectiles (uno cada {1} s, alcance {2}) que explotan en radio {3}: <b>{4}</b>{5} de daño e inmovilizan {6} s; luego enfrían {8} s (−{9}% velocidad).",
+ "skill.fires_projectiles_one_every_s_each": "{0} proyectiles (uno cada {1} s, alcance {2}) que explotan en radio {3}: <b>{4}</b>{5} de daño e inmovilizan {6} s; luego enfrían {7} s (−{8}% velocidad).",
  "skill.storm_at_the_cursor_max_with": "Tormenta (máx. {0}, radio {1}, {2} s): <b>{3}</b>{4} de daño/s, ralentiza {5}% y enfría {6} s.",
  "skill.for_s_you_are_invulnerable_and": "Invulnerable e inapuntable {0} s, sin poder actuar; podés salir a los {1} s. Al entrar y salir, nova de radio {2} que enfría {3} s. Recuperás hasta {4}% del maná máx.",
  "levelup.ice_staff": "Báculo de mago de hielo",

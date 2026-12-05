@@ -331,7 +331,7 @@ function itemTick(dt) {
 const baseManaRegen = (pl) => (pl.mpBase || 0) + (pl.mpR || 0);
 const manaRegen = (pl) => baseManaRegen(pl) * (1 + (pl.brMpK || 0) + (pl.prMp || 0));
 // Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
-const stanceRegen = (pl) => (pl.dstT > 0 ? pl.dstH * arHeal() : 0),
+const stanceRegen = (pl) => (pl.dstT > 0 ? pl.dstH : 0),
   potionRegen = (pl, k) => (pl.regs || []).reduce((a, r) => a + (r[k] || 0), 0);
 // [source label, health per second] for each regen source.
 const hpRegenParts = (pl) => [

@@ -312,8 +312,8 @@ function totemStacksTick(dt) {
 const fireTotemDmg = (c, em) => abilityDmg(c.damage, c.ap) * (em ? 1 + c.empowered.damage : 1);
 const fireTotemRate = (c, em) => c.every / (em ? 1 + c.empowered.speed : 1);
 const healTotemRate = (c, em, pl, ow = P) =>
-  (pl.max * c.heal + apAdd(c.apHeal, ow)) * arHeal() * (em ? 1 + c.empowered.boost : 1);
-const healTotemNova = (m) => (m.novaHeal + apAdd(m.apNova)) * arHeal();
+  (pl.max * c.heal + apAdd(c.apHeal, ow)) * (em ? 1 + c.empowered.boost : 1);
+const healTotemNova = (m) => m.novaHeal + apAdd(m.apNova);
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
 function totemFury(t) {
   const m = t.c.empowered,
@@ -501,7 +501,7 @@ const furyTip = (c, text) =>
   ]);
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1, {
-  tips: ({ TOTEMS, ARENA_SETTINGS, D, f, apx }) => [
+  tips: ({ TOTEMS, D, f, apx }) => [
     [
       tl('skill.fire_totem'),
       tl('skill.lasts_s_fires_a_projectile_every', [
@@ -531,15 +531,15 @@ defClass(1, {
       tl('skill.healing_totem'),
       tl('skill.lasts_s_heals_of_max_health', [
         rt(TOTEMS.healer.dur),
-        f(100 * TOTEMS.healer.heal * arHeal()),
-        apx(TOTEMS.healer.apHeal, arHeal()),
+        f(100 * TOTEMS.healer.heal),
+        apx(TOTEMS.healer.apHeal),
         f(TOTEMS.healer.radius),
         totemTip(TOTEMS.healer) +
           furyTip(
             TOTEMS.healer,
             tl('skill.empowered_healer', [
               f(healTotemNova(TOTEMS.healer.empowered)),
-              apTxt(TOTEMS.healer.empowered.apNova * arHeal()),
+              apTxt(TOTEMS.healer.empowered.apNova),
               f(TOTEMS.healer.empowered.novaRadius),
               nr(100 * TOTEMS.healer.empowered.boost),
             ])
@@ -551,15 +551,14 @@ defClass(1, {
       tl('skill.lasts_s_each_ally_in_radius', [
         rt(TOTEMS.stone.dur),
         f(TOTEMS.stone.radius),
-        f((TOTEMS.stone.shield + apAdd(TOTEMS.stone.apShield)) * arHeal()),
-        apTxt(TOTEMS.stone.apShield * arHeal()),
+        f(TOTEMS.stone.shield + apAdd(TOTEMS.stone.apShield)),
+        apTxt(TOTEMS.stone.apShield),
         totemTip(TOTEMS.stone) +
           furyTip(
             TOTEMS.stone,
             tl('skill.empowered_stone', [
               f(TOTEMS.stone.empowered.novaRadius),
               rt(TOTEMS.stone.empowered.stun),
-              ARENA.on ? tl('skill.against_players_lasts', [nr(ARENA_SETTINGS.controls * 100)]) : '',
               nr(D(TOTEMS.stone.empowered.damage, TOTEMS.stone.empowered.ap)),
               apTxt(TOTEMS.stone.empowered.ap),
             ])
@@ -657,7 +656,7 @@ defBuffs(9, (L, s, f1) => {
   if (P.inStone) {
     const t = P.inStone,
       c = t.c || nv(TOTEMS.stone, 2, t.ow || P),
-      rate = ((c.shield + apAdd(c.apShield, t.ow || P)) * arHeal() * TS) / (t.life_total || c.dur * TS);
+      rate = ((c.shield + apAdd(c.apShield, t.ow || P)) * TS) / (t.life_total || c.dur * TS);
     L.push({
       id: 'ts',
       ic: '🪨',

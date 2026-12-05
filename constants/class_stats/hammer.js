@@ -13,8 +13,8 @@ defClassBalance('hammer', {
     400, // mana
     49.5, // health per level
     40, // mana per level
-    23, // AD per level
-    100, // AD
+    13.3, // AD per level
+    58, // AD
     5.05, // health regen
     6, // mana regen
     1.76, // health regen per level
@@ -42,11 +42,11 @@ defClassBalance('hammer', {
 });
 
 const HAMMER = {
-  passive: { damage: 12 },
-  stomp: { r: 3.5, stun: 1.9, damage: [115, 125, 135, 150, 160], ap: 0.5 },
-  mace: { arc: 180, r: 4, damage: [100, 115, 135, 150, 180], ap: 0.9, slow: 0.4, dur: 2, knockback: 7, stunWall: 2.2,
+  passive: { damage: 6.96 },
+  stomp: { r: 3.5, stun: 1.33, damage: [66.7, 72.5, 78.3, 87, 92.8], ap: 0.5 },
+  mace: { arc: 180, r: 4, damage: [58, 66.7, 78.3, 87, 104.4], ap: 0.9, slow: 0.4, dur: 2, knockback: 7, stunWall: 1.54,
     ms: [0.20, 0.25, 0.30, 0.35, 0.40], msDur: [1.3, 1.4, 1.5, 1.6, 1.7] },
-  rupture: { len: [7, 9, 11, 13, 15], r: 1.2, damage: [88, 110, 143, 176, 220], ap: 0.9, wall: 3, from: 1.1, thick: 0.45, stun: 0.15, ms: 0.1, msDur: 2,
+  rupture: { len: [7, 9, 11, 13, 15], r: 1.2, damage: [51, 63.8, 82.9, 102.1, 127.6], ap: 0.9, wall: 3, from: 1.1, thick: 0.45, stun: 0.105, ms: 0.1, msDur: 2,
     breakMs: [0.20, 0.25, 0.30, 0.35, 0.40], breakMsDur: [1.3, 1.4, 1.5, 1.6, 1.7], breakStacks: 2 },
 };
 defBalance('HAMMER', HAMMER);

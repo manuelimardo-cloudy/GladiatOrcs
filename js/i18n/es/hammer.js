@@ -1,7 +1,7 @@
 // es texts of the hammer class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
  "skill.stuns_enemies_in_radius_around_you": "Aturde <b>{0} s</b> en radio {1} y hace <b>{2}</b>{3} de daño.",
- "skill.strikes_in_toward_the_cursor_range": "Golpe en {0}° (alcance {1}): <b>{2}</b>{3} de daño, ralentiza {4}% por {5} s y empuja {6}. Contra una pared aturde <b>{7} s</b>. Si no estrellás a nadie, +<b>{9}%</b> de velocidad por {10} s.",
+ "skill.strikes_in_toward_the_cursor_range": "Golpe en {0}° (alcance {1}): <b>{2}</b>{3} de daño, ralentiza {4}% por {5} s y empuja {6}. Contra una pared aturde <b>{7} s</b>. Si no estrellás a nadie, +<b>{8}%</b> de velocidad por {9} s.",
  "skill.strikes_in_a_straight_line_toward": "Línea (largo {0}, {1} a cada lado): <b>{2}</b>{3} de daño, aturde <b>{6} s</b>, rompe escudos y deja un muro de {5} s que frena enemigos. Si daña a un orco: +1 stamina y +{7}% de velocidad ({8} s). Por escudo roto: <b>{9}</b> cargas y +<b>{10}%</b> de velocidad (<b>{11} s</b>).",
  "levelup.two_handed_hammer": "Martillo a dos manos",
  "buff.mace_momentum": "Impulso de mazo",

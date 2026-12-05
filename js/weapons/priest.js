@@ -63,11 +63,9 @@ const priestBounceDmg = (chargeProgress) => {
 };
 const priestShieldVal = (chargeProgress) => {
   const balanceRow = nv(PRIEST.shield, 1);
-  return (
-    priestDmg(
-      prLerp(balanceRow.shield, balanceRow.shieldMax, chargeProgress),
-      prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress)
-    ) * arHeal()
+  return priestDmg(
+    prLerp(balanceRow.shield, balanceRow.shieldMax, chargeProgress),
+    prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress)
   );
 };
 const priestNovaDmg = () => {
@@ -80,11 +78,11 @@ const priestSlowLost = () => {
 };
 const priestHeal = () => {
   const balanceRow = nv(PRIEST.nova, 2);
-  return priestDmg(balanceRow.heal, balanceRow.apHeal) * arHeal();
+  return priestDmg(balanceRow.heal, balanceRow.apHeal);
 };
 const priestSmallHeal = () => {
   const smallRow = nv(PRIEST.nova, 2).small;
-  return priestDmg(smallRow.heal, smallRow.apHeal) * arHeal();
+  return priestDmg(smallRow.heal, smallRow.apHeal);
 };
 // Holy Orb empowerment per rival orc caught by the silence nova: damage fraction and flat damage (grow with Holy Novas).
 const priestEmpPct = () => nv(PRIEST.nova, 2).empower.damage;
@@ -101,9 +99,9 @@ const priestEmpowered = (pl) => pl.prEmpT > 0 || !!(pl.chg && pl.chg.emp);
 const priestEmpShield = (pl = P) => nv(PRIEST.nova, 2, pl).empower.shield;
 const priestEmpShieldBonus = () => {
   const empowerRow = priestEmpShield();
-  return priestDmg(empowerRow.bonus, empowerRow.ap) * arHeal();
+  return priestDmg(empowerRow.bonus, empowerRow.ap);
 };
-const priestEmpHpShare = () => priestEmpShield().hpRegen * arHeal();
+const priestEmpHpShare = () => priestEmpShield().hpRegen;
 // Damage multiplier of whatever enemy e deals: reduced while it carries the Consecrate mark.
 const consDmg = (e) => {
   if (e && e.consT > 0) {
@@ -853,7 +851,7 @@ function priestOrbText() {
     apTxt(orbRow.apBounce * skillMult),
     prDec(novaRow.radius),
     nr(priestHeal()),
-    apTxt(novaRow.apHeal * skillMult * arHeal()),
+    apTxt(novaRow.apHeal * skillMult),
     nr(priestNovaDmg()),
     apTxt(novaRow.apDamage * skillMult),
   ]);
@@ -863,7 +861,7 @@ function priestShieldText() {
   const shieldRow = nv(PRIEST.shield, 1);
   const novaRow = nv(PRIEST.nova, 2);
   const smallRow = novaRow.small;
-  const healMult = skillDmgMult() * arHeal();
+  const healMult = skillDmgMult();
   const empowerRow = priestEmpShield();
   return tl('skill.priest_shield_desc', [
     rt(PRIEST.charge.max),
@@ -883,7 +881,6 @@ function priestShieldText() {
     apTxt(empowerRow.ap * healMult),
     prDec(empowerRow.radius),
     rt(empowerRow.fear),
-    ARENA.on ? tl('skill.against_rival_orcs_s', [rt(empowerRow.fear * ARENA_SETTINGS.controls)]) : '',
     prPct(1 - empowerRow.fearVel),
     prPct(priestEmpHpShare()),
     prPct(empowerRow.mpRegen),
@@ -895,7 +892,7 @@ function priestNovaText() {
   const novaRow = nv(PRIEST.nova, 2);
   const smallRow = novaRow.small;
   const empowerRow = novaRow.empower;
-  const healMult = skillDmgMult() * arHeal();
+  const healMult = skillDmgMult();
   return tl('skill.priest_nova_desc', [
     novaRow.range,
     prDec(novaRow.radius),
@@ -905,7 +902,6 @@ function priestNovaText() {
     prPct(novaRow.slowMax),
     rt(novaRow.slowDur),
     rt(novaRow.silence),
-    ARENA.on ? tl('skill.against_rival_orcs_s', [rt(novaRow.silence * ARENA_SETTINGS.controls)]) : '',
     nr(priestHeal()),
     apTxt(novaRow.apHeal * healMult),
     smallRow.count,
@@ -1662,6 +1658,8 @@ defClass(PRIEST_WEAPON, {
   ],
 });
 defClass(PRIEST_WEAPON, { basicTip: () => priestBasicText() });
+// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
+defClass(PRIEST_WEAPON, { basicAp: () => PRIEST.basic.ap });
 defClass(PRIEST_WEAPON, { weaponName: 'levelup.priest_staff' });
 
 // Aim preview: skills 1 and 2 charge on press (own preview, see charge.js; flags drive the touch drag); nova is a ground circle.

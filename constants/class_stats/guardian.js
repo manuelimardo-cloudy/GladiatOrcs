@@ -13,8 +13,8 @@ defClassBalance('guardian', {
     440, // mana
     88, // health per level
     77, // mana per level
-    13.95, // AD per level
-    15, // AD
+    8.091, // AD per level
+    8.7, // AD
     5.45, // health regen
     5, // mana regen
     1.05, // health regen per level
@@ -42,12 +42,12 @@ defClassBalance('guardian', {
 });
 
 const SHIELD_BASH = {
-  healthMax: [0.18, 0.23, 0.26, 0.30, 0.34],
-  damage: [22, 24.75, 27.5, 33, 38.5],
+  healthMax: [0.1044, 0.1334, 0.1508, 0.174, 0.1972],
+  damage: [12.8, 14.4, 16, 19.1, 22.3],
   ap: 0.5,
   arc: 180,
-  stun: 1.9,
-  wall: 4.5,
+  stun: 1.33,
+  wall: 3.15,
   knockback: 3.5,
   dash: 4.5,
   dashVel: 27,
@@ -73,12 +73,12 @@ const GCIR = {
 defBalance('GCIR', GCIR);
 const DSTANCE = {
   dur: 13,
-  regen: [27.5, 30.8, 32.65, 33.45, 40.1],
+  regen: [16.8, 18.8, 19.9, 20.4, 24.5],
   apHeal: 0,
   manaRegen: [16, 16, 16, 18, 25],
   cut: { melee: 0.40, proj: 0.7, skill: 0.3 },
   hitMana: [2, 3, 4, 5, 6],
-  hitHeal: [3, 4, 5, 6, 7],
+  hitHeal: [1.83, 2.44, 3.05, 3.66, 4.27],
   hitRadius: 7,
   maxHit: 0.25,
 };
@@ -89,7 +89,7 @@ const TEMPLE_LINK = {
   linger: 5,
   maxLinks: 5,
   manaRegen: 8,
-  hpRegen: 6.5,
+  hpRegen: 3.965,
   damageCut: 0.03,
   ccResist: 0.15,
 };

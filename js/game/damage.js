@@ -107,7 +107,7 @@ function hurt(e, d, isDot = false, canCrit = true) {
     d *= NPC_ABILITIES.bruteFury.damageReceived;
   }
   d *= outMult(P, e, isDot);
-  if (e.t.crate) {
+  if (e.t.crate && !e.t.dummy) {
     d = crateDamage(e, isDot);
     if (d <= 0) {
       return;
@@ -122,6 +122,10 @@ function hurt(e, d, isDot = false, canCrit = true) {
     tmDmg(a);
   }
   e.hp -= d;
+  if (e.t.dummy) {
+    e.hp = e.max;
+    dummyRecordHit(e, d);
+  }
   if (crit) {
     V_('crit', e.g.position.x, e.g.position.z);
   }
@@ -131,7 +135,10 @@ function hurt(e, d, isDot = false, canCrit = true) {
   if (vampOf(P) > 0 && !e.t.crate && !P.down) {
     tmHeal(P, d * vampOf(P), 'p');
   }
-  e.fl = 0.1;
+  e.fl = silentHurtSound ? BURN_HIT_FLASH : 0.1;
+  if (silentHurtSound) {
+    burst(e.g.position, 0xff7a20, 4);
+  }
   if (!isDot) {
     burst(e.g.position, 0xffd070, 3);
     if (hk) {
@@ -143,7 +150,7 @@ function hurt(e, d, isDot = false, canCrit = true) {
   let popColor = '#fff';
   let popKind = '';
   if (isDot) {
-    popColor = '#8be04a';
+    popColor = silentHurtSound ? '#ff8a30' : '#8be04a';
     popKind = 'dot';
   } else if (crit) {
     popColor = '#ffd24a';
@@ -192,13 +199,26 @@ function breakShields() {
   V_('absorb', pid(), 1);
   pop(P.p, lk('fx.shield_broken'), '#ffe040');
 }
+const BURN_HIT_FLASH = 0.22; // seconds of hit flash on a burn tick (longer than a normal hit so it reads between ticks)
+let silentHurtSound = false; // true while a burn tick is applied: the burning loop is its only sound (the hit flash and sparks still play)
+// Runs applyDamage with the hurt grunt muted (used by Firestarter burn ticks).
+function withSilentHurt(applyDamage) {
+  silentHurtSound = true;
+  try {
+    applyDamage();
+  } finally {
+    silentHurtSound = false;
+  }
+}
 // Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. Physical damage is reduced by armor, magic by magic resist.
 function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
   }
   onHurtMods(kind);
-  SFX.hurt();
+  if (!silentHurtSound) {
+    SFX.hurt();
+  }
   const resist = (isPhysical ? P.armor : P.mr) || 0;
   d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + resist)) * inMult(kind);
   d = absorbDamage(d);
@@ -210,7 +230,10 @@ function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
   }
   tmOf(P).taken += Math.min(d, Math.max(0, P.hp));
   P.hp -= d;
-  P.hit = 0.15;
+  P.hit = silentHurtSound ? BURN_HIT_FLASH : 0.15;
+  if (silentHurtSound) {
+    burst(P.p, 0xff7a20, 4);
+  }
   V_('hurt', pid());
   pop(P.p, Math.round(d), '#ff5a4a');
   if (P.hp <= 0) {
@@ -318,5 +341,55 @@ function whirlTick(dt) {
   }
   if (w.n <= 0) {
     P.wh = null;
+  }
+}
+// Seconds without damage after which a training dummy's combo ends.
+const DUMMY_COMBO_WINDOW = 1.5;
+// Training dummy: records damage d as the last hit and adds it to the running combo.
+function dummyRecordHit(dummy, damage) {
+  dummy.lastHit = damage;
+  dummy.combo = (dummy.combo || 0) + damage;
+  dummy.comboTimer = DUMMY_COMBO_WINDOW;
+}
+// Training dummy: ticks the combo timer and shows the last hit and "COMBO: n" above the dummy.
+function dummyReadoutTick(dummy, dt) {
+  if (dummy.comboTimer > 0) {
+    dummy.comboTimer -= dt;
+    if (dummy.comboTimer <= 0) {
+      dummy.combo = 0;
+    }
+  }
+  if (!dummy.lastHit) {
+    return;
+  }
+  if (!dummy.readout) {
+    const readout = document.createElement('div');
+    readout.className = 'dummy-readout';
+    readout.innerHTML = '<div class="dummy-hit"></div><div class="dummy-combo"></div>';
+    document.body.appendChild(readout);
+    dummy.readout = readout;
+  }
+  const readout = dummy.readout;
+  readout.children[0].textContent = '-' + Math.round(dummy.lastHit);
+  const isComboActive = dummy.combo > 0;
+  readout.children[1].textContent = isComboActive ? tl('dummy.combo', [Math.round(dummy.combo)]) : '';
+}
+// Training dummy: pins its readout above the dummy using the final camera of this frame.
+function dummyReadoutPlace(dummy) {
+  if (!dummy.readout || dummy.dead) {
+    return;
+  }
+  cam.updateMatrixWorld();
+  const point = dummy.g.position.clone();
+  point.y += 2.6 * dummy.t.s;
+  point.project(cam);
+  dummy.readout.style.left = ((point.x + 1) / 2) * innerWidth + 'px';
+  dummy.readout.style.top = ((1 - point.y) / 2) * innerHeight + 'px';
+}
+// Training dummy: removes its on-screen readout.
+function dummyReadoutRemove(dummy) {
+  if (dummy.readout) {
+    dummy.readout.remove();
+    dummy.readout = null;
   }
 }

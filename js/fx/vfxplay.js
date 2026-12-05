@@ -899,6 +899,10 @@ const VX = {
       decal('scorch', x, z, r * 0.5, 0x180c04, { life: 1.6, alpha: 0.55 });
     }
   },
+  // Basic fireball that hit no enemy: plays the fire-extinguish sound.
+  firefizzle() {
+    SFX.firefizzle();
+  },
   nova(x, z, r) {
     decal('wave', x, z, r * 1.1, 0xffb040, { from: 0.1, life: 0.4, alpha: 1 });
     for (let i = 0; i < 40; i++) {
@@ -1288,7 +1292,7 @@ function buffBits(pl) {
 const enemyBits = (e) =>
   (e.stun > 0 ? 1 : 0) | // stunned
   (e.pz && e.pz.length ? 2 : 0) | // poisoned
-  (e.slow > 0 || e.slow2 > 0 || e.slowH > 0 || e.slowB > 0 || e.slowD > 0 || e.slowW > 0 || e.slowF > 0 ? 4 : 0) | // slowed (any source)
+  (e.slow > 0 || e.slow2 > 0 || e.slowH > 0 || e.slowB > 0 || e.slowD > 0 || e.slowW > 0 || e.slowF > 0 || e.fireSlowT > 0 ? 4 : 0) | // slowed (any source)
   (e.dots && e.dots.length ? 8 : 0) | // DoT/bleeding
   (e.chill > 0 || e.iceT > 0 ? 16 : 0) | // chilled
   (e.chillIn > 0 ? 32 : 0) | // frozen-in
@@ -1308,7 +1312,8 @@ const enemyBits = (e) =>
   (e.mudSlow > 0 ? 4 : 0) | // slowed (mud)
   ((e.pvp ? e._sil : e.sil) > 0 ? PR_SIL_BIT : 0) | // silenced
   (e.consT > 0 ? PR_CONS_BIT : 0) | // priest consecrated mark
-  (priestCharged(e) ? PR_CHARGE_BIT : 0); // priest hit target (prHitE)
+  (priestCharged(e) ? PR_CHARGE_BIT : 0) | // priest hit target (prHitE)
+  (fireStacks(e) << FIRE_STACK_SHIFT); // fire mage Firestarter stacks, bits 29-30
 // True about `rate` times per second.
 const often = (rate, dt) => Math.random() < rate * dt;
 function orbit(p, c, n, r, y, sp, size) {

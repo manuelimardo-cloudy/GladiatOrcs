@@ -141,7 +141,10 @@ Si un pedido del usuario las contradice, avisá y cumplí la regla igualmente. U
    `js/audio/thorns_data.js`, para que funcione desde `file://`), regeneralo desde el `.ogg` final.
 5. Las diferencias de volumen entre sonidos se resuelven con la ganancia en el código (`sfx.js`), no
    cambiando el pico del archivo.
-6. Antes de commitear, verificá todos los `.ogg` de `audio/` con `ffmpeg -i <f> -af volumedetect -f null -`.
+6. Si el pedido trae un sonido por link o en cualquier otro formato (mp3, wav, m4a...), descargalo a un directorio temporal,
+   convertilo a `.ogg` cumpliendo las reglas 1-5 (nombre en snake_case inglés, pico −1,5 dBFS medido sobre el `.ogg`), copialo a `audio/`
+   y conectalo en `js/audio/sfx.js` (`SRECF` + `recSnd`, con fallback al sintetizado). El original nunca se commitea.
+7. Antes de commitear, verificá todos los `.ogg` de `audio/` con `ffmpeg -i <f> -af volumedetect -f null -`.
 
 ### Imágenes
 1. Formato: WebP (`.webp`), siempre en su mejor compresión. Prohibido `.png`, `.jpg`/`.jpeg`, `.gif`, `.bmp` en el repo
