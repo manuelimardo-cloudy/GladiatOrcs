@@ -8,13 +8,13 @@ defClassBalance('bow', {
     16, // range
     0.1, // extra move speed
     0.1, // extra attack speed
-    2, // dash bars
+    1, // dash bars
     500, // health
     500, // mana
     55, // health per level
     35, // mana per level
-    20.9, // AD per level
-    60.5, // AD
+    12.1, // AD per level
+    35.1, // AD
     7.7, // health regen
     1.2, // mana regen
     1.375, // health regen per level
@@ -34,8 +34,8 @@ defClassBalance('bow', {
       [4.6, 4.3, 4, 3.5, 3], // cooldown
       [60, 65, 70, 75, 80], // mana cost
     ],
-    ['Poisoned Arrows',
-      [35, 32.2, 29.4, 26.6, 22.8], // cooldown
+    ['Bear Trap',
+      [30, 29, 28, 24, 20], // cooldown
       [157, 180, 205, 225, 260], // mana cost
     ],
   ],
@@ -43,9 +43,15 @@ defClassBalance('bow', {
 
 const BOW = {
   arrow: { vel: 29, range: 20.3, slowDur: 5 },
-  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [562, 627, 710, 798, 924], ap: 6, manaExtra: 10 },
-  piercing: { damage: [300, 336, 380, 424, 495], ap: 3.2, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5 },
-  poison: { dur: [30, 32.4, 34.8, 37.2, 42], damageHit: [25.988, 29.15, 33, 36.85, 42.9], apHit: 0.3375, damageDot: [36.383, 40.7, 45.65, 51.5, 60], apDot: 0.4725,
-    dotDur: 3, frenzyInterval: 0.45, frenzyDur: 11.66667 },
+  rain: { def: 6, max: 12, radius: 4, dur: [3.75, 4.12, 4.5, 4.88, 5.44], damage: [140, 160, 180, 200, 220], ap: 3, manaExtra: 10 },
+  piercing: { damage: [100, 110, 120, 130, 140], ap: 1.5, cast: 0.5, vel: 57, range: [25, 26, 27, 28, 30], pillarMult: 0.5, backJump: 4, resistIgnore: 0.5 },
+  trap: { armDelay: 1, root: 2, duration: 20, radius: 1.1, focusStacks: 3, basicCdReduce: 1 },
+  passive: { attackSpeed: 0.1, dur: 4, maxStacks: 5 },
 };
 defBalance('BOW', BOW);
+const BOW_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD' },
+  s1: { type: 'AP', scaling: 'AD' },
+};
+defBalance('BOW_DAMAGE', BOW_DAMAGE);

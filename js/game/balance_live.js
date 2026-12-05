@@ -2,13 +2,16 @@
 // balance tables and to everything derived from them, mirrored to guests, and dropped when the room is left.
 // Loads before classes.js so the source values are copied before the per-level lists are unpacked.
 // A field path is ['stats', column], ['abilities', skillIndex, column] or ['tables', tableName, ...keys].
+// The pseudo id BAL_MONSTERS owns the monster and resistance tables and has no stats or abilities.
 const BAL_ABILITY_COOLDOWN = 1; // column of an abilities entry
 const BAL_ABILITY_MANA = 2; // column of an abilities entry
 const BAL_STAT_HITS = 1; // stats column that must stay above 0
+const BAL_MONSTERS = 'monsters';
+const BAL_DAMAGE_KINDS = ['AD', 'AP']; // the only text values that can be edited
 
 // Pristine copy of every class as written in constants/class_stats.
 const BAL_SOURCE = (() => {
-  const source = {};
+  const source = { [BAL_MONSTERS]: { block: null, tables: {} } };
   for (const [id, block] of Object.entries(CLASS_BALANCE)) {
     source[id] = { block: structuredClone(block), tables: {} };
   }
@@ -34,6 +37,9 @@ function balanceSourceValue(id, path) {
   const { block, tables } = BAL_SOURCE[id];
   const [section, ...keys] = path;
   let value;
+  if (section !== 'tables' && !block) {
+    return undefined;
+  }
   if (section === 'stats' && keys.length === 1) {
     value = block.stats;
   } else if (section === 'abilities' && keys.length === 2) {
@@ -52,7 +58,8 @@ function balanceSourceValue(id, path) {
     }
     value = value[key];
   }
-  const isEditable = typeof value === 'number' || typeof value === 'boolean' || isLevelValues(value);
+  const isScalar = typeof value === 'number' || typeof value === 'boolean' || BAL_DAMAGE_KINDS.includes(value);
+  const isEditable = isScalar || isLevelValues(value);
   return isEditable ? value : undefined;
 }
 
@@ -76,6 +83,9 @@ function balanceAccepts(id, path, value) {
   }
   if (typeof value !== typeof source) {
     return false;
+  }
+  if (typeof value === 'string') {
+    return BAL_DAMAGE_KINDS.includes(value);
   }
   if (typeof value === 'number') {
     const isHitRate = path[0] === 'stats' && path[1] === BAL_STAT_HITS;
@@ -120,7 +130,7 @@ function balanceWriteAbility(w, skillIndex, column, value) {
 
 // Moves a living player from the old class base stats to the new ones, keeping items and other bonuses.
 function balanceShiftPlayer(pl, before, after, dashDelta) {
-  const levelGains = pl.lvl - 1 + (ARENA.on ? ARENA_LV : 0);
+  const levelGains = classLevelGains(pl);
   const shifted = (current, base, perLevel) => {
     const delta = after[base] - before[base] + (perLevel ? levelGains * (after[perLevel] - before[perLevel]) : 0);
     return round4(current + delta);
@@ -163,7 +173,7 @@ function balanceWriteStat(w, column, value) {
 
 // Applies a value (already validated) to the live game and records or clears the edit.
 function balanceWrite(id, path, value) {
-  const w = classWire(id);
+  const w = id === BAL_MONSTERS ? null : classWire(id);
   const [section, ...keys] = path;
   if (section === 'stats') {
     balanceWriteStat(w, keys[0], value);
@@ -186,8 +196,11 @@ function balanceWrite(id, path, value) {
 
 // Player-facing name of a field, as an lk spec so every client reads it in its own language.
 function balanceFieldName(id, path) {
-  const w = classWire(id);
   const [section, ...keys] = path;
+  if (id === BAL_MONSTERS) {
+    return lk('balance.field', [lk('balance.monsters'), keys.join('.')]);
+  }
+  const w = classWire(id);
   const className = CLASSES[w][0];
   if (section === 'stats') {
     return lk('balance.field', [className, lk('balance.stat_' + keys[0])]);

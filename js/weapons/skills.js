@@ -151,8 +151,16 @@ function rejuvenateArrive(target) {
   }
   ring(p.x, p.z, 1.8, RJV);
 }
-const RTP = [];
-// Resolves pending Entangling Roots zones: when their cast time ends, roots and starts damage over time on enemies.
+const RTP = []; // Entangling Roots casts in progress
+const ROOT_FIELDS = []; // rooting zones left on the ground after a cast
+const ROOT_FIELD_LINGER = 0.1; // seconds the zone effects outlast the last frame a unit stood on it
+// Whether e is a living rival of the zone owner.
+function isRootFoe(zone, e) {
+  const isDead = withPS(zone.ow, 's0', () => e.dead);
+  const isAlly = e.pl && ally(zone.ow, e.pl);
+  return !isDead && !isAlly;
+}
+// Resolves pending Entangling Roots casts: roots the enemies inside and leaves a rooting zone behind.
 function rootsTick(dt) {
   for (let zoneIndex = RTP.length - 1; zoneIndex >= 0; zoneIndex--) {
     const zone = RTP[zoneIndex];
@@ -162,29 +170,92 @@ function rootsTick(dt) {
     }
     RTP.splice(zoneIndex, 1);
     const hitIds = [];
-    V_('roots', zone.tp.x, zone.tp.z, zone.r, 0.6);
+    const rooted = new Set();
+    V_('roots', zone.tp.x, zone.tp.z, zone.r, zone.dur / TS);
+    V_('rootField', zone.tp.x, zone.tp.z, zone.r, zone.dur / TS, PL.indexOf(zone.ow));
+    SFX.rootburst();
     for (const e of E) {
-      const isDead = withPS(zone.ow, 's0', () => e.dead);
-      const isAlly = e.pl && ally(zone.ow, e.pl);
-      if (isDead || isAlly || zone.tp.distanceTo(e.g.position) >= zone.r) {
+      if (!isRootFoe(zone, e) || zone.tp.distanceTo(e.g.position) >= zone.r) {
         continue;
       }
       e.root = Math.max(e.root || 0, zone.hold);
-      e.dots.push({ n: zone.n, iv: zone.iv, t: zone.iv, per: zone.per, ow: zone.ow, src: 's0' });
       burst(e.g.position, 0x7a5a2a, 6);
       rootEnemy(e, zone.hold);
+      rooted.add(e);
       hitIds.push(e.id);
     }
     if (hitIds.length) {
       SFX.rootgrab();
       druidAddFlow(zone.ow);
     }
+    ROOT_FIELDS.push({
+      ...zone,
+      rooted, // caught by the cast: no zone damage until their root ends
+      ticksLeft: zone.ticks,
+      nextTick: zone.interval,
+      gaveFlow: hitIds.length > 0,
+    });
     emit('roots', [hitIds, zone.hold]);
+  }
+}
+// Refreshes the slow and the healing / shield cut on e while it stands on the zone.
+function rootFieldTouch(zone, e) {
+  const linger = ROOT_FIELD_LINGER * TS;
+  const slowFactor = 1 - zone.slow;
+  const sustainFactor = 1 - zone.sustainCut;
+  e.rootFieldK = e.rootFieldT > 0 ? Math.min(e.rootFieldK, slowFactor) : slowFactor;
+  e.rootFieldT = linger;
+  e.rootWoundK = e.rootWoundT > 0 ? Math.min(e.rootWoundK, sustainFactor) : sustainFactor;
+  e.rootWoundT = linger;
+}
+// Per frame: applies each rooting zone to the rivals standing on it and deals its periodic damage.
+function rootFieldsTick(dt) {
+  for (let zoneIndex = ROOT_FIELDS.length - 1; zoneIndex >= 0; zoneIndex--) {
+    const zone = ROOT_FIELDS[zoneIndex];
+    for (const e of zone.rooted) {
+      if (!(e.root > 0)) {
+        zone.rooted.delete(e);
+      }
+    }
+    zone.nextTick -= dt;
+    const isDamageTick = zone.nextTick <= 0;
+    if (isDamageTick) {
+      zone.nextTick += zone.interval;
+      zone.ticksLeft--;
+    }
+    for (const e of E) {
+      if (!isRootFoe(zone, e) || zone.tp.distanceTo(e.g.position) >= zone.r) {
+        continue;
+      }
+      rootFieldTouch(zone, e);
+      if (!isDamageTick || zone.rooted.has(e)) {
+        continue;
+      }
+      withPS(zone.ow, 's0', () => hurt(e, zone.damage, true));
+      if (!zone.gaveFlow) {
+        zone.gaveFlow = true;
+        druidAddFlow(zone.ow);
+      }
+    }
+    if (zone.ticksLeft <= 0) {
+      ROOT_FIELDS.splice(zoneIndex, 1);
+    }
+  }
+}
+// Drops every pending cast and rooting zone (new arena round).
+function rootsReset() {
+  const hasStandingZones = ROOT_FIELDS.length > 0;
+  RTP.length = 0;
+  ROOT_FIELDS.length = 0;
+  // Skipped without zones: the boot reset runs before the network event queue exists.
+  if (hasStandingZones) {
+    V_('rootsClear');
   }
 }
 // Per-frame update of the roots zones and the Rejuvenecer visuals: flying seeds and orbiting motes (dt in game time).
 function rjTick(dt) {
   rootsTick(dt);
+  rootFieldsTick(dt);
   const seconds = dt / TS;
   for (let boltIndex = RJB.length - 1; boltIndex >= 0; boltIndex--) {
     const bolt = RJB[boltIndex];
@@ -280,6 +351,7 @@ function rjTick(dt) {
 // Druid passive (Nature's Song): two independent buffs on the druid (same duration and cap):
 //  - Power (violet/dark orange): +1 charge per heal or shield on an ally or self; each charge gives +bonus ability damage and healing.
 //  - Flow (light blue): +1 charge per ability that damages enemies; each charge regenerates mana per second.
+//    A basic attack on an enemy orc restarts the Flow timer without adding a charge.
 // Active Flow charges of pl (mana regeneration).
 const druidStacks = (pl) => (pl.dpT > 0 ? pl.dpS || 0 : 0);
 // Mana per second given by the Flow charges of pl.
@@ -295,6 +367,12 @@ function druidAddFlow(pl) {
   const balanceRow = DRUID.passive;
   pl.dpS = Math.min(balanceRow.max, druidStacks(pl) + 1);
   pl.dpT = balanceRow.dur * TS;
+}
+// Restarts the Flow timer of pl without adding a charge; does nothing with no active charges.
+function druidRefreshFlow(pl) {
+  if (druidStacks(pl)) {
+    pl.dpT = DRUID.passive.dur * TS;
+  }
 }
 // Adds a Power charge to pl and restarts its timer.
 function druidAddPower(pl) {
@@ -390,11 +468,20 @@ function druidAura(pl, dt) {
     }
   }
 }
-// Total healing of one Rejuvenecer cast by pl (the arena reduction applies on each pulse). Shared with the tooltip.
+// Total healing of one Rejuvenate cast by pl. Shared with the tooltip.
 const rejTotal = (pl) => {
   const balanceRow = nv(DRUID.rejuvenate, 1, pl);
-  return (balanceRow.heal + apAdd(balanceRow.apHeal, pl)) * skillDmgMult() * druidBonus(pl);
+  return (balanceRow.heal + supportAdd(balanceRow.apHeal, 's1', pl)) * skillDmgMult() * druidBonus(pl);
 };
+// A Rejuvenate pulse on a low-health target cuts the remaining Rejuvenate cooldown of its caster.
+function rejuvenatePulseCooldown(target, caster) {
+  const balance = DRUID.rejuvenate;
+  const isLowHealth = target.hp < target.max * balance.lowHp;
+  if (!isLowHealth || !caster || caster.gone) {
+    return;
+  }
+  caster.cd[1] = Math.max(0, caster.cd[1] - balance.cdCut * TS);
+}
 // Casts skill number skillIndex (0 entangling roots, 1 rejuvenate, 2 stoneskin).
 function druidSkill(skillIndex) {
   const p = P.p;
@@ -402,10 +489,8 @@ function druidSkill(skillIndex) {
   if (skillIndex == 0) {
     const balanceRow = nv(DRUID.roots, 0);
     const radius = balanceRow.radius;
-    const pulses = balanceRow.pulses;
-    const pulseInterval = (balanceRow.dur * TS) / pulses;
     const holdTime = balanceRow.root * TS;
-    const damagePerPulse = (abilityDmg(balanceRow.damage, balanceRow.ap) * damageMult) / pulses;
+    const damagePerTick = abilityDmg(balanceRow.dps, balanceRow.apDps) * damageMult * balanceRow.tick;
     const { x: targetX, z: targetZ } = aimPoint(balanceRow.def, balanceRow.max);
     const targetPoint = V(targetX, 0, targetZ);
     V_('rootZone', targetX, targetZ, radius, balanceRow.cast, pid());
@@ -415,9 +500,12 @@ function druidSkill(skillIndex) {
       tp: targetPoint,
       r: radius,
       hold: holdTime,
-      n: pulses,
-      iv: pulseInterval,
-      per: damagePerPulse,
+      dur: balanceRow.dur * TS,
+      interval: balanceRow.tick * TS,
+      ticks: Math.round(balanceRow.dur / balanceRow.tick),
+      damage: damagePerTick,
+      slow: balanceRow.slow,
+      sustainCut: balanceRow.sustainCut,
       ow: P,
     });
   }
@@ -444,7 +532,7 @@ function druidSkill(skillIndex) {
   if (skillIndex == 2) {
     const balanceRow = nv(STONESKIN, 2);
     const target = allyAim();
-    const shieldHp = (balanceRow.shield + apAdd(balanceRow.apShield)) * damageMult * arHeal();
+    const shieldHp = (balanceRow.shield + supportAdd(balanceRow.apShield, 's2')) * damageMult * sustainMult(target);
     const duration = balanceRow.dur * TS;
     target.skin = {
       hp: shieldHp,
@@ -471,7 +559,8 @@ function skill(skillIndex) {
 function isSkillBlocked(skillIndex, classApi) {
   const isStateAllowed = state == 'play' || state == 'rest' || state == 'shop';
   const isOnCooldown = P.cd[skillIndex] > 0 && !(classApi.cdFree && classApi.cdFree(skillIndex));
-  if (paused || !isStateAllowed || isOnCooldown || P.down || P.chan) {
+  const isBlockedByChannel = P.chan && !(classApi.castInChannel && classApi.castInChannel(skillIndex));
+  if (paused || !isStateAllowed || isOnCooldown || P.down || isBlockedByChannel) {
     return true;
   }
   return chargeBlocks(skillIndex) || !!(classApi.busy && classApi.busy());
@@ -552,7 +641,10 @@ function skillCast(skillIndex) {
   } else if (poseKind) {
     P.cast = { k: poseKind, t: 0.38, d: 0.38 };
   }
-  SFX['w' + P.w + '_' + skillIndex]();
+  const castSound = SFX['w' + P.w + '_' + skillIndex]; // generic synth cast; classes with recorded sounds have none
+  if (castSound) {
+    castSound();
+  }
   V_('cast', pid(), P.w, skillIndex);
   classApi.skill(skillIndex);
 }
@@ -597,9 +689,32 @@ function fireNova(tx, tz, dmg, r = novaRadius(), onHit) {
   burst(V(tx, 1, tz), 0xff6a20, 8);
   SFX.fire();
 }
-classHooks({ end: druidEnd });
+classHooks({ end: druidEnd, reset: rootsReset });
+// Rooting zone: rootField* is its slow (a cleanse removes it); rootWound* is its healing / shield cut.
+defStatus({
+  fields: { rootFieldT: 0, rootFieldK: 1, rootWoundT: 0, rootWoundK: 1 },
+  timers: ['rootFieldT', 'rootWoundT'],
+  holds: ['rootFieldT'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.rootWoundT = 0;
+  },
+  slow: (e) => (e.rootFieldT > 0 ? e.rootFieldK : null),
+});
+defSustain((pl) => {
+  const proxy = pl.pvpE;
+  const isWounded = proxy && proxy.rootWoundT > 0;
+  return isWounded ? proxy.rootWoundK : 1;
+});
 defClass(3, { skill: druidSkill, pose: ['raise', 'shout', 'raise'] });
 defClass(3, {
+  // Basic hit on enemy: an enemy orc (arena player proxy, not a totem) restarts the druid's Flow timer.
+  onBasicHit: (enemy) => {
+    const isEnemyOrc = enemy.pvp && !enemy.t.crate;
+    if (isEnemyOrc) {
+      druidRefreshFlow(P);
+    }
+  },
   // Basic attack side effect: also launches a nature orb toward the facing direction.
   onSwing: () => {
     const balanceRow = DRUID.orb;
@@ -618,7 +733,7 @@ defClass(3, {
 });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(3, {
-  tips: ({ DRUID, STONESKIN, ARENA_SETTINGS, D, sk, sd, f }) => [
+  tips: ({ DRUID, STONESKIN, D, sk, sd, f }) => [
     [
       tl('skill.entangling_roots'),
       tl('skill.marks_an_area_on_the_ground', [
@@ -626,29 +741,32 @@ defClass(3, {
         DRUID.roots.max,
         f(DRUID.roots.cast),
         rt(DRUID.roots.root),
-        nr(ARENA_SETTINGS.controls * 100),
-        nr(D(DRUID.roots.damage, DRUID.roots.ap) * sd),
-        apTxt(DRUID.roots.ap * sd),
-        DRUID.roots.pulses,
         f(DRUID.roots.dur),
+        nr(DRUID.roots.slow * 100),
+        nr(D(DRUID.roots.dps, DRUID.roots.apDps) * sd),
+        apTxt(DRUID.roots.apDps * sd),
+        f(DRUID.roots.tick),
+        nr(DRUID.roots.sustainCut * 100),
       ]),
     ],
     [
       tl('skill.rejuvenate'),
       tl('skill.aim_the_cursor_at_an_ally', [
-        f(rejTotal(P) * arHeal()),
-        apTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P) * arHeal()),
+        f(rejTotal(P)),
+        supportTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P), 's1'),
         DRUID.rejuvenate.pulses,
         f(DRUID.rejuvenate.pulses / DRUID.rejuvenate.dur),
         f(DRUID.rejuvenate.dur),
+        nr(DRUID.rejuvenate.lowHp * 100),
+        f(DRUID.rejuvenate.cdCut),
       ]),
     ],
     [
       tl('skill.stoneskin'),
       tl('skill.stone_armor_on_the_ally_under', [
         rt(STONESKIN.dur),
-        f((STONESKIN.shield + apAdd(STONESKIN.apShield)) * sd * arHeal()),
-        apTxt(STONESKIN.apShield * sd * arHeal()),
+        f((STONESKIN.shield + supportAdd(STONESKIN.apShield, 's2')) * sd),
+        supportTxt(STONESKIN.apShield * sd, 's2'),
         rt(STONESKIN.warning),
         f(STONESKIN.r),
         nr(D(STONESKIN.damage, STONESKIN.ap) * sd),
@@ -670,6 +788,8 @@ defClass(3, {
 });
 defClass(3, { weaponName: 'levelup.druid_staff' });
 defClass(3, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(3, { damageStyle: DRUID_DAMAGE, basicAp: () => DRUID.basic.ap });
 
 // Aim preview: Entangling Roots is a ground circle; the others target an ally (self-cast when none is aimed).
 function druidAimSpec(skillIndex) {
@@ -719,9 +839,9 @@ defClass(3, {
 defBuffs(4, (L, s, f1) => {
   if (P.rjs && P.rjs.length) {
     const heals = P.rjs;
-    const remainingHeal = heals.reduce((sum, heal) => sum + heal.per * heal.n, 0) * arHeal();
+    const remainingHeal = heals.reduce((sum, heal) => sum + heal.per * heal.n, 0);
     const timeLeft = Math.max(...heals.map((heal) => (heal.n - 1) * heal.iv + heal.t));
-    const healPerPulse = heals.reduce((sum, heal) => sum + heal.per, 0) * arHeal();
+    const healPerPulse = heals.reduce((sum, heal) => sum + heal.per, 0);
     const pulsesPerSecond = TS / heals[0].iv;
     const isStacked = heals.length > 1;
     L.push({
@@ -786,4 +906,16 @@ defBuffs(5, (L, s, f1) => {
       ]),
     });
   }
+});
+// Debuff icon: reduced healing and shields from the rooting zone.
+defDebuff({
+  id: 'wound',
+  read: (proxy) => (proxy.rootWoundT > 0 ? [proxy.rootWoundT, 1 - proxy.rootWoundK] : null),
+  view: ([lost], formatSeconds, timeLeft) => ({
+    ic: '🥀',
+    n: tl('debuff.wound_name'),
+    v: '−' + nr(lost * 100) + '%',
+    c: '#80a050',
+    tip: tl('debuff.wound', [nr(lost * 100), formatSeconds(timeLeft)]),
+  }),
 });

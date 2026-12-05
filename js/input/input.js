@@ -4,7 +4,7 @@ const pl = new THREE.Plane(V(0, 1, 0), 0),
   rc = new THREE.Raycaster(),
   mv = new THREE.Vector2();
 function command(pl, type, d) {
-  if (REPLAY.on) {
+  if (REPLAY.on || (isSpectator() && pl === LP)) {
     return;
   }
   // The on-screen inventory is the spectated player's: don't act on your own with its slots.
@@ -171,8 +171,10 @@ addEventListener('keydown', (e) => {
     aimOff();
     return;
   }
-  if (k == 'p' || (k == 'escape' && !(state == 'shop' && !$('vendor').classList.contains('h')))) {
+  if (k == 'p') {
     pause();
+  } else if (k == 'escape' && !(state == 'shop' && !$('vendor').classList.contains('h'))) {
+    pause(true);
   }
   if (k == 'm') {
     mute = !mute;
@@ -190,7 +192,7 @@ addEventListener('keydown', (e) => {
     command(LP, 'taunt');
   }
   const n = '123'.indexOf(k);
-  if (n >= 0 && !(e.repeat && ((aimOk() && aimSpec(n)) || (LP && classBlocksKeyRepeat(LP.w, n)))) && !aimKey(n, 'k')) {
+  if (n >= 0 && !(e.repeat && ((aimOk(n) && aimSpec(n)) || (LP && classBlocksKeyRepeat(LP.w, n)))) && !aimKey(n, 'k')) {
     command(LP, 'skill', { i: n });
   }
   const u = k.length == 1 ? '456789'.indexOf(k) : -1;
@@ -228,7 +230,7 @@ addEventListener('keyup', (e) => {
   }
 });
 function localInput() {
-  if (!LP) {
+  if (!LP || isSpectator()) {
     return;
   }
   tcTick();

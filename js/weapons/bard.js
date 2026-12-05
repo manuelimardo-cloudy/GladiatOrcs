@@ -32,18 +32,20 @@ const SONG_COL = [0, 0x58ff8a, BARDDN, 0xff8a2a]; // main color per song kind
 const SONG_COL2 = [0, 0xd8ffb0, BARDDN2, 0xffd84a]; // accent color per song kind
 
 // --- Values shared by the code and the tooltips (acting player = P unless given) ---
-const bardDmg = (base, ap) => (base + apAdd(ap)) * skillDmgMult();
+const bardDmg = (base, ratio) => (base + scaleAdd(ratio, 's0')) * skillDmgMult();
+// Song heals and shields: base plus their scaling stat, with the skill damage multiplier.
+const bardSupport = (base, ratio) => (base + supportAdd(ratio, 's0')) * skillDmgMult();
 const bardWarDmg = () => {
   const warRow = nv(BARD.war, 0);
   return bardDmg(warRow.damage, warRow.ap);
 };
 const bardHealTot = () => {
   const healRow = nv(BARD.heal, 0);
-  return bardDmg(healRow.heal, healRow.ap) * arHeal();
+  return bardSupport(healRow.heal, healRow.ap);
 };
 const bardSongShield = () => {
   const healRow = nv(BARD.heal, 0);
-  return bardDmg(healRow.shield, healRow.apShield) * arHeal();
+  return bardSupport(healRow.shield, healRow.apShield);
 };
 const bardDanceK = () => {
   const danceRow = nv(BARD.dance, 0);
@@ -51,7 +53,7 @@ const bardDanceK = () => {
 };
 const bardLeapRed = (leapRow = nv(BARD.leap, 2)) => Math.min(0.9, leapRow.reduction + apAdd(leapRow.apReduction));
 // Health per second of one passive stack.
-const bardStackRegen = (pl = P) => (BARD.passive.regen + apAdd(BARD.passive.apRegen, pl)) * arHeal();
+const bardStackRegen = (pl = P) => BARD.passive.regen + supportAdd(BARD.passive.apRegen, 'p', pl);
 const bardStacks = (pl) => (pl.brPT > 0 ? pl.brPS | 0 : 0);
 // Share added to mana regeneration by a number of passive stacks.
 const bardStackMana = (n) => n * BARD.passive.manaRegen;
@@ -75,6 +77,9 @@ const bardCut = (pl) => (pl.brRedT > 0 ? pl.brRedK : 0);
 const bardVuln = (e) => (e.vulT > 0 ? 1 + e.vulK : 1);
 // Speed kept by a slowed player once the drums' crowd control resistance is applied.
 const bardResist = (pl, k) => (pl.brResT > 0 ? 1 - (1 - k) * (1 - pl.brResK) : k);
+defSlowResist(bardResist);
+// The drums' resistance also shortens stuns, roots, fears and silences.
+defCcResist((pl) => (pl.brResT > 0 ? pl.brResK : 0));
 // Untouchable and off the ground: the Windblade's leap and the Bard's.
 const airborne = (pl) => !!(pl.wbj || pl.brj);
 // Allies (the bard included) standing within radius of a point.
@@ -360,10 +365,11 @@ function bardHealSong() {
   SFX.bardheal();
   for (const pl of bardAllies(x, z, healRow.radius)) {
     if (pl.hp < pl.max * healRow.shieldBelow) {
-      pl.brSh = Math.max(pl.brSh || 0, shieldAmount);
+      const receivedShield = shieldAmount * sustainMult(pl);
+      pl.brSh = Math.max(pl.brSh || 0, receivedShield);
       pl.brShT = healRow.shieldDur * TS;
       pl.brShBy = P;
-      tmShield(P, shieldAmount, 's0');
+      tmShield(P, receivedShield, 's0');
       pop(pl.p, lk('float.song_shield'), '#ffe88a');
     }
     bardStack();
@@ -442,35 +448,6 @@ function bardDrums() {
   P.dest = null;
   pop(P.p, lk('float.channeling'), '#ff8ac8');
 }
-// Removes stun, root, fear and slows (true if there was any), then every other harmful effect.
-function bardCleanse(pl) {
-  const status = pl.pvpE;
-  if (!status) {
-    return false;
-  }
-  let hadEffect = clearHolds(status);
-  if (status._st > 0 || status._fear > 0 || status._sil > 0) {
-    hadEffect = true;
-  }
-  status._st = 0;
-  status._dz = 0;
-  status._fear = 0;
-  status._sil = 0;
-  status.dots = [];
-  status.pz = [];
-  status.pa = 0;
-  status.tpa = null;
-  status.cu = null;
-  status.bdot = null;
-  status.det = null;
-  status.wbb = null;
-  status.mal = null;
-  status.alcD = 0;
-  status.starT = 0;
-  status.starN = 0;
-  status.vulT = 0;
-  return hadEffect;
-}
 // Per frame while the acting bard channels the drums; on completion cleanses and buffs nearby allies.
 function drumTick(dt) {
   const channel = P.chan;
@@ -501,7 +478,7 @@ function drumTick(dt) {
   V_('barddrums', x, z, drumsRow.radius);
   SFX.bardroll();
   for (const pl of alliesInRange) {
-    if (bardCleanse(pl)) {
+    if (purgeDebuffs(pl)) {
       removedAny = true;
     }
     pl.brBoostK = pl.brBoostT > 0 ? Math.max(pl.brBoostK, drumsRow.boost) : drumsRow.boost;
@@ -805,7 +782,7 @@ function bardPlayerTick(dt) {
       const healPerFrame = (P.brPS * bardStackRegen() * dt) / TS;
       // Credited without healing numbers, like any passive regeneration.
       for (const pl of bardAllies(P.p.x, P.p.z, BARD.passive.radius)) {
-        const healed = Math.min(pl.max, pl.hp + healPerFrame) - pl.hp;
+        const healed = Math.min(pl.max, pl.hp + healPerFrame * sustainMult(pl)) - pl.hp;
         if (healed > 0) {
           pl.hp += healed;
           tmOf(P).heal.p += healed;
@@ -845,7 +822,7 @@ function bardSongText(songIndex) {
         warRow.length,
         bardDecI(warRow.width),
         nr(bardWarDmg()),
-        apTxt(warRow.ap * skillMult),
+        apTxt(warRow.ap * skillMult, 's0'),
         nr(warRow.slow * 100),
         rt(warRow.slowDur),
       ]),
@@ -858,11 +835,11 @@ function bardSongText(songIndex) {
       tl('skill.bard_healing_song_desc', [
         healRow.radius,
         nr(bardHealTot()),
-        apTxt(healRow.ap * skillMult * arHeal()),
+        supportTxt(healRow.ap * skillMult, 's0'),
         rt(healRow.healDur),
         nr(healRow.shieldBelow * 100),
         nr(bardSongShield()),
-        apTxt(healRow.apShield * skillMult * arHeal()),
+        supportTxt(healRow.apShield * skillMult, 's0'),
         rt(healRow.shieldDur),
         nr(BARD.leap.songCdCut * 100),
       ]),
@@ -889,7 +866,7 @@ const bardSongList = () =>
       const [songName, songDesc] = bardSongText(songIndex);
       return '<b>' + (songIndex + 1) + ' · ' + songName + ':</b> ' + songDesc;
     })
-    .join('<br>');
+    .join('<br><span class="tip-gap"></span>');
 // Tooltip of a skill key while a song is being chosen.
 function bardSongTip(songIndex) {
   const [songName, songDesc] = bardSongText(songIndex);
@@ -1749,6 +1726,10 @@ defShield(numShield('brSh', { order: 3, color: '#ffe88a' }));
 defStatus({
   fields: { slowBd: 0, slowBdk: 1, vulT: 0, vulK: 0 },
   holds: ['slowBd'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.vulT = 0;
+  },
   tick: bardStatus,
   slow: (target) => (target.slowBd > 0 ? target.slowBdk : null),
 });
@@ -1790,6 +1771,8 @@ defClass(16, {
   ],
 });
 defClass(16, { basicTip: () => bardBasicText() });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(16, { damageStyle: BARD_DAMAGE, basicAp: () => BARD.combo.ap });
 defClass(16, { weaponName: 'levelup.bard_guitar' });
 defClass(16, { animSet: 'caster' }); // weapon family of the animation clips
 
@@ -1834,18 +1817,18 @@ defClass(16, {
     n: tl('passive.musical_sonata'),
     d: () => {
       const passiveRow = BARD.passive;
-      const healMult = arHeal();
       return tl('passive.every_unit_hit_by_your_skills', [
         passiveRow.max,
         passiveRow.dur,
-        dec(passiveRow.regen * healMult),
-        dec(passiveRow.apRegen * 100 * healMult),
+        dec(passiveRow.regen),
+        passiveRow.apRegen * 100,
         dec(bardStackRegen(P)),
         dec(passiveRow.radius),
         dec(bardStacks(P) * bardStackRegen(P)),
         nr(bardStackMana(1) * 100),
         nr(bardStackMana(passiveRow.max) * 100),
         nr(bardStackMana(bardStacks(P)) * 100),
+        supportScalingOf(P.w, 'p'),
       ]);
     },
     st: (pl) => (bardStacks(pl) ? { v: '×' + bardStacks(pl), f: pl.brPT / (BARD.passive.dur * TS) } : null),
@@ -1976,6 +1959,7 @@ defBuffs(36, (buffList, formatSeconds) => {
   if (P.brVulD > 0) {
     buffList.push({
       id: 'brvu',
+      debuff: true,
       ic: '🎯',
       n: tl('buff.bard_exposed_name'),
       v: '+' + nr(P.brVulK * 100) + '%',

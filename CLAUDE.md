@@ -16,6 +16,33 @@ Al tocar CUALQUIER skill, pasiva, golpe básico, ítem o stat, en el mismo cambi
    el tooltip entero y corregí el texto, no solo los números.
 4. Antes de dar por terminado: abrí el código de la skill y verificá que cada frase del tooltip sea verdad.
 
+## Regla: estilo de los tooltips (modelo: el arquero, `js/weapons/bow.js` + `js/i18n/*/bow.js`)
+
+Todo tooltip nuevo o modificado (pasiva, skills, golpe básico, buffs que repiten esas descripciones) sigue este estilo en EN y ES:
+1. Lo más conciso y simple posible: frases cortas, un dato por frase, sin relleno ni aclaraciones de lo obvio. Se resume la
+   redacción, nunca la mecánica (duraciones, condiciones, qué cancela qué, a quién afecta).
+2. Párrafos separados con `<br><span class="tip-gap"></span>` (cómo se lanza/qué hace · efecto secundario o condición · bonus o
+   sinergia). Nunca un bloque de texto corrido.
+3. Colores: todo daño va como `<b>{n}</b>` seguido del ratio coloreado de `apTxt(...)` (AP violeta, AD rojo; `supportTxt`/`apx` para
+   curas y escudos). Los porcentajes de stats ofensivos van como `<b class="tip-ad">+{n}%</b>` (`tip-ap` si escalan con AP); los
+   demás números relevantes en `<b>`. Solo clases CSS existentes (`tip-ad`, `tip-ap`, `tip-gap`, `tip-now`, `tip-val`).
+4. Espaciado: espacios simples, unidad separada del número ("2 s", "3 meters"), nada pegado a los `<b>`, sin espacio antes de
+   signos de puntuación.
+5. Un helper por cada valor que se muestra: el marcado (`<b>`, `tip-ad`/`tip-ap`, ratio) NUNCA se escribe en los textos de
+   `js/i18n/*`; el código de la clase pasa el valor ya formateado con los helpers de `js/ui/pause.js`: `tipDmg(daño, ratio)` (daño + ratio
+   coloreado), `tipPct(porcentaje, 'AD'|'AP')` (stat ofensivo coloreado), `tipNum(valor)` (número relevante), más `apTxt`/`supportTxt`.
+   Si un valor modificado no encaja en ninguno, creá un helper nuevo ahí mismo en vez de escribir HTML en el texto. Si el mismo valor
+   se muestra en varios lugares (pasiva y buff, por ejemplo), una función `<clase>TipArgs()` arma los argumentos una sola vez.
+
+## Regla: todo hechizo nuevo o modificado va en los menús de balance
+
+Al agregar o cambiar un hechizo/skill (en el mismo cambio que el tooltip, siempre):
+1. Actualizá su tooltip (regla anterior), sin excepción.
+2. Registrá sus valores de balance (cooldown, mana, daños, radios, duraciones) en `constants/class_stats/<id>.js`
+   para que aparezca en el panel de balance del dev menu (`js/ui/balance.js`, abierto desde `balance()` en `js/ui/dev.js`).
+3. Verificá que también aparezca en ese mismo panel de balance de stats del main menu (`js/ui/menu.js`).
+   Ambos menús deben mostrar los mismos hechizos y valores; si uno no lo muestra, corregilo en el mismo cambio.
+
 ## Regla: el motor no conoce a las clases (registros)
 
 Cada clase vive en su archivo de `js/weapons/` (o `js/entities/totems.js` para el chamán) y se registra ahí mismo. El motor (`js/game`,
@@ -66,6 +93,15 @@ Un array nuevo de columnas en estos archivos sigue la misma forma. Al tocar un a
 
 Pendientes conocidos que todavía nombran clases: `js/ui/stats.js` (fórmulas), `js/net/lobby.js` (descripciones),
 `js/fx/vfxplay.js` (bits de estado), y el camino reducido de `enemyStep` en `js/core/update.js`.
+
+## Regla: todo sonido nuevo va en la mezcla de sonidos (dev menu)
+
+Al agregar o conectar CUALQUIER sonido (grabado o sintetizado), en el mismo cambio:
+1. Registralo en `SOUND_SLOTS` (`js/audio/sfx.js`) bajo el id de su clase, con su slot: 0 pasiva, 1 golpe básico, 2-4 habilidades 1-3.
+   El orden de la lista es el orden en el panel: primero el lanzamiento de la skill, después sus demás sonidos en el orden en que suenan.
+2. Agregá su nombre `sound.<id>` en `js/i18n/en/common.js` y `js/i18n/es/common.js`, con el formato `<Arma> · <Skill>: <qué suena>`.
+3. Si el sonido grabado reemplaza al sintetizado genérico `w<wire>_<skill>`, borrá el sintetizado: si no, aparece duplicado en la mezcla y suena el equivocado.
+4. Abrí la mezcla de sonidos (dev menu) y verificá que aparezca en su clase y en su lugar, y que el ▶ reproduzca el sonido correcto.
 
 ## Regla: código legible
 
@@ -154,7 +190,10 @@ Si un pedido del usuario las contradice, avisá y cumplí la regla igualmente. U
    `js/audio/thorns_data.js`, para que funcione desde `file://`), regeneralo desde el `.ogg` final.
 5. Las diferencias de volumen entre sonidos se resuelven con la ganancia en el código (`sfx.js`), no
    cambiando el pico del archivo.
-6. Antes de commitear, verificá todos los `.ogg` de `audio/` con `ffmpeg -i <f> -af volumedetect -f null -`.
+6. Si el pedido trae un sonido por link o en cualquier otro formato (mp3, wav, m4a...), descargalo a un directorio temporal,
+   convertilo a `.ogg` cumpliendo las reglas 1-5 (nombre en snake_case inglés, pico −1,5 dBFS medido sobre el `.ogg`), copialo a `audio/`
+   y conectalo en `js/audio/sfx.js` (`SRECF` + `recSnd`, con fallback al sintetizado). El original nunca se commitea.
+7. Antes de commitear, verificá todos los `.ogg` de `audio/` con `ffmpeg -i <f> -af volumedetect -f null -`.
 
 ### Imágenes
 1. Formato: WebP (`.webp`), siempre en su mejor compresión. Prohibido `.png`, `.jpg`/`.jpeg`, `.gif`, `.bmp` en el repo

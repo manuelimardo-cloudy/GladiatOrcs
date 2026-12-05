@@ -146,9 +146,9 @@ const ACTIVES = {
       if (P.hp >= P.max) {
         return false;
       }
-      const h = Math.min(a.hp, P.max - P.hp);
-      P.hp += h;
-      healShow(P, h);
+      const healed = Math.min(a.hp * sustainMult(P), P.max - P.hp);
+      P.hp += healed;
+      healShow(P, healed);
     }
     if (a.mp) {
       if (P.mp >= P.mmp) {
@@ -206,9 +206,9 @@ const ACTIVES = {
     }
     const h = Math.round(tg.max * a.pct);
     {
-      const n = Math.min(h, tg.max - tg.hp);
-      tg.hp += n;
-      healShow(tg, n);
+      const healed = Math.min(h * sustainMult(tg), tg.max - tg.hp);
+      tg.hp += healed;
+      healShow(tg, healed);
     }
     ring(tg.p.x, tg.p.z, 2.5, 0x9cff7a);
     V_('mend', pid(tg));
@@ -319,11 +319,11 @@ function itemTick(dt) {
     P.regs = P.regs.filter((r) => r.t > 0);
   }
   // Only timed regen items pop healing numbers, not passive regen (P.hpR).
-  const h = Math.min(P.max, P.hp + hp * s) - P.hp,
-    timed = hp - (P.hpR || 0);
-  P.hp += h;
+  const healed = Math.min(P.max, P.hp + hp * s * sustainMult(P)) - P.hp;
+  const timed = hp - (P.hpR || 0);
+  P.hp += healed;
   if (timed > 0 && !P.down) {
-    healShow(P, (h * timed) / hp);
+    healShow(P, (healed * timed) / hp);
   }
   P.mp = Math.min(P.mmp, P.mp + mp * s);
 }
@@ -331,7 +331,7 @@ function itemTick(dt) {
 const baseManaRegen = (pl) => (pl.mpBase || 0) + (pl.mpR || 0);
 const manaRegen = (pl) => baseManaRegen(pl) * (1 + (pl.brMpK || 0) + (pl.prMp || 0));
 // Regeneration per second broken down as [source, value]: read by the health and mana bars and their tooltip.
-const stanceRegen = (pl) => (pl.dstT > 0 ? pl.dstH * arHeal() : 0),
+const stanceRegen = (pl) => (pl.dstT > 0 ? pl.dstH : 0),
   potionRegen = (pl, k) => (pl.regs || []).reduce((a, r) => a + (r[k] || 0), 0);
 // [source label, health per second] for each regen source.
 const hpRegenParts = (pl) => [
@@ -339,6 +339,7 @@ const hpRegenParts = (pl) => [
   [tl('passive.potions'), potionRegen(pl, 'hp')],
   [tl('skill.defensive_stance'), stanceRegen(pl)],
   [tl('skill.power_shield'), pl.prRegT > 0 ? pl.prRegHp : 0],
+  ...classRegenParts(pl, 'hp'),
 ];
 // [source label, mana per second] for each regen source.
 const mpRegenParts = (pl) => [
@@ -348,6 +349,7 @@ const mpRegenParts = (pl) => [
   [tl('passive.potions'), potionRegen(pl, 'mp')],
   [tl('item.regen_song_flow'), druidMana(pl)],
   [tl('skill.power_shield'), pl.prRegT > 0 ? pl.prRegMp : 0],
+  ...classRegenParts(pl, 'mp'),
 ];
 const regenSum = (L) => L.reduce((a, r) => a + r[1], 0);
 // Amulet charges when casting a spell.

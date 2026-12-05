@@ -4,11 +4,25 @@
 //   timers      fields counted down every frame (> 0 = active)
 //   tick(e,dt)  extra per-frame work (DoT, expiry...)
 //   holds       timer fields a cleanse removes (see clearHolds); onClear(e): extra clean-up on cleanse
+//   purge(e)    removes the class's other harmful effects when a unit is purged (see purgeDebuffs)
 //   slow(e)     movement multiplier while active, or null (strongest wins); override: replaces generic slows
 //   mul(e)      multiplier on top of the strongest slow (stacking slows); pvp: only for a player's arena proxy
 const STATUS = [];
 function defStatus(s) {
   STATUS.push(s);
+}
+// Multipliers on the healing and new shields a player receives; classes register theirs with defSustain.
+const SUSTAIN_MODS = [];
+function defSustain(mod) {
+  SUSTAIN_MODS.push(mod);
+}
+// Total multiplier on the healing and shields player pl receives right now.
+function sustainMult(pl) {
+  let total = 1;
+  for (const mod of SUSTAIN_MODS) {
+    total *= mod(pl);
+  }
+  return total;
 }
 // Field defaults of every status, for a fresh arena proxy.
 function statusDefaults() {
@@ -60,6 +74,19 @@ function moveSlow(e) {
   }
   return Math.min(g, k) * m;
 }
+// Class modifiers of the slows a player suffers: fn(pl, factor) -> factor, where factor is the movement multiplier (< 1 = slowed).
+const SLOW_RESISTS = [];
+function defSlowResist(resist) {
+  SLOW_RESISTS.push(resist);
+}
+// Movement multiplier player pl really moves at, once every class slow modifier has changed `factor`.
+function slowResisted(pl, factor) {
+  let resisted = factor;
+  for (const resist of SLOW_RESISTS) {
+    resisted = resist(pl, resisted);
+  }
+  return resisted;
+}
 // Whether anything is slowing e right now.
 function isSlowed(e) {
   if (e.slow > 0 || e.slow2 > 0) {
@@ -76,8 +103,8 @@ function isSlowed(e) {
   }
   return false;
 }
-// A cleanse: breaks every root (unless roots is false) and removes every slow on a unit; true if there was any.
-function clearHolds(e, roots = true) {
+// A cleanse: breaks every root (unless roots is false) and removes every slow (unless slows is false) on a unit; true if there was any.
+function clearHolds(e, roots = true, slows = true) {
   let had = false;
   if (roots && e._rt > 0) {
     had = true;
@@ -87,6 +114,9 @@ function clearHolds(e, roots = true) {
         r.t = 0;
       }
     }
+  }
+  if (!slows) {
+    return had;
   }
   for (const k of ['slow', 'slow2']) {
     if (e[k] > 0) {
@@ -108,4 +138,25 @@ function clearHolds(e, roots = true) {
     }
   }
   return had;
+}
+// Removes every debuff on player pl's arena proxy; true if it had any control effect or slow.
+function purgeDebuffs(pl) {
+  const proxy = pl.pvpE;
+  if (!proxy) {
+    return false;
+  }
+  const hadHold = clearHolds(proxy);
+  const hadControl = proxy._st > 0 || proxy._fear > 0 || proxy._sil > 0;
+  proxy._st = 0;
+  proxy._dz = 0;
+  proxy.dots = [];
+  proxy.pz = [];
+  proxy.pa = 0;
+  proxy.tpa = null;
+  for (const status of STATUS) {
+    if (status.purge) {
+      status.purge(proxy);
+    }
+  }
+  return hadHold || hadControl;
 }

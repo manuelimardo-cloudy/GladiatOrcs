@@ -13,13 +13,25 @@ import {
   classData,
   isSameValue,
   listFields,
+  monsterData,
   readClassSource,
+  readMonsterSource,
   valueAt,
   valueError,
 } from './class_stats_model.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATS_DIR = path.join(ROOT, 'constants', 'class_stats');
+const MONSTER_ID = 'monsters'; // export entry of the tables in constants/mob_stats.js
+const MONSTER_FILE = path.join(ROOT, 'constants', 'mob_stats.js');
+
+// Editable data held by the source file of an export entry.
+function entryData(entryId, source) {
+  if (entryId === MONSTER_ID) {
+    return monsterData(readMonsterSource(source));
+  }
+  return classData(readClassSource(source));
+}
 
 // Reads and checks the export file.
 function readExport(filePath) {
@@ -112,13 +124,13 @@ function applyReplacements(source, edits) {
 // Plans the new source of one class: returns { filePath, source, changes, conflicts, errors }.
 function planClass(classId, exportedData, baseData, force) {
   const result = { filePath: null, source: null, changes: [], conflicts: [], errors: [] };
-  const filePath = path.join(STATS_DIR, classId + '.js');
+  const filePath = classId === MONSTER_ID ? MONSTER_FILE : path.join(STATS_DIR, classId + '.js');
   if (!/^[a-z0-9_]+$/.test(classId) || !fs.existsSync(filePath)) {
     result.errors.push(classId + ': there is no constants/class_stats file for this class');
     return result;
   }
   const source = fs.readFileSync(filePath, 'utf8');
-  const { data: currentData, levelledKeys } = classData(readClassSource(source));
+  const { data: currentData, levelledKeys } = entryData(classId, source);
   const currentFields = new Map(listFields(currentData, levelledKeys).map((field) => [field.path.join('.'), field]));
   const nodes = rootNodes(source);
   const edits = [];
@@ -163,7 +175,7 @@ function planClass(classId, exportedData, baseData, force) {
 
 // Re-reads the new source and throws if any edited field did not end up with the wanted value.
 function verify(classId, source, wanted) {
-  const { data } = classData(readClassSource(source));
+  const { data } = entryData(classId, source);
   for (const field of wanted) {
     if (!isSameValue(valueAt(data, field.path), field.value)) {
       throw Error(classId + '.' + field.path.join('.') + ': the rewritten file does not hold the new value');

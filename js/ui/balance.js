@@ -26,6 +26,9 @@ function balancePaths(id, path, value) {
 
 // Typed text as the type of `sample`; undefined when it is not valid.
 function balanceParse(text, sample) {
+  if (BAL_DAMAGE_KINDS.includes(sample)) {
+    return BAL_DAMAGE_KINDS.includes(text) ? text : undefined;
+  }
   const trimmed = text.trim().toLowerCase();
   if (typeof sample === 'boolean') {
     if (trimmed !== 'true' && trimmed !== 'false') {
@@ -73,10 +76,20 @@ function balanceFill(id, path, inputs) {
   }
 }
 
-// One labelled field: a single input, or one per skill level.
+// Control of one value: an AD/AP dropdown for damage kinds, a text input otherwise.
+function balanceControl(sample) {
+  if (!BAL_DAMAGE_KINDS.includes(sample)) {
+    return balanceNode('input');
+  }
+  const options = BAL_DAMAGE_KINDS.map((kind) => balanceNode('option', { value: kind, textContent: kind }));
+  return balanceNode('select', {}, options);
+}
+
+// One labelled field: a single control, or one per skill level.
 function balanceRow(id, path, label) {
-  const takesLevels = path[0] === 'abilities' || Array.isArray(balanceSourceValue(id, path));
-  const inputs = Array.from({ length: takesLevels ? SK_MAX : 1 }, () => balanceNode('input'));
+  const source = balanceSourceValue(id, path);
+  const takesLevels = path[0] === 'abilities' || Array.isArray(source);
+  const inputs = Array.from({ length: takesLevels ? SK_MAX : 1 }, () => balanceControl(source));
   for (const input of inputs) {
     input.addEventListener('change', () => {
       const value = balanceFromInputs(id, path, inputs);
@@ -99,11 +112,88 @@ function balanceRow(id, path, label) {
   return balanceNode('div', { className: 'bal-row' }, [balanceNode('span', { textContent: label }), ...inputs, revert]);
 }
 
-// Rows of the three sections of the selected class.
+// Display order of the stat columns: each stat is followed by its per-level column.
+const BAL_STAT_ORDER = [1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 13, 15, 14, 16, 12, 11, 19, 20, 17, 18, 21];
+
+// Position of a stat column in the balance panel (unknown columns go last).
+function balanceStatRank(column) {
+  const rank = BAL_STAT_ORDER.indexOf(column);
+  return rank < 0 ? BAL_STAT_ORDER.length + column : rank;
+}
+
+// Section heading.
+const balanceTitle = (key) => balanceNode('h5', { textContent: tl(key) });
+
+// Balance table holding the damage style of a class.
+const isDamageStyleTable = (tableName) => tableName.endsWith('_DAMAGE');
+
+// Player-facing name of a damage source ('b', 's0'..'s2', 'p') of class w.
+function balanceSourceName(w, source) {
+  if (source === 'b') {
+    return tl('balance.basic_attack');
+  }
+  if (source === 'p') {
+    return tl('balance.passive');
+  }
+  return SS[w][Number(source[1])];
+}
+
+// Rows of the damage style of a class: type, scaling stat and AP ratio of each source.
+function balanceDamageRows(id) {
+  const labels = {
+    type: 'balance.damage_type',
+    scaling: 'balance.damage_scaling',
+    supportScaling: 'balance.support_scaling',
+    apRatio: 'balance.ap_ratio',
+  };
+  const w = classWire(id);
+  const tables = Object.entries(BAL_SOURCE[id].tables).filter(([tableName]) => isDamageStyleTable(tableName));
+  return tables.flatMap(([tableName, { table }]) => {
+    return balancePaths(id, ['tables', tableName], table).map((path) => {
+      const [, , source, field] = path;
+      const label = tl('balance.field', [balanceSourceName(w, source), tl(labels[field])]);
+      return balanceRow(id, path, label);
+    });
+  });
+}
+
+// Sections of the monster entry: defenses per monster, ability damage types and the resistance formula.
+function balanceMonsterSections() {
+  const labels = {
+    armor: 'balance.armor',
+    magicResist: 'balance.magic_resist',
+    attack: 'balance.attack_type',
+    perPoint: 'balance.per_point',
+    cap: 'balance.cap',
+  };
+  const rows = (tableName, labelOf) => {
+    const { table } = BAL_SOURCE[BAL_MONSTERS].tables[tableName];
+    return balancePaths(BAL_MONSTERS, ['tables', tableName], table).map((path) => {
+      return balanceRow(BAL_MONSTERS, path, labelOf(path.slice(2)));
+    });
+  };
+  const defenseLabel = ([monster, field]) => tl('balance.field', [mobName({ n: monster }), tl(labels[field])]);
+  const abilityLabel = ([ability]) => tl('balance.field', [tl('balance.ability_' + ability), tl('balance.damage_type')]);
+  return [
+    balanceTitle('balance.resistance'),
+    ...rows('RESISTANCE', ([field]) => tl(labels[field])),
+    balanceTitle('balance.monsters'),
+    ...rows('MONSTER_DEFENSE', defenseLabel),
+    balanceTitle('balance.monster_abilities'),
+    ...rows('MONSTER_ABILITY_TYPES', abilityLabel),
+  ];
+}
+
+// Rows of the sections of the selected entry (a class or the monsters).
 function balanceSections(id) {
+  if (id === BAL_MONSTERS) {
+    return balanceMonsterSections();
+  }
   const w = classWire(id);
   const stats = CLASSES[w]
-    .map((_, column) => ['stats', column])
+    .map((_, column) => column)
+    .sort((a, b) => balanceStatRank(a) - balanceStatRank(b))
+    .map((column) => ['stats', column])
     .filter((path) => balanceSourceValue(id, path) !== undefined)
     .map((path) => balanceRow(id, path, tl('balance.stat_' + path[1])));
   const columns = [
@@ -115,16 +205,18 @@ function balanceSections(id) {
       return balanceRow(id, ['abilities', skillIndex, column], tl('balance.ability', [skillName, tl(key)]));
     });
   });
-  const values = Object.entries(BAL_SOURCE[id].tables).flatMap(([tableName, { table }]) => {
+  const valueTables = Object.entries(BAL_SOURCE[id].tables).filter(([tableName]) => !isDamageStyleTable(tableName));
+  const values = valueTables.flatMap(([tableName, { table }]) => {
     return balancePaths(id, ['tables', tableName], table).map((path) => balanceRow(id, path, path.slice(1).join('.')));
   });
-  const title = (key) => balanceNode('h5', { textContent: tl(key) });
   return [
-    title('balance.stats'),
+    balanceTitle('balance.damage_style'),
+    ...balanceDamageRows(id),
+    balanceTitle('balance.stats'),
     ...stats,
-    title('balance.abilities'),
+    balanceTitle('balance.abilities'),
     ...abilities,
-    title('balance.values'),
+    balanceTitle('balance.values'),
     ...values,
   ];
 }
@@ -147,7 +239,8 @@ async function balanceExport() {
   const base = {};
   for (const { id, path, value } of BAL_EDITS.values()) {
     if (!classes[id]) {
-      base[id] = model.classData(BAL_SOURCE[id]).data;
+      const toData = id === BAL_MONSTERS ? model.monsterData : model.classData;
+      base[id] = toData(BAL_SOURCE[id]).data;
       classes[id] = structuredClone(base[id]);
     }
     const [section, ...keys] = path;
@@ -173,18 +266,16 @@ async function balanceExport() {
 
 // Redraws the whole panel for the selected class.
 function balanceRender() {
-  const select = balanceNode(
-    'select',
-    { ariaLabel: tl('balance.class') },
-    CLASS_IDS.map((id, w) => balanceNode('option', { value: id, textContent: CLASSES[w][0] }))
-  );
+  const options = CLASS_IDS.map((id, w) => balanceNode('option', { value: id, textContent: CLASSES[w][0] }));
+  options.push(balanceNode('option', { value: BAL_MONSTERS, textContent: tl('balance.monsters') }));
+  const select = balanceNode('select', { ariaLabel: tl('balance.class') }, options);
   select.value = balanceClassId;
   select.addEventListener('change', () => {
     balanceClassId = select.value;
     balanceRender();
   });
   const button = (text, onClick) => balanceNode('button', { textContent: text, onclick: onClick });
-  const header = balanceNode('h4', {}, [tl('balance.title'), button('✕', balanceToggle)]);
+  const header = balanceNode('h4', {}, [devTabsBar('balance'), button('✕', balanceClose)]);
   const bar = balanceNode('div', { className: 'bal-bar' }, [
     select,
     button(tl('balance.export'), balanceExport),
@@ -207,15 +298,20 @@ function balanceClose() {
   }
 }
 
-// Opens (on the local player's class) or closes the panel.
+// Dev menu button: closes the panel, or opens it as the active dev tab.
 function balanceToggle() {
   if (balanceOpen()) {
     balanceClose();
     return;
   }
+  devTabOpen('balance');
+}
+
+// Shows the panel (on the local player's class the first time). Returns false for guests, who cannot edit balance.
+function balanceShow() {
   if (NET.role === 'guest') {
     devNote(tl('balance.host_only'));
-    return;
+    return false;
   }
   if (!balancePanel) {
     balancePanel = balanceNode('div', { id: 'bal' });
@@ -228,4 +324,5 @@ function balanceToggle() {
   }
   balancePanel.style.display = 'block';
   balanceRender();
+  return true;
 }

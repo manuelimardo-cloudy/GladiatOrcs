@@ -53,11 +53,11 @@ function cannotPaySkill(player, skillIndex) {
 const SK_KEYS = [
     ['whirlwind', 'war_trance', 'shout'],
     ['fire_totem', 'healing_totem', 'stone_claw_totem'],
-    ['arrow_rain', 'piercing_arrow', 'poisoned_arrows'],
+    ['arrow_rain', 'piercing_arrow', 'bear_trap'],
     ['entangling_roots', 'rejuvenate', 'stoneskin'],
     ['bloodthirst', 'rip', 'piercing_strike'],
     ['shield_bash', 'defensive_circle', 'defensive_stance'],
-    ['fireball', 'fire_nova', 'flaming_feet'],
+    ['fireball', 'conflagrate', 'flaming_feet'],
     ['healing_potion', 'stun_potion', 'war_potion'],
     ['electric_stomp', 'mace_strike', 'rupture'],
     ['lunge_attack', 'multi_thrust', 'lancer_charge'],
@@ -156,16 +156,15 @@ function tick(dt) {
             st = Math.max(-dt, Math.min(0, (ex * a.v.x + ez * a.v.z) / a.v.lengthSq())); // swept over this frame's path so fast arrows can't skip enemies
           if (Math.hypot(a.v.x * st - ex, a.v.z * st - ez) < 0.25 + e.cr) {
             a.h.push(e);
-            let d = a.d * rnd(0.85, 1.15),
-              pb = 0;
-            if ((a.bas || a.pen) && P.pois > 0) {
-              pb = venomHit();
-              d += pb;
-              e.pz.push(venomDot());
-            }
-            tmSplit(pb ? [['s2', pb / d]] : null, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)));
+            const d = a.d * rnd(0.85, 1.15);
+            tmSplit(null, () =>
+              withResistIgnore(a.resistIgnore || 0, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)))
+            );
             if (a.k == 15) {
               necroHit(e);
+            }
+            if (a.onHit) {
+              a.onHit(e);
             }
             knock(e, p, 0.4);
             if (a.slow) {
@@ -179,6 +178,12 @@ function tick(dt) {
         }
       }
       if (x) {
+        if (a.bow && a.h.length == 0) {
+          SFX.arrowmiss();
+        }
+        if (a.onMiss && a.h.length == 0) {
+          a.onMiss();
+        }
         S.remove(a.m);
         PA.splice(i, 1);
       }
@@ -197,9 +202,6 @@ function tick(dt) {
         if (!e.dead && Math.hypot(e.g.position.x - z.x, e.g.position.z - z.z) < z.r) {
           e.pa += z.rate * dt;
           tmPa(e, P, 's0', z.rate * dt);
-          if (P.pois > 0 && Math.random() < dt * 4) {
-            e.pz.push(venomDot());
-          }
         }
       }
       z.sp += (dt * 150) / z.dur;
@@ -208,7 +210,7 @@ function tick(dt) {
         const a = rnd(0, PI * 2),
           r = z.r * Math.sqrt(Math.random());
         RAIN.add(
-          particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, P.pois > 0 ? 0x8be04a : 0xfff0c0, { vy: -24 })
+          particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, 0xfff0c0, { vy: -24 })
         );
       }
       if (z.t <= 0) {
@@ -219,21 +221,22 @@ function tick(dt) {
   }
 }
 function rejTick(dt) {
-  const L = P.rjs;
-  if (!L || !L.length || state == 'over' || P.down) {
+  const heals = P.rjs;
+  if (!heals || !heals.length || state == 'over' || P.down) {
     return;
   }
-  for (const r of L) {
-    r.t -= dt;
-    while (r.t <= 0 && r.n > 0) {
-      r.n--;
-      r.t += r.iv;
-      const h = Math.min(r.per * arHeal(), P.max - P.hp);
-      P.hp += h;
-      tmHealed(P, h, 's1', r.ow);
+  for (const heal of heals) {
+    heal.t -= dt;
+    while (heal.t <= 0 && heal.n > 0) {
+      heal.n--;
+      heal.t += heal.iv;
+      rejuvenatePulseCooldown(P, heal.ow);
+      const healed = Math.min(heal.per * sustainMult(P), P.max - P.hp);
+      P.hp += healed;
+      tmHealed(P, healed, 's1', heal.ow);
     }
   }
-  P.rjs = L.filter((r) => r.n > 0);
+  P.rjs = heals.filter((heal) => heal.n > 0);
 }
 function dotTick(e, dt) {
   if (!e.dots.length) {
@@ -247,7 +250,15 @@ function dotTick(e, dt) {
     while (o.t <= 0 && o.n > 0) {
       o.n--;
       o.t += o.iv;
-      tmRun(o.src, o.ow, () => hurt(e, o.per, true));
+      const stackCount = o.st || 1; // stacking DoTs (Firestarter) deal per x stacks on each tick
+      const tickHit = () => hurt(e, o.per * stackCount, true);
+      const typedHit = o.damageSlot ? () => withDamageType(damageTypeOf(o.ow.w, o.damageSlot), tickHit) : tickHit;
+      const applyTick = () => tmRun(o.src, o.ow, typedHit);
+      if (o.fs) {
+        withSilentHurt(applyTick);
+      } else {
+        applyTick();
+      }
       if (e.dead) {
         return;
       }

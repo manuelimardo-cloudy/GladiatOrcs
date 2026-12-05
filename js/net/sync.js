@@ -53,9 +53,9 @@ const LK_GUEST = { 'msg.tap_to_continue': 'msg.waiting_for_host' },
     emit('burst', [...v(p), c, n == null ? 7 : n]);
   };
   const _pop = pop;
-  pop = (p, t, c, k) => {
-    _pop(p, t, c, k);
-    emit('pop', [...v(p), lkOk(t) ? t : String(t).slice(0, 24), c, k]);
+  pop = (p, t, c, k, concealedOwner = concealedAt(p)) => {
+    _pop(p, t, c, k, concealedOwner);
+    emit('pop', [...v(p), lkOk(t) ? t : String(t).slice(0, 24), c, k, concealedOwner]);
   };
   const _slash = slash;
   slash = (w) => {
@@ -106,7 +106,9 @@ function evPlay(ev) {
       break;
     case 'pop':
       if (nums(3) && (typeof a[3] == 'string' || lkOk(a[3])) && okCol(a[4])) {
-        pop(V(a[0], a[1], a[2]), a[3], a[4], a[5] === 'crit' || a[5] === 'dot' ? a[5] : '');
+        const kind = a[5] === 'crit' || a[5] === 'dot' ? a[5] : '';
+        const concealedOwner = Number.isInteger(a[6]) ? a[6] : -1;
+        pop(V(a[0], a[1], a[2]), a[3], a[4], kind, concealedOwner);
       }
       break;
     case 'hit':
@@ -307,7 +309,7 @@ function syncHost() {
   syncSend(m);
 }
 // Shared part of a snapshot (no per-guest fields). Also used by the replay recorder in solo.
-function buildSnap() {
+function buildSnap(fullData = false) {
   const m = {
     t: 'snap', // message type
     q: ++snapSeq, // sequence number
@@ -323,14 +325,14 @@ function buildSnap() {
         Math.round(p.hp), // hp
         p.max, // max hp
         Math.round(Math.max(0, p.sw, p.rgSw || 0) * 100), // swing x100
-        (p.down ? 1 : 0) | // flags: 1 down, 2 dash, 4 spin, 8 charge, 64 gone, 128 reviving, item flags, cast << 4
+        (p.down ? 1 : 0) | // flags: 1 down, 2 dash, 4 spin, 8 charge, 16-32 cast kind, 64 gone, 128 reviving, 256-1024 item flags, 2048 bow draw
           (p.gone ? 64 : 0) |
           (p.dash > 0 ? 2 : 0) |
           (p.spin > 0 ? 4 : 0) |
           (chargePose(p) ? 8 : 0) |
           (p.rvT > 0 && !p.down ? 128 : 0) |
           itemFlags(p) |
-          ((p.cast ? 1 + CASTK.indexOf(p.cast.k) : 0) << 4),
+          castFlags(p),
         // revive % or cast %
         p.down ? Math.round(Math.min(1, p.revK || 0) * 100) : p.cast ? Math.round(Math.max(0, p.cast.t) * 100) : 0,
         // claws stab charge x100
@@ -372,7 +374,8 @@ function buildSnap() {
         p.mudSh > 0 ? Math.ceil(p.mudSh) : 0, // mud shield
         r2(p.mudRing || 0), // mud charge ring radius
         p.mudRolling ? 1 : 0, // mud rolling
-        r2(p.mudCn || 0) // mud tide cone range
+        r2(p.mudCn || 0), // mud tide cone range
+        ...PLAYER_SYNC.map((field) => field.write(p)) // class-registered fields (defPlayerSync)
       )
     ),
     e: E.filter((e) => !e.pvp && !e.dead).map((e) => [
@@ -438,7 +441,6 @@ function buildSnap() {
       r2(z.r / BOW.rain.radius), // radius / arrow rain radius
       r2(Math.max(0, z.t)), // time left
       r2(z.dur), // duration
-      z.ow && z.ow.pois > 0 ? 1 : 0, // poison arrows
     ]),
     g: GD.slice(0, 200).map((c) => [c.nid, r2(c.position.x), r2(c.position.z)]), // coins [id,x,z]
     sh: Math.round(shopT), // shop time left
@@ -448,7 +450,7 @@ function buildSnap() {
     m.ar = [ARENA.round, ...ARENA.score]; // arena round, scores
     m.az = Math.round((ARENA.pickLeft || 0) * 10) / 10; // arena pick time left
   }
-  if (snapSeq % 5 == 0) {
+  if (fullData || snapSeq % 5 == 0) {
     m.tb = PL.map((p) => [
       p.id, // player id
       p.lvl, // level
@@ -467,9 +469,16 @@ function buildSnap() {
   }
   return m;
 }
+// Private HUD data of the players matching the filter, as [id, data] pairs.
+const hudBlocks = (filter) => PL.filter(filter).map((o) => [o.id, meBlock(o)]);
+// Host: one full snapshot for a viewer who just joined, so it renders even while the match is paused.
+function syncWelcome(conn) {
+  const al = hudBlocks((o) => !o.gone);
+  netSend(conn, { ...buildSnap(true), al, ev: [] });
+}
 function syncSend(m) {
-  // Downed guests also get the living players' private HUD data (10 Hz) so they can spectate them.
-  const al = snapSeq % 2 ? null : PL.filter((o) => !o.down && !o.gone).map((o) => [o.id, meBlock(o)]);
+  // Downed guests and spectators also get the players' private HUD data (10 Hz) to follow them.
+  const al = snapSeq % 2 ? undefined : hudBlocks((o) => !o.gone);
   for (const c of NET.conns.values()) {
     const dc = c.dataChannel;
     if (dc && dc.bufferedAmount > 65536) {
@@ -477,11 +486,33 @@ function syncSend(m) {
     }
     const pl = PL.find((o) => o.slot == c._slot),
       ev = EVQ.filter((x) => x[2] < 0 || x[2] == c._slot).map((x) => [x[0], x[1]]);
-    netSend(c, pl ? { ...m, me: meBlock(pl), al: pl.down && al ? al : undefined, ev } : { ...m, ev });
+    if (pl) {
+      netSend(c, { ...m, me: meBlock(pl), al: pl.down ? al : undefined, ev });
+    } else {
+      netSend(c, { ...m, al, ev });
+    }
   }
   EVQ.length = 0;
 }
-const CASTK = ['raise', 'drink', 'shout']; // cast kind, by index in the flags
+const CASTK = ['raise', 'drink', 'shout']; // cast kind, by index in the flags (1-3 in bits 4-5)
+const CAST_DRAW_FLAG = 2048; // bow draw has its own bit: 4 << 4 would be 64, the 'gone' flag
+// Flag bits of the cast pose of player pl (see the flags comment in buildSnap).
+function castFlags(pl) {
+  if (!pl.cast) {
+    return 0;
+  }
+  if (pl.cast.k == 'draw') {
+    return CAST_DRAW_FLAG;
+  }
+  return (1 + CASTK.indexOf(pl.cast.k)) << 4;
+}
+// Cast kind encoded in flags f, or undefined when there is no cast.
+function castKindOfFlags(f) {
+  if (f & CAST_DRAW_FLAG) {
+    return 'draw';
+  }
+  return CASTK[((f >> 4) & 3) - 1];
+}
 const PL_EMOTES = [null, 'victory', 'taunt']; // emote, by index in the animation bits
 // Animation bits of a player for guests: 1 while flinching from a hit, plus the emote index << 1.
 function animBits(pl) {
@@ -541,8 +572,6 @@ const ME_N = [
     'ap',
     'atk',
     'dc',
-    'pois',
-    'poisAtkBoost',
     'berserk',
     'tempDmg',
     'tempDmgT',
@@ -586,11 +615,16 @@ const ME_N = [
     'stl',
     'stlH',
     'stlHr',
+    'mnT',
+    'mnR',
     'ambAtk',
     'ambSk',
     'mvB',
     'noStl',
+    'mkT',
+    'mkDmg',
     'nvT',
+    'nvSw',
     'fearT',
     'wbN',
     'wbBT',
@@ -676,6 +710,7 @@ function meBlock(pl) {
   const u = pl.soul;
   o.al = u ? [r2(u.hp), r2(u.max), r2(u.t), r2(u.dur)] : 0;
   o.icd = { ...pl.icd };
+  o.db = readDebuffs(pl);
   o.rg2 = (pl.regs || []).map((r) => [r.id, r2(r.t), r.hp, r.mp]);
   return o;
 }
@@ -792,7 +827,7 @@ let inT = 0,
 function sendInput() {
   tcTick();
   const now = performance.now();
-  if (now - inT < 33 || !NET.conn) {
+  if (now - inT < 33 || !NET.conn || isSpectator()) {
     return;
   }
   const k = moveDir(),
@@ -893,7 +928,7 @@ function applySnap(m) {
   if (Number.isInteger(m.w)) {
     wave = m.w;
   }
-  if (Array.isArray(m.ar) && m.ar.length == 9 && m.ar.every(Number.isInteger)) {
+  if (Array.isArray(m.ar) && m.ar.length == NET_SLOTS + 1 && m.ar.every(Number.isInteger)) {
     ARENA.round = m.ar[0];
     ARENA.score = m.ar.slice(1);
   }
@@ -1001,6 +1036,10 @@ function applySnap(m) {
     pl.mudRing = a[42] || 0;
     pl.mudRolling = a[43] | 0;
     pl.mudCn = a[44] || 0;
+    const FIRST_REGISTERED_FIELD = 45; // index of the first defPlayerSync field
+    PLAYER_SYNC.forEach((field, fieldIndex) => {
+      field.read(pl, a[FIRST_REGISTERED_FIELD + fieldIndex] || 0);
+    });
     if (pl !== LP) {
       pl.prSh = a[39] || 0;
       pl.prCN = (pl.prSt >> 9) & 7;
@@ -1148,7 +1187,7 @@ function applySnap(m) {
   syncList(
     GZN,
     m.z,
-    7,
+    6,
     (a) => ({
       m: rainMark(a[1], a[2], a[3] || 1),
       x: a[1],
@@ -1156,11 +1195,8 @@ function applySnap(m) {
       r: BOW.rain.radius * (a[3] || 1),
       dur: a[5] || 1,
       sp: 0,
-      pois: a[6],
     }),
-    (o, a) => {
-      o.pois = a[6];
-    },
+    () => {},
     (o) => kill(o.m),
     0
   );
@@ -1281,6 +1317,8 @@ function applyPl(pl, o) {
         .map((r) => ({ id: r[0], t: r[1], hp: r[2], mp: r[3] }))
     : [];
   pl.shopReady = o.sr == 1;
+  const isDebuffRow = (row) => Array.isArray(row) && typeof row[0] == 'string' && row.slice(1).every(fin);
+  pl.debuffs = Array.isArray(o.db) ? o.db.filter(isDebuffRow) : [];
 }
 function onHostPause(on) {
   GS.hostPaused = !!on;
@@ -1358,11 +1396,11 @@ function gUpd(dt) {
           pl.down = false;
           unDown();
         }
-        const ck = CASTK[((f >> 4) & 7) - 1];
+        const ck = castKindOfFlags(f);
         pl.hitFx = Math.max(0, (pl.hitFx || 0) - dt);
         animOrc(pl.g, mov, poseSwing(pl, pl.sw), {
           ...orcCC(pl),
-          ...classAnimFlags(pl.w),
+          ...classAnimFlags(pl),
           rev: !!(f & 128) && !mov,
           dash: f & 2 ? 1 : 0,
           spin: f & 4 ? 1 : 0,
@@ -1434,7 +1472,7 @@ function gUpd(dt) {
       z.sp--;
       const a = rnd(0, PI * 2),
         r = z.r * Math.sqrt(Math.random());
-      RAIN.add(particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, z.pois ? 0x8be04a : 0xfff0c0, { vy: -24 }));
+      RAIN.add(particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, 0xfff0c0, { vy: -24 }));
     }
   }
   for (const c of GD) {

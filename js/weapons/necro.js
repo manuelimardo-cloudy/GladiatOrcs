@@ -159,7 +159,7 @@ function necroMarkFx() {
 function necroSkill(skillIndex) {
   const position = P.p;
   if (skillIndex == 0) {
-    const shieldHp = boneAmount(P.hp < P.max * nv(NECRO.shield, 0).low);
+    const shieldHp = boneAmount(P.hp < P.max * nv(NECRO.shield, 0).low) * sustainMult(P);
     P.bone = nv(NECRO.shield, 0).dur * TS;
     P.boneSh = shieldHp;
     tmShield(P, shieldHp, 's0');
@@ -195,7 +195,7 @@ function necroSkill(skillIndex) {
 // Points of a new shield; low: cast below NECRO.shield.low health. Shared with the tooltip.
 const boneAmount = (low) => {
   const shieldRow = nv(NECRO.shield, 0);
-  return (shieldRow.shield + apAdd(shieldRow.apShield)) * (low ? 1 + shieldRow.lowBonus : 1) * arHeal();
+  return (shieldRow.shield + supportAdd(shieldRow.apShield, 's0')) * (low ? 1 + shieldRow.lowBonus : 1);
 };
 // The shield was destroyed by damage (running as its owner, inside hurtP): the nova goes off on the next necroTick,
 // so nobody is hurt from inside another hit, and it still happens if that same hit kills the necromancer.
@@ -392,10 +392,10 @@ function skelDamage(skeleton, damage, color, kind = '') {
   }
 }
 // Waves: monsters' area attacks, and the skeleton within a monster's melee reach (extra = margin).
-function skelArea(x, z, radius, damage) {
+function skelArea(x, z, radius, damage, color) {
   for (const skeleton of NSK) {
     if (Math.hypot(skeleton.g.position.x - x, skeleton.g.position.z - z) < radius + skeleton.c.rad) {
-      skelDamage(skeleton, damage, '#fff');
+      skelDamage(skeleton, damage, color);
     }
   }
 }
@@ -458,7 +458,7 @@ function skelHurt(proxy, damage, crit, isDot, hitKind) {
     return;
   }
   const skeleton = proxy.skel;
-  damage *= ARENA_DMG * outMult(P, skeleton, isDot, true);
+  damage *= outMult(P, skeleton, isDot, true);
   const isKillingBlow = damage >= skeleton.hp;
   if (isKillingBlow) {
     skeleton.from = { x: P.p.x, z: P.p.z };
@@ -472,7 +472,7 @@ function skelHurt(proxy, damage, crit, isDot, hitKind) {
       SFX.hit();
     }
   }
-  let floatColor = '#fff';
+  let floatColor = DAMAGE_COLORS[hitDamageType(P.w)];
   let floatKind = '';
   if (isDot) {
     floatColor = '#8be04a';
@@ -711,20 +711,19 @@ defShield(numShield('boneSh', { order: 5, color: '#f0e8d0', broke: () => boneBre
 defClass(11, { attack: necroAttack, attackCost: () => necroCost() });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(11, {
-  tips: ({ NECRO, ARENA_SETTINGS, D, sk, f }) => [
+  tips: ({ NECRO, D, sk, f }) => [
     [
       tl('skill.bone_shield'),
       tl('skill.for_s_you_gain_a_bone_shield', [
         rt(NECRO.shield.dur),
         f(boneAmount(false)),
-        apTxt(NECRO.shield.apShield * arHeal()),
+        supportTxt(NECRO.shield.apShield, 's0'),
         f(boneAmount(true)),
         nr(NECRO.shield.low * 100),
         f(NECRO.shield.r),
         nr(D(NECRO.shield.damage, NECRO.shield.ap) * sk),
         apTxt(NECRO.shield.ap * sk),
         rt(NECRO.shield.root),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
     [
@@ -744,11 +743,10 @@ defClass(11, {
       tl('skill.shadow_hook'),
       tl('skill.spectral_projectile_toward_the_cursor_range', [
         NECRO.hook.rng,
-        NECRO.hook.w * 2,
+        f(NECRO.hook.w * 2),
         nr(D(NECRO.hook.damage, NECRO.hook.ap) * sk),
         apTxt(NECRO.hook.ap * sk),
         rt(NECRO.hook.root),
-        nr(ARENA_SETTINGS.controls * 100),
         nr(NECRO.hook.boostBy * 100),
         rt(NECRO.hook.boost),
       ]),
@@ -762,14 +760,12 @@ defClass(11, {
       String(+(NECRO.bolt.sp / BOW.arrow.vel).toFixed(1)).replace('.', I18N.dec),
       String(NECRO.bolt.mp * 100).replace('.', I18N.dec),
       String(+necroCost().toFixed(1)).replace('.', I18N.dec),
-      NECRO.passive.strikes,
-      NECRO.passive.markDur,
-      nr(NECRO.passive.pct * 100),
-      NECRO.passive.minExtra,
     ]),
 });
 defClass(11, { weaponName: 'levelup.necromancer_rod' });
 defClass(11, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(11, { damageStyle: NECRO_DAMAGE, basicAp: () => NECRO.bolt.ap });
 
 // Aim preview: the bone hook is a line. Returns null for the other skills.
 function necroAimSpec(skillIndex) {
@@ -818,10 +814,22 @@ defBuffs(26, (buffList, formatSeconds, formatOne) => {
       tip: tl('buff.bone_shield_absorbs_next', [
         shieldPoints,
         dec(shieldRow.r),
-        nr(abilityDmg(shieldRow.damage, shieldRow.ap) * skillDmgMult()),
+        nr(abilityDmg(shieldRow.damage, shieldRow.ap, 's0') * skillDmgMult()),
         rt(shieldRow.root),
         formatSeconds(P.bone),
       ]),
     });
   }
+});
+// Debuff icon: Death Touch counter.
+defDebuff({
+  id: 'necro_mark',
+  read: (proxy) => (proxy.nm ? [proxy.nm.t, proxy.nm.n] : null),
+  view: ([count], formatSeconds, timeLeft) => ({
+    ic: '💀',
+    n: tl('debuff.necro_mark_name'),
+    v: count + '/' + NECRO.passive.strikes,
+    c: '#e8dcc0',
+    tip: tl('debuff.necro_mark', [count, NECRO.passive.strikes, nr(NECRO.passive.minExtra), dec(NECRO.passive.pct * 100), formatSeconds(timeLeft)]),
+  }),
 });

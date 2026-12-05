@@ -12,8 +12,14 @@ function warLifesteal(pl) {
   const missingScale = (1 - healthFraction) / (1 - balanceRow.fullAt);
   return balanceRow.min + (balanceRow.max - balanceRow.min) * Math.min(1, Math.max(0, missingScale));
 }
-// Damage of one whirlwind spin: attack damage times the skill level's multiplier.
-const whirlwindSpinDamage = (balanceRow) => atkDmg() * balanceRow.damageMult;
+// Damage of one whirlwind spin: the skill's attack power times the skill level's multiplier.
+const whirlwindSpinDamage = (balanceRow) => atkDmg('s0') * balanceRow.damageMult;
+// Share of the scaling stat one spin adds, for the tooltip: all of the AD, or the AP ratio, times the multiplier.
+const whirlwindSpinRatio = (balanceRow) => {
+  const scalesWithAd = damageScalingOf(P.w, 's0') === 'AD';
+  const attackRatio = scalesWithAd ? 1 : attackApRatio(P.w, 's0');
+  return attackRatio * balanceRow.damageMult;
+};
 // War Trance movement speed bonus of player pl moving along the unit vector (headingX, headingZ).
 // Returns 0 unless the trance is on and pl is heading toward an enemy in range.
 function tranceMoveBonus(pl, headingX, headingZ) {
@@ -137,7 +143,7 @@ defClass(0, {
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(0, {
-  tips: ({ AXE, TRANCE, ARENA_SETTINGS, sk, f }) => [
+  tips: ({ AXE, TRANCE, sk, f }) => [
     [
       tl('skill.whirlwind'),
       tl('skill.you_spin_you_can_move_meanwhile', [
@@ -146,7 +152,7 @@ defClass(0, {
         nr(whirlwindSpinDamage(AXE.whirlwind)),
         nr(whirlwindSpinDamage(AXE.whirlwind) * AXE.whirlwind.spins),
         rt(AXE.whirlwind.dur),
-        dec(100 * AXE.whirlwind.damageMult),
+        apTxt(whirlwindSpinRatio(AXE.whirlwind), 's0'),
       ]),
     ],
     [
@@ -168,7 +174,6 @@ defClass(0, {
         f(AXE.shout.radiusMin),
         f(AXE.shout.radius),
         rt(AXE.shout.stun * sk),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
   ],
@@ -177,8 +182,8 @@ defClass(0, {
   basicPassive: () =>
     tl('levelup.passive_hits_that_take_your_health', [dec(100 * AXE.passive.min), dec(100 * AXE.passive.max)]),
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(0, { physicalSkills: [true, false, false] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(0, { damageStyle: AXE_DAMAGE });
 defClass(0, { weaponName: 'levelup.warrior_axe' });
 defClass(0, { animSet: 'heavy' }); // weapon family of the animation clips
 defClass(0, { twoHanded: true }); // both hands on the weapon in idle and walk

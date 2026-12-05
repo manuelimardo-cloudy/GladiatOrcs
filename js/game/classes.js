@@ -155,16 +155,11 @@ const regenLv = (pl) => {
   pl.mpBase = Math.round(((pl.mpBase || 0) + b.mpRLv) * 1e4) / 1e4;
 };
 const {
-  damage: ARENA_DMG,
-  healing: ARENA_HEAL,
-  controls: ARENA_CC,
   levelsExtra: ARENA_LV,
   points: ARENA_PTS,
   levelsPerRound: ARENA_LV_ROUND,
   positionDefensive: ARENA_STANCE,
   potionWarReduction: ARENA_WARCUT,
-  frenzyInterval: ARENA_POIS_AS,
 } = ARENA_SETTINGS;
 // Ring radius for a match with n players (bots included).
 const arenaRadius = (n) => (n >= ARENA_SETTINGS.bigPlayers ? ARENA_SETTINGS.bigRadius : ARENA_SETTINGS.radius);
-const ARENA_POIS_T = round4(ARENA_SETTINGS.frenzyDur * TS);

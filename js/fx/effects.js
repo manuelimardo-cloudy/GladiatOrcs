@@ -15,7 +15,14 @@ function showMsg(h, ms, big) {
 }
 let pops = 0;
 const popV = V();
-function pop(p, t, c, k) {
+// Index of the concealed player whose own position vector is p, or -1.
+const concealedAt = (p) => PL.findIndex((pl) => pl.p === p && isConcealed(pl));
+// Floating text over p. concealedOwner (see concealedAt) hides it from that player's enemies.
+function pop(p, t, c, k, concealedOwner = concealedAt(p)) {
+  const owner = PL[concealedOwner];
+  if (owner && !ally(owner, viewPl())) {
+    return;
+  }
   if (pops >= (LOWFX ? 16 : 40)) {
     return;
   }
@@ -47,7 +54,9 @@ function popHeal(p, n) {
   pop(
     popAt,
     '+' + String(n < 9.95 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)).replace('.', I18N.dec),
-    HEAL_COL
+    HEAL_COL,
+    '',
+    concealedAt(p)
   );
 }
 function healShow(pl, a) {
@@ -214,5 +223,9 @@ function burst(p, c, n = 7) {
     BITS.add(particle(p.x, 1, p.z, c, { size: rnd(0.08, 0.18), vx: rnd(-3, 3), vy: rnd(3, 6), vz: rnd(-3, 3) }));
   }
 }
-const PCOL = [0x40ff60, 0x40a0ff, 0xffc040, 0xff60e0, 0xff8030, 0x40e8e0, 0xa070ff, 0xe8e8e8],
+// Player colors by member slot (NET_SLOTS entries).
+const PCOL = [
+    0x40ff60, 0x40a0ff, 0xffc040, 0xff60e0, 0xff8030, 0x40e8e0, 0xa070ff, 0xe8e8e8, 0xff5050, 0xc8e840, 0x8090ff,
+    0xc89060,
+  ],
   PCLOTH = [0x8a3b2a, 0x2a4a8a, 0x8a7a2a, 0x7a2a7a, 0x8a4a1a, 0x1a7a7a, 0x4a3a8a, 0x6a6a6a];

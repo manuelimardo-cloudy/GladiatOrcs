@@ -28,15 +28,17 @@ function warlockHeal(player, amount, source) {
   if (player.down || player.gone) {
     return 0;
   }
-  return tmHeal(player, amount * arHeal(), source, player);
+  return tmHeal(player, amount, source, player);
 }
 const BLOOD = 0xc01020;
 const BLOOD_LIGHT = 0xff4050;
 const BLOOD_DARK = 0x5a0410;
 const VIOLET = 0x3a1250;
 
-// Skill damage ("damage" already at the skill's level) plus AP, for the acting player.
-const warlockSkillDamage = (base, ap) => (base + (P.ap || 0) * ap) * skillDmgMult();
+// Skill damage ("damage" already at the skill's level) plus the scaling stat of source, for the acting player.
+const warlockSkillDamage = (base, ratio, source) => (base + scaleAdd(ratio, source)) * skillDmgMult();
+// Total damage of one curse stack applied by player.
+const warlockCurseDamage = (player = P) => WARLOCK.curse.damage + scaleAdd(WARLOCK.curse.ap, 'p', player);
 // A rival dashing, invulnerable or frozen by the countdown isn't hit by anything.
 function wlkDodged(target) {
   if (!target.pvp || !target.pl) {
@@ -128,7 +130,7 @@ function warlockStatusTick(target, dt) {
     }
     if (curse.nx <= 1e-6) {
       curse.nx += curseRow.tick * TS;
-      const ownerDamage = curseRow.damage + (curse.ow.ap || 0) * curseRow.ap;
+      const ownerDamage = warlockCurseDamage(curse.ow);
       const tickDamage = ((ownerDamage * curseRow.tick) / curseRow.dur) * curse.n;
       withPS(curse.ow, 'p', () => hurt(target, tickDamage, true));
       if (!target.pvp && target.dead) {
@@ -260,7 +262,7 @@ const warlockMarkedTargets = (warlock) => E.filter((enemy) => !enemy.dead && cur
 function warlockSkill(skillIndex) {
   if (skillIndex == 0) {
     const ballRow = nv(WARLOCK.ball, 0);
-    fireWarlockBolt(true, warlockSkillDamage(ballRow.damage, ballRow.ap));
+    fireWarlockBolt(true, warlockSkillDamage(ballRow.damage, ballRow.ap, 's0'));
     return;
   }
   if (skillIndex == 1) {
@@ -273,7 +275,7 @@ function warlockSkill(skillIndex) {
       ow: P,
       list: warlockMarkedTargets(P),
       extra: detonateRow.extra,
-      d: warlockSkillDamage(detonateRow.damage, detonateRow.ap),
+      d: warlockSkillDamage(detonateRow.damage, detonateRow.ap, 's1'),
     };
     for (const target of channel.list) {
       target.det = channel;
@@ -291,14 +293,14 @@ function warlockSkill(skillIndex) {
     left: leapRow.dist,
     x0: P.p.x,
     z0: P.p.z,
-    d: warlockSkillDamage(leapRow.damage, leapRow.ap),
+    d: warlockSkillDamage(leapRow.damage, leapRow.ap, 's2'),
   };
   P.dest = null;
   P.dash = 0;
   V_('wlklit', pid(), 0.6);
 }
 
-// Detonation channel (called from chanTick). Dashing doesn't cancel it; falling or being feared does.
+// Detonation channel (called from chanTick). Dashing and leaping don't cancel it; falling or being feared does.
 function detonTick(dt) {
   const channel = P.chan;
   channel.t -= dt;
@@ -1598,6 +1600,12 @@ function warlockSkillGuard(skillIndex) {
   }
   return true;
 }
+// Channel hook: true when skill skillIndex (the dread leap) can be cast during the current channel of P.
+function warlockCastsInChannel(skillIndex) {
+  const isLeap = skillIndex === 2;
+  const isDetonating = !!P.chan && P.chan.k == 'deton';
+  return isLeap && isDetonating;
+}
 // Speed hook: movement multiplier while channelling the detonation.
 function warlockSpeedFactor(player) {
   if (player.chan && player.chan.k == 'deton') {
@@ -1617,24 +1625,32 @@ defClass(14, {
   pose: ['raise', 0, 0],
   payHp: () => true,
   guard: warlockSkillGuard,
+  castInChannel: warlockCastsInChannel,
 });
 defSpeed(warlockSpeedFactor);
 defStatus({
   fields: { slowW: 0, _fear: 0, fearSrc: null, cu: null, bdot: null, det: null },
   holds: ['slowW'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target._fear = 0;
+    target.cu = null;
+    target.bdot = null;
+    target.det = null;
+  },
   tick: warlockStatusTick,
   slow: warlockTrailSlow,
 });
 defClass(14, { attack: warlockAttack, busy: () => !!P.wj, noDash: () => !!P.wj });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(14, {
-  tips: ({ WARLOCK, ARENA_SETTINGS, sk }) => [
+  tips: ({ WARLOCK, sk }) => [
     [
       tl('skill.blood_ball'),
       tl('skill.thick_blood_ball_toward_the_cursor', [
         WARLOCK.ball.range,
-        nr((WARLOCK.ball.damage + (P.ap || 0) * WARLOCK.ball.ap) * sk),
-        apTxt(WARLOCK.ball.ap * sk),
+        nr((WARLOCK.ball.damage + scaleAdd(WARLOCK.ball.ap, 's0')) * sk),
+        apTxt(WARLOCK.ball.ap * sk, 's0'),
         WARLOCK.ball.pulses,
         rt(WARLOCK.ball.dur),
         WARLOCK.ball.charges,
@@ -1647,13 +1663,14 @@ defClass(14, {
       tl('skill.you_channel_for_s_while_moving', [
         rt(WARLOCK.detonate.channel),
         nr(WARLOCK.detonate.vel * 100),
-        nr((WARLOCK.detonate.damage + (P.ap || 0) * WARLOCK.detonate.ap) * sk),
-        apTxt(WARLOCK.detonate.ap * sk),
+        nr((WARLOCK.detonate.damage + scaleAdd(WARLOCK.detonate.ap, 's1')) * sk),
+        apTxt(WARLOCK.detonate.ap * sk, 's1'),
         nr(WARLOCK.detonate.extra * 100),
-        nr(WARLOCK.healMark * 100 * arHeal()),
-        nr(WARLOCK.clot.health * 100 * arHeal()),
+        nr(WARLOCK.healMark * 100),
+        nr(WARLOCK.clot.health * 100),
         rt(WARLOCK.clot.healDur),
         rt(WARLOCK.clot.dur),
+        tl('skill.fear_leap'),
       ]),
     ],
     [
@@ -1661,11 +1678,10 @@ defClass(14, {
       tl('skill.you_charge_toward_the_cursor_on', [
         WARLOCK.jump.dist,
         WARLOCK.jump.radius,
-        nr((WARLOCK.jump.damage + (P.ap || 0) * WARLOCK.jump.ap) * sk),
-        apTxt(WARLOCK.jump.ap * sk),
+        nr((WARLOCK.jump.damage + scaleAdd(WARLOCK.jump.ap, 's2')) * sk),
+        apTxt(WARLOCK.jump.ap * sk, 's2'),
         WARLOCK.jump.charges,
         rt(WARLOCK.jump.fear),
-        ARENA.on ? tl('skill.against_rival_orcs_s', [rt(WARLOCK.jump.fear * ARENA_SETTINGS.controls)]) : '',
         nr((1 - WARLOCK.jump.fearVel) * 100),
         rt(WARLOCK.jump.trailDur),
         WARLOCK.jump.trailCharges,
@@ -1675,17 +1691,12 @@ defClass(14, {
   ],
 });
 defClass(14, {
-  basicTip: () =>
-    tl('levelup.throws_a_blood_ball_toward_the', [
-      WARLOCK.orb.range,
-      nr(WARLOCK.curse.damage + (P.ap || 0) * WARLOCK.curse.ap),
-      apTxt(WARLOCK.curse.ap),
-      WARLOCK.curse.dur,
-      WARLOCK.curse.max,
-    ]),
+  basicTip: () => tl('levelup.throws_a_blood_ball_toward_the', [WARLOCK.orb.range]),
 });
 defClass(14, { weaponName: 'levelup.warlock_s_book' });
 defClass(14, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(14, { damageStyle: WARLOCK_DAMAGE, basicAp: () => WARLOCK.orb.ap });
 
 // Aim preview: the blood ball is a line, the jump is a thin line. Returns null for the curse detonation.
 function warlockAimSpec(skillIndex) {
@@ -1730,8 +1741,8 @@ defClass(14, {
     n: tl('passive.curse'),
     d: () =>
       tl('passive.your_basic_attack_blood_ball_and', [
-        nr(WARLOCK.curse.damage + (P.ap || 0) * WARLOCK.curse.ap),
-        apTxt(WARLOCK.curse.ap),
+        nr(warlockCurseDamage()),
+        apTxt(WARLOCK.curse.ap, 'p'),
         WARLOCK.curse.dur,
         WARLOCK.curse.max,
       ]),
@@ -1742,6 +1753,7 @@ defBuffs(32, (L, s, f1) => {
   if (P.fearT > 0) {
     L.push({
       id: 'fear',
+      debuff: true,
       ic: '😱',
       n: tl('buff.feared'),
       v: '',
@@ -1751,4 +1763,38 @@ defBuffs(32, (L, s, f1) => {
       tip: tl('buff.feared_desc', [nr((1 - ((P.pvpE && P.pvpE.fearK) || WARLOCK.jump.fearVel)) * 100), s(P.fearT)]),
     });
   }
+});
+// Debuff icon: warlock curse stacks.
+defDebuff({
+  id: 'curse',
+  read: (proxy) => {
+    if (!curseMax(proxy)) {
+      return null;
+    }
+    return [Math.max(...proxy.cu.map((curse) => curse.t)), curseMax(proxy)];
+  },
+  view: ([stacks], formatSeconds, timeLeft) => ({
+    ic: '☠️',
+    n: tl('debuff.curse_name'),
+    v: '×' + stacks,
+    c: '#c070ff',
+    tip: tl('debuff.curse', [stacks, WARLOCK.curse.max, formatSeconds(timeLeft)]),
+  }),
+});
+// Debuff icon: blood ball damage over time.
+defDebuff({
+  id: 'blood_dot',
+  read: (proxy) => {
+    if (!proxy.bdot || !proxy.bdot.length) {
+      return null;
+    }
+    return [Math.max(...proxy.bdot.map((orb) => (orb.n - 1) * orb.iv + orb.t))];
+  },
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '🔴',
+    n: tl('debuff.blood_dot_name'),
+    v: '',
+    c: '#c01020',
+    tip: tl('debuff.blood_dot', [formatSeconds(timeLeft)]),
+  }),
 });

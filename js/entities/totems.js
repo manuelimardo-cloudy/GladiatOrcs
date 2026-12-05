@@ -309,11 +309,11 @@ function totemStacksTick(dt) {
   }
 }
 // Numbers of a placed totem, shared by game, tooltips and buff chips. c = level block, em = empowered.
-const fireTotemDmg = (c, em) => abilityDmg(c.damage, c.ap) * (em ? 1 + c.empowered.damage : 1);
+const fireTotemDmg = (c, em) => abilityDmg(c.damage, c.ap, 's0') * (em ? 1 + c.empowered.damage : 1);
 const fireTotemRate = (c, em) => c.every / (em ? 1 + c.empowered.speed : 1);
 const healTotemRate = (c, em, pl, ow = P) =>
-  (pl.max * c.heal + apAdd(c.apHeal, ow)) * arHeal() * (em ? 1 + c.empowered.boost : 1);
-const healTotemNova = (m) => (m.novaHeal + apAdd(m.apNova)) * arHeal();
+  (pl.max * c.heal + supportAdd(c.apHeal, 's1', ow)) * (em ? 1 + c.empowered.boost : 1);
+const healTotemNova = (m) => m.novaHeal + supportAdd(m.apNova, 's1');
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
 function totemFury(t) {
   const m = t.c.empowered,
@@ -491,17 +491,23 @@ classHooks({ end: totemEnd, down: totemOrphan });
 defClass(1, { skill: totem, pose: ['raise', 'raise', 'raise'] });
 defSpeed((pl) => 1 + totemMs(pl));
 // Arena durability appended to the three totem tooltips (general totem rules are in the passive).
-const totemTip = (c) => (ARENA.on ? tl('skill.arena_totem_health', [totemHits(c, 0)]) : '');
-// Empowered version of a totem (Totemic fury passive), c = its level block.
-const furyTip = (c, text) =>
-  tl('skill.empowered_totem', [
-    text,
-    totemHits(c, 1),
-    ARENA.on ? '' : tl('skill.matters_in_arena'),
-  ]);
+const totemTip = (c) => {
+  if (!ARENA.on) {
+    return '';
+  }
+  return tl('skill.arena_totem_health', [totemHits(c, 0)]);
+};
+// Empowered version of a totem (Totemic fury passive), c = its level block; the hit count only matters in the arena.
+const furyTip = (c, text) => {
+  let arenaText = '';
+  if (ARENA.on) {
+    arenaText = tl('skill.empowered_totem_arena', [totemHits(c, 1)]);
+  }
+  return tl('skill.empowered_totem', [text, arenaText]);
+};
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(1, {
-  tips: ({ TOTEMS, ARENA_SETTINGS, D, f, apx }) => [
+  tips: ({ TOTEMS, D, f, apx }) => [
     [
       tl('skill.fire_totem'),
       tl('skill.lasts_s_fires_a_projectile_every', [
@@ -531,15 +537,15 @@ defClass(1, {
       tl('skill.healing_totem'),
       tl('skill.lasts_s_heals_of_max_health', [
         rt(TOTEMS.healer.dur),
-        f(100 * TOTEMS.healer.heal * arHeal()),
-        apx(TOTEMS.healer.apHeal, arHeal()),
+        f(100 * TOTEMS.healer.heal),
+        apx(TOTEMS.healer.apHeal),
         f(TOTEMS.healer.radius),
         totemTip(TOTEMS.healer) +
           furyTip(
             TOTEMS.healer,
             tl('skill.empowered_healer', [
               f(healTotemNova(TOTEMS.healer.empowered)),
-              apTxt(TOTEMS.healer.empowered.apNova * arHeal()),
+              supportTxt(TOTEMS.healer.empowered.apNova, 's1'),
               f(TOTEMS.healer.empowered.novaRadius),
               nr(100 * TOTEMS.healer.empowered.boost),
             ])
@@ -551,15 +557,14 @@ defClass(1, {
       tl('skill.lasts_s_each_ally_in_radius', [
         rt(TOTEMS.stone.dur),
         f(TOTEMS.stone.radius),
-        f((TOTEMS.stone.shield + apAdd(TOTEMS.stone.apShield)) * arHeal()),
-        apTxt(TOTEMS.stone.apShield * arHeal()),
+        f(TOTEMS.stone.shield + supportAdd(TOTEMS.stone.apShield, 's2')),
+        supportTxt(TOTEMS.stone.apShield, 's2'),
         totemTip(TOTEMS.stone) +
           furyTip(
             TOTEMS.stone,
             tl('skill.empowered_stone', [
               f(TOTEMS.stone.empowered.novaRadius),
               rt(TOTEMS.stone.empowered.stun),
-              ARENA.on ? tl('skill.against_players_lasts', [nr(ARENA_SETTINGS.controls * 100)]) : '',
               nr(D(TOTEMS.stone.empowered.damage, TOTEMS.stone.empowered.ap)),
               apTxt(TOTEMS.stone.empowered.ap),
             ])
@@ -579,6 +584,12 @@ defClass(1, {
     return [{ mount: 'shaman_shield', model: shamanShield(), scale: SHAMAN_SHIELD_SCALE }];
   },
 });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(1, { damageStyle: SHAMAN_DAMAGE });
+// Share of pl's basic damage on enemy orcs returned as mana; 0 for other classes.
+defDamage({ basicMana: (pl) => (pl.w === 1 ? TOTEMS.basic.manaFromDamage : 0) });
+// Extra sentence of the basic attack tooltip; returns the translated text.
+defClass(1, { basicExtra: () => tl('skill.shaman_basic_mana', [dec(100 * TOTEMS.basic.manaFromDamage)]) });
 
 // Aim preview of the totem skills: placement ring = usual reach, or nova radius (gold) if the next totem is empowered.
 function totemAimSpec(skillIndex) {
@@ -663,7 +674,7 @@ defBuffs(9, (L, s, f1) => {
   if (P.inStone) {
     const t = P.inStone,
       c = t.c || nv(TOTEMS.stone, 2, t.ow || P),
-      rate = ((c.shield + apAdd(c.apShield, t.ow || P)) * arHeal() * TS) / (t.life_total || c.dur * TS);
+      rate = ((c.shield + supportAdd(c.apShield, 's2', t.ow || P)) * TS) / (t.life_total || c.dur * TS);
     L.push({
       id: 'ts',
       ic: '🪨',

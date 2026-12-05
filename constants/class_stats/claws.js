@@ -6,21 +6,21 @@ defClassBalance('claws', {
     1.8, // hits per second
     120, // melee arc
     3.2, // range
-    0.2, // extra move speed
-    0.1, // extra attack speed
+    0.1, // extra move speed
+    0, // extra attack speed
     2, // dash bars
-    650, // health
-    550, // mana
-    66, // health per level
-    25, // mana per level
+    500, // health
+    200, // mana
+    58, // health per level
+    10, // mana per level
     22, // AD per level
-    99, // AD
-    9.35, // health regen
-    7.75, // mana regen
-    1.65, // health regen per level
-    1.5, // mana regen per level
-    24, // armor
-    24, // magic resist
+    70, // AD
+    5.35, // health regen
+    10, // mana regen
+    1.15, // health regen per level
+    2, // mana regen per level
+    23, // armor
+    20, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance
@@ -28,22 +28,44 @@ defClassBalance('claws', {
   abilities: [
     ['Bloodthirst',
       [20, 18.4, 16.8, 15.2, 13], // cooldown
-      [157, 180, 205, 225, 260], // mana cost
+      [50, 50, 60, 60, 70], // mana cost
     ],
     ['Rip',
-      [6, 5.7, 5.4, 5.1, 4.8], // cooldown
-      [94, 110, 120, 135, 155], // mana cost
+      [5, 5, 4, 4, 2.5], // cooldown
+      [40, 60, 80, 100, 125], // mana cost
     ],
     ['Piercing Strike',
       [5, 4, 3.5, 3.2, 3], // cooldown
-      [103, 120, 125, 130, 140], // mana cost
+      [110, 120, 130, 140, 150], // mana cost
     ],
   ],
 });
 
 const CLAWS = {
-  sed: { dur: [13, 14, 15.1, 16.1, 18.2], steal: [0.25, 0.28, 0.32, 0.35, 0.41], apSteal: 0 },
-  rip: { strikes: 6, every: 0.15, damage: [165, 187, 209, 231, 253], ap: 1.7, arc: 110, range: 5.5 },
-  stab: { charge: 0.9, damageMin: [93.5, 105, 116, 132, 154], apMin: 1, damageMax: [468, 523, 589, 666, 770], apMax: 5, lenMin: 5, lenMax: 13, width: 0.6, velCharging: 0.5, slowDur: 2 },
+  sed: { dur: [12, 13, 14, 15, 16], steal: [0.2, 0.23, 0.26, 0.29, 0.32], apSteal: 0.001 },
+  rip: { strikes: 6, every: 0.16, damage: [60, 70, 80, 90, 100], ap: 0.25, arc: 110, range: 4.8 },
+  stab: {
+    charge: 1.3,
+    damageMin: [93.5, 105, 116, 132, 154],
+    apMin: 0.2,
+    damageMax: [220, 230, 240, 250, 280],
+    apMax: 1,
+    lenMin: 4,
+    lenMax: 12,
+    width: 0.5,
+    velCharging: 0.3,
+    slowDur: 3.5,
+    dashSpeed: 40,
+    fuse: 1.6,
+    burstShare: 0.5,
+    knockMin: 1,
+    knockMax: 1.6,
+  },
 };
 defBalance('CLAWS', CLAWS);
+const CLAWS_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s1: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('CLAWS_DAMAGE', CLAWS_DAMAGE);

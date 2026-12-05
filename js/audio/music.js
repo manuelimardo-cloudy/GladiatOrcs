@@ -365,7 +365,7 @@ const MUSIC = (() => {
     gain = AC.createGain();
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(VOL, t + 0.4);
-    gain.connect(audioOut());
+    gain.connect(mixBus('music'));
     wire();
     next = count = 0;
     events = [];

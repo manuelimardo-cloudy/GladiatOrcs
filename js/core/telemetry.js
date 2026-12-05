@@ -89,13 +89,13 @@ const tmKill = () => {
     tmOf(TOWN || P).kills++;
   }
 };
-// Heals pl by h exactly like pl.hp=Math.min(pl.max,pl.hp+h), and credits what was really healed to giver's src.
-function tmHeal(pl, h, src, giver = pl) {
-  const n = Math.min(pl.max, pl.hp + h),
-    a = n - pl.hp;
-  pl.hp = n;
-  tmHealed(pl, a, src, giver);
-  return a;
+// Heals pl by amount (after sustainMult, capped at max health) and credits what was really healed to giver's src.
+function tmHeal(pl, amount, src, giver = pl) {
+  const newHealth = Math.min(pl.max, pl.hp + amount * sustainMult(pl));
+  const healed = newHealth - pl.hp;
+  pl.hp = newHealth;
+  tmHealed(pl, healed, src, giver);
+  return healed;
 }
 function tmHealed(pl, a, src, giver = pl) {
   if (!(a > 0)) {
@@ -185,7 +185,7 @@ function tmCid() {
   }
 }
 // Balance fingerprint: rows with different numbers never mix even if version.json isn't bumped.
-// Hashes the balance tables with strings blanked, so renaming/translating text doesn't split data.
+// Hashes the balance tables with strings blanked (except damage types), so renaming/translating text doesn't split data.
 // Tables below define a match's balance, in stable order.
 const TM_BAL_SRC = () => [
   CHARACTER,
@@ -201,7 +201,8 @@ const TM_BAL_SRC = () => [
 ];
 function tmBal() {
   try {
-    const s = JSON.stringify(TM_BAL_SRC(), (k, v) => (typeof v == 'string' ? 0 : v));
+    const isText = (v) => typeof v == 'string' && v !== 'AD' && v !== 'AP';
+    const s = JSON.stringify(TM_BAL_SRC(), (k, v) => (isText(v) ? 0 : v));
     let h = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);

@@ -226,9 +226,6 @@ function openShop() {
   PL.forEach((p) => (p.shopReady = false));
   enterMarket();
   $('shopbar').classList.remove('h');
-  if (typeof lateJoin == 'function') {
-    lateJoin();
-  }
   showMsg(lk('msg.title_sub', [lk('ui.market'), lk('market.walk_to_vendor')]), 2200);
 }
 function buyItem(it) {

@@ -139,7 +139,7 @@ function levelUpHearAlly(position) {
   }
   const now = performance.now() / 1000;
   const heardRecently = now - levelUpSoundAt.own < 1 || now - levelUpSoundAt.ally < 1;
-  const isFar = Math.hypot(position.x - LP.p.x, position.z - LP.p.z) > LEVEL_UP_FX.allyRange;
+  const isFar = Math.hypot(position.x - viewPl().p.x, position.z - viewPl().p.z) > LEVEL_UP_FX.allyRange;
   if (heardRecently || isFar) {
     return;
   }

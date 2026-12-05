@@ -3,7 +3,8 @@
 // Aimed skills cast on release of the held key/button; the preview follows the cursor.
 // Previews are local meshes (only the caster sees them). Self and ally skills cast instantly.
 let AIM = null;
-// Preview spec: ground circle (def/max = default/max distance, r = radius) or a line of length `line` from the player.
+// Preview spec: ground circle (def/max = default/max distance, r = radius, optional inner circle of radius `core` in color
+// `coreC`) or a line of length `line` from the player.
 // follow: seconds after the cast the skill keeps firing at the cursor (each shot re-aims); touch pins the aim that long
 // and lets the button re-aim it (touch.js).
 // Aim spec of a skill for the local player, from the class aim() hook (null when not aimed).
@@ -35,18 +36,19 @@ function coneMesh(arc, c) {
   S.add(o);
   return o;
 }
-const aimOk = () =>
+// Whether the local player can be aiming skill skillIndex right now.
+const aimOk = (skillIndex) =>
   LP &&
   !SPEC &&
   !LP.down &&
-  !LP.chan &&
+  (!LP.chan || !!classApi(LP.w).castInChannel?.(skillIndex)) &&
   !(LP.cube > 0) &&
   !paused &&
   cursorAim() &&
   (state == 'play' || state == 'rest' || state == 'shop');
 // True when targeting took the press; false lets the skill cast now (which also shows "No mana", cooldown...).
 function aimKey(i, src) {
-  if (!aimOk()) {
+  if (!aimOk(i)) {
     return false;
   }
   const s = aimSpec(i);
@@ -73,7 +75,7 @@ function aimOff() {
   if (!AIM) {
     return;
   }
-  for (const m of [AIM.m, AIM.rg]) {
+  for (const m of [AIM.m, AIM.rg, AIM.core]) {
     if (m) {
       kill(m);
     }
@@ -87,7 +89,7 @@ function aimUpdate() {
     return;
   }
   const i = AIM.i;
-  if (!aimOk() || (LP.cd[i] > 0 && !AIM.re)) {
+  if (!aimOk(i) || (LP.cd[i] > 0 && !AIM.re)) {
     aimOff();
     return;
   }
@@ -132,6 +134,9 @@ function aimUpdate() {
   if (!AIM.m) {
     AIM.rg = marker(0, 0, 1, 0.03, 0xffffff, 0.4, 0.03);
     AIM.m = marker(0, 0, 1, 0.1, s.c, 0.9, 0.25);
+    if (s.core) {
+      AIM.core = marker(0, 0, s.core, 0.06, s.coreC || s.c, 0.9, 0.2);
+    }
   }
   const k = l > s.max ? s.max / l : 1,
     tg = s.snap ? withP(LP, s.snap) : null;
@@ -139,4 +144,7 @@ function aimUpdate() {
   AIM.rg.scale.setScalar(s.max);
   AIM.m.position.set(tg ? tg.p.x : p.x + dx * k, 0.1, tg ? tg.p.z : p.z + dz * k);
   AIM.m.scale.setScalar(s.r);
+  if (AIM.core) {
+    AIM.core.position.set(AIM.m.position.x, 0.105, AIM.m.position.z);
+  }
 }

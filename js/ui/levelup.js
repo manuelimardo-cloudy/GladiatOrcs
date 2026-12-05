@@ -62,6 +62,7 @@ function openLevelPanel() {
   paused = chooseOn = true;
   $('upb').innerHTML = SN[P.w].map((title, skillIndex) => lvBtn(P, title, skillIndex)).join('');
   $('msg').style.opacity = 0;
+  $('up').style.bottom = '';
   $('up').classList.remove('h');
 }
 // Counts down a scheduled panel in real seconds; it only advances while the match is being played.
@@ -102,11 +103,24 @@ function applyLvl(i) {
     }
   }
 }
+// Minimum gap in px between the non-modal level-up buttons and the top of the HUD bars.
+const LEVEL_PANEL_BAR_GAP = 20;
+// Anchors the non-modal level-up panel above the bars, which grow when the shield row appears.
+function placeLevelPanel(up) {
+  const barsRect = $('bars').getBoundingClientRect();
+  if (barsRect.height <= 0) {
+    up.style.bottom = '';
+    return;
+  }
+  const bottomOffset = Math.round(innerHeight - barsRect.top + LEVEL_PANEL_BAR_GAP);
+  up.style.bottom = bottomOffset + 'px';
+}
 function lvlSync() {
   if (!ONLINE() || !LP || REPLAY.on || TOUCH()) {
     if (REPLAY.on || TOUCH()) {
       $('up').classList.add('h');
     }
+    $('upwait').classList.add('h');
     return;
   }
   const up = $('up'),
@@ -115,6 +129,9 @@ function lvlSync() {
     on = LP.pend > 0 && state != 'over' && state != 'menu';
   const pickSeconds = ARENA.on ? Math.ceil(ARENA.pickLeft || 0) : 0;
   pickTimer.textContent = pickSeconds > 0 ? pickSeconds : '';
+  // Local player is done picking while other players are still choosing: dim the screen and say so.
+  const isWaitingForOthers = ARENA.on && LP.pend <= 0 && pickSeconds > 0 && state != 'over' && state != 'menu';
+  $('upwait').classList.toggle('h', !isWaitingForOthers);
   if (on) {
     const sg = LP.up.join() + LP.pend;
     if (!shown || up._sg != sg) {
@@ -123,6 +140,7 @@ function lvlSync() {
       up.classList.add('np');
       up.classList.remove('h');
     }
+    placeLevelPanel(up);
   } else if (shown && up.classList.contains('np')) {
     up.classList.add('h');
     hideTip();
@@ -159,7 +177,7 @@ function tipUp(i) {
   if (!lv) {
     return head + nx;
   }
-  const R = /\d+(?:,\d+)?/g,
+  const R = /\d+(?:[.,]\d+)?/g,
     ta = cur.split(R),
     tb = nx.split(R),
     na = cur.match(R) || [],
@@ -168,7 +186,7 @@ function tipUp(i) {
     return head + nx;
   }
   const num = (x) => +x.replace(',', '.'),
-    dp = (x) => (x.split(',')[1] || '').length;
+    dp = (x) => (x.split(/[.,]/)[1] || '').length;
   let pre = '';
   return (
     head +
@@ -180,7 +198,7 @@ function tipUp(i) {
         }
         const a = na[k],
           d = +(num(nb[k]) - num(a)).toFixed(3),
-          lb = /((?:Maná|Vida): <b[^>]*>|Recarga: |cada )$/.test(pre);
+          lb = /((?:Maná|Vida|Mana|Health): <b[^>]*>|Recarga: |Cooldown: |cada |every )$/.test(pre);
         pre += a;
         if (!d) {
           return t + a;
@@ -205,13 +223,23 @@ $('upb').addEventListener('pointerover', (e) => {
   withP(LP, () => showTipAt(b, tipUp(+b.dataset.i)));
 });
 $('upb').addEventListener('pointerleave', hideTip);
+// Basic attack tooltip of P: damage with its type and AP ratio, class description and cooldown.
 function tipB() {
   const w = WPN[P.w],
     cl = CLASS_API[P.w];
+  const damageMult = cl.atkMul ? cl.atkMul() : 1;
+  const shownDamage = atkDmg() * damageMult;
+  const basicPowerNow = basicPower(P);
+  const isMagicBasic = damageTypeOf(P.w, 'b') === 'AP';
+  const scalesWithAp = damageScalingOf(P.w, 'b') === 'AP';
+  // When the basic scales with AP, the line shows the AP share that the shown damage really carries.
+  const powerToShown = basicPowerNow > 0 ? shownDamage / basicPowerNow : damageMult;
+  const ratioText = scalesWithAp ? apTxt(attackApRatio(P.w) * powerToShown, 'b') : '';
+  const damageKey = isMagicBasic ? 'levelup.basic_magic_damage' : 'levelup.basic_attack_damage';
+  const damageLine = tl(damageKey, [nr(shownDamage), ratioText]);
   return tl('levelup.basic_attack_attack_damage_ad_ability', [
     tl(cl.weaponName),
-    nr(atkDmg() * (cl.atkMul ? cl.atkMul() : 1)),
-    nr(P.ap || 0),
+    damageLine,
     cl.basicTip
       ? cl.basicTip()
       : tl('levelup.arc_strike_of_toward_the_cursor', [
@@ -230,15 +258,37 @@ function tipD() {
     : tl('levelup.passive_this_character_has_no_passive', [rt(CHARACTER.dashCooldown / (1 + (P.stR || 0)))]);
 }
 const TP = $('tip');
+// Skill button under the mouse (null = none) and whether its open tooltip is the alternate one.
+let hoveredSkill = null;
+let hoveredAlternate = false;
+// Redraws the open skill tooltip when the acting player's alternate tooltip appears or goes away.
+function refreshSkillTip() {
+  if (hoveredSkill === null) {
+    return;
+  }
+  const isAlternate = classAlternateTip(P.w, hoveredSkill) !== null;
+  if (isAlternate === hoveredAlternate) {
+    return;
+  }
+  hoveredAlternate = isAlternate;
+  showTipAt($('s' + hoveredSkill), tipS2(hoveredSkill));
+}
 [0, 1, 2, 3, 4].forEach((i) => {
   const b = $('s' + i);
   b.addEventListener('pointerenter', (e) => {
     if (e.pointerType == 'mouse') {
-      withP(viewPl(), () => showTipAt(b, i == 4 ? tipB() : i == 3 ? tipD() : tipS2(i)));
+      withP(viewPl(), () => {
+        if (i < 3) {
+          hoveredSkill = i;
+          hoveredAlternate = classAlternateTip(P.w, i) !== null;
+        }
+        showTipAt(b, i == 4 ? tipB() : i == 3 ? tipD() : tipS2(i));
+      });
     }
   });
   b.addEventListener('pointerleave', (e) => {
     if (e.pointerType == 'mouse') {
+      hoveredSkill = null;
       hideTip();
     }
   });

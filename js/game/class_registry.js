@@ -25,18 +25,26 @@
 //   altKit(pl)     'skill_short.*' keys replacing the three skill labels while pl has an alternate button set (null = normal)
 //   aim(i)         aim preview spec of skill i (see aimSpec in js/input/aim.js) or null; runs with P = local player
 //   basicAim()     aim spec of the basic attack when it lands on the cursor (touch controls)
-//   tipAlt(i)      tooltip of skill i while the alternate button set shows (null = normal)
+//   tipAlt(i)      replacement tooltip of skill i while it works differently (alternate button set, recast); null = normal
 //   dashRedirect(direction)  on dash key: return true if the class used the press for something else (no dash)
 //   holdAt()       hit-stop 'at' of this class's melee hits (default HIT_FX.hold.at); arenaHit(A,e): A hits e in the arena
 //   noMana         no mana bar (pays in health); noRepeat(i): holding the key must not re-cast skill i (it toggles)
 //   statAtkMul(snap) attack-interval multiplier for the stats panel (same as atkInterval, from a stat snapshot)
 //   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
 //   cdFree(i)      skill i can be pressed while its cooldown runs
+//   castInChannel(i)  skill i can be cast while P is channeling, without cancelling the channel
 //   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
+//   moveLocked(pl) true while pl cannot steer; phasing(pl): true while pl goes through walls, pillars and units
+//   animState(pl)  extra figure animation flags that change over time, merged over anim
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
 //   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
-//   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
+//   onBasicHit(enemy)  a basic-attack hit (melee or ranged) of the acting player P landed on enemy
+//   holdLifesteal(pl, amount)  lifesteal pl just earned; return true to keep it and heal pl later
+//   damageStyle    the <CLASS>_DAMAGE balance table: per damage source ('b', 's0'..'s2', 'p') its type ('AD' is reduced by
+//                  armor, 'AP' by magic resist), the stat it scales with and supportScaling (heals and shields); weapon
+//                  classes add apRatio to scaling entries
+//   basicAp()      caster classes: AP ratio of their basic attack when it scales with AP
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
@@ -82,14 +90,49 @@ function classBlocksKeyRepeat(w, skillIndex) {
   return Boolean(noRepeat && noRepeat(skillIndex));
 }
 
-// True when the damage tagged with source ('s0'..'s2', 'b', 'p'...) from a player of class w is physical (reduced by armor).
-// Basic hits are marked physical by the caller; here only skill slots declared in physicalSkills count.
-function classSourceIsPhysical(w, source) {
-  const physicalSkills = classApi(w).physicalSkills;
-  if (!physicalSkills || !/^s\d$/.test(source || '')) {
-    return false;
+// Damage style entry of one source of class w; an empty object when the class declares none.
+function damageEntry(w, source) {
+  const style = classApi(w).damageStyle;
+  return (style && style[source]) || {};
+}
+
+// 'AD' or 'AP': which resistance reduces the damage of a source of class w (no source = basic attack).
+function damageTypeOf(w, source) {
+  return damageEntry(w, source || 'b').type || 'AP';
+}
+
+// 'AD' or 'AP': the stat the damage of a source of class w scales with.
+function damageScalingOf(w, source) {
+  return damageEntry(w, source).scaling || 'AP';
+}
+
+// 'AD' or 'AP': the stat the heals and shields of a source of class w scale with.
+function supportScalingOf(w, source) {
+  return damageEntry(w, source).supportScaling || 'AP';
+}
+
+// Damage type of the hit being applied by a player of class w: the forced type, else the one of the current source.
+function hitDamageType(w) {
+  return forcedDamageType || damageTypeOf(w, TSRC);
+}
+
+let forcedDamageType = null;
+
+// Runs applyDamage with its hits typed as damageType, for damage whose type differs from its telemetry source.
+function withDamageType(damageType, applyDamage) {
+  const previousType = forcedDamageType;
+  forcedDamageType = damageType;
+  try {
+    return applyDamage();
+  } finally {
+    forcedDamageType = previousType;
   }
-  return Boolean(physicalSkills[Number(source[1])]);
+}
+
+// AP ratio of the basic attack of caster class w; 0 for weapon classes.
+function classBasicApRatio(w) {
+  const basicAp = classApi(w).basicAp;
+  return basicAp ? basicAp() : 0;
 }
 
 // True when the skill button is greyed out for a class-specific reason.
@@ -117,8 +160,22 @@ function classAlternateTip(w, skillIndex) {
 }
 
 // Flags the class adds to the figure animation ({dual, bow, shield}); an empty object when it has none.
-function classAnimFlags(w) {
-  return classApi(w).anim || {};
+function classAnimFlags(player) {
+  const api = classApi(player.w);
+  const state = api.animState ? api.animState(player) : null;
+  return { ...api.anim, ...state };
+}
+
+// True while the class keeps player from steering.
+function classMoveLocked(player) {
+  const moveLocked = classApi(player.w).moveLocked;
+  return Boolean(moveLocked && moveLocked(player));
+}
+
+// True while player goes through walls, pillars and units.
+function classPhasing(player) {
+  const phasing = classApi(player.w).phasing;
+  return Boolean(phasing && phasing(player));
 }
 
 // True when the class's figure is the shaman model (affects the gear built for it).
@@ -151,6 +208,14 @@ function classStatAttackMult(w, stats) {
 function classBotSkipsSkill(bot, skillIndex, target) {
   const botSkip = classApi(bot.w).botSkip;
   return Boolean(botSkip && botSkip(bot, skillIndex, target));
+}
+// Applies lifesteal earned by player pl: heals now unless the class holds it back to deliver it later.
+function lifestealHeal(pl, amount) {
+  const holdLifesteal = classApi(pl.w).holdLifesteal;
+  if (holdLifesteal && holdLifesteal(pl, amount)) {
+    return;
+  }
+  tmHeal(pl, amount, 's0');
 }
 const CLASS_HOOKS = {
   end: [],
@@ -214,10 +279,69 @@ const classPlayerTick = (dt) => {
     f(dt);
   }
 };
+// Concealment: defConcealed(pl => bool) marks a player as unseen by enemies (their floating texts are hidden).
+const CONCEALMENTS = [];
+function defConcealed(check) {
+  CONCEALMENTS.push(check);
+}
+// True while any class conceals player pl.
+const isConcealed = (pl) => CONCEALMENTS.some((check) => check(pl));
+// Extra per-player network fields: defPlayerSync(write(pl) -> number, read(pl, value)); the host sends them after the
+// fixed player fields, in registration order, and guests read them back with read.
+const PLAYER_SYNC = [];
+function defPlayerSync(write, read) {
+  PLAYER_SYNC.push({ write, read });
+}
+const SYNCED_TIMER_PRECISION = 1000; // timers travel as integers: game units x this
+// Countdown the host owns and guests must see: framesLeft(pl) gives the time left in game units on the host. Guests get
+// it every snapshot and keep counting it down locally between snapshots, so it drops smoothly like a local timer.
+// Returns timeLeft(pl): the time left in game units on any client (0 when over), ready for a buff's `t`.
+function defPlayerTimer(name, framesLeft) {
+  const field = 'syncedTimer_' + name;
+  defPlayerSync(
+    (pl) => Math.round(framesLeft(pl) * SYNCED_TIMER_PRECISION),
+    (pl, value) => {
+      pl[field] = { left: value / SYNCED_TIMER_PRECISION, at: performance.now() };
+    }
+  );
+  return (pl) => {
+    if (NET.role != 'guest') {
+      return framesLeft(pl);
+    }
+    const synced = pl[field];
+    if (!synced) {
+      return 0;
+    }
+    const elapsedGameTime = ((performance.now() - synced.at) / 1000) * TS;
+    return Math.max(0, synced.left - elapsedGameTime);
+  };
+}
 // Buff icons: defBuffs(order, (L,s,f1)=>{...}) adds entries to list L (s formats seconds, f1 = rt).
 // Every function runs for the acting player whatever the class (allies can hold each other's shields); order = on-screen order.
 const BUFFS = [];
 function defBuffs(order, fn) {
   BUFFS.push({ order, fn });
   BUFFS.sort((a, b) => a.order - b.order);
+}
+// Debuff icons (top left): defDebuff({id, read, view}).
+//   read(proxy, pl)     host/solo: [timeLeft, ...numbers] while pl suffers it (proxy = its arena target), else null
+//   view(values, secs)  any client: {ic, n, v, c, tip} from those numbers, in the local language (secs formats time)
+const DEBUFFS = [];
+function defDebuff(debuff) {
+  DEBUFFS.push(debuff);
+}
+// Debuffs player pl suffers right now, as [id, timeLeft, ...numbers] rows that can travel over the network.
+function readDebuffs(pl) {
+  const proxy = pl.pvpE;
+  if (!ARENA.on || !proxy || pl.down || pl.gone) {
+    return [];
+  }
+  const rows = [];
+  for (const debuff of DEBUFFS) {
+    const values = debuff.read(proxy, pl);
+    if (values) {
+      rows.push([debuff.id, ...values]);
+    }
+  }
+  return rows;
 }

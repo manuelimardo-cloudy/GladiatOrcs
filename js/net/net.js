@@ -1,6 +1,8 @@
 // PeerJS transport. Data flows P2P over WebRTC; the PeerServer is only used for discovery.
-const NET_VER = 21, // protocol version; a guest with another value is rejected
-  NET_MAXP = 8, // max players (slots 0..7)
+const NET_VER = 22, // protocol version; a guest with another value is rejected
+  NET_MAXP = 8, // max players in a match
+  NET_MAX_SPECTATORS = 4, // max voluntary spectators of a room
+  NET_SLOTS = NET_MAXP + NET_MAX_SPECTATORS, // member ids of a room (players and spectators), 0..NET_SLOTS-1
   NET_ID = 'orcg-v1-', // peer id prefix of rooms
   NET_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // room code alphabet (no look-alikes)
 // Override with window.ORCG_ICE = [{urls, username, credential}] before loading this file.
@@ -15,6 +17,7 @@ const NET_TYPES = new Set([
   'reject', // host -> guest: refused {why}
   'lobby', // host -> guests: room state (players, mode, map...)
   'pick', // guest -> host: class/gender/ready choice
+  'spec', // guest -> host: become spectator / player again {on}
   'start', // host -> guests: match roster
   'in', // guest -> host: movement and aim input
   'cmd', // guest -> host: action command {c}
@@ -26,12 +29,12 @@ const NET_TYPES = new Set([
   'pause', // host -> guests: pause on/off
   'lobbyback', // host -> guests: return to the waiting room
   'chat', // room chat line
-  'addp', // host -> guests: player added mid-match
   'vote', // vote tally / answer
   'dev', // guest -> host: dev cheat
   'dvn', // host -> guests: cheat announcement
   'bal', // host -> guests: live class balance change
   'succ', // host -> guests: host-migration order
+  'kick', // host -> guest: you were voted out of the room
 ]);
 const NET = {
   role: 'solo', // 'solo' | 'host' | 'guest'
@@ -42,6 +45,7 @@ const NET = {
   conn: null, // guest: connection to the host
   conns: new Map(), // host: slot -> guest connection
   succ: [], // takeover order (slots) when the host is lost
+  kickedNames: new Set(), // host: lowercase names of kicked players, refused until the room closes
   gen: 0, // host-migration generation
   alias: null, // peer retrying to reclaim the room's original id
   started: false, // a match is running
@@ -220,24 +224,22 @@ function hostAccept(conn) {
       if (m.v !== NET_VER) {
         return reject('version');
       }
-      // Joining mid-match is allowed: the newcomer waits in the lobby (see lobby.js); slots of players in the
-      // match stay reserved.
-      for (let s = 1; s < NET.cap; s++) {
-        if (!NET.conns.has(s) && !(NET.isBot && NET.isBot(s)) && !(NET.started && PL.some((p) => p.slot == s))) {
-          slot = s;
-          break;
-        }
-      }
-      if (!slot) {
+      // Joining mid-match is allowed: the newcomer watches until it ends. The lobby picks the slot and the seat.
+      const seat = NET.admit();
+      if (!seat) {
         return reject('full');
+      }
+      if (NET.kickedNames.has(String(m.name || '').trim().toLowerCase())) {
+        return reject('kicked');
       }
       if (NET.nameTaken && NET.nameTaken(m.name)) {
         return reject('name');
       }
+      slot = seat.slot;
       NET.conns.set(slot, conn);
       conn._slot = slot;
       netSend(conn, { t: 'welcome', slot, code: NET.code });
-      NET.on.join(slot, m);
+      NET.on.join(slot, m, seat.spec);
       return;
     }
     if (netCommon(m, slot, conn)) {
@@ -306,7 +308,7 @@ function netJoin(code, name, cb, id, timeout = 12000) {
         return;
       }
       if (!done) {
-        if (m.t == 'welcome' && Number.isInteger(m.slot) && m.slot > 0 && m.slot < NET_MAXP) {
+        if (m.t == 'welcome' && Number.isInteger(m.slot) && m.slot > 0 && m.slot < NET_SLOTS) {
           NET.role = 'guest';
           NET.code = code;
           NET.slot = m.slot;
@@ -324,7 +326,7 @@ function netJoin(code, name, cb, id, timeout = 12000) {
       if (m.t == 'succ') {
         if (Number.isInteger(m.g) && Array.isArray(m.o)) {
           NET.gen = m.g;
-          NET.succ = m.o.filter((x) => Number.isInteger(x) && x > 0 && x < NET_MAXP).slice(0, NET_MAXP);
+          NET.succ = m.o.filter((x) => Number.isInteger(x) && x > 0 && x < NET_SLOTS).slice(0, NET_SLOTS);
         }
         return;
       }
@@ -372,6 +374,8 @@ function netStartWatch() {
   }, 2000);
 }
 function netClose() {
+  NET.kickedNames.clear();
+  voteKickReset();
   balanceDiscard();
   netForget();
   regSet(null);
@@ -445,6 +449,7 @@ function netClose() {
 // nobody could list rooms (v1 ids got stuck like that, hence v2).
 const REG_P = /^(localhost|127\.)/.test(location.hostname) ? 'orcg-dev-reg' : 'orcg-v2-reg',
   REG_N = 3, // directory holder slots
+  REG_JOIN_TIMEOUT = 3000, // ms to wait for a holder slot to answer before trying the next
   REG_STALE = 120000, // ms without a ping before the holder drops a room
   REG = {
     peer: null, // directory peer
@@ -482,6 +487,7 @@ const regInfo = (r) => {
     map: n(r.map),
     n: n(r.n),
     c: Math.max(2, Math.min(NET_MAXP, r.c | 0 || 4)),
+    s: Math.min(NET_MAX_SPECTATORS, n(r.s)),
     live: r.live ? 1 : 0,
     v: r.v | 0,
   };
@@ -647,11 +653,12 @@ function regNext(p, i) {
 }
 function regJoin(i) {
   const p = (REG.peer = new Peer(netOpts()));
+  // Give up on a silent holder slot quickly so a dead holder costs ~3 s per slot, not 7 s.
   setTimeout(() => {
     if (!(REG.conn && REG.conn.open)) {
       regNext(p, i);
     }
-  }, 7000);
+  }, REG_JOIN_TIMEOUT);
   p.on('open', () => {
     const c = (REG.conn = p.connect(REG_P + i, { reliable: true, serialization: 'json' }));
     const ping = () => {
@@ -743,8 +750,16 @@ function regStop() {
 // lost, every guest walks that order: the first takes over under a deterministic peer id, the rest rejoin it
 // normally. The match can't continue (only the host simulates it), so the room is rebuilt and everyone lands
 // in the waiting room.
-const netOrder = () =>
-  [...NET.conns].sort((a, b) => (a[1]._rtt || 9999) - (b[1]._rtt || 9999) || a[0] - b[0]).map(([s]) => s);
+// Spectators go last so a player is preferred as successor.
+const netOrder = () => {
+  const spectatorRank = (slot) => (NET.isSpec(slot) ? 1 : 0);
+  return [...NET.conns]
+    .sort(
+      (a, b) =>
+        spectatorRank(a[0]) - spectatorRank(b[0]) || (a[1]._rtt || 9999) - (b[1]._rtt || 9999) || a[0] - b[0]
+    )
+    .map(([slot]) => slot);
+};
 const netHostId = (code, gen, slot) => NET_ID + code + '-' + gen + '-' + slot,
   NET_MIGRATE_WAIT = 15000, // ms a guest keeps retrying a successor
   NET_GRACE = 10000, // ms guests keep dialing the original id after a host refresh

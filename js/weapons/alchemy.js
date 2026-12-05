@@ -11,24 +11,48 @@ const warRow = () => lvAt(ALC.war, P.warL);
 const warDamageCut = () => (ARENA.on ? lvAt(ARENA_SETTINGS, P.warL).potionWarReduction : warRow().cut);
 // War potion buff on the acting player's attack speed and basic attack damage.
 const warAttackSpeed = () => (P.warT > 0 ? 1 + warRow().as : 1);
-const atkDmg = () => P.dmg * (P.warT > 0 ? 1 + warRow().dmg : 1);
+// Damage of P's basic attack (AD, or base + AP for casters; see basicPower), with the war potion bonus.
+const atkDmg = (source = 'b') => basicPower(P, source) * (P.warT > 0 ? 1 + warRow().dmg : 1);
 // War potion shield and move speed (fraction) at pl's AP; warPotionRow = ALC.war at the skill's level. Shared with the tooltip.
-const potShield = (warPotionRow, pl = P) => (warPotionRow.shield + apAdd(warPotionRow.shieldAp, pl)) * arHeal();
+const potShield = (warPotionRow, pl = P) => warPotionRow.shield + supportAdd(warPotionRow.shieldAp, 's2', pl);
 const potSpeed = (warPotionRow, pl = P) => warPotionRow.ms + apAdd(warPotionRow.msAp, pl);
 // Movement speed the war potion is giving pl right now (fixed when it hit).
 const potMsOf = (pl) => (pl.warT > 0 ? pl.potMs || 0 : 0);
 // Passive: each basic/stun potion hit stacks a multiplicative slow (no cap) and refreshes the timer.
 const alcStk = (enemy) => (enemy.alcT > 0 ? Math.pow(1 - ALC.passive.slow, enemy.alcN) : 1);
 const alcLvl = (enemy) => (enemy.alcT > 0 ? Math.min(15, enemy.alcN | 0) : 0);
-// At ALC.passive.dotStacks stacks: dotDamage + dotAp x thrower AP every dotTick s (AP and owner saved on apply).
+// At ALC.passive.dotStacks stacks: dotDamage + dotAp x thrower's scaling stat every dotTick s (stat and owner saved on apply).
 function alcApply(enemy, stackCount) {
-  enemy.alcN = (enemy.alcT > 0 ? enemy.alcN || 0 : 0) + stackCount;
+  const previousStacks = enemy.alcT > 0 ? enemy.alcN || 0 : 0;
+  enemy.alcN = previousStacks + stackCount;
   enemy.alcT = ALC.passive.dur * TS;
-  enemy.alcAp = P.ap || 0;
+  enemy.alcStat = skillScaleStat('p');
   enemy.alcOw = P;
 }
-// Enemy timer of the passive: expires the stacks and applies the damage over time at full stacks.
+// Mana the passive gives back to `player` for a target with the damage over time active.
+const alcManaGain = (player) => ALC.passive.manaBase + ALC.passive.manaPerLevel * player.lvl;
+// Refunds mana to the owner of the stacks, at most once per target every ALC.passive.manaCd s.
+function alcManaRefund(enemy) {
+  const owner = enemy.alcOw;
+  if (enemy.alcManaCd > 0 || enemy.t.crate || !owner || owner.down || owner.gone) {
+    return;
+  }
+  enemy.alcManaCd = ALC.passive.manaCd * TS;
+  const manaGained = Math.min(owner.mmp - owner.mp, alcManaGain(owner));
+  if (manaGained > 0) {
+    owner.mp += manaGained;
+    pop(owner.p, '+' + Math.round(manaGained), '#7fb0ff');
+    V_('alcsteal', enemy.g.position.x, enemy.g.position.z, pid(owner));
+    SFX.alcDot();
+  }
+  V_('alcmana', ...packTargetId(enemy.id), ALC.passive.manaCd);
+}
+// Enemy timer of the passive: expires the stacks and applies the damage over time and mana refund at full stacks.
 function alcStatus(enemy, dt) {
+  // Runs even without stacks, so letting them expire does not skip the wait.
+  if (enemy.alcManaCd > 0) {
+    enemy.alcManaCd -= dt;
+  }
   if (enemy.alcT > 0) {
     enemy.alcT -= dt;
     if (enemy.alcT <= 0) {
@@ -37,13 +61,14 @@ function alcStatus(enemy, dt) {
       return;
     }
     if (enemy.alcN >= ALC.passive.dotStacks) {
+      alcManaRefund(enemy);
       enemy.alcD = (enemy.alcD || 0) + dt;
       const tickInterval = ALC.passive.dotTick * TS;
       while (enemy.alcD >= tickInterval && !enemy.dead) {
         enemy.alcD -= tickInterval;
-        tmRun('b', enemy.alcOw, () =>
-          hurt(enemy, (ALC.passive.dotDamage + (enemy.alcAp || 0) * ALC.passive.dotAp) * ALC.passive.dotTick, true)
-        );
+        const tickDamage = (ALC.passive.dotDamage + (enemy.alcStat || 0) * ALC.passive.dotAp) * ALC.passive.dotTick;
+        const damageType = damageTypeOf(enemy.alcOw.w, 'p');
+        tmRun('b', enemy.alcOw, () => withDamageType(damageType, () => hurt(enemy, tickDamage, true)));
       }
     } else {
       enemy.alcD = 0;
@@ -135,7 +160,7 @@ function potionBreak(potion) {
       nx: potionRow.tick * TS,
       n: Math.round(potionRow.dur / potionRow.tick),
       pct: potion.d,
-      flat: apAdd(potionRow.apHeal),
+      flat: supportAdd(potionRow.apHeal, 's0'),
       ow: P,
     });
     smokeFx(x, z, radius, cloudDuration);
@@ -169,12 +194,13 @@ function potionBreak(potion) {
       pl.warT = potion.d * TS;
       pl.warD = pl.warT;
       pl.warL = potion.lv;
-      pl.potSh = shieldPoints;
+      const receivedShield = shieldPoints * sustainMult(pl);
+      pl.potSh = receivedShield;
       pl.potMs = speedBonus;
-      tmShield(P, shieldPoints, 's2');
+      tmShield(P, receivedShield, 's2');
       V_('potcast', PL.indexOf(pl));
       burst(pl.p, 0xff5040, 12);
-      pop(pl.p, lk('fx.war_potion_shield', [Math.round(shieldPoints)]), '#ff7a60');
+      pop(pl.p, lk('fx.war_potion_shield', [Math.round(receivedShield)]), '#ff7a60');
     }
   }
 }
@@ -208,7 +234,8 @@ function alcTick(dt) {
           if (pl.down || !ally(pl, cloud.ow) || Math.hypot(pl.p.x - cloud.x, pl.p.z - cloud.z) > cloud.r + PCR) {
             continue;
           }
-          const healAmount = Math.min((pl.max * cloud.pct + cloud.flat) * arHeal(), pl.max - pl.hp);
+          const cloudHeal = (pl.max * cloud.pct + cloud.flat) * sustainMult(pl);
+          const healAmount = Math.min(cloudHeal, pl.max - pl.hp);
           if (healAmount > 0) {
             pl.hp += healAmount;
             tmHealed(pl, healAmount, 's0', cloud.ow);
@@ -262,6 +289,10 @@ function alcReset() {
   PTL.length = 0;
   HEALING_CLOUDS.length = 0;
   PSM.length = 0;
+  for (const manaRing of ALC_MANA_RINGS) {
+    kill(manaRing.mesh);
+  }
+  ALC_MANA_RINGS.length = 0;
   for (const pl of PL) {
     pl.potSh = 0;
   }
@@ -362,8 +393,161 @@ function potBubbleTick(dtGame) {
     }
   }
 }
+// --- Mana refund countdown: an arc around the target that shortens until it can refund mana again. ---
+const ALC_MANA_RINGS = []; // {targetId, mesh, timeLeft, duration}
+const ALC_MANA_RING_STEPS = 48; // arc resolution (one cached geometry per step)
+const ALC_MANA_RING_COLOR = 0x38d0ff;
+const ALC_MANA_RING_TRACK_COLOR = 0x04102e; // dark full circle behind the arc
+const ALC_ID_BASE = 256; // 'vx' arguments must stay under 400, so target ids travel in two parts
+// Splits a target id into [high, low] for the 'vx' event.
+const packTargetId = (targetId) => [Math.trunc(targetId / ALC_ID_BASE), targetId % ALC_ID_BASE];
+// Rebuilds the target id from the two parts of packTargetId.
+const unpackTargetId = (high, low) => high * ALC_ID_BASE + low;
+// Ring geometry showing `steps` of ALC_MANA_RING_STEPS of the circle.
+const manaRingGeometry = (steps) => geo('Ring', 0.68, 1, 48, 1, PI / 2, (steps / ALC_MANA_RING_STEPS) * PI * 2);
+// The unit a ring follows: a player (negative id, -1 - slot) or a monster; null when it is gone.
+function manaRingTarget(targetId) {
+  if (targetId < 0) {
+    const player = PL.find((pl) => pl.slot === -1 - targetId);
+    if (!player || player.down || player.gone) {
+      return null;
+    }
+    return { position: player.p, radius: PCR, hidden: stlHidden(player) };
+  }
+  let monster;
+  if (NET.role == 'guest') {
+    monster = GM.get(targetId);
+  } else {
+    monster = E.find((enemy) => !enemy.pvp && enemy.id === targetId);
+  }
+  if (!monster || monster.dead) {
+    return null;
+  }
+  return { position: monster.g.position, radius: monster.cr, hidden: false };
+}
+// Per frame (host and guests): moves and shortens the mana rings, removing the finished ones.
+function manaRingTick(dt) {
+  for (let ringIndex = ALC_MANA_RINGS.length - 1; ringIndex >= 0; ringIndex--) {
+    const manaRing = ALC_MANA_RINGS[ringIndex];
+    manaRing.timeLeft -= dt;
+    const target = manaRingTarget(manaRing.targetId);
+    if (manaRing.timeLeft <= 0 || !target) {
+      kill(manaRing.mesh);
+      ALC_MANA_RINGS.splice(ringIndex, 1);
+      continue;
+    }
+    const steps = Math.ceil((manaRing.timeLeft / manaRing.duration) * ALC_MANA_RING_STEPS);
+    manaRing.mesh.geometry = manaRingGeometry(steps);
+    manaRing.mesh.position.set(target.position.x, 0.14, target.position.z);
+    manaRing.mesh.scale.setScalar(target.radius + 0.65);
+    manaRing.mesh.visible = !target.hidden;
+  }
+}
+// --- Stack particles (host and guests): balls rising from a unit with passive stacks. ---
+const ALC_STACK_COLORS = [0xb060ff, 0xc9a010];
+const alcStackColor = () => ALC_STACK_COLORS[Math.random() < 0.5 ? 0 : 1];
+// Emits the balls of one unit: `level` = its stacks (0-15); twice as many once the damage over time is active.
+function alcStackFx(position, radius, top, level, dt) {
+  if (!level) {
+    return;
+  }
+  const strength = level / 15;
+  const ballMultiplier = level >= ALC.passive.dotStacks ? 2 : 1;
+  const expected = (10 + level * 3) * ballMultiplier * dt;
+  let bubbleCount = Math.floor(expected);
+  if (Math.random() < expected % 1) {
+    bubbleCount++;
+  }
+  for (let bubbleIndex = 0; bubbleIndex < bubbleCount; bubbleIndex++) {
+    const angle = rnd(0, PI * 2);
+    const distance = radius * rnd(0.3, 1);
+    const x = position.x + Math.cos(angle) * distance;
+    const z = position.z + Math.sin(angle) * distance;
+    BUBBLES.add(
+      particle(x, rnd(0.1, top * 0.7), z, alcStackColor(), {
+        size: rnd(0.16, 0.3) * (1 + strength * 0.9),
+        vy: rnd(0.8, 1.8) / TS,
+        grav: 0,
+        fade: 1.3 / TS,
+      })
+    );
+    for (let bitIndex = 0; bitIndex < 6; bitIndex++) {
+      BITS.add(
+        particle(x, rnd(0.3, top * 0.8), z, alcStackColor(), {
+          size: rnd(0.07, 0.14) * (1 + strength * 0.8),
+          vx: Math.cos(angle) * rnd(0.5, 1.5),
+          vy: rnd(1.5, 3.5),
+          vz: Math.sin(angle) * rnd(0.5, 1.5),
+        })
+      );
+    }
+  }
+  if (Math.random() < (1 + level * 0.6) * dt) {
+    glow(position.x, 0.15, position.z, alcStackColor(), {
+      size: radius * (1.2 + strength * 1.2),
+      life: 0.5,
+      alpha: 0.2 + strength * 0.3,
+      grow: 0.3,
+    });
+  }
+}
+// Per frame: stack particles of every monster and arena player with passive stacks.
+function alcStackFxTick(dtGame) {
+  if (state == 'menu') {
+    return;
+  }
+  const dt = dtGame / TS;
+  const isGuest = NET.role == 'guest';
+  for (const enemy of E) {
+    if (enemy.dead || enemy.pvp || enemy.t.crate) {
+      continue;
+    }
+    const level = isGuest ? ((enemy.vst | 0) >> 20) & 15 : alcLvl(enemy);
+    alcStackFx(enemy.g.position, enemy.cr, 1.8 * enemy.t.s + 0.4, level, dt);
+  }
+  for (const pl of PL) {
+    if (pl.down || pl.gone || stlHidden(pl)) {
+      continue;
+    }
+    let level = 0;
+    if (isGuest) {
+      // Guests get a rival's status bits already shifted by 10 (pl.wlkE).
+      level = ((pl.wlkE | 0) >> 10) & 15;
+    } else if (pl.pvpE) {
+      level = alcLvl(pl.pvpE);
+    }
+    alcStackFx(pl.p, PCR, 2.2, level, dt);
+  }
+}
+// Blue balls and particles knocked out of a target that fly back to the alchemist when the passive returns mana.
+const ALC_STEAL = {
+  balls: 24, // balls per refund
+  style: {
+    colors: [0x2f7bff, 0x4aa0ff, 0x8fe0ff], // blue and light blue
+    radius: [0.11, 0.18], // ball size range
+    motes: 54, // small particles per refund
+    moteRadius: [0.04, 0.07], // particle size range
+  },
+};
 // Replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, {
+  // Mana taken at (x,z) by player number playerIndex.
+  alcsteal(x, z, playerIndex) {
+    ballStealFx(x, z, playerIndex, ALC_STEAL.balls, ALC_STEAL.style);
+  },
+  alcmana(idHigh, idLow, duration) {
+    const targetId = unpackTargetId(idHigh, idLow);
+    const material = fx(ALC_MANA_RING_COLOR, 1, { depthWrite: false });
+    const ringMesh = flat(manaRingGeometry(ALC_MANA_RING_STEPS), material, 0, 0.14, 0);
+    const trackMaterial = fx(ALC_MANA_RING_TRACK_COLOR, 0.65, { depthWrite: false });
+    // The arc is rotated flat, so its local -z is just below it.
+    const track = mesh(geo('Ring', 0.6, 1.08, 48), 0, 0, 0, -0.01, trackMaterial);
+    ringMesh.renderOrder = 1;
+    ringMesh.add(track);
+    ringMesh.visible = false;
+    S.add(ringMesh);
+    ALC_MANA_RINGS.push({ targetId, mesh: ringMesh, timeLeft: duration * TS, duration: duration * TS });
+  },
   potcast(playerIndex) {
     onPl(playerIndex, (position) => {
       potBalls(position, 34, 1.5);
@@ -372,7 +556,7 @@ Object.assign(VX, {
     });
   },
 });
-classHooks({ tick: alcTick, fxTick: smokeTick, reset: alcReset });
+classHooks({ tick: alcTick, fxTick: [smokeTick, manaRingTick, alcStackFxTick], reset: alcReset });
 // skill(i) throws potion i; pose: cast animation per skill.
 defClass(7, { skill: alcSkill, pose: ['raise', 'raise', 'raise'] });
 // Movement speed multiplier from the war potion.
@@ -381,8 +565,12 @@ defSpeed((pl) => 1 + potMsOf(pl));
 defDamage({ in: () => (P.warT > 0 ? 1 - warDamageCut() : 1) });
 defShield(numShield('potSh', { order: 6, color: '#ff9a8a', vfx: 2 }));
 defStatus({
-  fields: { alcT: 0, alcN: 0 },
+  fields: { alcT: 0, alcN: 0, alcManaCd: 0 },
   holds: ['alcT'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.alcD = 0;
+  },
   onClear: (e) => {
     e.alcN = 0;
   },
@@ -402,8 +590,8 @@ defClass(7, {
         ALC.heal.r,
         rt(ALC.heal.dur),
         Math.round(ALC.heal.dur / ALC.heal.tick),
-        f(ALC.heal.pct * 100 * arHeal()),
-        apx(ALC.heal.apHeal, arHeal()),
+        f(ALC.heal.pct * 100),
+        apx(ALC.heal.apHeal),
         rt(ALC.heal.tick),
       ]),
     ],
@@ -415,7 +603,6 @@ defClass(7, {
         ALC.stun.r,
         nr(D(ALC.stun.damage, ALC.stun.ap) * sk),
         apTxt(ALC.stun.ap * sk),
-        nr(ARENA_SETTINGS.controls * 100),
         ALC.passive.stunStacks,
       ]),
     ],
@@ -429,9 +616,9 @@ defClass(7, {
         nr(ALC.war.dmg * 100),
         rt(ALC.war.dur),
         nr(potShield(ALC.war)),
-        apTxt(ALC.war.shieldAp * arHeal()),
+        supportTxt(ALC.war.shieldAp, 's2'),
         dec(potSpeed(ALC.war) * 100),
-        apTxt(ALC.war.msAp * 100),
+        apPt(ALC.war.msAp),
       ]),
     ],
   ],
@@ -442,13 +629,14 @@ defClass(7, {
       ALC.min,
       ALC.rng,
       String(ALC.basic.r).replace('.', I18N.dec),
-      String(ALC.passive.slow * 100).replace('.', I18N.dec),
+      String(+(ALC.passive.slow * 100).toFixed(2)).replace('.', I18N.dec),
       ALC.passive.dur,
-      ALC.passive.stunStacks,
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });
 defClass(7, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(7, { damageStyle: ALCHEMY_DAMAGE, basicAp: () => ALC.basic.ap });
 
 // Aim preview: each potion lands on a ground circle of its own radius.
 function alchemyAimSpec(skillIndex) {
@@ -481,7 +669,10 @@ defClass(7, {
         ALC.passive.dur,
         ALC.passive.dotStacks,
         nr(ALC.passive.dotDamage),
-        dec(100 * ALC.passive.dotAp),
+        apTxt(ALC.passive.dotAp, 'p'),
+        ALC.passive.manaBase,
+        ALC.passive.manaPerLevel,
+        ALC.passive.manaCd,
       ]),
   },
 });
@@ -535,28 +726,25 @@ defBuffs(19, (buffList, formatSeconds, formatOne) => {
     });
   }
 });
-// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
-defBuffs(55, (buffList, formatSeconds, formatOne) => {
-  if (P.pvpE && P.pvpE.alcT > 0) {
-    const enemy = P.pvpE;
-    const passiveRow = ALC.passive;
-    const slowMultiplier = alcStk(enemy);
-    buffList.push({
-      id: 'alc',
+// Debuff icon: alchemy potion charges.
+defDebuff({
+  id: 'potions',
+  read: (proxy) => (proxy.alcT > 0 ? [proxy.alcT, proxy.alcN | 0, 1 - alcStk(proxy)] : null),
+  view: ([charges, lost], formatSeconds, timeLeft) => {
+    const dotStacks = ALC.passive.dotStacks;
+    const isDamaging = charges >= dotStacks;
+    const dotKey = isDamaging ? 'buff.with_or_more_charges_you_take' : 'buff.with_or_more_charges_you_would';
+    return {
       ic: '⚗️',
-      n: tl('buff.potions') + (enemy.alcN | 0),
-      v: '−' + nr((1 - slowMultiplier) * 100) + '%',
-      t: enemy.alcT,
-      T: passiveRow.dur * TS,
+      n: tl('buff.potions') + charges,
+      v: '−' + nr(lost * 100) + '%',
       c: '#b0e060',
       tip: tl('buff.alchemy_potions_charges_movement_speed_each', [
-        enemy.alcN | 0,
-        nr((1 - slowMultiplier) * 100),
-        (enemy.alcN | 0) >= passiveRow.dotStacks
-          ? tl('buff.with_or_more_charges_you_take', [passiveRow.dotStacks])
-          : tl('buff.with_or_more_charges_you_would', [passiveRow.dotStacks]),
-        formatSeconds(enemy.alcT),
+        charges,
+        nr(lost * 100),
+        tl(dotKey, [dotStacks]),
+        formatSeconds(timeLeft),
       ]),
-    });
-  }
+    };
+  },
 });

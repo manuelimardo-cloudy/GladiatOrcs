@@ -30,7 +30,20 @@
       tl('lobby.mud_cultist'),
     ],
     // player colors by slot
-    COL = ['#40ff60', '#40a0ff', '#ffc040', '#ff60e0', '#ff8030', '#40e8e0', '#a070ff', '#e8e8e8'];
+    COL = [
+      '#40ff60',
+      '#40a0ff',
+      '#ffc040',
+      '#ff60e0',
+      '#ff8030',
+      '#40e8e0',
+      '#a070ff',
+      '#e8e8e8',
+      '#ff5050',
+      '#c8e840',
+      '#8090ff',
+      '#c89060',
+    ];
   // join failure reason -> message
   const WHY = {
     notfound: tl('lobby.no_room_exists_with_that_code'),
@@ -42,8 +55,9 @@
     host: tl('lobby.the_host_closed_the_room'),
     timeout: tl('lobby.lost_connection_to_the_host'),
     name: tl('lobby.name_already_in_use_in_the'),
+    kicked: tl('lobby.you_were_kicked'),
   };
-  const me = { name: loadName(), fem: 0, w: 0, ready: false, team: 0 };
+  const me = { name: loadName(), fem: 0, w: 0, ready: false, team: 0, spec: 0 };
   let live = false,
     priv = false,
     players = [],
@@ -188,21 +202,25 @@
       pc = (x) => f(x * 100) + '%',
       L = (o) => lvAt(o, 1),
       ar = (w) => WPN[w].arc + '°',
+      // Bold variants: every number the card shows goes through the shared tooltip helpers.
+      nb = (x) => tipNum(f(x)),
+      pb = (x) => tipNum(pc(x)),
+      ab = (w) => tipNum(ar(w)),
       R = (o, k, g = f) => {
         const a = o._lv && o._lv[k];
         return a ? (a[0] == a[a.length - 1] ? g(a[0]) : g(a[0]) + '–' + g(a[a.length - 1])) : g(o[k]);
       };
     return [
       [
-        tl('lobby.fast_melee_warrior_arc_strike_ideal', [ar(0)]),
+        tl('lobby.fast_melee_warrior_arc_strike_ideal', [ab(0)]),
         [
-          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [R(AXE.whirlwind, 'spins')])],
+          [tl('skill.whirlwind'), tl('lobby.you_spin_hitting_everyone_around_you', [R(AXE.whirlwind, 'spins', nb)])],
           [tl('skill.war_trance'), tl('lobby.more_damage_movement_speed_and_attack')],
           [tl('skill.shout'), tl('lobby.stuns_and_pushes_nearby_enemies')],
         ],
       ],
       [
-        tl('lobby.slow_heavy_shaman_strike_with_more', [ar(1), TOTEMS.passive.every]),
+        tl('lobby.slow_heavy_shaman_strike_with_more', [ab(1), tipNum(TOTEMS.passive.every)]),
         [
           [tl('skill.fire_totem'), tl('lobby.shoots_the_nearest_enemy')],
           [tl('skill.healing_totem'), tl('lobby.heals_you_and_allies_within_its')],
@@ -210,33 +228,33 @@
         ],
       ],
       [
-        tl('lobby.ranged_shooter_projectile_that_slows_for', [pc(1 - CHARACTER.slowLight), f(BOW.arrow.slowDur)]),
+        tl('lobby.ranged_shooter_projectile_that_slows_for', [pb(1 - CHARACTER.slowLight), nb(BOW.arrow.slowDur)]),
         [
           [tl('skill.arrow_rain'), tl('lobby.zone_at_the_cursor_that_deals')],
           [tl('skill.piercing_arrow'), tl('lobby.pierces_every_enemy_in_its_path')],
-          [tl('skill.poisoned_arrows'), tl('lobby.for_a_time_your_arrows_poison')],
+          [tl('skill.bear_trap'), tl('lobby.drops_a_trap_that_roots')],
         ],
       ],
       [
-        tl('lobby.hybrid_support_strike_with_a_slowing', [ar(3)]),
+        tl('lobby.hybrid_support_strike_with_a_slowing', [ab(3)]),
         [
-          [tl('skill.entangling_roots'), tl('lobby.marks_a_zone_on_the_ground', [f(L(DRUID.roots.cast))])],
+          [tl('skill.entangling_roots'), tl('lobby.marks_a_zone_on_the_ground', [nb(L(DRUID.roots.cast))])],
           [tl('skill.rejuvenate'), tl('lobby.gradually_heals_an_ally_or_you')],
           [tl('skill.stoneskin'), tl('lobby.stone_armor_that_absorbs_damage_and')],
         ],
       ],
       [
-        tl('lobby.very_fast_assassin_claw_swipe_with', [ar(4)]),
+        tl('lobby.very_fast_assassin_claw_swipe_with', [ab(4)]),
         [
           [tl('skill.bloodthirst'), tl('lobby.you_heal_from_part_of_the')],
-          [tl('skill.rip'), tl('lobby.quick_claw_swipes_toward_the_cursor', [CLAWS.rip.strikes])],
+          [tl('skill.rip'), tl('lobby.quick_claw_swipes_toward_the_cursor', [tipNum(CLAWS.rip.strikes)])],
           [tl('skill.piercing_strike'), tl('lobby.hold_to_charge_and_release_for')],
         ],
       ],
       [
-        tl('lobby.very_fast_strike_tank_protects_the', [ar(5)]),
+        tl('lobby.very_fast_strike_tank_protects_the', [ab(5)]),
         [
-          [tl('lobby.shield_bash'), tl('lobby.small_dash_and_strike_that_stuns', [SHIELD_BASH.arc])],
+          [tl('lobby.shield_bash'), tl('lobby.small_dash_and_strike_that_stuns', [tipNum(SHIELD_BASH.arc)])],
           [tl('skill.defensive_circle'), tl('lobby.a_circle_that_follows_you_and')],
           [tl('skill.defensive_stance'), tl('lobby.you_take_much_less_damage_and')],
         ],
@@ -245,7 +263,7 @@
         tl('lobby.fire_mage_slow_powerful_fireball_that'),
         [
           [tl('skill.fireball'), tl('lobby.large_fireball_toward_the_cursor_that')],
-          [tl('skill.fire_nova'), tl('lobby.channel_without_moving_and_cast_several')],
+          [tl('skill.conflagrate'), tl('lobby.instant_click_on_a_burning_enemy')],
           [tl('skill.flaming_feet'), tl('lobby.toggles_on_and_off_you_gain')],
         ],
       ],
@@ -258,7 +276,7 @@
         ],
       ],
       [
-        tl('lobby.heavy_hammer_slow_strike_that_controls', [ar(8)]),
+        tl('lobby.heavy_hammer_slow_strike_that_controls', [ab(8)]),
         [
           [tl('skill.electric_stomp'), tl('lobby.stuns_and_damages_enemies_around_you')],
           [tl('skill.mace_strike'), tl('lobby.wide_strike_toward_the_cursor_that')],
@@ -274,61 +292,61 @@
         ],
       ],
       [
-        tl('lobby.ice_mage_slow_ball_that_explodes', [pc(ICE.passive)]),
+        tl('lobby.ice_mage_slow_ball_that_explodes', [tipPct(ICE.passive * 100, 'AP')]),
         [
-          [tl('skill.cold_wave'), tl('lobby.fires_projectiles_in_a_row_toward', [ICE.wave.strikes])],
+          [tl('skill.cold_wave'), tl('lobby.fires_projectiles_in_a_row_toward', [tipNum(ICE.wave.strikes)])],
           [tl('skill.blizzard'), tl('lobby.ice_storm_at_the_cursor_that')],
-          [tl('skill.ice_cube'), tl('lobby.you_encase_yourself_in_ice_invulnerable', [pc(ICE.cube.mana)])],
+          [tl('skill.ice_cube'), tl('lobby.you_encase_yourself_in_ice_invulnerable', [pb(ICE.cube.mana)])],
         ],
       ],
       [
         tl('lobby.necromancer_fast_bone_spikes_and_summons', [
-          NECRO.passive.strikes,
-          pc(NECRO.passive.pct),
-          NECRO.passive.minExtra,
+          tipNum(NECRO.passive.strikes),
+          pb(NECRO.passive.pct),
+          tipNum(NECRO.passive.minExtra),
         ]),
         [
           [tl('skill.bone_shield'), tl('lobby.a_damage_absorbing_bone_shield')],
           [
             tl('skill.summon_skeletons'),
-            tl('lobby.of_fast_skeletons_that_attack_for', [R(NECRO.skel, 'amount', (x) => x)]),
+            tl('lobby.of_fast_skeletons_that_attack_for', [R(NECRO.skel, 'amount', tipNum)]),
           ],
           [tl('skill.shadow_hook'), tl('lobby.roots_an_enemy_and_your_skeletons')],
         ],
       ],
       [
-        tl('lobby.fast_assassin_slashes_in_a_arc', [ar(12), pc(DAGGERS.back.extra)]),
+        tl('lobby.fast_assassin_slashes_in_a_arc', [ab(12), tipPct(DAGGERS.back.extra * 100, 'AD')]),
         [
           [tl('skill.evil_blade'), tl('lobby.throwing_blade_you_gain_speed_it')],
           [tl('skill.stealth'), tl('lobby.you_become_invisible_attacking_or_using')],
-          [tl('skill.stab_slash'), tl('lobby.cone_slash_in_pvp_if_it')],
+          [tl('skill.stab_slash'), tl('lobby.delayed_line_cut_in_pvp_press', [nb(DAGGERS.slash.markDur)])],
         ],
       ],
       [
-        tl('lobby.illusionist_thin_ranged_slash_that_takes', [f(ILLUSION.cut.delay)]),
+        tl('lobby.illusionist_thin_ranged_slash_that_takes', [nb(ILLUSION.cut.delay)]),
         [
           [
             tl('skill.soulmate'),
             tl('lobby.summon_an_immobile_indestructible_clone_that', [
-              R(ILLUSION.clone, 'dm', pc),
-              pc(ILLUSION.clone.manaOrc),
+              R(ILLUSION.clone, 'dm', pb),
+              pb(ILLUSION.clone.manaOrc),
             ]),
           ],
           [
             tl('skill.shooting_star'),
             tl('lobby.star_that_explodes_in_an_area', [
-              pc(ILLUSION.star.extra),
-              ILLUSION.star.max,
-              pc(ILLUSION.star.mana),
+              pb(ILLUSION.star.extra),
+              tipNum(ILLUSION.star.max),
+              pb(ILLUSION.star.mana),
             ]),
           ],
           [tl('skill.magic_nova'), tl('lobby.damage_aura_around_you_and_the')],
         ],
       ],
       [
-        tl('lobby.warlock_fast_blood_balls_that_stop', [WARLOCK.curse.max]),
+        tl('lobby.warlock_fast_blood_balls_that_stop', [tipNum(WARLOCK.curse.max)]),
         [
-          [tl('skill.blood_ball'), tl('lobby.thick_ball_that_pierces_all_enemies', [WARLOCK.ball.charges])],
+          [tl('skill.blood_ball'), tl('lobby.thick_ball_that_pierces_all_enemies', [tipNum(WARLOCK.ball.charges)])],
           [tl('skill.detonate_marks'), tl('lobby.channel_and_detonate_the_curses_the')],
           [tl('skill.fear_leap'), tl('lobby.charge_that_explodes_on_impact_curses')],
         ],
@@ -336,8 +354,8 @@
       [
         tl('lobby.fast_swordsman_with_the_wind_blade'),
         [
-          [tl('skill.cut_clone'), tl('lobby.cutting_dash_a_wind_clone_follows', [f(WINDBLADE.clone.delay)])],
-          [tl('skill.wind_cuts'), tl('lobby.up_to_consecutive_wind_cuts_with', [WINDBLADE.cuts.attacks])],
+          [tl('skill.cut_clone'), tl('lobby.cutting_dash_a_wind_clone_follows', [nb(WINDBLADE.clone.delay)])],
+          [tl('skill.wind_cuts'), tl('lobby.up_to_consecutive_wind_cuts_with', [tipNum(WINDBLADE.cuts.attacks)])],
           [tl('skill.wind_leap'), tl('lobby.untouchable_leap_that_strikes_on_landing')],
         ],
       ],
@@ -383,14 +401,20 @@
       clsTip = null;
     }
   }
+  // Element whose content is tooltip markup (tl text plus the tip helpers), never user input.
+  function htmlEl(tag, markup) {
+    const element = document.createElement(tag);
+    element.innerHTML = markup;
+    return element;
+  }
   function classTip(b, i) {
     hideClassTip();
     const [d, sk] = clsInfo()[i];
     const t = el('div', null, 'cls-tip', [
       el('b', WN[i]),
       diffLine(i),
-      el('p', d),
-      ...sk.map(([n, x], k) => el('div', null, 'cls-sk', [el('b', k + 1 + '. ' + n), el('span', x)])),
+      htmlEl('p', d),
+      ...sk.map(([n, x], k) => el('div', null, 'cls-sk', [el('b', k + 1 + '. ' + n), htmlEl('span', x)])),
     ]);
     document.body.appendChild(t);
     clsTip = t;
@@ -431,6 +455,7 @@
       w: Number.isInteger(o && o.w) && o.w >= 0 && o.w < WN.length ? o.w : 0,
       ready: !!(o && o.ready),
       team: o && o.team ? 1 : 0,
+      spec: o && o.spec ? 1 : 0,
     };
   };
   // Game mode chosen by the host: 0 co-op waves, 1 arena free-for-all, 2 arena red vs blue teams. Entries:
@@ -449,14 +474,17 @@
       [tl('lobby.classic'), tl('lobby.open_ring')],
       [tl('lobby.fortress'), tl('lobby.central_fortress_with_4_exits')],
     ];
-  const teamN = (t) => players.filter((p) => p.team === t).length,
+  // Room members that take a player seat (everyone but voluntary spectators).
+  const activePlayers = () => players.filter((p) => !p.spec),
+    spectators = () => players.filter((p) => p.spec);
+  const teamN = (t) => activePlayers().filter((p) => p.team === t).length,
     lessTeam = () => (teamN(1) < teamN(0) ? 1 : 0);
-  // Why the arena can't start yet ('' when it can).
-  function arenaErr() {
+  // Why the match can't start yet ('' when it can).
+  function startErr() {
     if (!mode) {
-      return '';
+      return activePlayers().length ? '' : tl('lobby.at_least_1_player_is_needed');
     }
-    if (players.length < 2) {
+    if (activePlayers().length < 2) {
       return tl('lobby.at_least_2_players_are_needed');
     }
     if (mode == 2 && (!teamN(0) || !teamN(1))) {
@@ -470,8 +498,7 @@
       return;
     }
     mode = m;
-    players
-      .slice()
+    activePlayers()
       .sort((a, b) => a.slot - b.slot)
       .forEach((p, i) => (p.team = i % 2));
     const h = players.find((p) => p.slot == 0);
@@ -485,7 +512,7 @@
     if (NET.role != 'host' || NET.started || mode != 2) {
       return;
     }
-    const o = players.slice();
+    const o = activePlayers();
     for (let i = o.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [o[i], o[j]] = [o[j], o[i]];
@@ -649,7 +676,10 @@
       diff.replaceChildren(diffLine(me.w));
     };
     draw();
-    return { draw, els: [el('h2', tl('lobby.choose_your_orc')), el('div', null, 'gpick', gs), grid, diff, rnd] };
+    const heading = el('h2', tl('lobby.choose_your_orc'));
+    const genderRow = el('div', null, 'gpick', gs);
+    // heading/genderRow/grid/diff let the profile modal lay the pieces out itself; els is the default stack.
+    return { draw, heading, genderRow, grid, diff, els: [heading, genderRow, grid, diff, rnd] };
   }
   function classModal() {
     const bg = el('div', null, 'cls-modal'),
@@ -698,10 +728,15 @@
           close();
         }
       };
+    const picker = classPicker();
+    // Name field with the gender toggle beside it, then the class grid (no random button).
+    const nameRow = el('div', null, 'name-row', [mIn, picker.genderRow]);
     const box = el('div', null, 'cls-box', [
       el('h2', tl('lobby.your_name')),
-      mIn,
-      ...classPicker().els,
+      nameRow,
+      picker.heading,
+      picker.grid,
+      picker.diff,
       btn(tl('lobby.close'), close, 'cls-close'),
     ]);
     bg.appendChild(box);
@@ -1092,9 +1127,15 @@
         if (onOk) {
           onOk();
         }
-        roomScreen();
+        openJoinedRoom();
       }
     });
+  }
+  // Guest: shows the room after joining, unless the match in progress already took over the screen.
+  function openJoinedRoom() {
+    if (!NET.started) {
+      roomScreen();
+    }
   }
   function joinScreen(code, err) {
     const n = nameField(),
@@ -1125,7 +1166,7 @@
           e.textContent = WHY[er] || WHY.error;
           return;
         }
-        roomScreen();
+        openJoinedRoom();
       });
     };
     b.addEventListener('pointerdown', (ev) => {
@@ -1156,9 +1197,10 @@
       if (er) {
         return msgScreen(WHY[er] || WHY.error);
       }
-      mode = 0;
+      mode = 1; // new rooms default to arena free-for-all
       priv = false;
       me.team = 0;
+      me.spec = 0;
       players = [{ slot: 0, ...clean({ ...me, name: myName() }), ready: true }];
       regSync();
       roomScreen();
@@ -1174,8 +1216,9 @@
         host: myName(),
         mode,
         map,
-        n: players.length,
+        n: activePlayers().length,
         c: NET.cap,
+        s: spectators().length,
         live: NET.started,
         v: NET_VER,
       });
@@ -1286,9 +1329,11 @@
       let fresh = 0;
       const rows = last.slice(page * ROOMS_PER_PAGE, (page + 1) * ROOMS_PER_PAGE).map((r) => {
         const cp = r.c || 4,
-          full = r.n >= cp,
+          seatsFull = r.n >= cp,
+          full = seatsFull && r.s >= NET_MAX_SPECTATORS,
+          openLabel = seatsFull ? tl('lobby.watch') : tl('lobby.join'),
           b = btn(
-            full ? tl('lobby.full') : tl('lobby.join'),
+            full ? tl('lobby.full') : openLabel,
             () => {
               if (!full) {
                 r.p ? lockJoin() : join(r.code);
@@ -1630,32 +1675,21 @@
       isH = NET.role == 'host';
     let editing = false,
       drawn = false;
-    const occ = [];
+    const specList = el('div', null, 'pls'),
+      specTitle = el('h3'),
+      specB = btn('', () => setSpec(NET.slot, !me.spec));
+    let occupied = new Set();
     const togRd = () => {
         me.ready = !me.ready;
         sendPick();
         draw();
       },
       start = () => {
-        if (players.length < 1 || NET.started || arenaErr()) {
+        if (NET.started || startErr()) {
           return;
         }
         NET.started = true;
-        players.forEach((p) => (p.wait = 0));
-        const roster = players
-          .slice()
-          .sort((a, b) => a.slot - b.slot)
-          .map((p) => ({
-            slot: p.slot,
-            name: p.name,
-            fem: p.fem,
-            w: p.w,
-            bot: p.bot ? 1 : 0,
-            lv: p.lv | 0,
-            team: mode == 1 ? p.slot : p.team | 0,
-          }));
-        netBroadcast({ t: 'start', roster, mode, win, map });
-        beginOnline(roster, mode, win, map);
+        launchMatch();
       },
       go = btn(
         tl('lobby.start_match'),
@@ -1692,7 +1726,7 @@
       });
       n.addEventListener('blur', done);
       n.addEventListener('pointerdown', (e) => e.stopPropagation());
-      const b = list.children[NET.slot].querySelector('b');
+      const b = list.querySelector('.pl.me b') || specList.querySelector('.pl.me b');
       if (b) {
         b.replaceWith(n);
         setTimeout(() => {
@@ -1701,11 +1735,12 @@
         });
       }
     };
-    const row = (s, p) => {
+    const row = (p) => {
       if (!p) {
         return el('div', tl('lobby.open'), 'pl free');
       }
-      const mine = s == NET.slot;
+      const s = p.slot,
+        mine = s == NET.slot;
       const nm = el('b', (p.bot ? '🤖 ' : '') + (p.name || tl('lobby.gladiator')) + (mine ? tl('lobby.you') : ''));
       // The host is always ready (shows a crown). Others show a green "ready" / red "not ready" label; click
       // your own to toggle.
@@ -1714,13 +1749,16 @@
         e.textContent = on ? tl('lobby.ready') : tl('lobby.not_ready');
         return e;
       };
-      const st = p.bot
+      let st = p.bot
         ? el('span', tl('lobby.ai_level_tag', [BOT_LV[p.lv | 0][1]]), 'pl-st')
         : s == 0
           ? el('span', '👑', 'pl-host')
           : mine
             ? rd(me.ready, btn('', togRd, 'rdy'))
             : rd(p.ready, el('span', null, 'pl-st'));
+      if (p.spec) {
+        st = el('span', s == 0 ? '👑 👁' : '👁', 'pl-host');
+      }
       const cls = el('span', null, 'pl-cls', [el('span', WN[p.w].split(' ')[0] + ' ' + (p.fem ? '♀️' : '♂️'), 'cl-a')]);
       // Host picks each bot's class from a dropdown on its row.
       if (isH && p.bot) {
@@ -1779,14 +1817,14 @@
       }
       const canT = mine || (isH && p.bot),
         tch =
-          mode != 2
+          mode != 2 || p.spec
             ? []
             : [
                 canT
                   ? btn(TEAMI[p.team] + ' ' + TEAMN[p.team], () => setTeam(s, p.team ? 0 : 1), 'pl-team t' + p.team)
                   : el('span', TEAMI[p.team] + ' ' + TEAMN[p.team], 'pl-team t' + p.team),
               ];
-      if (canT && mode == 2) {
+      if (tch.length && canT) {
         tch[0].title = tl('lobby.click_to_switch_teams');
       }
       const r = el('div', null, 'pl', [
@@ -1797,7 +1835,7 @@
         st,
         ...(isH && p.bot ? [btn('✕', () => lobbyBot(false, s), 'pl-x')] : []),
       ]);
-      r.firstChild.style.background = mode == 2 ? TCOL[p.team] : COL[s];
+      r.firstChild.style.background = mode == 2 && !p.spec ? TCOL[p.team] : COL[s];
       if (mine) {
         r.classList.add('me');
         nm.title = tl('lobby.click_to_change_your_name');
@@ -1810,12 +1848,31 @@
         });
         r.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          if (!isH) {
+          if (!isH && !p.spec) {
             togRd();
           }
         });
       }
       return r;
+    };
+    // Replaces rows one by one so the name being edited keeps its focus; an undefined entry is an open seat.
+    const drawRows = (box, entries) => {
+      while (box.children.length < entries.length) {
+        box.appendChild(el('div'));
+      }
+      while (box.children.length > entries.length) {
+        box.lastChild.remove();
+      }
+      entries.forEach((p, i) => {
+        const isEdited = editing && p && p.slot == NET.slot && box.children[i].querySelector('input');
+        if (isEdited) {
+          return;
+        }
+        box.children[i].replaceWith(row(p));
+        if (drawn && p && !occupied.has(p.slot)) {
+          box.children[i].classList.add('in');
+        }
+      });
     };
     const draw = () => {
       picker.draw();
@@ -1823,23 +1880,17 @@
         pv.textContent = priv ? '🔒 ' + tl('lobby.room_private') : '🌐 ' + tl('lobby.room_public');
         pv.title = priv ? tl('lobby.private_room_tip') : tl('lobby.public_room_tip');
       }
-      while (list.children.length < NET_MAXP) {
-        list.appendChild(el('div'));
-      }
-      // Rows are replaced one by one so the name being edited keeps its focus.
-      for (let s = 0; s < NET_MAXP; s++) {
-        {
-          const p = players.find((q) => q.slot == s);
-          if (!(editing && s == NET.slot)) {
-            list.children[s].replaceWith(row(s, p));
-            if (drawn && p && !occ[s]) {
-              list.children[s].classList.add('in');
-            }
-          }
-          occ[s] = !!p;
-        }
-        list.children[s].style.display = s < NET.cap ? '' : 'none';
-      }
+      const seated = activePlayers().sort((a, b) => a.slot - b.slot);
+      const watching = spectators().sort((a, b) => a.slot - b.slot);
+      const seats = Array.from({ length: Math.max(NET.cap, seated.length) }, (_, i) => seated[i]);
+      drawRows(list, seats);
+      drawRows(specList, watching);
+      occupied = new Set(players.map((p) => p.slot));
+      specTitle.textContent = tl('lobby.spectators', [watching.length, NET_MAX_SPECTATORS]);
+      const isWatching = watching.some((p) => p.slot == NET.slot);
+      const isTargetFull = isWatching ? seated.length >= NET.cap : watching.length >= NET_MAX_SPECTATORS;
+      specB.textContent = isWatching ? tl('lobby.play_again') : tl('lobby.become_spectator');
+      specB.disabled = NET.started || live || isTargetFull;
       capV.textContent = NET.cap;
       capM.disabled = !isH || NET.started || NET.cap <= capMin();
       capP.disabled = !isH || NET.started || NET.cap >= NET_MAXP;
@@ -1863,11 +1914,11 @@
       winLbl.style.opacity = mode ? '' : '0';
       winLbl.style.pointerEvents = mode ? '' : 'none';
       winLbl.disabled = !isH || NET.started;
-      reveal(addB, !!(isH && mode && players.length < NET.cap), mode ? 280 : 0);
-      reveal(shufB, !!(isH && mode == 2 && !NET.started && players.length > 1), mode == 2 ? 280 : 0);
+      reveal(addB, !!(isH && mode && seated.length < NET.cap), mode ? 280 : 0);
+      reveal(shufB, !!(isH && mode == 2 && !NET.started && seated.length > 1), mode == 2 ? 280 : 0);
       if (isH) {
         const n = players.filter((p) => !p.ready).length,
-          ae = arenaErr();
+          ae = startErr();
         go.disabled = !!ae;
         go.textContent = ae ? '⚠ ' + ae : n ? tl('lobby.force_start_3') + notReady(n) : tl('lobby.start_game');
         go.classList.toggle('force', n > 0 && !ae);
@@ -1936,7 +1987,7 @@
     const capMin = () =>
         Math.max(
           2,
-          players.reduce((m, p) => Math.max(m, p.slot + 1), 0)
+          activePlayers().length
         ),
       setCap = (d) => {
         if (NET.role != 'host' || NET.started) {
@@ -1969,7 +2020,7 @@
         el('div', null, 'phb', [fmtLbl, winLbl, mapLbl]),
         el('span'),
       ]),
-      left = el('div', null, 'col', [list, caprow, addB, shufB, ...(isH ? [go] : [])]);
+      left = el('div', null, 'col', [list, caprow, addB, shufB, specTitle, specList, specB, ...(isH ? [go] : [])]);
     const right = el('div', null, 'col', [chatPanel()]);
     const classes = el('div', null, 'classes', picker.els);
     show(
@@ -2002,6 +2053,7 @@
           map,
           cap: NET.cap,
           bots: players.filter((p) => p.bot),
+          sp: me.spec,
           t: Date.now(),
         })
       );
@@ -2018,6 +2070,8 @@
   }
   function sendPick() {
     const q = clean({ ...me, name: myName() });
+    // The seat only changes through setSpec.
+    delete q.spec;
     if (NET.role == 'host') {
       q.ready = true;
       const p = players.find((x) => x.slot == 0);
@@ -2043,19 +2097,70 @@
       )
     );
   };
-  NET.on.join = (slot, m) => {
+  // Host: seat for a newcomer as {slot, spec}, or null when player seats and spectator places are all taken.
+  NET.admit = () => {
+    const isTaken = (slot) =>
+      NET.conns.has(slot) || players.some((p) => p.slot == slot) || (NET.started && PL.some((p) => p.slot == slot));
+    let slot = 1;
+    while (slot < NET_SLOTS && isTaken(slot)) {
+      slot++;
+    }
+    if (slot >= NET_SLOTS) {
+      return null;
+    }
+    // Players who left the running match keep their seat until it ends.
+    const reserved = NET.started ? PL.filter((p) => p.gone && !players.some((q) => q.slot == p.slot)).length : 0;
+    if (activePlayers().length + reserved < NET.cap) {
+      return { slot, spec: 0 };
+    }
+    if (spectators().length < NET_MAX_SPECTATORS) {
+      return { slot, spec: 1 };
+    }
+    return null;
+  };
+  NET.isSpec = (slot) => players.some((p) => p.slot == slot && p.spec);
+  NET.on.join = (slot, m, spec) => {
     const q = clean(m);
     if (!q.name) {
       q.name = tl('lobby.gladiator_2') + (slot + 1);
     }
     q.team = lessTeam();
+    q.spec = spec;
+    q.ready = !!spec;
     players.push({ slot, ...q, wait: NET.started ? 1 : 0 });
     pubLobby();
-    balanceSyncTo(NET.conns.get(slot));
+    const conn = NET.conns.get(slot);
+    balanceSyncTo(conn);
     if (NET.started && state != 'menu') {
-      showMsg(tl('lobby.is_waiting_in_the_lobby', [q.name.replace(/[<>&"']/g, '')]), 2500);
+      sendRunningMatch(conn);
+      showMsg(tl('lobby.is_watching_the_match', [q.name.replace(/[<>&"']/g, '')]), 2500);
     }
   };
+  // Moves a member between player seats and spectator places while no match runs; guests ask the host.
+  function setSpec(slot, on) {
+    if (NET.role == 'guest') {
+      netSend(NET.conn, { t: 'spec', on: on ? 1 : 0 });
+      return;
+    }
+    const p = players.find((q) => q.slot == slot);
+    if (NET.role != 'host' || NET.started || !p || !!p.spec == !!on) {
+      return;
+    }
+    const isFull = on ? spectators().length >= NET_MAX_SPECTATORS : activePlayers().length >= NET.cap;
+    if (isFull) {
+      return;
+    }
+    if (!on) {
+      p.team = lessTeam();
+    }
+    p.spec = on ? 1 : 0;
+    p.ready = !!on || slot == 0;
+    if (slot == 0) {
+      me.spec = p.spec;
+      me.team = p.team;
+    }
+    pubLobby();
+  }
   NET.on.leave = (slot) => {
     if (NET.started) {
       dropPlayer(slot);
@@ -2075,7 +2180,7 @@
       voteGuestRecv(m);
     } else if (NET.role == 'host' && m.t == 'chat') {
       chatHost(slot, m.x);
-    } else if (NET.role == 'guest' && m.t == 'chat' && Number.isInteger(m.s) && m.s >= 0 && m.s < NET_MAXP) {
+    } else if (NET.role == 'guest' && m.t == 'chat' && Number.isInteger(m.s) && m.s >= 0 && m.s < NET_SLOTS) {
       const x = cleanChat(m.x);
       if (x) {
         chatAdd({
@@ -2086,6 +2191,8 @@
           x,
         });
       }
+    } else if (NET.role == 'host' && m.t == 'spec') {
+      setSpec(slot, !!m.on);
     } else if (NET.role == 'host' && m.t == 'pick') {
       const p = players.find((x) => x.slot == slot);
       if (p) {
@@ -2093,14 +2200,19 @@
         if (!q.name) {
           q.name = p.name;
         }
+        delete q.spec;
+        // Spectators have no ready toggle.
+        if (p.spec) {
+          q.ready = true;
+        }
         Object.assign(p, q);
         pubLobby();
       }
     } else if (NET.role == 'guest' && m.t == 'lobby' && Array.isArray(m.players)) {
       const old = players;
       players = m.players
-        .slice(0, NET_MAXP)
-        .filter((p) => p && Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_MAXP)
+        .slice(0, NET_SLOTS)
+        .filter((p) => p && Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_SLOTS)
         .map((p) => ({ slot: p.slot, ...clean(p), bot: p.bot ? 1 : 0, lv: p.lv | 0 }));
       live = !!m.live;
       NET.cap = Number.isInteger(m.cap) && m.cap >= 2 && m.cap <= NET_MAXP ? m.cap : 4;
@@ -2111,6 +2223,7 @@
       const mine = players.find((p) => p.slot == NET.slot);
       if (mine) {
         me.team = mine.team;
+        me.spec = mine.spec;
       }
       for (const o of old) {
         if (!players.some((p) => p.slot == o.slot)) {
@@ -2127,14 +2240,11 @@
           slot: p.slot,
           ...clean(p),
           bot: p.bot ? 1 : 0,
-          team: Number.isInteger(p.team) && p.team >= 0 && p.team < NET_MAXP ? p.team : 0,
+          team: Number.isInteger(p.team) && p.team >= 0 && p.team < NET_SLOTS ? p.team : 0,
         }))
-        .filter((p) => Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_MAXP);
-      if (ro.some((p) => p.slot == NET.slot)) {
-        beginOnline(ro, [0, 1, 2].includes(m.mode) ? m.mode : 0, WINS.includes(m.win) ? m.win : 3, m.map == 1 ? 1 : 0);
-      }
-    } else if (NET.role == 'guest' && m.t == 'addp') {
-      addLate(m.p);
+        .filter((p) => Number.isInteger(p.slot) && p.slot >= 0 && p.slot < NET_SLOTS);
+      // A member left out of the roster watches the match.
+      beginOnline(ro, [0, 1, 2].includes(m.mode) ? m.mode : 0, WINS.includes(m.win) ? m.win : 3, m.map == 1 ? 1 : 0);
     } else if (NET.role == 'guest' && m.t == 'snap') {
       if (NET.started) {
         applySnap(m);
@@ -2154,13 +2264,29 @@
       toRoom();
     } else if (m.t == 'bye' && NET.role == 'guest') {
       NET.on.closed('host', true);
+    } else if (m.t == 'kick' && NET.role == 'guest') {
+      kickedOut();
     }
   };
   // Host lost: if a successor order is known, the room moves on (see netMigrate in net.js) instead of closing.
+  // Guest: the room voted us out; leave without trying to migrate to another host.
+  function kickedOut() {
+    live = false;
+    netClose();
+    players = [];
+    chat = [];
+    me.ready = false;
+    showMenu(true);
+    if (typeof onHostPause == 'function') {
+      onHostPause(0);
+    }
+    msgScreen(WHY.kicked);
+  }
   let migrating = false;
   function migrateRoom(left) {
     migrating = true;
     const was = NET.started,
+      wasSpectator = me.spec,
       bots = players.filter((p) => p.bot),
       name = myName();
     live = false;
@@ -2191,7 +2317,10 @@
         } else {
           players = [];
           sendPick();
-          roomScreen();
+          if (wasSpectator) {
+            setSpec(NET.slot, true);
+          }
+          openJoinedRoom();
           toast(
             role == 'back'
               ? was
@@ -2232,64 +2361,48 @@
     live = false;
     NET.started = false;
     me.ready = false;
-    players.forEach((p) => (p.ready = !!p.bot || p.slot == 0));
+    players.forEach((p) => {
+      p.wait = 0;
+      p.ready = !!p.bot || !!p.spec || p.slot == 0;
+    });
     if (typeof onHostPause == 'function') {
       onHostPause(false);
     }
     showMenu(true);
     roomScreen();
   }
-  // Late joiners wait in the lobby. Arena: they play from the next match. Co-op: the host adds them when the
-  // market opens (lateJoin), sending the newcomer the full roster and everyone else an 'addp'.
-  window.lateJoin = () => {
-    if (NET.role != 'host' || !NET.started || ARENA.on) {
-      return;
+  // Roster entry of a lobby member or of a player already in the match.
+  const rosterEntry = (p, team) => ({
+    slot: p.slot,
+    name: p.name,
+    fem: p.fem ? 1 : 0,
+    w: p.w,
+    bot: p.bot ? 1 : 0,
+    lv: p.lv | 0,
+    team,
+  });
+  // Host: starts (or restarts) the match with every seated member; spectators are left out.
+  function launchMatch() {
+    players.forEach((p) => (p.wait = 0));
+    const roster = activePlayers()
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => rosterEntry(p, mode == 1 ? p.slot : p.team | 0));
+    netBroadcast({ t: 'start', roster, mode, win, map });
+    beginOnline(roster, mode, win, map);
+  }
+  // Host: brings a newcomer into the running match as a viewer (roster in PL order, so player ids match).
+  function sendRunningMatch(conn) {
+    netSend(conn, {
+      t: 'start',
+      roster: PL.map((p) => rosterEntry(p, p.team | 0)),
+      mode: ARENA.on ? ARENA.mode : 0,
+      win: ARENA.WIN,
+      map: ARENA.map | 0,
+    });
+    syncWelcome(conn);
+    if (paused) {
+      netSend(conn, { t: 'pause', on: 1 });
     }
-    for (const p of players.filter((q) => q.wait && !q.bot)) {
-      const c = NET.conns.get(p.slot);
-      if (!c || PL.length >= NET.cap || PL.some((o) => o.slot == p.slot)) {
-        continue;
-      }
-      p.wait = 0;
-      const hs = PL.filter((o) => !o.bot && !o.gone),
-        o = { slot: p.slot, name: p.name, fem: p.fem, w: p.w, bot: 0, team: 0 },
-        pl = addPlayer(o, PL.length);
-      pl.gold = hs.length ? Math.round(hs.reduce((s, x) => s + (x.gold || 0), 0) / hs.length) : 0;
-      marketSpawn(pl, PL.length - 1);
-      const roster = PL.map((x) => ({
-        slot: x.slot,
-        name: x.name,
-        fem: x.fem ? 1 : 0,
-        w: x.w,
-        bot: x.bot ? 1 : 0,
-        team: 0,
-      }));
-      for (const [s, k] of NET.conns) {
-        netSend(k, s == p.slot ? { t: 'start', roster, mode: 0, win, map } : { t: 'addp', p: o });
-      }
-      showMsg(tl('lobby.joined_the_match', [String(p.name || tl('lobby.a_player')).replace(/[<>&"']/g, '')]), 2500);
-    }
-    pubLobby();
-  };
-  // Guest: another player joined mid-match (same append order as the host, so ids match).
-  function addLate(p) {
-    if (
-      !NET.started ||
-      !p ||
-      state == 'menu' ||
-      !Number.isInteger(p.slot) ||
-      p.slot < 0 ||
-      p.slot >= NET_MAXP ||
-      PL.length >= NET_MAXP ||
-      PL.some((o) => o.slot == p.slot)
-    ) {
-      return;
-    }
-    const q = clean(p);
-    addPlayer(
-      { slot: p.slot, name: q.name || tl('lobby.gladiator_2') + (p.slot + 1), fem: q.fem, w: q.w, bot: 0, team: 0 },
-      PL.length
-    );
   }
   // Dev: add/remove AI bots in the host's waiting room. Bots take a free slot, are always ready and never
   // connect.
@@ -2300,10 +2413,10 @@
     }
     if (add) {
       let s = 1;
-      while (s < NET.cap && players.some((p) => p.slot == s)) {
+      while (s < NET_SLOTS && players.some((p) => p.slot == s)) {
         s++;
       }
-      if (s >= NET.cap) {
+      if (s >= NET_SLOTS || activePlayers().length >= NET.cap) {
         return tl('lobby.the_room_is_full_2');
       }
       players.push({
@@ -2327,25 +2440,29 @@
     pubLobby();
     return b.name + ' quitada';
   };
+  // Host: removes a bot from the room's player list (used by the kick vote, also mid-match).
+  window.lobbyDropBot = (slot) => {
+    players = players.filter((p) => !(p.bot && p.slot == slot));
+    pubLobby();
+  };
   window.remakeNow = () => {
     if (NET.role != 'host' || !NET.started) {
       return;
     }
-    players.forEach((p) => (p.wait = 0));
-    const roster = players
-      .slice()
-      .sort((a, b) => a.slot - b.slot)
-      .map((p) => ({
-        slot: p.slot,
-        name: p.name,
-        fem: p.fem,
-        w: p.w,
-        bot: p.bot ? 1 : 0,
-        lv: p.lv | 0,
-        team: mode == 1 ? p.slot : p.team | 0,
-      }));
-    netBroadcast({ t: 'start', roster, mode, win, map });
-    beginOnline(roster, mode, win, map);
+    launchMatch();
+  };
+  // Host: a guest surrenders in a running FFA. They leave the match, wait in the room and the others keep playing.
+  window.surrenderToRoom = (slot) => {
+    const conn = NET.conns.get(slot);
+    const member = players.find((p) => p.slot == slot);
+    if (NET.role != 'host' || !NET.started || !conn || !member) {
+      return;
+    }
+    dropPlayer(slot);
+    member.wait = 1;
+    member.ready = false;
+    netSend(conn, { t: 'lobbyback' });
+    pubLobby();
   };
   window.backToRoom = () => {
     if (NET.role != 'host') {
@@ -2385,8 +2502,9 @@
       win = WINS.includes(o.win) ? o.win : 3;
       map = o.map == 1 ? 1 : 0;
       me.team = 0;
+      me.spec = o.sp ? 1 : 0;
       const bots = (Array.isArray(o.bots) ? o.bots : [])
-        .filter((b) => b && Number.isInteger(b.slot) && b.slot > 0 && b.slot < NET.cap)
+        .filter((b) => b && Number.isInteger(b.slot) && b.slot > 0 && b.slot < NET_SLOTS)
         .map((b) => ({ slot: b.slot, ...clean(b), bot: 1, lv: b.lv | 0, ready: true }));
       players = [{ slot: 0, ...clean({ ...me, name: myName() }), ready: true }, ...bots];
       regSync();

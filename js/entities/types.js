@@ -104,10 +104,12 @@ const TY = [
     c: 0x6a3a22,
     o: { cloth: 0x7a1c18, eye: 0xff2a10 },
   },
+  // Dev-only target: crate AI (never moves or attacks) but takes real damage and never dies.
+  { n: 'mob_training_dummy', crate: 1, dummy: 1, hp: 1e9, dmg: 0, sp: 0, s: 1, xp: 0, c: 0xb08a50, o: {} },
 ];
 // Per-type collision radius (CRS) and push mass (MASS), same order as TY.
-const CRS = [0.6, 0.7, 1.4, 1.15, 0.85, 0.8, 1.35, 0.75, 0.6, 0.7, 0.75, 1.35],
-  MASS = [0.8, 1, 4, 2.5, 1, 0.8, 3, 99, 0.8, 1, 1, 5],
+const CRS = [0.6, 0.7, 1.4, 1.15, 0.85, 0.8, 1.35, 0.75, 0.6, 0.7, 0.75, 1.35, 0.7],
+  MASS = [0.8, 1, 4, 2.5, 1, 0.8, 3, 99, 0.8, 1, 1, 5, 99],
   PCR = 0.75;
 // Brute berserk: faster and tougher at low health (numbers in constants/mob_stats.js, NPC_ABILITIES.bruteFury).
 const enraged = (e) => !!e.t.brute && e.hp <= e.max * NPC_ABILITIES.bruteFury.health;

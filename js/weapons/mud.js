@@ -14,7 +14,7 @@ const MUD_SLOWED = [];
 const MUD_WALLS = [];
 let mudNextWallId = 0;
 // Radius of each block of a mud wall and the most space between two of them (as the common walls).
-const MUD_WALL_RADIUS = 0.75;
+const MUD_WALL_RADIUS = 0.65;
 const MUD_WALL_GAP = 1.2;
 const MUD_COLOR_MID = 0x7a5230;
 const MUD_COLOR_DARK = 0x4a301c;
@@ -23,11 +23,11 @@ const MUD_COLOR_LIGHT = 0xa8784a;
 const MUD_LINGER = 0.15;
 
 // --- Values shared by the code and the tooltips ---
-const mudShieldVal = (pl = P) => (MUD.shield.base + MUD.shield.perStack * (pl.mudN | 0)) * arHeal();
+const mudShieldVal = (pl = P) => MUD.shield.base + MUD.shield.perStack * (pl.mudN | 0);
 const mudShieldDur = (pl = P) => MUD.shield.dur + MUD.shield.durLv * pl.lvl;
 const mudRadius = () => MUD.shield.radius;
 const mudRange = () => WPN[MUD_WEAPON].rng;
-const mudHealK = () => MUD.shield.heal * arHeal();
+const mudHealK = () => MUD.shield.heal;
 
 // --- Stacks ---
 // The acting cultist hit an enemy: permanent max health. Crates, totems and skeletons give nothing.
@@ -42,6 +42,7 @@ function mudStack(enemy) {
     return false;
   }
   mudGain(1);
+  V_('mudstack', enemy.g.position.x, enemy.g.position.z, pid(P));
   return true;
 }
 // Adds the given number of stacks to the acting cultist.
@@ -97,7 +98,7 @@ function mudSkill(skillIndex) {
 // Shields stack their points only: every cast is its own layer with its own duration. Returns the new layer.
 function mudShield(source) {
   mudShieldSync(P);
-  const points = mudShieldVal();
+  const points = mudShieldVal() * sustainMult(P);
   const duration = mudShieldDur() * TS;
   const layer = { v: points, t: duration, d: duration };
   tmShield(P, points, source);
@@ -182,11 +183,11 @@ const mudExposureRadius = (charge, pl = P) =>
   nv(MUD.exposure, 0, pl).radius * (1 + (MUD.exposure.radiusMax - 1) * charge);
 function mudExposureDamage() {
   const levelRow = nv(MUD.exposure, 0);
-  return abilityDmg(levelRow.damage, levelRow.ap) * skillDmgMult();
+  return abilityDmg(levelRow.damage, levelRow.ap, 's0') * skillDmgMult();
 }
 // Charge goes from 0 (just pressed) to 1 (full).
 const mudChargeFraction = (pl) => (pl.chg && pl.chg.kind == 'mud_exposure' ? chargeK(pl) : 0);
-const mudExposureDurationMult = (charge) => 1 + (MUD.exposure.shieldMax - 1) * charge;
+const mudExposureDurationMult = (charge) => 1 + (MUD.exposure.durMax - 1) * charge;
 const mudExposureSlow = (charge) => MUD.exposure.slowMin + (MUD.exposure.slowMax - MUD.exposure.slowMin) * charge;
 const mudSpeedMultiplier = (pl) => (pl.mudCone ? MUD.tide.vel : 1);
 // Shield layer of the Mud Exposure that pl is charging (null when it is not charging one).
@@ -203,7 +204,7 @@ function mudChargeTick(charge, step) {
   const table = MUD.exposure;
   const maxCharge = charge.mx;
   mudShieldSync(P);
-  const grow = (charge.base * (table.shieldMax - 1) * step) / maxCharge;
+  const grow = ((charge.base * (table.shieldMax - 1) * step) / maxCharge) * sustainMult(P);
   charge.l.v += grow;
   P.mudSh += grow;
   tmShield(P, grow, 's0');
@@ -231,12 +232,13 @@ function mudSteal(charge, pl) {
     shield.scale(pl, keepFraction);
   }
   const stolen = shieldBefore - shieldOf(pl);
+  const gained = stolen * sustainMult(P);
   charge.robbed.add(pl);
-  charge.l.v += stolen;
-  P.mudSh += stolen;
-  tmShield(P, stolen, 's0');
+  charge.l.v += gained;
+  P.mudSh += gained;
+  tmShield(P, gained, 's0');
   pop(pl.p, '-' + nr(stolen) + ' 🛡', '#d8a870');
-  pop(P.p, '+' + nr(stolen) + ' 🛡', '#d8a870');
+  pop(P.p, '+' + nr(gained) + ' 🛡', '#d8a870');
   V_('mudsteal', pid(pl), pid());
 }
 // Explosion, puddle, and its shield layer now lasts longer the longer it was charged.
@@ -295,7 +297,7 @@ const mudRollRadius = (hitWall) => MUD.charge.radius * (hitWall ? 1 + MUD.charge
 function mudRollDamage(hitWall) {
   const levelRow = nv(MUD.charge, 1);
   const damageRow = hitWall ? levelRow.wall : levelRow;
-  return (abilityDmg(damageRow.damage, damageRow.ap) + damageRow.perStack * (P.mudN | 0)) * skillDmgMult();
+  return (abilityDmg(damageRow.damage, damageRow.ap, 's1') + damageRow.perStack * (P.mudN | 0)) * skillDmgMult();
 }
 // Skill 2: starts rolling toward the cursor.
 function mudCharge() {
@@ -412,7 +414,7 @@ function mudCrash(hitWall) {
 const mudTideRange = () => MUD.tide.range;
 const mudTideDamage = () => {
   const levelRow = nv(MUD.tide, 2);
-  return (abilityDmg(levelRow.damage, levelRow.ap) + levelRow.perStack * (P.mudN | 0)) * skillDmgMult();
+  return (abilityDmg(levelRow.damage, levelRow.ap, 's2') + levelRow.perStack * (P.mudN | 0)) * skillDmgMult();
 };
 // Skill 3: starts channeling the cone.
 function mudTide() {
@@ -673,8 +675,8 @@ const mudDec = (value) => String(+value.toFixed(2)).replace('.', I18N.dec);
 function mudShieldText() {
   const table = MUD.shield;
   return tl('passive.mud_shield_desc', [
-    mudDec(table.base * arHeal()),
-    mudDec(table.perStack * arHeal()),
+    mudDec(table.base),
+    mudDec(table.perStack),
     nr(mudShieldVal()),
     mudDec(table.dur),
     mudDec(table.durLv),
@@ -731,6 +733,7 @@ function mudExposureText() {
     mudDec(table.radiusMax),
     table.stackCost,
     table.stackCost * table.stackReturn,
+    mudDec(table.durMax),
   ]);
 }
 // Dirt Charge tooltip.
@@ -890,7 +893,7 @@ function mudRollFx(pl, visual) {
 }
 // Living Shield aura (in the style of the Bard's songs): the edge is the real reach of the slow; inside it arcs turn
 // and pulses travel to the edge, and small balls of mud circle it. The fill is faint so the puddles stay visible.
-const MUD_BALLS = 7;
+const MUD_BALLS = 28;
 // A small ball of mud: a core with two lumps stuck on it.
 function mudOrb(index) {
   const orb = new THREE.Group();
@@ -1487,8 +1490,22 @@ function mudGround(x, z, radius, duration) {
   });
 }
 
+// Balls and crumbs of mud knocked out of an enemy that fly back to the cultist with each new stack.
+const MUD_STEAL = {
+  balls: 4, // balls per stack
+  style: {
+    colors: [MUD_COLOR_DARK, 0x2c1a0c, 0xd09a62], // ball, particle and spark colors: darker and lighter than the sand
+    radius: [0.16, 0.26], // ball size range
+    motes: 10, // small particles per stack
+    moteRadius: [0.06, 0.1], // particle size range
+  },
+};
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, {
+  // A stack taken at (x,z) by player number playerIndex.
+  mudstack(x, z, playerIndex) {
+    ballStealFx(x, z, playerIndex, MUD_STEAL.balls, MUD_STEAL.style);
+  },
   mudslam(x, z, radius) {
     decal('wave', x, z, radius, MUD_COLOR_MID, { from: 0.25, life: 0.4, alpha: 0.85 });
     quake(x, z, 0.12);
@@ -1681,6 +1698,8 @@ defClass(MUD_WEAPON, {
   ],
 });
 defClass(MUD_WEAPON, { basicTip: () => mudBasicText() }); // basic attack tooltip
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(MUD_WEAPON, { damageStyle: MUD_DAMAGE, basicAp: () => MUD.basic.ap });
 defClass(MUD_WEAPON, { weaponName: 'levelup.mud_cultist' }); // i18n key of the class name
 defClass(MUD_WEAPON, { animSet: 'caster' }); // weapon family of the animation clips
 

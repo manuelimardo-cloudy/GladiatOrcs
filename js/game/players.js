@@ -168,7 +168,6 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
       tfN: 0,
       tfS: 0,
       tfL: [],
-      pois: 0,
       ap: CLASS_BASE[w].ap,
       skillDmg: 1,
       dmgReduce: 0,
@@ -191,11 +190,11 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
     };
   return pl;
 }
-function hitPlayers(x, z, r, d) {
-  skelArea(x, z, r, d);
+function hitPlayers(x, z, r, d, damageType) {
+  skelArea(x, z, r, d, DAMAGE_COLORS[damageType]);
   for (const pl of PL) {
     if (!pl.down && Math.hypot(pl.p.x - x, pl.p.z - z) < r) {
-      withP(pl, () => hurtP(d, 'skill'));
+      withP(pl, () => hurtP(d, 'skill', damageType));
     }
   }
 }
@@ -204,12 +203,12 @@ function blockedAt(x, z, ox, oz, r, self) {
     const dn = (x - bx) ** 2 + (z - bz) ** 2;
     return dn < q * q && dn < (ox - bx) ** 2 + (oz - bz) ** 2;
   };
-  if (self && self.brPassT > 0) {
+  if (self && (self.brPassT > 0 || (self.g && classPhasing(self)))) {
     return null;
   }
   if (state == 'play') {
     for (const pl of PL) {
-      if (pl === self || pl.down || pl.inv > 0 || pl.brPassT > 0 || airborne(pl)) {
+      if (pl === self || pl.down || pl.inv > 0 || pl.brPassT > 0 || airborne(pl) || classPhasing(pl)) {
         continue;
       }
       if (chk(pl.p.x, pl.p.z, r + PCR - 0.02)) {

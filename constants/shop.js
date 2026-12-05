@@ -23,8 +23,8 @@
 //  STATS (percentages are fractions: 0.25 = 25 %)
 //    damage              = attack damage (AD): added directly, the same for all classes
 //    power               = ability power (AP): improves ability damage
-//    armor               = reduces physical damage (basic hits, enemy melee and arrows)
-//    magicResist         = reduces magic damage (abilities, damage over time, sorcerer attacks)
+//    armor               = reduces physical damage (weapon-class basic hits, enemy melee and arrows)
+//    magicResist         = reduces magic damage (abilities, caster basic hits, damage over time, sorcerer attacks)
 //    crit                = critical hit chance, for basic hits and abilities (CHARACTER.critMult in constants/orc_stats.js)
 //    health, mana        = max health and mana
 //    moveSpeed           = % movement speed
@@ -56,17 +56,17 @@ const SHOP = [
   // ===== VENDOR 1: WEAPONS =====
   { id: 'wpn', name: '⚔️ Weapons', items: [
     { id: 'orc_gauntlet', icon: '🥊', name: 'Orc Gauntlet', price: 40,
-      stats: { damage: 60.5, health: 137.5, healthPerSecond: 8.25 } },
+      stats: { damage: 35.1, health: 137.5, healthPerSecond: 8.25 } },
     { id: 'strength_bracelet', icon: '💪', name: 'Bracelet of Strength', price: 100,
-      stats: { damage: 88, health: 220, healthPerSecond: 13.2 } },
+      stats: { damage: 51, health: 220, healthPerSecond: 13.2 } },
     { id: 'fighter_chestplate', icon: '🦾', name: "Fighter's Chestplate", price: 250,
-      stats: { armor: 25, damage: 99 } },
+      stats: { armor: 25, damage: 57.4 } },
     { id: 'skirmisher_belt', icon: '🎗️', name: "Skirmisher's Belt", price: 150,
-      stats: { armor: 24, damage: 33, health: 165, healthPerSecond: 9.9, attackSpeed: 0.36 } },
+      stats: { armor: 24, damage: 19.1, health: 165, healthPerSecond: 9.9, attackSpeed: 0.36 } },
     { id: 'voodoo_head', icon: '🪆', name: 'Voodoo Doll Head', price: 150,
-      stats: { damage: 49.5, healthPerSecond: 16.5 } },
+      stats: { damage: 28.7, healthPerSecond: 16.5 } },
     { id: 'victory_banner', icon: '🚩', name: 'Banner of Victory', price: 300,
-      stats: { damage: 110, power: 75 } },
+      stats: { damage: 63.8, power: 75 } },
   ]},
 
   // ===== VENDOR 2: ARMOR =====

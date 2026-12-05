@@ -1,7 +1,7 @@
 defClassBalance('ice', {
   wire: 10,
   kind: { ice: 1 },
-  difficulty: 'expert',
+  difficulty: 'normal',
   stats: ['Ice Staff',
     0.9012, // hits per second
     0, // melee arc
@@ -9,16 +9,16 @@ defClassBalance('ice', {
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
-    500, // health
-    575, // mana
-    55, // health per level
+    450, // health
+    550, // mana
+    50, // health per level
     55, // mana per level
-    33, // AD per level
-    171, // AD
-    7.7, // health regen
-    7, // mana regen
+    17, // AD per level
+    80, // AD
+    5.7, // health regen
+    6, // mana regen
     1.1, // health regen per level
-    1.25, // mana regen per level
+    1.15, // mana regen per level
     20, // armor
     26, // magic resist
     0, // ability power
@@ -27,12 +27,12 @@ defClassBalance('ice', {
   ],
   abilities: [
     ['Cold Wave',
-      [6, 5.7, 5.4, 5.1, 4.8], // cooldown
-      [100, 115, 130, 145, 165], // mana cost
+      [9, 9, 8, 8, 7], // cooldown
+      [120, 135, 150, 165, 180], // mana cost
     ],
     ['Blizzard',
       [14, 12.9, 11.8, 10.6, 9.1], // cooldown
-      [125, 145, 160, 180, 205], // mana cost
+      [180, 190, 200, 210, 220], // mana cost
     ],
     ['Ice Cube',
       [20, 18.4, 16.8, 15.2, 13], // cooldown
@@ -44,9 +44,15 @@ defClassBalance('ice', {
 const ICE = {
   passive: 0.15,
   chill: { dur: 8, slow: 0.85 },
-  ball: { r: 2.5, size: 0.42, sp: 13, rng: 12, dm: 1, mp: 0.025, slow: 0.05, stacks: 3, slowDur: 4 },
-  wave: { strikes: 3, every: 1.1, sp: 27, rng: 18, size: 0.7, r: 2.6, damage: [132, 143, 160, 176, 204], ap: 0.65, root: 1.1 },
-  blizzard: { r: 3, def: 6, rng: 12, dur: 7, damage: [323, 363, 407, 457, 534], ap: 1.8, tick: 0.5, slow: 0.2, slowDur: 0.2 },
-  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4, min: 0.5 },
+  ball: { r: 2.3, size: 0.42, sp: 14, rng: 12, dm: 1, mp: 0.025, ap: 0.6, slow: 0.05, stacks: 3, slowDur: 4 },
+  wave: { strikes: 3, every: 1.2, sp: 23, rng: 14, size: 0.5, r: 2, damage: [70, 75, 80, 85, 90], ap: 0.15, root: 0.9 },
+  blizzard: { r: 4.5, def: 6, rng: 13, dur: 7, damage: [170, 200, 230, 260, 310], ap: 1, tick: 0.3, slow: 0.45, slowDur: 0.1 },
+  cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.45, min: 0.5 },
 };
 defBalance('ICE', ICE, ['wave', 'blizzard', 'cube']);
+const ICE_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+};
+defBalance('ICE_DAMAGE', ICE_DAMAGE);

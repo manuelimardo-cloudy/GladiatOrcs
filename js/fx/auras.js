@@ -167,10 +167,6 @@ function auraTick(dt) {
     em(RJV, 8 * q);
   }
 
-  if (P.pois > 0) {
-    em(0x6fe04a, 10);
-    em(0xa040c0, 6);
-  }
   if (P.inHeal) {
     em(0x4cd964, 14);
     em(0xffffff, 4);
@@ -178,10 +174,6 @@ function auraTick(dt) {
   if (P.warT > 0) {
     em(0xff5040, 8);
     em(0xd8dce4, 4);
-  }
-  if (P.dstT > 0) {
-    em(0x6ab0ff, 6);
-    em(0xffd860, 4);
   }
   if (P.tempDmgT > 0) {
     em(0xff8a50, 10);
@@ -204,32 +196,101 @@ function auraTick(dt) {
   }
 }
 // Entangling roots drawn around enemies caught by the druid's root skill.
-const ROOTS = [],
-  ROOT = new THREE.Group();
-{
-  const up = V(0, 1, 0),
-    limb = (a, b, r0, r1, c) => {
-      const d = b.clone().sub(a),
-        m = mesh(geo('Cylinder', r1, r0, d.length(), 5), c);
-      m.position.copy(a).addScaledVector(d, 0.5);
-      m.quaternion.setFromUnitVectors(up, d.normalize());
-      ROOT.add(m);
-    };
-  const ring0 = flat(geo('Torus', 1, 0.09, 4, 18), M(0x5a3a1a), 0, 0.08, 0);
-  ring0.rotation.x = PI / 2;
-  ROOT.add(ring0);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * PI * 2,
-      at = (da, r, y) => V(Math.cos(a + da) * r, y, Math.sin(a + da) * r),
-      p = [at(0, 1.15, 0), at(0.5, 0.75, 0.4), at(1.35, 0.6, 0.75), at(2.3, 0.52, 1.1 + (i % 2) * 0.35)],
-      c = i % 2 ? 0x6b4423 : 0x4f6a24;
-    for (let k = 0; k < 3; k++) {
-      limb(p[k], p[k + 1], 0.14 - k * 0.04, 0.1 - k * 0.04, c);
+const ROOTS = [];
+const ROOT = new THREE.Group(); // cage that closes over a caught enemy
+const ROOT_SPIKE = new THREE.Group(); // thorny root that erupts from the ground when the cast ends
+const ROOT_BARK = 0x5a3a1a;
+const ROOT_BARK_LIGHT = 0x80562c;
+const ROOT_VINE = 0x4f6a24;
+const ROOT_THORN = 0xe6d6a0;
+const ROOT_LEAF = 0x6fd040;
+const ROOT_UP = V(0, 1, 0);
+// Adds to group a tapered branch from point `from` to point `to`.
+function rootLimb(group, from, to, baseRadius, tipRadius, color) {
+  const span = to.clone().sub(from);
+  const limb = mesh(geo('Cylinder', tipRadius, baseRadius, span.length(), 6), color);
+  limb.position.copy(from).addScaledVector(span, 0.5);
+  limb.quaternion.setFromUnitVectors(ROOT_UP, span.normalize());
+  group.add(limb);
+}
+// Adds to group a pale thorn at point `at`, pointing along `direction`.
+function rootThorn(group, at, direction, length) {
+  const heading = direction.clone().normalize();
+  const thorn = mesh(geo('Cone', 0.05, length, 4), ROOT_THORN);
+  thorn.position.copy(at).addScaledVector(heading, length / 2 + 0.04);
+  thorn.quaternion.setFromUnitVectors(ROOT_UP, heading);
+  group.add(thorn);
+}
+// Adds to group a flat leaf at point `at`, turned by `angle`.
+function rootLeaf(group, at, angle, size) {
+  const leaf = mesh(geo('Icosahedron', 0.15, 0), ROOT_LEAF, at.x, at.y, at.z);
+  leaf.scale.set(size * 1.4, size * 0.45, size * 0.85);
+  leaf.rotation.set(0.5, -angle, 0.4);
+  group.add(leaf);
+}
+// Adds to group a chain of branches through `points`, thinning from baseRadius, with a thorn on every joint.
+function rootStem(group, points, baseRadius, color) {
+  const segments = points.length - 1;
+  for (let segment = 0; segment < segments; segment++) {
+    const radius = baseRadius * (1 - (segment / segments) * 0.75);
+    const nextRadius = baseRadius * (1 - ((segment + 1) / segments) * 0.75);
+    rootLimb(group, points[segment], points[segment + 1], radius, nextRadius, color);
+    if (segment > 0) {
+      const joint = points[segment];
+      const outward = V(joint.x, 0.25, joint.z);
+      rootThorn(group, joint, outward, 0.22);
     }
-    ROOT.add(mesh(geo('Icosahedron', 0.13, 0), 0x6fd040, p[2].x, p[2].y + 0.08, p[2].z, M(0x6fd040, 0x205010)));
+  }
+}
+// Builds the cage: ground tendrils, thick twisted trunks closing over the target and two crossing vines.
+function buildRootCage() {
+  const trunks = 7;
+  const groundRing = flat(geo('Torus', 1, 0.12, 5, 22), M(ROOT_BARK), 0, 0.08, 0);
+  groundRing.rotation.x = PI / 2;
+  ROOT.add(groundRing);
+  for (let trunk = 0; trunk < trunks; trunk++) {
+    const angle = (trunk / trunks) * PI * 2;
+    const at = (turn, radius, height) => V(Math.cos(angle + turn) * radius, height, Math.sin(angle + turn) * radius);
+    const isTall = trunk % 2 == 0;
+    const trunkPoints = [
+      at(0, 1.18, 0),
+      at(0.2, 1, 0.45),
+      at(0.65, 0.78, 0.82),
+      at(1.2, 0.7, 1.15),
+      at(1.75, 0.52, isTall ? 1.62 : 1.35),
+      at(2.3, 0.22, isTall ? 1.75 : 1.5),
+    ];
+    rootStem(ROOT, trunkPoints, 0.2, isTall ? ROOT_BARK : ROOT_BARK_LIGHT);
+    const tendrilPoints = [at(0, 1.1, 0.14), at(0.2, 1.45, 0.1), at(0.12, 1.75, 0.07), at(0.34, 2.05, 0.02)];
+    rootStem(ROOT, tendrilPoints, 0.12, ROOT_BARK_LIGHT);
+    rootLeaf(ROOT, at(1.2, 0.84, 1.22), angle, 1);
+    rootLeaf(ROOT, at(0.45, 0.98, 0.62), angle + 1, 0.75);
+  }
+  // Two vines wrapping the trunks in the opposite direction.
+  for (let vine = 0; vine < 2; vine++) {
+    const vinePoints = [];
+    for (let step = 0; step <= 9; step++) {
+      const angle = vine * PI - step * 0.72;
+      const radius = 1.05 - step * 0.045;
+      vinePoints.push(V(Math.cos(angle) * radius, 0.1 + step * 0.13, Math.sin(angle) * radius));
+    }
+    rootStem(ROOT, vinePoints, 0.085, ROOT_VINE);
   }
   bake(ROOT, 'roots');
 }
+// Builds one erupting root, about 2 units tall and curling toward +x.
+function buildRootSpike() {
+  const mainPoints = [V(0, -0.1, 0), V(-0.14, 0.55, 0.07), V(-0.05, 1.1, -0.05), V(0.22, 1.6, 0.02), V(0.62, 1.9, 0)];
+  rootStem(ROOT_SPIKE, mainPoints, 0.23, ROOT_BARK);
+  const sidePoints = [V(0.1, 0, 0.16), V(0.28, 0.5, 0.28), V(0.2, 0.95, 0.2), V(0.34, 1.25, 0.05)];
+  rootStem(ROOT_SPIKE, sidePoints, 0.12, ROOT_VINE);
+  rootThorn(ROOT_SPIKE, mainPoints[4], V(1, 0.15, 0), 0.34);
+  rootLeaf(ROOT_SPIKE, V(-0.24, 0.8, 0.08), 2, 1);
+  rootLeaf(ROOT_SPIKE, V(0.34, 1.28, 0.1), 0.5, 0.8);
+  bake(ROOT_SPIKE, 'rootspike');
+}
+buildRootCage();
+buildRootSpike();
 // Necromancer root: a prison of bone — a ring of leaning ribs/bars closing over the target, studded with
 // skulls.
 const BONECAGE = new THREE.Group();
@@ -293,6 +354,7 @@ const BONECAGE = new THREE.Group();
   } // mid-height skulls between bars
   bake(BONECAGE, 'bonecage');
 }
+// Shows the cage (druid roots, or kind 'bone') on target e for t game-time units, extending one already there.
 function rootEnemy(e, t, kind) {
   if (!e || targetGone(e) || e.t.crate) {
     return;
@@ -302,6 +364,9 @@ function rootEnemy(e, t, kind) {
     r = { e, g: (kind === 'bone' ? BONECAGE : ROOT).clone(), t: 0, age: 0, kind };
     S.add(r.g);
     ROOTS.push(r);
+    if (kind !== 'bone') {
+      rootSnapFx(e.g.position);
+    }
   }
   r.t = Math.max(r.t, t);
   rootPose(r);
@@ -325,14 +390,30 @@ function rootTarget(id) {
   const pl = PL.find((q) => q.slot === -1 - id);
   return pl && pl.g && { g: pl.g, cr: PCR, t: { s: 1 }, dead: 0, free: 1, pl, id };
 }
-// Grows in over .15 s and sinks back during the last .2 s.
+// Dirt, leaves and a green ring where a root cage snaps shut at position.
+function rootSnapFx(position) {
+  const { x, z } = position;
+  decal('wave', x, z, 2, 0x90e060, { from: 0.2, life: 0.35 });
+  puff(x, z, 1, 0x6a4a2a, 10);
+  spray(x, 0.3, z, 0xb0ff70, 10, 5, { lo: 0.4, hi: 1.4 });
+}
+// Overshooting ease from 0 to 1, for roots that snap out of the ground.
+function rootSnap(progress) {
+  const rest = progress - 1;
+  return 1 + 2.7 * rest * rest * rest + 1.7 * rest * rest;
+}
+// Places cage r on its target: snaps up over .22 s (druid roots overshoot) and sinks during the last .2 s.
 function rootPose(r) {
-  const e = r.e,
-    p = e.g.position,
-    w = e.cr + 0.2,
-    k = Math.max(0.05, Math.min(1, r.age / 0.15, r.t / 0.2));
-  r.g.position.set(p.x, 0, p.z);
-  r.g.scale.set(w, k * Math.max(0.6, e.t.s), w);
+  const target = r.e;
+  const position = target.g.position;
+  const width = target.cr + 0.2;
+  let grow = Math.min(1, r.age / 0.15);
+  if (r.kind !== 'bone') {
+    grow = rootSnap(Math.min(1, r.age / 0.22));
+  }
+  const height = Math.max(0.05, Math.min(grow, r.t / 0.2));
+  r.g.position.set(position.x, 0, position.z);
+  r.g.scale.set(width, height * Math.max(0.6, target.t.s), width);
 }
 // True if a target is out of play, for visuals. An arena proxy's "dead" is also true for the acting team: use
 // "gone".

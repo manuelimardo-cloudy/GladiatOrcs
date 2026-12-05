@@ -5,7 +5,8 @@
     "dev": "vite --config scripts/vite_config.mjs --open",
     "start": "vite --config scripts/vite_config.mjs --open",
     "stats": "vite --config scripts/vite_config.mjs --open /class-stats",
-    "stats:import": "node scripts/stats_import.mjs",
+    "import:stats": "node scripts/stats_import.mjs",
+    "import:sounds": "node scripts/sound_mix_import.mjs",
     "showcase": "node scripts/showcase-auto.mjs --force",
     "check:i18n": "node scripts/check_i18n.mjs",
     "sim": "node sim/run.mjs",
@@ -13,6 +14,7 @@
     "balance:test": "node sim/balance.mjs",
     "bots:pull": "node sim/fight_logs.mjs",
     "bots:learn": "node sim/fight_logs.mjs && node sim/bot_learn.mjs",
+    "bots:learn:commit": "yarn bots:learn && node sim/bots_commit.mjs",
     "version:bump": "node scripts/version-bump.mjs"
   },
   "devDependencies": {

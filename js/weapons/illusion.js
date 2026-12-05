@@ -185,7 +185,7 @@ function cloneStrike(startX, startZ, endX, endZ, cloneRow) {
     len: Math.hypot(endX - startX, endZ - startZ),
     s: 0,
     c: cloneRow,
-    d: (cloneRow.strike + apAdd(cloneRow.strikeAp)) * skillDmgMult(),
+    d: (cloneRow.strike + scaleAdd(cloneRow.strikeAp, 's0')) * skillDmgMult(),
     hits: new Set(),
   };
   SFX.illucast();
@@ -218,7 +218,7 @@ function cloneHit(trip, enemy) {
   }
 }
 // Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
-const soulAmount = (cloneRow) => (cloneRow.shield + apAdd(cloneRow.shieldAp)) * arHeal();
+const soulAmount = (cloneRow) => cloneRow.shield + supportAdd(cloneRow.shieldAp, 's0');
 // P and every ally within Magic Nova's radius of P get a timed shield. A new one replaces the old one.
 function soulShield(cloneRow) {
   const shieldHp = soulAmount(cloneRow);
@@ -230,10 +230,11 @@ function soulShield(cloneRow) {
     if (player.down || player.gone || isOutOfReach) {
       continue;
     }
-    player.soul = { hp: shieldHp, max: shieldHp, t: duration, dur: duration };
-    tmShield(P, shieldHp, 's0');
+    const receivedShield = shieldHp * sustainMult(player);
+    player.soul = { hp: receivedShield, max: receivedShield, t: duration, dur: duration };
+    tmShield(P, receivedShield, 's0');
     shieldedIndexes.push(PL.indexOf(player));
-    pop(player.p, lk('float.plus_shield', [Math.round(shieldHp)]), '#d8a0ff');
+    pop(player.p, lk('float.plus_shield', [Math.round(receivedShield)]), '#d8a0ff');
   }
   V_('soulcast', pid(), novaRadius, shieldedIndexes);
 }
@@ -284,6 +285,26 @@ function cloneRun(dt) {
     }
   }
 }
+// True while pl can recast Magic Nova to swap places with the twin (once per nova).
+const canSwap = (pl) => pl.nvT > 0 && !!pl.nvSw && cloneOn(pl);
+// Swaps P with the twin (a travelling twin is taken where it is now) and bursts a pink nova around P's new spot.
+function novaSwap() {
+  const novaRow = nv(ILLUSION.nova, 2);
+  const twinSpot = P.cmv ? cloneAt(P.cmv, P.cmv.s) : { x: P.clx, z: P.clz };
+  const ownerX = P.p.x;
+  const ownerZ = P.p.z;
+  P.nvSw = 0;
+  P.cmv = null;
+  P.p.x = twinSpot.x;
+  P.p.z = twinSpot.z;
+  P.dest = null;
+  P.clx = ownerX;
+  P.clz = ownerZ;
+  V_('illuswap', pid(), P.p.x, P.p.z, ownerX, ownerZ, novaRow.swapRadius);
+  SFX.illuhit();
+  const damage = (novaRow.swapDamage + scaleAdd(novaRow.swapAp, 's2')) * skillDmgMult();
+  eachE(P.p.x, P.p.z, novaRow.swapRadius, (enemy) => hurt(enemy, damage), true);
+}
 // Casts skill `skillIndex` (0 soul twin, 1 shooting star, 2 magic nova) for P.
 function illuSkill(skillIndex) {
   const skillMultiplier = skillDmgMult();
@@ -294,7 +315,7 @@ function illuSkill(skillIndex) {
   }
   if (skillIndex == 1) {
     const starRow = nv(ILLUSION.star, 1);
-    const starDamage = (starRow.damage + apAdd(starRow.ap)) * skillMultiplier;
+    const starDamage = (starRow.damage + scaleAdd(starRow.ap, 's1')) * skillMultiplier;
     const ownerTarget = aimPoint(starRow.range, starRow.range);
     const cloneTarget = illuAim(starRow.range);
     const castGroup = cloneOn(P) ? new Set() : null;
@@ -309,8 +330,9 @@ function illuSkill(skillIndex) {
     P.nvT = novaRow.dur * TS;
     P.nvN = Math.round(novaRow.dur / novaRow.tick);
     P.nvNx = novaRow.tick * TS;
-    P.nvD = (novaRow.damage + (P.ap || 0) * novaRow.ap) * novaRow.tick * skillMultiplier;
+    P.nvD = (novaRow.damage + scaleAdd(novaRow.ap, 's2')) * novaRow.tick * skillMultiplier;
     P.nvOn = 1;
+    P.nvSw = 1;
     V_('novacast', P.p.x, P.p.z, novaRow.radius);
     if (cloneOn(P)) {
       cloneAct(P.clr || 0);
@@ -344,7 +366,7 @@ function novaPulse() {
   if (!hitByBoth) {
     return;
   }
-  tmHeal(P, (P.max * novaRow.heal + apAdd(novaRow.apHeal)) * novaRow.tick * arHeal(), 's2');
+  tmHeal(P, (P.max * novaRow.heal + supportAdd(novaRow.apHeal, 's2')) * novaRow.tick, 's2');
   if (P.mp < P.mmp) {
     const manaGain = Math.min(P.mmp - P.mp, P.mmp * novaRow.mana * novaRow.tick);
     P.mp += manaGain;
@@ -360,6 +382,7 @@ function illuEnd(pl) {
   pl.nvT = 0;
   pl.nvN = 0;
   pl.nvOn = 0;
+  pl.nvSw = 0;
 }
 
 // Host/solo simulation: lands pending cuts, moves stars, runs twin trips and nova ticks.
@@ -623,6 +646,15 @@ function illuFxTick(dtGame) {
       visuals.sw = Math.max(0, visuals.sw - dt);
     }
     const hasClone = cloneOn(pl);
+    // After a swap the twin jumps to its new spot instead of being dragged there.
+    if (hasClone && visuals.fig && visuals.jump > 0) {
+      visuals.jump -= dt;
+      visuals.vx = pl.clx;
+      visuals.vz = pl.clz;
+      visuals.tx = pl.clx;
+      visuals.tz = pl.clz;
+      visuals.dT = 1;
+    }
     if (hasClone) {
       if (!visuals.fig) {
         visuals.fig = cloneFig(pl);
@@ -970,6 +1002,16 @@ Object.assign(VX, {
       });
     }
   },
+  illuswap(playerIndex, newX, newZ, twinX, twinZ, radius) {
+    onPl(playerIndex, (position, pl) => {
+      illuVis(pl).jump = 0.25;
+    });
+    bolt(newX, 1.1, newZ, twinX, 1.1, twinZ, PINK_LIGHT, { n: 8, jit: 0.3, w: 0.12, life: 0.25 });
+    explosion(newX, newZ, radius, PINK, PINK_LIGHT);
+    decal('wave', newX, newZ, radius, PINK, { from: 0.1, life: 0.5 });
+    pillar(twinX, twinZ, PINK, { r: 0.8, h: 4, life: 0.5 });
+    puff(twinX, twinZ, 0.9, PINK_DARK, 12);
+  },
   novacast(x, z, radius) {
     decal('wave', x, z, radius, 0xc070ff, { from: 0.1, life: 0.5 });
     decal('rune', x, z, radius * 0.6, PINK, { life: 0.8, spin: 3, from: 0.3 });
@@ -979,8 +1021,16 @@ classHooks({ end: illuEnd, tick: illuTick, reset: illuReset });
 defClass(13, {
   skill: illuSkill, // casts skill i
   pose: ['raise', 'raise', 'shout'],
-  // Blocks the soul twin skill (index 0) while at the market.
+  // Magic Nova can be pressed during its cooldown while the swap is available.
+  cdFree: (skillIndex) => skillIndex == 2 && canSwap(P),
+  // Holding the Magic Nova key must not spend the swap by itself.
+  noRepeat: (skillIndex) => skillIndex == 2,
+  // Swaps instead of recasting Magic Nova; blocks the soul twin skill (index 0) while at the market.
   guard: (skillIndex) => {
+    if (skillIndex == 2 && canSwap(P)) {
+      novaSwap();
+      return true;
+    }
     if (skillIndex == 0 && state == 'shop') {
       if (P === LP) {
         pop(P.p, lk('passive.not_in_the_market'), '#c9a0ff');
@@ -995,6 +1045,11 @@ defShield(hpShield('soul', { order: 7, color: '#d8a0ff', vfx: 1 }));
 defStatus({
   fields: { slowI: 0, starT: 0, starN: 0 },
   holds: ['slowI'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.starT = 0;
+    target.starN = 0;
+  },
   tick: illuStatus,
   slow: (e) => (e.slowI > 0 ? ILLUSION.cut.slow : null),
 });
@@ -1010,16 +1065,15 @@ defClass(13, {
         nr(ILLUSION.clone.dm * 100),
         Math.round(ILLUSION.clone.manaMover),
         Math.round(MC_LV[13][0][lv - 1]),
-        f(ILLUSION.clone.strikeVel),
         f(ILLUSION.clone.strikeWidth),
         f(ILLUSION.clone.strikeRadius),
-        nr((ILLUSION.clone.strike + apAdd(ILLUSION.clone.strikeAp)) * sk),
-        apTxt(ILLUSION.clone.strikeAp * sk),
+        nr((ILLUSION.clone.strike + scaleAdd(ILLUSION.clone.strikeAp, 's0')) * sk),
+        apTxt(ILLUSION.clone.strikeAp * sk, 's0'),
         f(ILLUSION.clone.manaOrc * 100),
         f(ILLUSION.nova.radius),
         rt(ILLUSION.clone.shieldDur),
         nr(soulAmount(CL)),
-        apTxt(ILLUSION.clone.shieldAp * arHeal()),
+        supportTxt(ILLUSION.clone.shieldAp, 's0'),
       ]),
     ],
     [
@@ -1027,8 +1081,8 @@ defClass(13, {
       tl('skill.throws_a_star_at_the_cursor', [
         ILLUSION.star.range,
         f(ILLUSION.star.radius),
-        nr((ILLUSION.star.damage + apAdd(ILLUSION.star.ap)) * sk),
-        apTxt(ILLUSION.star.ap * sk),
+        nr((ILLUSION.star.damage + scaleAdd(ILLUSION.star.ap, 's1')) * sk),
+        apTxt(ILLUSION.star.ap * sk, 's1'),
         rt(ILLUSION.star.dur),
         nr(ILLUSION.star.extra * 100),
         ILLUSION.star.max,
@@ -1041,12 +1095,15 @@ defClass(13, {
       tl('skill.aura_of_radius_that_follows_you', [
         ILLUSION.nova.radius,
         rt(ILLUSION.nova.dur),
-        nr((ILLUSION.nova.damage + (P.ap || 0) * ILLUSION.nova.ap) * sk),
-        apTxt(ILLUSION.nova.ap * sk),
+        nr((ILLUSION.nova.damage + scaleAdd(ILLUSION.nova.ap, 's2')) * sk),
+        apTxt(ILLUSION.nova.ap * sk, 's2'),
         nr(CL.dm * 100),
-        f(ILLUSION.nova.heal * 100 * arHeal()),
-        apx(ILLUSION.nova.apHeal, arHeal()),
+        f(ILLUSION.nova.heal * 100),
+        apx(ILLUSION.nova.apHeal),
         f(ILLUSION.nova.mana * 100),
+        nr((ILLUSION.nova.swapDamage + scaleAdd(ILLUSION.nova.swapAp, 's2')) * sk),
+        apTxt(ILLUSION.nova.swapAp * sk, 's2'),
+        f(ILLUSION.nova.swapRadius),
       ]),
     ],
   ],
@@ -1063,6 +1120,8 @@ defClass(13, {
 });
 defClass(13, { weaponName: 'levelup.illusion_orb' });
 defClass(13, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(13, { damageStyle: ILLUSION_DAMAGE, basicAp: () => ILLUSION.cut.ap });
 
 // Aim preview: ground circle for the clone, and for the star at its fixed range. Returns null for the last skill.
 function illusionAimSpec(skillIndex) {
@@ -1077,8 +1136,11 @@ function illusionAimSpec(skillIndex) {
   return null;
 }
 
-// Mana cost override: moving an existing clone costs less than summoning it. Returns null otherwise (table value).
+// Mana cost override: the nova swap is free and moving an existing clone costs less. Returns null otherwise (table value).
 function illusionSkillCost(skillIndex, level) {
+  if (skillIndex === 2 && P && canSwap(P)) {
+    return 0;
+  }
   const isMovingClone = skillIndex === 0 && P && P.clOn;
   if (!isMovingClone) {
     return null;
@@ -1086,11 +1148,37 @@ function illusionSkillCost(skillIndex, level) {
   return Math.round(lvAt(ILLUSION.clone, level).manaMover);
 }
 
+// Pink glow of the Magic Nova button while the swap is available; '' otherwise.
+function illusionButtonGlow(skillIndex) {
+  if (skillIndex !== 2 || !canSwap(P)) {
+    return '';
+  }
+  return '0 0 12px 3px #ff8ac8, inset 0 0 20px rgba(255, 138, 200, 0.6)';
+}
+// Tooltip of the Magic Nova button while the swap is available; null when the normal tooltip applies.
+function illusionSwapTip(skillIndex) {
+  if (skillIndex !== 2 || !canSwap(P)) {
+    return null;
+  }
+  const novaRow = nv(ILLUSION.nova, 2);
+  const damage = (novaRow.swapDamage + scaleAdd(novaRow.swapAp, 's2')) * skillDmgMult();
+  const description = tl('skill.swap_places_with_your_clone', [
+    nr(damage),
+    apTxt(novaRow.swapAp * skillDmgMult(), 's2'),
+    String(+novaRow.swapRadius.toFixed(1)).replace('.', I18N.dec),
+  ]);
+  const manaLine = tl('skill.mana') + ': <b style="color:#8fc0ff">' + mtxt(13, 2, P.up[2]) + '</b>';
+  const levelLine = tl('skill.level') + ' ' + P.up[2] + ' / ' + SK_MAX;
+  return `<b class="tip-t" style="color:#ff8ac8">${tl('skill.magic_nova_swap')}</b>${description}<br><span class="tip-gap"></span>${manaLine} · ${levelLine}`;
+}
+
 // mesh: weapon model id; aim: preview spec; cost: mana cost override.
 defClass(13, {
   mesh: 18,
   aim: illusionAimSpec,
   cost: illusionSkillCost,
+  glow: illusionButtonGlow,
+  tipAlt: illusionSwapTip,
 });
 // The orb floats over the palm of the weapon hand, placed by GEAR_MOUNTS.illusion_orb. Returns the gear list.
 defClass(13, {
@@ -1126,4 +1214,16 @@ defBuffs(54, (buffList, formatSeconds, formatOne) => {
       tip: tl('buff.magic_nova_damages_enemies_near_you', [formatSeconds(P.nvT)]),
     });
   }
+});
+// Debuff icon: star marks.
+defDebuff({
+  id: 'star_mark',
+  read: (proxy) => (proxy.starT > 0 ? [proxy.starT, proxy.starN, illuAmp(proxy) - 1] : null),
+  view: ([count, extra], formatSeconds, timeLeft) => ({
+    ic: '⭐',
+    n: tl('debuff.star_mark_name'),
+    v: '×' + count,
+    c: '#e090ff',
+    tip: tl('debuff.star_mark', [count, nr(extra * 100), formatSeconds(timeLeft)]),
+  }),
 });

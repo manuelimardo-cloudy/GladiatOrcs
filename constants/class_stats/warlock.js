@@ -3,9 +3,9 @@ defClassBalance('warlock', {
   kind: { lock: 1 },
   difficulty: 'hard',
   stats: ["Warlock's Book",
-    1.1, // hits per second
+    1.3, // hits per second
     0, // melee arc
-    14, // range
+    13, // range
     0, // extra move speed
     0, // extra attack speed
     1, // dash bars
@@ -13,14 +13,14 @@ defClassBalance('warlock', {
     500, // mana
     46.75, // health per level
     40, // mana per level
-    11, // AD per level
-    5.5, // AD
+    0, // AD per level
+    1, // AD
     6.6, // health regen
     8, // mana regen
     1.65, // health regen per level
     0, // mana regen per level
-    20, // armor
-    26, // magic resist
+    17, // armor
+    22, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance
@@ -42,14 +42,22 @@ defClassBalance('warlock', {
 });
 
 const WARLOCK = {
-  orb: { vel: 22.5, range: 15, radius: 0.42 },
-  curse: { damage: 193, ap: 0.2, dur: 6, tick: 0.5, max: 6 },
-  ball: { damage: [330, 369, 418, 468, 545], ap: 0, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
-  detonate: { damage: [358, 385, 413, 440, 468], ap: 0.65, extra: 0.79, channel: 1.4, vel: 0.68 },
-  jump: { dist: 8, vel: 10, radius: 6, damage: [55, 60.5, 71.5, 77, 88], ap: 1, charges: 2, fear: 3, fearVel: 0.3,
+  orb: { vel: 20.5, range: 13, radius: 0.32, ap: 0 },
+  curse: { damage: 88.7, ap: 0.116, dur: 4.5, tick: 0.3, max: 5 },
+  ball: { damage: [133.4, 156, 184.4, 213.4, 261], ap: 0.174, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
+  detonate: { damage: [87, 95.7, 104.4, 121.2, 136.3], ap: 0.377, extra: 0.65, channel: 1.4, vel: 0.69 },
+  jump: { dist: 7.5, vel: 11, radius: 6, damage: [31.9, 35.1, 41.5, 44.7, 51], ap: 0.58, charges: 2, fear: 1.96, fearVel: 0.35,
     trailDur: 4.5, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
-  healthCost: [0.10, 0.035, 0.10],
-  healMark: 0.29,
-  clot: { health: 0.15, healDur: 1, dur: 9, radius: 1.8, stompRadius: 2.0 },
+  healthCost: [0.10, 0.04, 0.10],
+  healMark: 0.1769,
+  clot: { health: 0.061, healDur: 0.4, dur: 9, radius: 1.8, stompRadius: 1.5 },
 };
 defBalance('WARLOCK', WARLOCK, ['ball', 'detonate', 'jump']);
+const WARLOCK_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP' },
+  p: { type: 'AP', scaling: 'AP' },
+};
+defBalance('WARLOCK_DAMAGE', WARLOCK_DAMAGE);

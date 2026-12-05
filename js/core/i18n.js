@@ -42,6 +42,13 @@ const I18N = {
     document.documentElement.lang = l;
   } catch (_) {}
 })();
+// Placeholder value as shown to the player: numbers lose float noise and use the language's decimal separator.
+const textValue = (value) => {
+  if (typeof value !== 'number' || Number.isInteger(value)) {
+    return String(value);
+  }
+  return String(+value.toPrecision(10)).replace('.', I18N.dec);
+};
 const tl = (key, a) => {
   const D = I18N.dict;
   let s = D[I18N.lang][key];
@@ -51,7 +58,7 @@ const tl = (key, a) => {
   if (s == null) {
     return key;
   }
-  return a ? s.replace(/\{(\d+)\}/g, (_, i) => String(a[i])) : s;
+  return a ? s.replace(/\{(\d+)\}/g, (_, i) => textValue(a[i])) : s;
 };
 function setLang(l) {
   if (!I18N.langs.includes(l) || l == I18N.lang) {

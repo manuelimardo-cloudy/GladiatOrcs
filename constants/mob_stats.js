@@ -11,20 +11,20 @@
 //  weight  = how often it spawns (0 = never)
 //  maxCopies  = max % of the wave points it can take up (100 = filler, no limit)
 //  fromWave = first wave it can appear in
-//  vida, daño, vel, xp = stats at wave 1
+//  health, damage, vel, xp = stats at wave 1
 const ENEMIES = [
 // name                    pts  weight cap  from   health damage vel    xp
-  ['mob_goblin',                3,   10,   100,    1,    413,   38.5,     6.2,   1.4],
-  ['mob_skeleton_warrior',    6,    8,   100,    1,   798,   71.5,    5,   2.4],
-  ['mob_goblin_dart_thrower',    4,    6,    40,    1,    275,   10.725,  5.5,   1.4],
-  ['mob_archer',               7,    5,    40,    1,   715,   21.45,   3.8,   2.4],
-  ['mob_bomb',                8,    5,    20,    1,    495,   209,    4.8,   5],
-  ['mob_slime',                12,    5,    60,    1,   1100,   55,    4,     8],
-  ['mob_spectre',             12,    4,    55,    1,   770,   99,    4,     8],
-  ['mob_scorpion',            10,    3,    55,    1,   1650,   138,    6.1,  8],
-  ['mob_brute',                9,    3,    35,    1,   2310,   165,    4,    12],
-  ['mob_dark_sorcerer',    7,    4,    50,    1,   990,   60.5,    3.9,  2.6],
-  ['mob_minotaur',            18,    3,    30,    1,   2750,   165,    5,    15],
+  ['mob_goblin',                3,   10,   100,    1,    239.5,   38.5,     6.2,   1.4],
+  ['mob_skeleton_warrior',    6,    8,   100,    1,   462.8,   71.5,    5,   2.4],
+  ['mob_goblin_dart_thrower',    4,    6,    40,    1,    159.5,   10.725,  5.5,   1.4],
+  ['mob_archer',               7,    5,    40,    1,   414.7,   21.45,   3.8,   2.4],
+  ['mob_bomb',                8,    5,    20,    1,    287.1,   209,    4.8,   5],
+  ['mob_slime',                12,    5,    60,    1,   638,   55,    4,     8],
+  ['mob_spectre',             12,    4,    55,    1,   446.6,   99,    4,     8],
+  ['mob_scorpion',            10,    3,    55,    1,   957,   138,    6.1,  8],
+  ['mob_brute',                9,    3,    35,    1,   1339.8,   165,    4,    12],
+  ['mob_dark_sorcerer',    7,    4,    50,    1,   574.2,   60.5,    3.9,  2.6],
+  ['mob_minotaur',            18,    3,    30,    1,   1595,   165,    5,    15],
 ];
 
 // ===== ENEMY ABILITIES =====
@@ -71,6 +71,45 @@ const NPC_ABILITIES = {
   // vel = x its vel while charging; len = distance travelled; width = width of the strip it hits
   stampede: { damage: 468, distMin: 3, distMax: 12, charge: 0.4, vel: 5, len: 18, width: 3.2, cooldown: 8 },
 };
+
+balanceOwner = 'monsters';
+
+// ===== ARMOR AND MAGIC RESIST (players and enemies) =====
+//  perPoint = damage reduction per point (0.01 = 1 %). cap = highest reduction reachable.
+const RESISTANCE = {
+  perPoint: 0.01,
+  cap: 0.75,
+};
+defBalance('RESISTANCE', RESISTANCE);
+
+//  armor reduces AD (physical) damage, magicResist reduces AP (magic) damage. attack = type of its basic attack or shot.
+const MONSTER_DEFENSE = {
+  mob_goblin: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_skeleton_warrior: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_goblin_dart_thrower: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_archer: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_bomb: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_slime: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_spectre: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_scorpion: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_brute: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_dark_sorcerer: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_minotaur: { armor: 0, magicResist: 0, attack: 'AD' },
+};
+defBalance('MONSTER_DEFENSE', MONSTER_DEFENSE);
+
+//  Damage type of each enemy ability: AD or AP.
+const MONSTER_ABILITY_TYPES = {
+  sorcerer: 'AP',
+  shadowRay: 'AP',
+  slimeJump: 'AP',
+  bombExplosion: 'AP',
+  ghostTeleport: 'AP',
+  scorpionStinger: 'AP',
+  stampede: 'AP',
+};
+defBalance('MONSTER_ABILITY_TYPES', MONSTER_ABILITY_TYPES);
+balanceOwner = null;
 
 // ===== WAVES =====
 //  Each row is a wave: adding or removing rows changes how many waves the match has.

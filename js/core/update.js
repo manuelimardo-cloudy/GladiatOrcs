@@ -36,7 +36,7 @@ function lkTxt(s, esc, swap, d = 0) {
   const _m = showMsg;
   showMsg = (h, ms, big) => _m(lkOk(h) ? lkTxt(h, 1) : h, ms, big);
   const _p = pop;
-  pop = (p, t, c, k) => _p(p, lkOk(t) ? lkTxt(t) : t, c, k);
+  pop = (p, t, c, k, concealedOwner) => _p(p, lkOk(t) ? lkTxt(t) : t, c, k, concealedOwner);
 }
 
 // Per-frame view and simulation update.
@@ -169,6 +169,12 @@ function view(dt) {
   }
   hitKick();
   camCull();
+  // Dummy readouts are placed last so they follow the final camera position.
+  for (const enemy of E) {
+    if (enemy.t.dummy) {
+      dummyReadoutPlace(enemy);
+    }
+  }
 }
 function upd(dt) {
   reflectTick();
@@ -248,7 +254,7 @@ function projTick(dt) {
           if (!a.r) {
             withP(pl, () => {
               necroFocus(a.src);
-              hurtP(a.d * consDmg(a.src), 'proj', !a.magic);
+              hurtP(a.d * consDmg(a.src), 'proj', a.damageType || monsterAttackType(a.src));
             });
           }
           x = true;
@@ -260,7 +266,7 @@ function projTick(dt) {
       for (const s of NSK) {
         if (s.hp > 0 && dist(p, s.g.position) < s.c.rad) {
           if (!a.r) {
-            skelDamage(s, a.d * consDmg(a.src), '#fff');
+            skelDamage(s, a.d * consDmg(a.src), DAMAGE_COLORS[a.damageType || monsterAttackType(a.src)]);
           }
           x = true;
           break;
@@ -377,9 +383,9 @@ function totemsTick(dt) {
             tmHeal(pl, (healTotemRate(t.c, em, pl) * dt) / TS, 's1', P);
             pl.inHeal = t;
           } else if (t.k == 2) {
-            const a = ((t.c.shield + apAdd(t.c.apShield)) * arHeal() * dt) / t.life_total;
-            pl.sh += a;
-            tmShield(P, a, 's2');
+            const shieldGain = (((t.c.shield + apAdd(t.c.apShield)) * dt) / t.life_total) * sustainMult(pl);
+            pl.sh += shieldGain;
+            tmShield(P, shieldGain, 's2');
             pl.inStone = t;
           }
         }
@@ -464,15 +470,7 @@ function blindMove(e, dt) {
     mx = k ? mx * k : (-dz / d) * e.bs;
     mz = k ? mz * k : (dx / d) * e.bs;
   }
-  const sf =
-    (e.slow > 0 ? CHARACTER.slowLight : 1) *
-    (e.chill > 0 ? ICE.chill.slow : 1) *
-    iceStk(e) *
-    alcStk(e) *
-    (e.slowBd > 0 ? e.slowBdk : 1) *
-    (e.prSlow > 0 ? e.prSlowK : 1) *
-    (e.mudSlow > 0 ? e.mudSlowK : 1) *
-    0.7;
+  const sf = moveSlow(e) * 0.7;
   e.g.rotation.y = Math.atan2(mx, mz);
   const a = avoid(e, ep, e.cr, mx, mz, e.bs, d, o),
     u = steer(e, a.x, a.z);
@@ -500,6 +498,9 @@ function enemyStep(e, dt) {
   if (e.t.crate || DEV.passive) {
     e.stun = e.dz = 0;
     enemyBar(e, ep, enemyVis(e, ep));
+    if (e.t.dummy) {
+      dummyReadoutTick(e, dt);
+    }
     return;
   }
   // A started melee swing always lands (apT) even if the target left range; stun, stealth and dash still avoid it.
@@ -512,11 +513,11 @@ function enemyStep(e, dt) {
         withP(o, () => {
           if (!(P.stl > 0) && !P.down) {
             necroFocus(e);
-            hurtP(e.dmg * consDmg(e), 'melee', true);
+            hurtP(e.dmg * consDmg(e), 'melee', monsterAttackType(e));
           }
         });
       } else if (o) {
-        skelDamage(o, e.dmg * consDmg(e), '#fff');
+        skelDamage(o, e.dmg * consDmg(e), DAMAGE_COLORS[monsterAttackType(e)]);
       }
       e.apT = null;
     }

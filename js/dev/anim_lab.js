@@ -68,6 +68,21 @@ if (ANIM_LAB_ON) {
   addEventListener('load', animLabStart);
 }
 
+// Opens the lab over the running page (dev menu button); a lab closed before comes back as it was left.
+function animLabOpen() {
+  if (!LAB.root) {
+    animLabStart();
+    return;
+  }
+  if (!LAB.closed) {
+    return;
+  }
+  document.body.appendChild(LAB.root);
+  LAB.closed = false;
+  LAB.lastFrame = performance.now();
+  requestAnimationFrame(animLabFrame);
+}
+
 // Loads the three.js loaders, builds the overlay and starts its render loop.
 async function animLabStart() {
   for (const url of ANIM_LAB_LIBS) {

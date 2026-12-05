@@ -546,7 +546,7 @@ defSpeed((pl) => 1 + spearMs(pl));
 defClass(9, { attack: spearAttack, noAttack: () => !!P.flur });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(9, {
-  tips: ({ SPEAR, ARENA_SETTINGS, D, sk, f }) => [
+  tips: ({ SPEAR, D, sk, f }) => [
     [
       tl('skill.lunge_attack'),
       tl('skill.dash_of_up_to_toward_the', [
@@ -585,7 +585,6 @@ defClass(9, {
         SPEAR.charge.r,
         nr(D(SPEAR.charge.damage, SPEAR.charge.ap) * sk),
         apTxt(SPEAR.charge.ap * sk),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
   ],
@@ -599,8 +598,8 @@ defClass(9, {
       SPEAR.passive.max,
     ]),
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(9, { physicalSkills: [true, true, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(9, { damageStyle: SPEAR_DAMAGE });
 defClass(9, { weaponName: 'levelup.two_handed_spear' });
 defClass(9, { animSet: 'spear' }); // weapon family of the animation clips
 

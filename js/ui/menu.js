@@ -1,15 +1,43 @@
-// Pause and main menu.
-function pause() {
+// True while the multiplayer host's menu is open without freezing the match.
+let hostMenuOpen = false;
+// Pause and main menu. fromEscape: the multiplayer host gets the menu without pausing the match for everyone.
+function pause(fromEscape) {
   aimOff();
   if (state == 'menu' || state == 'over' || chooseOn) {
     return;
   }
+  const opensLiveMenu = fromEscape && !paused && NET.role == 'host' && ONLINE();
+  if (hostMenuOpen || opensLiveMenu) {
+    hostMenuOpen = !hostMenuOpen;
+    if (hostMenuOpen) {
+      pmShow(0);
+      $('pmt').textContent = tl('ui.menu');
+      $('pm').classList.remove('h');
+    } else {
+      $('pm').classList.add('h');
+    }
+    return;
+  }
   if (NET.role == 'guest') {
     if (GS.hostPaused) {
+      // Escape while the host has paused: toggle the leave button under the "paused" title.
+      const leaveButton = $('pmb').querySelector('[data-a="y"]');
+      if (leaveButton) {
+        leaveButton.remove();
+      } else {
+        $('pmb').insertAdjacentHTML(
+          'beforeend',
+          '<button data-a="y">' + tl('menu.leave_match') + '<small>' + tl('menu.back_to_main_menu') + '</small></button>',
+        );
+      }
       return;
     }
     const pm = $('pm');
-    if (pm.classList.contains('h')) {
+    if (pm.classList.contains('h') && isSpectator()) {
+      $('pmt').textContent = tl('ui.menu');
+      $('pmb').innerHTML = tl('spectator.guest_menu', [MUSIC.btn()]);
+      pm.classList.remove('h');
+    } else if (pm.classList.contains('h')) {
       $('pmt').textContent = tl('ui.menu');
       $('pmb').innerHTML =
         '<button data-a="r">' +
@@ -57,8 +85,9 @@ function showMenu(keepNet) {
   }
   exitMarket();
   state = 'menu';
+  document.body.classList.remove('spectating');
   dirty = true;
-  paused = chooseOn = false;
+  paused = chooseOn = hostMenuOpen = false;
   lvlWait = 0;
   $('up').classList.add('h');
   $('pm').classList.add('h');

@@ -6,8 +6,19 @@ function gain(x) {
 }
 // Level-up gains as an lk spec (js/net/sync.js), so each client shows its own language.
 const lvlGainTxt = () => {
-  const c = CLASS_BASE[P.w];
-  return lk('msg.level_gains', [c.hpLv, c.dmgLv, c.mpLv, c.hpRLv, c.mpRLv, Math.round(CHARACTER.healPerLevel * 100)]);
+  const classBase = CLASS_BASE[P.w];
+  const gains = [
+    classBase.hpLv, // max health
+    classBase.dmgLv, // attack damage
+    classBase.mpLv, // max mana
+    classBase.hpRLv, // health regen
+    classBase.mpRLv, // mana regen
+    Math.round(CHARACTER.healPerLevel * 100), // restored percent
+  ];
+  if (classBase.apLv > 0) {
+    return lk('msg.level_gains_ap', [...gains, classBase.apLv]);
+  }
+  return lk('msg.level_gains', gains);
 };
 // Skill points: no skill passes SK_MAX; points that can't be spent are dropped so the panel never gets stuck.
 const freeLv = (pl) => pl.up.reduce((n, u) => n + SK_MAX - u, 0),
@@ -72,6 +83,54 @@ function gain1(x) {
     }
   }
 }
+// Damage a supply crate takes from the current hit: an ability breaks it outright, a basic hit takes half its health
+// (always 2 basic hits), and anything else (passives, items, damage over time) does nothing.
+function crateDamage(crate, isDot) {
+  if (/^s\d/.test(TSRC || '')) {
+    return crate.hp;
+  }
+  if (isDot || (TSRC && TSRC != 'b')) {
+    return 0;
+  }
+  return crate.max / 2 + 1e-6;
+}
+// Damage number color of a normal hit, by damage type.
+const DAMAGE_COLORS = {
+  AD: '#ff5a4a', // physical: red
+  AP: '#c9a0ff', // magic: light violet
+};
+let resistIgnoreShare = 0; // share (0..1) of the target's armor/magic resist ignored by the hit being applied
+// Runs applyDamage with its hits ignoring the given share of the target's armor or magic resist.
+function withResistIgnore(share, applyDamage) {
+  const previousShare = resistIgnoreShare;
+  resistIgnoreShare = share;
+  try {
+    return applyDamage();
+  } finally {
+    resistIgnoreShare = previousShare;
+  }
+}
+// Share of a hit that gets through the target's armor or magic resist (points), capped by RESISTANCE.cap.
+function resistMultiplier(points) {
+  const reduction = Math.max(0, points || 0) * (1 - resistIgnoreShare) * RESISTANCE.perPoint;
+  return 1 - Math.min(1, RESISTANCE.cap, reduction);
+}
+// Armor (AD hits) or magic resist (AP hits) points of monster type enemyType; 0 when it has no defense row.
+function monsterResist(enemyType, damageType) {
+  const defense = MONSTER_DEFENSE[enemyType.n];
+  if (!defense) {
+    return 0;
+  }
+  if (damageType === 'AD') {
+    return defense.armor;
+  }
+  return defense.magicResist;
+}
+// Damage type of the basic attack or shot of monster enemy.
+function monsterAttackType(enemy) {
+  const defense = enemy && enemy.t && MONSTER_DEFENSE[enemy.t.n];
+  return (defense && defense.attack) || 'AD';
+}
 // P damages enemy e by d. isDot: damage over time (green number, no impact). Direct hits can crit unless canCrit is false.
 function hurt(e, d, isDot = false, canCrit = true) {
   const crit = canCrit && !isDot && Math.random() < (P.crit || 0);
@@ -96,6 +155,16 @@ function hurt(e, d, isDot = false, canCrit = true) {
     d *= NPC_ABILITIES.bruteFury.damageReceived;
   }
   d *= outMult(P, e, isDot);
+  const damageType = hitDamageType(P.w);
+  if (!e.t.crate) {
+    d *= resistMultiplier(monsterResist(e.t, damageType));
+  }
+  if (e.t.crate && !e.t.dummy) {
+    d = crateDamage(e, isDot);
+    if (d <= 0) {
+      return;
+    }
+  }
   if (!SKHIT) {
     necroFocus(e);
   }
@@ -105,16 +174,23 @@ function hurt(e, d, isDot = false, canCrit = true) {
     tmDmg(a);
   }
   e.hp -= d;
+  if (e.t.dummy) {
+    e.hp = e.max;
+    dummyRecordHit(e, d);
+  }
   if (crit) {
     V_('crit', e.g.position.x, e.g.position.z);
   }
   if (P.ls > 0 && !e.t.crate) {
-    tmHeal(P, d * (P.lsr || 0), 's0');
+    lifestealHeal(P, d * (P.lsr || 0));
   }
   if (vampOf(P) > 0 && !e.t.crate && !P.down) {
     tmHeal(P, d * vampOf(P), 'p');
   }
-  e.fl = 0.1;
+  e.fl = silentHurtSound ? BURN_HIT_FLASH : 0.1;
+  if (silentHurtSound) {
+    burst(e.g.position, 0xff7a20, 4);
+  }
   if (!isDot) {
     burst(e.g.position, 0xffd070, 3);
     if (hk) {
@@ -123,10 +199,10 @@ function hurt(e, d, isDot = false, canCrit = true) {
       SFX.hit();
     }
   }
-  let popColor = '#fff';
+  let popColor = DAMAGE_COLORS[damageType];
   let popKind = '';
   if (isDot) {
-    popColor = '#8be04a';
+    popColor = silentHurtSound ? '#ff8a30' : '#8be04a';
     popKind = 'dot';
   } else if (crit) {
     popColor = '#ffd24a';
@@ -175,24 +251,43 @@ function breakShields() {
   V_('absorb', pid(), 1);
   pop(P.p, lk('fx.shield_broken'), '#ffe040');
 }
-// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. Physical damage is reduced by armor, magic by magic resist.
-function hurtP(d, kind, isPhysical = false) {
+const BURN_HIT_FLASH = 0.22; // seconds of hit flash on a burn tick (longer than a normal hit so it reads between ticks)
+let silentHurtSound = false; // true while a burn tick is applied: the burning loop is its only sound (the hit flash and sparks still play)
+// Runs applyDamage with the hurt grunt muted (used by Firestarter burn ticks).
+function withSilentHurt(applyDamage) {
+  silentHurtSound = true;
+  try {
+    applyDamage();
+  } finally {
+    silentHurtSound = false;
+  }
+}
+// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. 'AD' damage is reduced by armor, 'AP' by magic resist.
+function hurtP(d, kind, damageType = 'AP', ignoreCap = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
   }
   onHurtMods(kind);
-  SFX.hurt();
-  const resist = (isPhysical ? P.armor : P.mr) || 0;
-  d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + resist)) * inMult(kind);
+  if (!silentHurtSound) {
+    SFX.hurt();
+  }
+  const resist = damageType === 'AD' ? P.armor : P.mr;
+  d = d * (1 - (P.dmgReduce || 0)) * resistMultiplier(resist) * inMult(kind);
   d = absorbDamage(d);
   if (d <= 0) {
     return;
   }
+  if (!ignoreCap) {
+    d = capHit(d);
+  }
   tmOf(P).taken += Math.min(d, Math.max(0, P.hp));
   P.hp -= d;
-  P.hit = 0.15;
+  P.hit = silentHurtSound ? BURN_HIT_FLASH : 0.15;
+  if (silentHurtSound) {
+    burst(P.p, 0xff7a20, 4);
+  }
   V_('hurt', pid());
-  pop(P.p, Math.round(d), '#ff5a4a');
+  pop(P.p, Math.round(d), DAMAGE_COLORS[damageType]);
   if (P.hp <= 0) {
     pDown();
   }
@@ -235,8 +330,9 @@ function defeatCheck() {
   showMsg(lk('msg.defeat', [wave, kills, lk(ONLINE() ? 'msg.tap_to_continue' : 'msg.tap_to_retry')]), 0, 1);
   return true;
 }
-function dropPlayer(slot) {
-  const pl = PL.find((o) => o.slot == slot && !o.bot);
+// Marks a player as gone from the match (disconnect or kick); `includeBots` also lets it remove a bot.
+function dropPlayer(slot, includeBots = false) {
+  const pl = PL.find((o) => o.slot == slot && (includeBots || !o.bot));
   if (!pl || pl.gone) {
     return;
   }
@@ -253,10 +349,12 @@ function dropPlayer(slot) {
     pl.nt.style.display = 'none';
   }
   chargeCancel(pl);
-  showMsg(
-    lk('msg.player_disconnected', [pl.name ? String(pl.name).replace(/[<>&]/g, '') : lk('lobby.a_player')]),
-    2500
-  );
+  if (!pl.bot) {
+    showMsg(
+      lk('msg.player_disconnected', [pl.name ? String(pl.name).replace(/[<>&]/g, '') : lk('lobby.a_player')]),
+      2500
+    );
+  }
   defeatCheck();
   checkShopGo();
 }
@@ -295,5 +393,55 @@ function whirlTick(dt) {
   }
   if (w.n <= 0) {
     P.wh = null;
+  }
+}
+// Seconds without damage after which a training dummy's combo ends.
+const DUMMY_COMBO_WINDOW = 1.5;
+// Training dummy: records damage d as the last hit and adds it to the running combo.
+function dummyRecordHit(dummy, damage) {
+  dummy.lastHit = damage;
+  dummy.combo = (dummy.combo || 0) + damage;
+  dummy.comboTimer = DUMMY_COMBO_WINDOW;
+}
+// Training dummy: ticks the combo timer and shows the last hit and "COMBO: n" above the dummy.
+function dummyReadoutTick(dummy, dt) {
+  if (dummy.comboTimer > 0) {
+    dummy.comboTimer -= dt;
+    if (dummy.comboTimer <= 0) {
+      dummy.combo = 0;
+    }
+  }
+  if (!dummy.lastHit) {
+    return;
+  }
+  if (!dummy.readout) {
+    const readout = document.createElement('div');
+    readout.className = 'dummy-readout';
+    readout.innerHTML = '<div class="dummy-hit"></div><div class="dummy-combo"></div>';
+    document.body.appendChild(readout);
+    dummy.readout = readout;
+  }
+  const readout = dummy.readout;
+  readout.children[0].textContent = '-' + Math.round(dummy.lastHit);
+  const isComboActive = dummy.combo > 0;
+  readout.children[1].textContent = isComboActive ? tl('dummy.combo', [Math.round(dummy.combo)]) : '';
+}
+// Training dummy: pins its readout above the dummy using the final camera of this frame.
+function dummyReadoutPlace(dummy) {
+  if (!dummy.readout || dummy.dead) {
+    return;
+  }
+  cam.updateMatrixWorld();
+  const point = dummy.g.position.clone();
+  point.y += 2.6 * dummy.t.s;
+  point.project(cam);
+  dummy.readout.style.left = ((point.x + 1) / 2) * innerWidth + 'px';
+  dummy.readout.style.top = ((1 - point.y) / 2) * innerHeight + 'px';
+}
+// Training dummy: removes its on-screen readout.
+function dummyReadoutRemove(dummy) {
+  if (dummy.readout) {
+    dummy.readout.remove();
+    dummy.readout = null;
   }
 }

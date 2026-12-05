@@ -3,10 +3,7 @@
 // Each player has a proxy in E (the enemy list) so every weapon/skill/projectile hits opponents without per-class code.
 // A proxy reads as dead to its own team (P = acting player); hurt() hands its damage to pvpHurt, which applies it
 // to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from constants/orc_stats.js via classes.js.
-// ARENA_HEAL scales heals/shields in the arena (they are fractions of max health, so ~3x stronger than in waves; arHeal()).
 // ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in waves.
-// ARENA_POIS_AS / ARENA_POIS_T: poisoned-arrows frenzy (attack-interval multiplier; seconds in game time units, x TS).
-const arHeal = () => (ARENA.on ? ARENA_HEAL : 1);
 // A stun cancels everything pl is doing: charges, channels, spins, dashes and every class skill in progress.
 // Effects already launched (projectiles, zones, totems) and timed buffs stay.
 function interruptActions(pl) {
@@ -24,7 +21,7 @@ function interruptActions(pl) {
     classInterrupt(P);
   });
 }
-// CC lands at ARENA_CC strength (a 2 s stun on a monster is 1 s on a player).
+// CC on a player is scaled only by their own CC resistance.
 // A new stun/root/fear also cancels lunge and wind channels; re-applying while already rooted doesn't.
 const ccSet = (o, k, v) => {
   if (v > 0 && o.pl) {
@@ -33,7 +30,12 @@ const ccSet = (o, k, v) => {
     }
     windCancel(o.pl);
   }
-  o[k] = v > o[k] ? o[k] + (v - o[k]) * ARENA_CC * (o.pl && o.pl.brResT > 0 ? 1 - o.pl.brResK : 1) : v;
+  if (v > o[k]) {
+    const resistMultiplier = o.pl ? ccDurationMult(o.pl) : 1;
+    o[k] += (v - o[k]) * resistMultiplier;
+  } else {
+    o[k] = v;
+  }
   const isStun = k == '_st' && v > 0;
   if (isStun && o.pl) {
     interruptActions(o.pl);
@@ -122,7 +124,7 @@ function pvpHurt(e, d, crit, q, hk) {
     return;
   }
   if (!DGPURE) {
-    d *= ARENA_DMG * outMult(A, e, q);
+    d *= outMult(A, e, q);
   }
   if (!q) {
     e.src = A;
@@ -134,12 +136,12 @@ function pvpHurt(e, d, crit, q, hk) {
     b = pool();
   const near = dist(A.p, Vt.p) < 4;
   Vt.lastBy = A;
+  const damageType = hitDamageType(A.w);
   withP(Vt, () => {
     if (!q) {
       necroFocus(A.pvpE);
     }
-    const isPhysical = isBasicHit || classSourceIsPhysical(A.w, TSRC);
-    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isPhysical);
+    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', damageType);
   });
   const dealt = Math.max(0, b - pool());
   if (!dealt) {
@@ -155,20 +157,21 @@ function pvpHurt(e, d, crit, q, hk) {
     }
   }
   pvpCredit(A, Vt, dealt);
+  if (isBasicHit && !q && !A.down) {
+    A.mp = Math.min(A.mmp, A.mp + dealt * basicManaOf(A));
+  }
 }
 // Damage, vampirism, lifesteal and kill owed to A (running as A).
 function pvpCredit(A, Vt, dealt) {
   A.dd = (A.dd || 0) + dealt;
   tmDmg(dealt);
   if (!A.down) {
-    for (const [k, s] of [
-      // [heal share, telemetry source tag]
-      [A.ls > 0 ? A.lsr || 0 : 0, 's0'], // lifesteal
-      [vampOf(A), 'p'], // class vampirism
-    ]) {
-      if (k > 0) {
-        tmHeal(A, dealt * k, s);
-      }
+    if (A.ls > 0 && A.lsr > 0) {
+      lifestealHeal(A, dealt * A.lsr);
+    }
+    const vampirism = vampOf(A);
+    if (vampirism > 0) {
+      tmHeal(A, dealt * vampirism, 'p');
     }
   }
   if (Vt.down) {
@@ -384,10 +387,8 @@ function arenaRound() {
       P.trT = 0;
       P.warT = 0;
       P.potSh = 0;
-      P.pois = 0;
       P.rjs = [];
       P.regs = [];
-      P.poisAtkBoost = 0;
       P.ls = 0;
       P.skin = null;
       P.skinOn = false;
@@ -677,7 +678,7 @@ function fortSet(on) {
     if (!ARENA.on) {
       return;
     }
-    ARENA.score = [0, 0, 0, 0, 0, 0, 0, 0];
+    ARENA.score = new Array(NET_SLOTS).fill(0);
     ARENA.round = ARENA.next = ARENA.frz = 0;
     if (NET.role == 'guest') {
       return;
@@ -748,9 +749,9 @@ function fortSet(on) {
     if (hold && !(P.dash > 0 || P.wj || windBusy(P))) {
       P.p.x = x;
       P.p.z = z;
-    } else if (e && !ff && isSlowed(e) && !(P.dash > 0 || P.mudRoll || P.wj || windBusy(P))) {
+    } else if (e && isSlowed(e) && !(P.dash > 0 || P.mudRoll || P.wj || windBusy(P))) {
       const k = moveSlow(e),
-        kr = bardResist(P, k);
+        kr = slowResisted(P, k);
       P.p.x = x + (P.p.x - x) * kr;
       P.p.z = z + (P.p.z - z) * kr;
     }

@@ -47,27 +47,29 @@ const PRIEST_NOVA_COLORS = [PRIEST_ORANGE, PRIEST_PURPLE, PRIEST_GREEN, PRIEST_G
 
 // --- Values shared by the code and the tooltips (acting player = P unless given) ---
 const prLerp = (from, to, progress) => from + (to - from) * progress;
-// Base damage plus ability power, scaled by the skill damage multiplier.
-const priestDmg = (base, abilityPower) => (base + apAdd(abilityPower)) * skillDmgMult();
+// Base damage plus the scaling stat of source (default: whatever is hitting now), scaled by the skill damage multiplier.
+const priestDmg = (base, ratio, source = TSRC) => (base + scaleAdd(ratio, source)) * skillDmgMult();
+// Heals and shields of source: base plus their scaling stat, scaled by the skill damage multiplier.
+const priestSupport = (base, ratio, source) => (base + supportAdd(ratio, source)) * skillDmgMult();
 // Holy Orb and Power Shield at charge chargeProgress (0 = just pressed, 1 = full).
 const priestOrbDmg = (chargeProgress) => {
   const balanceRow = nv(PRIEST.orb, 0);
   return priestDmg(
     prLerp(balanceRow.damage, balanceRow.damageMax, chargeProgress),
-    prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress)
+    prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress),
+    's0'
   );
 };
 const priestBounceDmg = (chargeProgress) => {
   const balanceRow = nv(PRIEST.orb, 0);
-  return priestDmg(prLerp(balanceRow.bounce, balanceRow.bounceMax, chargeProgress), balanceRow.apBounce);
+  return priestDmg(prLerp(balanceRow.bounce, balanceRow.bounceMax, chargeProgress), balanceRow.apBounce, 's0');
 };
 const priestShieldVal = (chargeProgress) => {
   const balanceRow = nv(PRIEST.shield, 1);
-  return (
-    priestDmg(
-      prLerp(balanceRow.shield, balanceRow.shieldMax, chargeProgress),
-      prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress)
-    ) * arHeal()
+  return priestSupport(
+    prLerp(balanceRow.shield, balanceRow.shieldMax, chargeProgress),
+    prLerp(balanceRow.ap, balanceRow.apMax, chargeProgress),
+    's1'
   );
 };
 const priestNovaDmg = () => {
@@ -80,15 +82,15 @@ const priestSlowLost = () => {
 };
 const priestHeal = () => {
   const balanceRow = nv(PRIEST.nova, 2);
-  return priestDmg(balanceRow.heal, balanceRow.apHeal) * arHeal();
+  return priestSupport(balanceRow.heal, balanceRow.apHeal, 's2');
 };
 const priestSmallHeal = () => {
   const smallRow = nv(PRIEST.nova, 2).small;
-  return priestDmg(smallRow.heal, smallRow.apHeal) * arHeal();
+  return priestSupport(smallRow.heal, smallRow.apHeal, 's2');
 };
 // Holy Orb empowerment per rival orc caught by the silence nova: damage fraction and flat damage (grow with Holy Novas).
 const priestEmpPct = () => nv(PRIEST.nova, 2).empower.damage;
-const priestEmpFlat = () => priestDmg(0, nv(PRIEST.nova, 2).empower.ap);
+const priestEmpFlat = () => priestDmg(0, nv(PRIEST.nova, 2).empower.ap, 's0');
 // Damage of one Holy Orb hit empowered by orcCount orcs (0 leaves it unchanged).
 const priestEmpDmg = (damage, orcCount) => {
   if (!orcCount) {
@@ -101,9 +103,9 @@ const priestEmpowered = (pl) => pl.prEmpT > 0 || !!(pl.chg && pl.chg.emp);
 const priestEmpShield = (pl = P) => nv(PRIEST.nova, 2, pl).empower.shield;
 const priestEmpShieldBonus = () => {
   const empowerRow = priestEmpShield();
-  return priestDmg(empowerRow.bonus, empowerRow.ap) * arHeal();
+  return priestSupport(empowerRow.bonus, empowerRow.ap, 's2');
 };
-const priestEmpHpShare = () => priestEmpShield().hpRegen * arHeal();
+const priestEmpHpShare = () => priestEmpShield().hpRegen;
 // Damage multiplier of whatever enemy e deals: reduced while it carries the Consecrate mark.
 const consDmg = (e) => {
   if (e && e.consT > 0) {
@@ -304,7 +306,8 @@ function priestShield(chargeProgress, givenTarget, empoweredBy) {
   const shieldRow = nv(PRIEST.shield, 1);
   const isValidTarget = givenTarget && !givenTarget.down && !givenTarget.gone;
   const target = isValidTarget ? givenTarget : allyAim();
-  const shieldValue = priestShieldVal(chargeProgress) + (empoweredBy ? priestEmpShieldBonus() : 0);
+  const castValue = priestShieldVal(chargeProgress) + (empoweredBy ? priestEmpShieldBonus() : 0);
+  const shieldValue = castValue * sustainMult(target);
   target.prSh = shieldValue;
   target.prShT = shieldRow.dur * TS;
   target.prShBy = P;
@@ -852,7 +855,7 @@ function priestOrbText() {
     apTxt(orbRow.apBounce * skillMult),
     prDec(novaRow.radius),
     nr(priestHeal()),
-    apTxt(novaRow.apHeal * skillMult * arHeal()),
+    supportTxt(novaRow.apHeal * skillMult, 's2'),
     nr(priestNovaDmg()),
     apTxt(novaRow.apDamage * skillMult),
   ]);
@@ -862,27 +865,26 @@ function priestShieldText() {
   const shieldRow = nv(PRIEST.shield, 1);
   const novaRow = nv(PRIEST.nova, 2);
   const smallRow = novaRow.small;
-  const healMult = skillDmgMult() * arHeal();
+  const healMult = skillDmgMult();
   const empowerRow = priestEmpShield();
   return tl('skill.priest_shield_desc', [
     rt(PRIEST.charge.max),
     prPct(PRIEST.charge.vel),
     rt(shieldRow.dur),
     nr(priestShieldVal(0)),
-    apTxt(shieldRow.ap * healMult),
+    supportTxt(shieldRow.ap * healMult, 's1'),
     nr(priestShieldVal(1)),
-    apTxt(shieldRow.apMax * healMult),
+    supportTxt(shieldRow.apMax * healMult, 's1'),
     prDec(smallRow.radius),
     nr(priestSmallHeal()),
-    apTxt(smallRow.apHeal * healMult),
+    supportTxt(smallRow.apHeal * healMult, 's2'),
     nr(priestNovaDmg()),
     apTxt(novaRow.apDamage * skillDmgMult()),
     prPct(shieldRow.brokeCdCut),
     nr(priestEmpShieldBonus()),
-    apTxt(empowerRow.ap * healMult),
+    supportTxt(empowerRow.ap * healMult, 's2'),
     prDec(empowerRow.radius),
     rt(empowerRow.fear),
-    ARENA.on ? tl('skill.against_rival_orcs_s', [rt(empowerRow.fear * ARENA_SETTINGS.controls)]) : '',
     prPct(1 - empowerRow.fearVel),
     prPct(priestEmpHpShare()),
     prPct(empowerRow.mpRegen),
@@ -894,7 +896,7 @@ function priestNovaText() {
   const novaRow = nv(PRIEST.nova, 2);
   const smallRow = novaRow.small;
   const empowerRow = novaRow.empower;
-  const healMult = skillDmgMult() * arHeal();
+  const healMult = skillDmgMult();
   return tl('skill.priest_nova_desc', [
     novaRow.range,
     prDec(novaRow.radius),
@@ -904,20 +906,19 @@ function priestNovaText() {
     prPct(novaRow.slowMax),
     rt(novaRow.slowDur),
     rt(novaRow.silence),
-    ARENA.on ? tl('skill.against_rival_orcs_s', [rt(novaRow.silence * ARENA_SETTINGS.controls)]) : '',
     nr(priestHeal()),
-    apTxt(novaRow.apHeal * healMult),
+    supportTxt(novaRow.apHeal * healMult, 's2'),
     smallRow.count,
     prDec(smallRow.radius),
     nr(priestSmallHeal()),
-    apTxt(smallRow.apHeal * healMult),
+    supportTxt(smallRow.apHeal * healMult, 's2'),
     nr(priestNovaDmg()),
     apTxt(novaRow.apDamage * skillDmgMult()),
     rt(novaRow.warning),
     rt(empowerRow.dur),
     prPct(priestEmpPct()),
     nr(priestEmpFlat()),
-    apTxt(empowerRow.ap * skillDmgMult()),
+    apTxt(empowerRow.ap * skillDmgMult(), 's0'),
     prPct(empowerRow.speed - 1),
     prPct(empowerRow.size - 1),
   ]);
@@ -1080,6 +1081,9 @@ for (const [kind, slot] of [
     view: priestView, // aim preview
   });
 }
+// Particle rolls per frame of the shield bubble, and particles per second of each roll.
+const PR_BUBBLE_ROLLS = 10;
+const PR_BUBBLE_RATE = 25;
 // Power Shield bubble: white and gold; the empowered one is dark violet with green (heal), red (health), blue (mana) rings.
 function priestBubble(isEmpowered) {
   const group = new THREE.Group();
@@ -1107,6 +1111,9 @@ function priestBubble(isEmpowered) {
     [PI / 2, 0, isEmpowered ? PRIEST_REGEN_GREEN : PRIEST_YELLOW],
     [0.35, 0.5, isEmpowered ? PRIEST_REGEN_RED : PRIEST_WHITE],
     [-0.4, -0.6, isEmpowered ? PRIEST_REGEN_BLUE : PRIEST_GOLD],
+    [1.05, -0.25, isEmpowered ? PRIEST_REGEN_GREEN : PRIEST_YELLOW],
+    [-1.1, 0.35, isEmpowered ? PRIEST_REGEN_RED : PRIEST_WHITE],
+    [0.2, 1.2, isEmpowered ? PRIEST_REGEN_BLUE : PRIEST_GOLD],
   ];
   for (const [rotationX, rotationZ, ringColor] of ringSpecs) {
     const ring = mesh(geo('Torus', 1.26, 0.028, 5, 40), 0, 0, 0, 0, prMat(ringColor, 0.65));
@@ -1160,19 +1167,22 @@ function priestPlayerFx(pl, dt) {
     bubble.position.set(position.x, 0, position.z);
     bubble.userData.rings.rotation.y = seconds * 1.8;
     bubble.scale.setScalar(1 + 0.03 * Math.sin(seconds * 5));
-    if (often(16, dt)) {
-      const angle = rnd(0, PI * 2);
-      const radius = rnd(0.3, 1.2);
-      const glowX = position.x + Math.cos(angle) * radius;
-      const glowY = rnd(0.1, 1.4);
-      const glowZ = position.z + Math.sin(angle) * radius;
-      let glowColor;
-      if (hasEmpoweredShield) {
-        glowColor = [PRIEST_REGEN_GREEN, PRIEST_REGEN_RED, PRIEST_REGEN_BLUE, PRIEST_VIOLET][(Math.random() * 4) | 0];
-      } else {
-        glowColor = Math.random() < 0.5 ? PRIEST_WHITE : PRIEST_YELLOW;
+    // Several independent rolls, so the particle density holds even at low frame rates.
+    for (let roll = 0; roll < PR_BUBBLE_ROLLS; roll++) {
+      if (often(PR_BUBBLE_RATE, dt)) {
+        const angle = rnd(0, PI * 2);
+        const radius = rnd(0.3, 1.2);
+        const glowX = position.x + Math.cos(angle) * radius;
+        const glowY = rnd(0.1, 1.4);
+        const glowZ = position.z + Math.sin(angle) * radius;
+        let glowColor;
+        if (hasEmpoweredShield) {
+          glowColor = [PRIEST_REGEN_GREEN, PRIEST_REGEN_RED, PRIEST_REGEN_BLUE, PRIEST_VIOLET][(Math.random() * 4) | 0];
+        } else {
+          glowColor = Math.random() < 0.5 ? PRIEST_WHITE : PRIEST_YELLOW;
+        }
+        glow(glowX, glowY, glowZ, glowColor, { vy: rnd(1.4, 2.8), size: rnd(0.16, 0.3), life: rnd(0.6, 1) });
       }
-      glow(glowX, glowY, glowZ, glowColor, { vy: rnd(1.4, 2.8), size: rnd(0.16, 0.3), life: rnd(0.6, 1) });
     }
   } else if (playerFx.bubble) {
     kill(playerFx.bubble);
@@ -1639,6 +1649,11 @@ defShield(numShield('prSh', { order: 2, color: '#fff2b0', broke: priestShieldBro
 defStatus({
   fields: { prSlow: 0, prSlowK: 1, consT: 0, _sil: 0 },
   holds: ['prSlow'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target._sil = 0;
+    target.consT = 0;
+  },
   tick: priestStatus,
   slow: (e) => (e.prSlow > 0 ? e.prSlowK : null),
 });
@@ -1652,6 +1667,8 @@ defClass(PRIEST_WEAPON, {
   ],
 });
 defClass(PRIEST_WEAPON, { basicTip: () => priestBasicText() });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(PRIEST_WEAPON, { damageStyle: PRIEST_DAMAGE, basicAp: () => PRIEST.basic.ap });
 defClass(PRIEST_WEAPON, { weaponName: 'levelup.priest_staff' });
 defClass(PRIEST_WEAPON, { animSet: 'caster' }); // weapon family of the animation clips
 
@@ -1754,6 +1771,7 @@ defBuffs(49, (buffList, formatSeconds) => {
   if (P.prSilD > 0) {
     buffList.push({
       id: 'prsi',
+      debuff: true,
       ic: '🔇',
       n: tl('buff.silenced_name'),
       v: '',
@@ -1763,4 +1781,16 @@ defBuffs(49, (buffList, formatSeconds) => {
       tip: tl('buff.silenced', [formatSeconds(P.prSilD)]),
     });
   }
+});
+// Debuff icon: consecrated, dealing less damage.
+defDebuff({
+  id: 'consecrated',
+  read: (proxy) => (proxy.consT > 0 ? [proxy.consT] : null),
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '✝️',
+    n: tl('debuff.consecrated_name'),
+    v: '−' + nr(PRIEST.passive.weaken * 100) + '%',
+    c: '#ffe27a',
+    tip: tl('debuff.consecrated', [nr(PRIEST.passive.weaken * 100), formatSeconds(timeLeft)]),
+  }),
 });

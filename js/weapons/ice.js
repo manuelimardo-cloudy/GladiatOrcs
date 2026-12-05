@@ -275,7 +275,7 @@ function waveShot(damage, balanceRow) {
   });
   SFX.coldwave();
 }
-// Cold wave impact: damages and roots everything in radius; chillIn reads root back (halved in the arena).
+// Cold wave impact: damages and roots everything in radius; chillIn reads the root back.
 function waveBoom(f) {
   const balanceRow = f.c;
   const { x, z } = f.m.position;
@@ -353,6 +353,7 @@ function iceSkill(skillIndex) {
     P.cast = null;
     P.aimT = 0;
     pop(p, lk('float.ice_cube'), '#a0e8ff');
+    purgeDebuffs(P);
     iceNova();
     const manaGained = Math.min(P.mmp - P.mp, P.mmp * ICE.cube.mana);
     if (manaGained > 0) {
@@ -582,7 +583,7 @@ defStatus({
 defClass(10, { attack: iceAttack, attackCost: () => iceCost(), busy: () => P.cube > 0, noDash: () => P.cube > 0 });
 // Skill tooltips: the tables arrive resolved at the skill's current level (see tipS2).
 defClass(10, {
-  tips: ({ ICE, ARENA_SETTINGS, D, sk }) => [
+  tips: ({ ICE, D, sk }) => [
     [
       tl('skill.cold_wave'),
       tl('skill.fires_projectiles_one_every_s_each', [
@@ -593,7 +594,6 @@ defClass(10, {
         nr(D(ICE.wave.damage, ICE.wave.ap) * sk),
         apTxt(ICE.wave.ap * sk),
         rt(ICE.wave.root),
-        nr(ARENA_SETTINGS.controls * 100),
         ICE.chill.dur,
         nr((1 - ICE.chill.slow) * 100),
       ]),
@@ -630,7 +630,6 @@ defClass(10, {
       nr(ICE.ball.slow * 100),
       ICE.ball.stacks,
       ICE.ball.slowDur,
-      nr(ICE.passive * 100),
       String(ICE.ball.mp * 100).replace('.', I18N.dec),
       String(+iceCost().toFixed(1)).replace('.', I18N.dec),
     ]),
@@ -638,6 +637,8 @@ defClass(10, {
 defClass(10, { atkMul: () => ICE.ball.dm });
 defClass(10, { weaponName: 'levelup.ice_staff' });
 defClass(10, { animSet: 'caster' }); // weapon family of the animation clips
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(10, { damageStyle: ICE_DAMAGE, basicAp: () => ICE.ball.ap });
 
 // Aim preview: the wave is a line that keeps firing, the blizzard is a ground circle. Returns null for the cube.
 function iceAimSpec(skillIndex) {
@@ -686,4 +687,16 @@ defBuffs(31, (L, s, f1) => {
       tip: tl('buff.ice_cube_invulnerable_and_untargetable_you', [nr(ICE.cube.min), s(P.cube)]),
     });
   }
+});
+// Debuff icon: chilled by an ice mage.
+defDebuff({
+  id: 'chill',
+  read: (proxy) => (proxy.chill > 0 ? [proxy.chill] : null),
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '❄️',
+    n: tl('debuff.chill_name'),
+    v: '',
+    c: '#a0e8ff',
+    tip: tl('debuff.chill', [nr(ICE.passive * 100), nr((1 - ICE.chill.slow) * 100), formatSeconds(timeLeft)]),
+  }),
 });

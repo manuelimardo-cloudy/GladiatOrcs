@@ -33,6 +33,7 @@ function hammerStun(e, secs, stacks = 1) {
   e.ap = 0;
   if (e.pvp) {
     P.hmS = hammerStacks(P) + stacks;
+    V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), stacks);
   }
   return true;
 }
@@ -470,6 +471,22 @@ function wallFxTick(dtGame) {
     });
   }
 }
+// --- Stack steal visuals: yellow balls knocked out of a stunned rival fly back to the hammer (see fx/ball_steal.js). ---
+const HSTEAL = {
+  ballsPerStack: 6, // balls knocked out per stolen charge
+  maxBalls: 20, // cap per stun
+  style: {
+    colors: [0xffe030, 0xfff27a, 0xffc400], // ball and spark colors
+    radius: [0.11, 0.18], // ball size range
+  },
+};
+// Plays the steal of "stacks" charges knocked out at (x,z) that return to player number playerIndex.
+function hammerStealFx(x, z, playerIndex, stacks) {
+  const ballCount = Math.min(HSTEAL.maxBalls, stacks * HSTEAL.ballsPerStack);
+  ballStealFx(x, z, playerIndex, ballCount, HSTEAL.style);
+}
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX, { hmsteal: hammerStealFx });
 // HUD (left edge, like the Windblade's): passive stacks and extra mace damage (own or watched player). Arena only.
 function hammerHud() {
   const box = $('hmhud');
@@ -509,7 +526,7 @@ defStatus({
 });
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(8, {
-  tips: ({ HAMMER, ARENA_SETTINGS, L, D, sk, f }) => [
+  tips: ({ HAMMER, L, D, sk, f }) => [
     [
       tl('skill.electric_stomp'),
       tl('skill.stuns_enemies_in_radius_around_you', [
@@ -517,7 +534,6 @@ defClass(8, {
         HAMMER.stomp.r,
         nr(D(HAMMER.stomp.damage, HAMMER.stomp.ap) * sk),
         apTxt(HAMMER.stomp.ap * sk),
-        nr(ARENA_SETTINGS.controls * 100),
       ]),
     ],
     [
@@ -531,7 +547,6 @@ defClass(8, {
         rt(HAMMER.mace.dur),
         HAMMER.mace.knockback,
         rt(HAMMER.mace.stunWall),
-        nr(ARENA_SETTINGS.controls * 100),
         nr(HAMMER.mace.ms * 100),
         rt(HAMMER.mace.msDur),
       ]),
@@ -555,8 +570,8 @@ defClass(8, {
     ],
   ],
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(8, { physicalSkills: [true, true, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(8, { damageStyle: HAMMER_DAMAGE });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
 defClass(8, { animSet: 'heavy' }); // weapon family of the animation clips
 defClass(8, { twoHanded: true }); // both hands on the weapon in idle and walk

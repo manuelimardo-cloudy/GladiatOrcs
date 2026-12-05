@@ -11,16 +11,16 @@ defClassBalance('axe', {
     1, // dash bars
     825, // health
     400, // mana
-    105, // health per level
+    95, // health per level
     20, // mana per level
-    16.5, // AD per level
-    99, // AD
-    11, // health regen
-    7.5, // mana regen
-    1.375, // health regen per level
-    1.75, // mana regen per level
-    35, // armor
-    35, // magic resist
+    9.57, // AD per level
+    63.8, // AD
+    4, // health regen
+    6.5, // mana regen
+    1.075, // health regen per level
+    1.45, // mana regen per level
+    31, // armor
+    30, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance
@@ -44,7 +44,7 @@ defClassBalance('axe', {
 const AXE = {
   whirlwind: { spins: [4, 4, 4, 4, 5], dur: 1.2, radius: 3.5, damageMult: [1, 1.07, 1.2, 1.3, 1.3] },
   shout: {
-    stun: [2, 2.1, 2.2, 2.3, 2.4],
+    stun: [1.4, 1.47, 1.54, 1.61, 1.68],
     radius: [5, 5.91, 6.9, 7.96, 9.1],
     radiusMin: 3.2,
     charge: [1, 0.9, 0.8, 0.7, 0.6],
@@ -62,3 +62,8 @@ const TRANCE = {
   chaseCone: 60,
 };
 defBalance('TRANCE', TRANCE);
+const AXE_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD', apRatio: 1 },
+};
+defBalance('AXE_DAMAGE', AXE_DAMAGE);
