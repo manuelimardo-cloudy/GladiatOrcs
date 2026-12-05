@@ -185,7 +185,7 @@ function tmCid() {
   }
 }
 // Balance fingerprint: rows with different numbers never mix even if version.json isn't bumped.
-// Hashes the balance tables with strings blanked, so renaming/translating text doesn't split data.
+// Hashes the balance tables with strings blanked (except damage types), so renaming/translating text doesn't split data.
 // Tables below define a match's balance, in stable order.
 const TM_BAL_SRC = () => [
   CHARACTER,
@@ -201,7 +201,8 @@ const TM_BAL_SRC = () => [
 ];
 function tmBal() {
   try {
-    const s = JSON.stringify(TM_BAL_SRC(), (k, v) => (typeof v == 'string' ? 0 : v));
+    const isText = (v) => typeof v == 'string' && v !== 'AD' && v !== 'AP';
+    const s = JSON.stringify(TM_BAL_SRC(), (k, v) => (isText(v) ? 0 : v));
     let h = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);

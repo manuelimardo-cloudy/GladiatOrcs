@@ -177,7 +177,7 @@ function tipUp(i) {
   if (!lv) {
     return head + nx;
   }
-  const R = /\d+(?:,\d+)?/g,
+  const R = /\d+(?:[.,]\d+)?/g,
     ta = cur.split(R),
     tb = nx.split(R),
     na = cur.match(R) || [],
@@ -186,7 +186,7 @@ function tipUp(i) {
     return head + nx;
   }
   const num = (x) => +x.replace(',', '.'),
-    dp = (x) => (x.split(',')[1] || '').length;
+    dp = (x) => (x.split(/[.,]/)[1] || '').length;
   let pre = '';
   return (
     head +
@@ -198,7 +198,7 @@ function tipUp(i) {
         }
         const a = na[k],
           d = +(num(nb[k]) - num(a)).toFixed(3),
-          lb = /((?:Maná|Vida): <b[^>]*>|Recarga: |cada )$/.test(pre);
+          lb = /((?:Maná|Vida|Mana|Health): <b[^>]*>|Recarga: |Cooldown: |cada |every )$/.test(pre);
         pre += a;
         if (!d) {
           return t + a;
@@ -223,19 +223,20 @@ $('upb').addEventListener('pointerover', (e) => {
   withP(LP, () => showTipAt(b, tipUp(+b.dataset.i)));
 });
 $('upb').addEventListener('pointerleave', hideTip);
-// Basic attack tooltip of P: damage (AD, or magic + AP ratio for casters), class description and cooldown.
+// Basic attack tooltip of P: damage with its type and AP ratio, class description and cooldown.
 function tipB() {
   const w = WPN[P.w],
     cl = CLASS_API[P.w];
   const damageMult = cl.atkMul ? cl.atkMul() : 1;
   const shownDamage = atkDmg() * damageMult;
   const basicPowerNow = basicPower(P);
-  const isMagicBasic = classBasicIsMagic(P.w);
-  // Casters: same damage line in magic color, with the AP share that the shown damage really carries.
+  const isMagicBasic = damageTypeOf(P.w, 'b') === 'AP';
+  const scalesWithAp = damageScalingOf(P.w, 'b') === 'AP';
+  // When the basic scales with AP, the line shows the AP share that the shown damage really carries.
   const powerToShown = basicPowerNow > 0 ? shownDamage / basicPowerNow : damageMult;
-  const damageLine = isMagicBasic
-    ? tl('levelup.basic_magic_damage', [nr(shownDamage), apTxt(classBasicApRatio(P.w) * powerToShown, 'b')])
-    : tl('levelup.basic_attack_damage', [nr(shownDamage)]);
+  const ratioText = scalesWithAp ? apTxt(attackApRatio(P.w) * powerToShown, 'b') : '';
+  const damageKey = isMagicBasic ? 'levelup.basic_magic_damage' : 'levelup.basic_attack_damage';
+  const damageLine = tl(damageKey, [nr(shownDamage), ratioText]);
   return tl('levelup.basic_attack_attack_damage_ad_ability', [
     tl(cl.weaponName),
     damageLine,

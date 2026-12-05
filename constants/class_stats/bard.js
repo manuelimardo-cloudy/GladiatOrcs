@@ -54,3 +54,9 @@ const BARD = {
   leap: { range: [10, 11, 12, 13, 15], pick: 2.5, air: 0.15, radius: 5, reduction: [0.03, 0.05, 0.07, 0.09, 0.11], apReduction: 0.0015, reductionDur: 5, passDur: 5, vulnerable: [0.1, 0.12, 0.14, 0.16, 0.18], vulnerableDur: 4, songCdCut: 0.5 },
 };
 defBalance('BARD', BARD, ['war', 'heal', 'dance', 'drums', 'leap']);
+const BARD_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+  p: { supportScaling: 'AP' },
+};
+defBalance('BARD_DAMAGE', BARD_DAMAGE);

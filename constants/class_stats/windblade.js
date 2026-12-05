@@ -52,3 +52,10 @@ const WINDBLADE = {
   jump: { def: 7, max: 12, air: 1, radius: 5, damage: [85.8, 117.7, 149.6, 178.6, 208.2], ap: 1, cloneDamage: [31.9, 35.1, 41.5, 44.7, 51], cloneAp: 0.15, strikes: 4, apStrikes: 0.0345, every: 0.5, velClone: 2, rangeClone: 1.4, cloneHealth: 25 },
 };
 defBalance('WINDBLADE', WINDBLADE, ['clone', 'cuts', 'jump']);
+const WINDBLADE_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AD', scaling: 'AD' },
+  p: { type: 'AP', scaling: 'AP' },
+};
+defBalance('WINDBLADE_DAMAGE', WINDBLADE_DAMAGE);

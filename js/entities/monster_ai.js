@@ -48,7 +48,7 @@ function leapStep(e, dt) {
       V_('splat', e.lx, e.lz);
       burst(V(e.lx, 0, e.lz), 0x5ad66a, 20);
       SFX.splat();
-      hitPlayers(e.lx, e.lz, c.radius, c.damage * e.pw * consDmg(e));
+      hitPlayers(e.lx, e.lz, c.radius, c.damage * e.pw * consDmg(e), MONSTER_ABILITY_TYPES.slimeJump);
       endLeap(e, (c.cooldown * TS) / e.cdk);
     }
   }
@@ -108,15 +108,15 @@ function inLine(p, x, z, ax, az, len, w) {
     al = rx * ax + rz * az;
   return al > 0 && al < len && Math.abs(rx * az - rz * ax) < w;
 }
-function hitLine(x, z, ax, az, len, w, d) {
+function hitLine(x, z, ax, az, len, w, d, damageType) {
   for (const s of NSK) {
     if (s.hp > 0 && inLine(s.g.position, x, z, ax, az, len, w)) {
-      skelDamage(s, d, '#fff');
+      skelDamage(s, d, DAMAGE_COLORS[damageType]);
     }
   }
   for (const pl of PL) {
     if (!pl.down && inLine(pl.p, x, z, ax, az, len, w)) {
-      withP(pl, () => hurtP(d, 'skill'));
+      withP(pl, () => hurtP(d, 'skill', damageType));
     }
   }
 }
@@ -138,16 +138,17 @@ function shadeBoom(a) {
   V_('shadowboom', x, z, a.r);
   SFX.shadowboom();
   const d = a.d * consDmg(a.src);
+  const damageType = MONSTER_ABILITY_TYPES.sorcerer;
   for (const s of NSK) {
     if (s.hp > 0 && Math.hypot(s.g.position.x - x, s.g.position.z - z) < a.r) {
-      skelDamage(s, d, '#fff');
+      skelDamage(s, d, DAMAGE_COLORS[damageType]);
     }
   }
   for (const pl of PL) {
     if (!pl.down && Math.hypot(pl.p.x - x, pl.p.z - z) < a.r) {
       withP(pl, () => {
         necroFocus(a.src);
-        hurtP(d, 'proj');
+        hurtP(d, 'proj', damageType);
       });
     }
   }
@@ -176,6 +177,7 @@ function minoHit(e, x0, z0) {
     vz = p.z - z0,
     l2 = vx * vx + vz * vz || 1,
     d = c.damage * e.pw * consDmg(e);
+  const damageType = MONSTER_ABILITY_TYPES.stampede;
   const touch = (q) => {
     const t = Math.max(0, Math.min(1, ((q.x - x0) * vx + (q.z - z0) * vz) / l2));
     return Math.hypot(q.x - x0 - vx * t, q.z - z0 - vz * t) < c.width / 2;
@@ -183,7 +185,7 @@ function minoHit(e, x0, z0) {
   const first = (o) => !e.hits.has(o) && !!e.hits.add(o);
   for (const s of NSK) {
     if (s.hp > 0 && touch(s.g.position) && first(s)) {
-      skelDamage(s, d, '#fff');
+      skelDamage(s, d, DAMAGE_COLORS[damageType]);
     }
   }
   // A player is checked off on first contact, so dashing through the charge dodges it.
@@ -193,7 +195,7 @@ function minoHit(e, x0, z0) {
       burst(V(pl.p.x, 0, pl.p.z), 0xff6a30, 14);
       withP(pl, () => {
         necroFocus(e);
-        hurtP(d, 'skill');
+        hurtP(d, 'skill', damageType);
       });
     }
   }
@@ -353,10 +355,11 @@ function specialAI(e, dt) {
       V_('bomb', x, z);
       burst(V(x, 0, z), 0xff6a10, 22);
       SFX.boom();
-      hitPlayers(x, z, bo.radius, e.dmg * bo.dm * consDmg(e));
+      hitPlayers(x, z, bo.radius, e.dmg * bo.dm * consDmg(e), MONSTER_ABILITY_TYPES.bombExplosion);
       e.dead = 1;
       removeEnemy(e);
-      eachE(x, z, bo.radius, (o) => hurt(o, e.dmg * bo.dmgToEnemies, false, false));
+      const blastHit = (o) => hurt(o, e.dmg * bo.dmgToEnemies, false, false);
+      eachE(x, z, bo.radius, (o) => withDamageType(MONSTER_ABILITY_TYPES.bombExplosion, () => blastHit(o)));
     }
     return true;
   }
@@ -374,7 +377,7 @@ function specialAI(e, dt) {
       ring(e.tx, e.tz, es.radius, 0xa080ff);
       burst(V(e.tx, 1, e.tz), 0xa080ff, 14);
       SFX.blink();
-      hitPlayers(e.tx, e.tz, es.radius, e.dmg * es.dm * consDmg(e));
+      hitPlayers(e.tx, e.tz, es.radius, e.dmg * es.dm * consDmg(e), MONSTER_ABILITY_TYPES.ghostTeleport);
       cancelW(e);
       e.wc = (es.cooldown * TS) / e.cdk;
       specCost(e);
@@ -387,7 +390,8 @@ function specialAI(e, dt) {
     if (e.wt <= 0) {
       SFX.shadowray();
       V_('shadowray', ep.x, ep.z, e.ax, e.az);
-      hitLine(ep.x, ep.z, e.ax, e.az, ry.len, ry.width / 2, e.dmg * ry.dm * consDmg(e));
+      const rayDamage = e.dmg * ry.dm * consDmg(e);
+      hitLine(ep.x, ep.z, e.ax, e.az, ry.len, ry.width / 2, rayDamage, MONSTER_ABILITY_TYPES.shadowRay);
       e.sw = 0.3;
       cancelW(e);
       e.wc = (ry.cooldown * TS) / e.cdk;
@@ -410,7 +414,7 @@ function specialAI(e, dt) {
         d: e.dmg * sc.dm,
         life: sc.range / sc.vel,
         k: 1,
-        magic: true,
+        damageType: MONSTER_ABILITY_TYPES.scorpionStinger,
         src: e,
       });
       cancelW(e);

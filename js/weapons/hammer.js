@@ -570,8 +570,8 @@ defClass(8, {
     ],
   ],
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(8, { physicalSkills: [true, true, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(8, { damageStyle: HAMMER_DAMAGE });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
 
 // Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.

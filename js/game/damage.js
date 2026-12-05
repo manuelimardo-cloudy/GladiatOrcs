@@ -83,6 +83,32 @@ function crateDamage(crate, isDot) {
   }
   return crate.max / 2 + 1e-6;
 }
+// Damage number color of a normal hit, by damage type.
+const DAMAGE_COLORS = {
+  AD: '#ff5a4a', // physical: red
+  AP: '#c9a0ff', // magic: light violet
+};
+// Share of a hit that gets through the target's armor or magic resist (points), capped by RESISTANCE.cap.
+function resistMultiplier(points) {
+  const reduction = Math.max(0, points || 0) * RESISTANCE.perPoint;
+  return 1 - Math.min(1, RESISTANCE.cap, reduction);
+}
+// Armor (AD hits) or magic resist (AP hits) points of monster type enemyType; 0 when it has no defense row.
+function monsterResist(enemyType, damageType) {
+  const defense = MONSTER_DEFENSE[enemyType.n];
+  if (!defense) {
+    return 0;
+  }
+  if (damageType === 'AD') {
+    return defense.armor;
+  }
+  return defense.magicResist;
+}
+// Damage type of the basic attack or shot of monster enemy.
+function monsterAttackType(enemy) {
+  const defense = enemy && enemy.t && MONSTER_DEFENSE[enemy.t.n];
+  return (defense && defense.attack) || 'AD';
+}
 // P damages enemy e by d. isDot: damage over time (green number, no impact). Direct hits can crit unless canCrit is false.
 function hurt(e, d, isDot = false, canCrit = true) {
   const crit = canCrit && !isDot && Math.random() < (P.crit || 0);
@@ -107,6 +133,10 @@ function hurt(e, d, isDot = false, canCrit = true) {
     d *= NPC_ABILITIES.bruteFury.damageReceived;
   }
   d *= outMult(P, e, isDot);
+  const damageType = hitDamageType(P.w);
+  if (!e.t.crate) {
+    d *= resistMultiplier(monsterResist(e.t, damageType));
+  }
   if (e.t.crate && !e.t.dummy) {
     d = crateDamage(e, isDot);
     if (d <= 0) {
@@ -147,7 +177,7 @@ function hurt(e, d, isDot = false, canCrit = true) {
       SFX.hit();
     }
   }
-  let popColor = '#fff';
+  let popColor = DAMAGE_COLORS[damageType];
   let popKind = '';
   if (isDot) {
     popColor = silentHurtSound ? '#ff8a30' : '#8be04a';
@@ -210,8 +240,8 @@ function withSilentHurt(applyDamage) {
     silentHurtSound = false;
   }
 }
-// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. Physical damage is reduced by armor, magic by magic resist.
-function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
+// Damage taken by P. kind: 'melee' | 'proj' | 'dot' | 'skill'. 'AD' damage is reduced by armor, 'AP' by magic resist.
+function hurtP(d, kind, damageType = 'AP', ignoreCap = false) {
   if (airborne(P) || P.dash > 0 || P.inv > 0 || P.cube > 0 || P.down || (P.dv && P.dv.god)) {
     return;
   }
@@ -219,8 +249,8 @@ function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
   if (!silentHurtSound) {
     SFX.hurt();
   }
-  const resist = (isPhysical ? P.armor : P.mr) || 0;
-  d = d * (1 - (P.dmgReduce || 0)) * (100 / (100 + resist)) * inMult(kind);
+  const resist = damageType === 'AD' ? P.armor : P.mr;
+  d = d * (1 - (P.dmgReduce || 0)) * resistMultiplier(resist) * inMult(kind);
   d = absorbDamage(d);
   if (d <= 0) {
     return;
@@ -235,7 +265,7 @@ function hurtP(d, kind, isPhysical = false, ignoreCap = false) {
     burst(P.p, 0xff7a20, 4);
   }
   V_('hurt', pid());
-  pop(P.p, Math.round(d), '#ff5a4a');
+  pop(P.p, Math.round(d), DAMAGE_COLORS[damageType]);
   if (P.hp <= 0) {
     pDown();
   }

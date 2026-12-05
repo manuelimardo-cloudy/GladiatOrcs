@@ -56,3 +56,10 @@ const MUD = {
   particles: { max: 60, drip: 0.15, dripMax: 65 },
 };
 defBalance('MUD', MUD, ['exposure', 'charge', 'tide']);
+const MUD_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP' },
+};
+defBalance('MUD_DAMAGE', MUD_DAMAGE);

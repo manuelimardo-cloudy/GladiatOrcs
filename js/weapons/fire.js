@@ -62,7 +62,7 @@ function fireIgnite(enemy, caster, damageSource) {
   }
   const passiveRow = FIRE.passive;
   const burnTicks = Math.round(passiveRow.dur / passiveRow.tick);
-  const damagePerTickPerStack = apAdd(passiveRow.ap, caster) / burnTicks;
+  const damagePerTickPerStack = scaleAdd(passiveRow.ap, 'p', caster) / burnTicks;
   const burn = enemy.dots.find((dot) => dot.fs && dot.ow === caster);
   if (burn) {
     burn.st = Math.min(passiveRow.max, burn.st + 1);
@@ -74,6 +74,7 @@ function fireIgnite(enemy, caster, damageSource) {
   }
   enemy.dots.push({
     fs: true,
+    damageSlot: 'p', // damage style entry that types its ticks
     st: 1,
     n: burnTicks,
     iv: passiveRow.tick * TS,
@@ -737,8 +738,8 @@ defClass(6, {
 });
 defClass(6, { atkMul: () => FIRE.ball.dm });
 defClass(6, { weaponName: 'levelup.fire_staff' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(6, { basicAp: () => FIRE.ball.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(6, { damageStyle: FIRE_DAMAGE, basicAp: () => FIRE.ball.ap });
 // Passive slot: Firestarter. It has no counter of its own: the stacks live on the enemies.
 defClass(6, {
   passive: {
@@ -746,8 +747,8 @@ defClass(6, {
     n: tl('passive.firestarter'),
     d: () =>
       tl('passive.firestarter_desc', [
-        nr(apAdd(FIRE.passive.ap)),
-        apTxt(FIRE.passive.ap),
+        nr(scaleAdd(FIRE.passive.ap, 'p')),
+        apTxt(FIRE.passive.ap, 'p'),
         rt(FIRE.passive.dur),
         FIRE.passive.max,
       ]),

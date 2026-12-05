@@ -137,13 +137,12 @@ function pvpHurt(e, d, crit, q, hk) {
     b = pool();
   const near = dist(A.p, Vt.p) < 4;
   Vt.lastBy = A;
+  const damageType = hitDamageType(A.w);
   withP(Vt, () => {
     if (!q) {
       necroFocus(A.pvpE);
     }
-    const isPhysicalBasic = isBasicHit && !classBasicIsMagic(A.w);
-    const isPhysical = isPhysicalBasic || classSourceIsPhysical(A.w, TSRC);
-    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', isPhysical);
+    hurtP(d, q ? 'dot' : SKHIT || near ? 'melee' : 'proj', damageType);
   });
   const dealt = Math.max(0, b - pool());
   if (!dealt) {

@@ -53,3 +53,11 @@ const WARLOCK = {
   clot: { health: 0.061, healDur: 0.4, dur: 9, radius: 1.8, stompRadius: 1.5 },
 };
 defBalance('WARLOCK', WARLOCK, ['ball', 'detonate', 'jump']);
+const WARLOCK_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP' },
+  p: { type: 'AP', scaling: 'AP' },
+};
+defBalance('WARLOCK_DAMAGE', WARLOCK_DAMAGE);

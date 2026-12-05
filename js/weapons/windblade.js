@@ -21,11 +21,11 @@ const WIND_CLONE_KIND = 26;
 const WIND_STOLEN_SPEED_BIT = 256;
 const WIND_BLEED_BIT = 512;
 
-// Ability damage from a base value plus the skill's scaling stat (AD for physical slots, AP otherwise), with the skill damage multiplier.
+// Ability damage from a base value plus the skill's scaling stat, with the skill damage multiplier.
 const windAbilityDamage = (base, ratio, source) => abilityDmg(base, ratio, source) * skillDmgMult();
 // Total damage of one bleed stack; empowered cuts (skill 2) multiply it.
 const windBleedTot = (emp = false) => {
-  const baseDamage = WINDBLADE.bleed.damage + (P.ap || 0) * WINDBLADE.bleed.ap;
+  const baseDamage = WINDBLADE.bleed.damage + scaleAdd(WINDBLADE.bleed.ap, 'p');
   if (emp) {
     return baseDamage * (1 + (P.wbB || 0));
   }
@@ -172,7 +172,7 @@ function windBleedTick(target, tickDamage) {
     return Math.max(0, target.hp);
   };
   const poolBefore = healthPool();
-  hurt(target, tickDamage, true);
+  withDamageType(damageTypeOf(P.w, 'p'), () => hurt(target, tickDamage, true));
   const dealt = Math.max(0, poolBefore - healthPool());
   if (!dealt || P.down || P.gone) {
     return;
@@ -1345,15 +1345,15 @@ defClass(15, {
       tl('skill.cut_clone'),
       tl('skill.dash_of_toward_the_cursor_stopped', [
         WINDBLADE.clone.dist,
-        nr((WINDBLADE.clone.damage1 + (P.ap || 0) * WINDBLADE.clone.ap1) * sk),
-        apTxt(WINDBLADE.clone.ap1 * sk),
+        nr(abilityDmg(WINDBLADE.clone.damage1, WINDBLADE.clone.ap1, 's0') * sk),
+        apTxt(WINDBLADE.clone.ap1 * sk, 's0'),
         rt(WINDBLADE.clone.delay),
-        nr((WINDBLADE.clone.damage2 + (P.ap || 0) * WINDBLADE.clone.ap2) * sk),
-        apTxt(WINDBLADE.clone.ap2 * sk),
+        nr(abilityDmg(WINDBLADE.clone.damage2, WINDBLADE.clone.ap2, 's0') * sk),
+        apTxt(WINDBLADE.clone.ap2 * sk, 's0'),
         nr((1 - WINDBLADE.clone.slow) * 100),
         rt(WINDBLADE.clone.slowDur),
         nr(windBleedTot()),
-        apTxt(WINDBLADE.bleed.ap),
+        apTxt(WINDBLADE.bleed.ap, 'p'),
         WINDBLADE.bleed.dur,
         nr(WINDBLADE.bleed.healOrc * 100),
         nr(WINDBLADE.bleed.healMonster * 100),
@@ -1376,15 +1376,15 @@ defClass(15, {
         WINDBLADE.jump.max,
         dec(WINDBLADE.jump.radius),
         nr(abilityDmg(WINDBLADE.jump.damage, WINDBLADE.jump.ap, 's2') * sk),
-        apTxt(WINDBLADE.jump.ap * sk),
+        apTxt(WINDBLADE.jump.ap * sk, 's2'),
         rt(WINDBLADE.jump.cloneHealth),
         nr(WINDBLADE.jump.velClone),
         WINDBLADE.jump.strikes + Math.floor(scaleAdd(WINDBLADE.jump.apStrikes, 's2')),
         nr(abilityDmg(WINDBLADE.jump.cloneDamage, WINDBLADE.jump.cloneAp, 's2') * sk),
-        apTxt(WINDBLADE.jump.cloneAp * sk),
+        apTxt(WINDBLADE.jump.cloneAp * sk, 's2'),
         rt(WINDBLADE.jump.every),
         nr(windBleedTot()),
-        apTxt(WINDBLADE.bleed.ap),
+        apTxt(WINDBLADE.bleed.ap, 'p'),
         WINDBLADE.bleed.dur,
         nr(WINDBLADE.bleed.healOrc * 100),
         nr(WINDBLADE.bleed.healMonster * 100),
@@ -1405,7 +1405,7 @@ defClass(15, {
       WINDBLADE.cut.range,
       rt(WINDBLADE.combo.cooldown),
       nr(windBleedTot()),
-      apTxt(WINDBLADE.bleed.ap),
+      apTxt(WINDBLADE.bleed.ap, 'p'),
       WINDBLADE.bleed.dur,
       nr(WINDBLADE.bleed.healOrc * 100),
       nr(WINDBLADE.bleed.healMonster * 100),
@@ -1415,8 +1415,8 @@ defClass(15, {
     ]);
   },
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(15, { physicalSkills: [false, false, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(15, { damageStyle: WINDBLADE_DAMAGE });
 defClass(15, { weaponName: 'levelup.windblade_master' });
 
 // Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.

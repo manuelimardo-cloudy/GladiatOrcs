@@ -185,7 +185,7 @@ function cloneStrike(startX, startZ, endX, endZ, cloneRow) {
     len: Math.hypot(endX - startX, endZ - startZ),
     s: 0,
     c: cloneRow,
-    d: (cloneRow.strike + apAdd(cloneRow.strikeAp)) * skillDmgMult(),
+    d: (cloneRow.strike + scaleAdd(cloneRow.strikeAp, 's0')) * skillDmgMult(),
     hits: new Set(),
   };
   SFX.illucast();
@@ -218,7 +218,7 @@ function cloneHit(trip, enemy) {
   }
 }
 // Points of the shield granted when the travelling twin hurts a rival orc (also used by the tooltip).
-const soulAmount = (cloneRow) => cloneRow.shield + apAdd(cloneRow.shieldAp);
+const soulAmount = (cloneRow) => cloneRow.shield + supportAdd(cloneRow.shieldAp, 's0');
 // P and every ally within Magic Nova's radius of P get a timed shield. A new one replaces the old one.
 function soulShield(cloneRow) {
   const shieldHp = soulAmount(cloneRow);
@@ -302,7 +302,7 @@ function novaSwap() {
   P.clz = ownerZ;
   V_('illuswap', pid(), P.p.x, P.p.z, ownerX, ownerZ, novaRow.swapRadius);
   SFX.illuhit();
-  const damage = (novaRow.swapDamage + apAdd(novaRow.swapAp)) * skillDmgMult();
+  const damage = (novaRow.swapDamage + scaleAdd(novaRow.swapAp, 's2')) * skillDmgMult();
   eachE(P.p.x, P.p.z, novaRow.swapRadius, (enemy) => hurt(enemy, damage), true);
 }
 // Casts skill `skillIndex` (0 soul twin, 1 shooting star, 2 magic nova) for P.
@@ -315,7 +315,7 @@ function illuSkill(skillIndex) {
   }
   if (skillIndex == 1) {
     const starRow = nv(ILLUSION.star, 1);
-    const starDamage = (starRow.damage + apAdd(starRow.ap)) * skillMultiplier;
+    const starDamage = (starRow.damage + scaleAdd(starRow.ap, 's1')) * skillMultiplier;
     const ownerTarget = aimPoint(starRow.range, starRow.range);
     const cloneTarget = illuAim(starRow.range);
     const castGroup = cloneOn(P) ? new Set() : null;
@@ -330,7 +330,7 @@ function illuSkill(skillIndex) {
     P.nvT = novaRow.dur * TS;
     P.nvN = Math.round(novaRow.dur / novaRow.tick);
     P.nvNx = novaRow.tick * TS;
-    P.nvD = (novaRow.damage + (P.ap || 0) * novaRow.ap) * novaRow.tick * skillMultiplier;
+    P.nvD = (novaRow.damage + scaleAdd(novaRow.ap, 's2')) * novaRow.tick * skillMultiplier;
     P.nvOn = 1;
     P.nvSw = 1;
     V_('novacast', P.p.x, P.p.z, novaRow.radius);
@@ -366,7 +366,7 @@ function novaPulse() {
   if (!hitByBoth) {
     return;
   }
-  tmHeal(P, (P.max * novaRow.heal + apAdd(novaRow.apHeal)) * novaRow.tick, 's2');
+  tmHeal(P, (P.max * novaRow.heal + supportAdd(novaRow.apHeal, 's2')) * novaRow.tick, 's2');
   if (P.mp < P.mmp) {
     const manaGain = Math.min(P.mmp - P.mp, P.mmp * novaRow.mana * novaRow.tick);
     P.mp += manaGain;
@@ -1063,13 +1063,13 @@ defClass(13, {
         f(ILLUSION.clone.strikeVel),
         f(ILLUSION.clone.strikeWidth),
         f(ILLUSION.clone.strikeRadius),
-        nr((ILLUSION.clone.strike + apAdd(ILLUSION.clone.strikeAp)) * sk),
-        apTxt(ILLUSION.clone.strikeAp * sk),
+        nr((ILLUSION.clone.strike + scaleAdd(ILLUSION.clone.strikeAp, 's0')) * sk),
+        apTxt(ILLUSION.clone.strikeAp * sk, 's0'),
         f(ILLUSION.clone.manaOrc * 100),
         f(ILLUSION.nova.radius),
         rt(ILLUSION.clone.shieldDur),
         nr(soulAmount(CL)),
-        apTxt(ILLUSION.clone.shieldAp),
+        supportTxt(ILLUSION.clone.shieldAp, 's0'),
       ]),
     ],
     [
@@ -1077,8 +1077,8 @@ defClass(13, {
       tl('skill.throws_a_star_at_the_cursor', [
         ILLUSION.star.range,
         f(ILLUSION.star.radius),
-        nr((ILLUSION.star.damage + apAdd(ILLUSION.star.ap)) * sk),
-        apTxt(ILLUSION.star.ap * sk),
+        nr((ILLUSION.star.damage + scaleAdd(ILLUSION.star.ap, 's1')) * sk),
+        apTxt(ILLUSION.star.ap * sk, 's1'),
         rt(ILLUSION.star.dur),
         nr(ILLUSION.star.extra * 100),
         ILLUSION.star.max,
@@ -1091,14 +1091,14 @@ defClass(13, {
       tl('skill.aura_of_radius_that_follows_you', [
         ILLUSION.nova.radius,
         rt(ILLUSION.nova.dur),
-        nr((ILLUSION.nova.damage + (P.ap || 0) * ILLUSION.nova.ap) * sk),
-        apTxt(ILLUSION.nova.ap * sk),
+        nr((ILLUSION.nova.damage + scaleAdd(ILLUSION.nova.ap, 's2')) * sk),
+        apTxt(ILLUSION.nova.ap * sk, 's2'),
         nr(CL.dm * 100),
         f(ILLUSION.nova.heal * 100),
         apx(ILLUSION.nova.apHeal),
         f(ILLUSION.nova.mana * 100),
-        nr((ILLUSION.nova.swapDamage + apAdd(ILLUSION.nova.swapAp)) * sk),
-        apTxt(ILLUSION.nova.swapAp * sk),
+        nr((ILLUSION.nova.swapDamage + scaleAdd(ILLUSION.nova.swapAp, 's2')) * sk),
+        apTxt(ILLUSION.nova.swapAp * sk, 's2'),
         f(ILLUSION.nova.swapRadius),
       ]),
     ],
@@ -1115,8 +1115,8 @@ defClass(13, {
     ]),
 });
 defClass(13, { weaponName: 'levelup.illusion_orb' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(13, { basicAp: () => ILLUSION.cut.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(13, { damageStyle: ILLUSION_DAMAGE, basicAp: () => ILLUSION.cut.ap });
 
 // Aim preview: ground circle for the clone, and for the star at its fixed range. Returns null for the last skill.
 function illusionAimSpec(skillIndex) {
@@ -1156,7 +1156,7 @@ function illusionSwapTip(skillIndex) {
     return null;
   }
   const novaRow = nv(ILLUSION.nova, 2);
-  const damage = (novaRow.swapDamage + apAdd(novaRow.swapAp)) * skillDmgMult();
+  const damage = (novaRow.swapDamage + scaleAdd(novaRow.swapAp, 's2')) * skillDmgMult();
   const description = tl('skill.swap_places_with_your_clone', [
     nr(damage),
     apTxt(novaRow.swapAp * skillDmgMult(), 's2'),

@@ -22,19 +22,24 @@ function defBalance(name, table, levelledKeys) {
 //  - Percentages as fractions: 0.25 = 25 %.
 //  - Attack damage (AD) is NOT multiplied by class: it is the number in the "AD" column,
 //    and items and potions add to it directly.
-//  - Abilities: "damage" is the REAL damage of the ability; on hit, "ap" x the scaling stat is added: AD for physical skills (physicalSkills in the class file), AP for the rest.
+//  - Abilities: "damage" is the REAL damage of the ability; on hit, "ap" x the scaling stat is added (AD or AP, see below).
 //  - "dm" (only on basic hits, clone and deflected projectiles) = multiplier.
 //
+//  DAMAGE STYLE (<CLASS>_DAMAGE table of each class)
+//  - One entry per damage source: b = basic attack, s0..s2 = skills, p = passive.
+//  - type: 'AD' = physical (reduced by armor, red numbers); 'AP' = magic (reduced by magic resist, violet numbers).
+//  - scaling: the stat the damage grows with, 'AD' or 'AP'. supportScaling: the same for heals and shields. apRatio = AP ratio of an attack-based source scaling with AP.
+//
 //  AP % (everything starting with "ap")
-//  - The share of the scaling stat (AP, or AD in physical skills) each power adds, as a fraction: 1 = 100 %, 0.5 = 50 %, 0 = adds nothing.
+//  - The share of the scaling stat each point adds to damage, as a fraction: 1 = 100 %, 0.5 = 50 %, 0 = adds nothing.
 //  - It sits next to the number it accompanies and counts the same way: if that number is per hit, per second, per pulse or
 //    total, so is the "ap".
 //  - ap, apNova, apBurn, apMin, apMax, apHit, apDot = damage.
 //  - apHeal, apShield = health / shield POINTS added per point of AP (0.5 = +50 % of AP).
 //  - apSteal, apBlock = add to the adjacent PERCENTAGE per point of AP
 //    (0.001 = +0.1 percentage points per point of AP, i.e. +5 % at 50 AP).
-//  - The basic hit uses AD, not AP. Caster classes (basicAp in the class file) instead deal magic damage: the AD column
-//    (and AD/lvl) of their class, without items, plus "ap" x AP from the "ap" of their basic-attack row.
+//  - A basic hit scaling with AD uses the player's AD. Scaling with AP it uses the AD column (and AD/lvl) of the class,
+//    without items, plus AP x the "ap" of the caster's basic-attack row (or apRatio for weapon classes).
 //  - "slow" and "frena" = fraction of speed the enemy KEEPS (0.2 = slows 80 %).
 //  ABILITY LEVELS (1 to 5, CHARACTER.levelMaxAbility)
 //  - A single number is the same at every level.  radius: 4

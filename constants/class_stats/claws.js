@@ -63,3 +63,9 @@ const CLAWS = {
   },
 };
 defBalance('CLAWS', CLAWS);
+const CLAWS_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s1: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('CLAWS_DAMAGE', CLAWS_DAMAGE);

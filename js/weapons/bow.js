@@ -148,8 +148,8 @@ defClass(2, {
       BOW.arrow.slowDur,
     ]),
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(2, { physicalSkills: [true, true, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(2, { damageStyle: BOW_DAMAGE });
 defClass(2, { weaponName: 'levelup.hunter_s_bow' });
 
 // Aim preview: Rain of Arrows is a ground circle, Piercing Arrow a line. Returns null for other skills.

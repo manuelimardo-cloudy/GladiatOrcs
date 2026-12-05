@@ -59,3 +59,10 @@ const PRIEST = {
       shield: { bonus: [67.1, 84.2, 100.6, 117.7, 134.2], ap: 0.1525, radius: 4.0, fear: [0.91, 1.05, 1.19, 1.33, 1.47], fearVel: 0.3, hpRegen: 0.122, mpRegen: 0.25, regenDur: 2.5 } } },
 };
 defBalance('PRIEST', PRIEST, ['orb', 'shield', 'nova']);
+const PRIEST_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+};
+defBalance('PRIEST_DAMAGE', PRIEST_DAMAGE);

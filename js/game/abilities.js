@@ -249,7 +249,9 @@ function dotTick(e, dt) {
       o.n--;
       o.t += o.iv;
       const stackCount = o.st || 1; // stacking DoTs (Firestarter) deal per x stacks on each tick
-      const applyTick = () => tmRun(o.src, o.ow, () => hurt(e, o.per * stackCount, true));
+      const tickHit = () => hurt(e, o.per * stackCount, true);
+      const typedHit = o.damageSlot ? () => withDamageType(damageTypeOf(o.ow.w, o.damageSlot), tickHit) : tickHit;
+      const applyTick = () => tmRun(o.src, o.ow, typedHit);
       if (o.fs) {
         withSilentHurt(applyTick);
       } else {

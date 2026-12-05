@@ -1,8 +1,8 @@
 // Helpers shared by every class skill: ability damage, AP scaling and aiming.
-// Stat a skill scales with: attack damage (AD) for physical skills, Ability Power (AP) for the rest.
-// source is the skill slot tag ('s0'..'s2'); it defaults to the source of whatever is hitting now.
+// Stat a damage source scales with, attack damage (AD) or Ability Power (AP), as set in the class damage style.
+// source is the tag ('s0'..'s2', 'p'); it defaults to the source of whatever is hitting now.
 function skillScaleStat(source = TSRC, pl = P) {
-  if (classSourceIsPhysical(pl.w, source)) {
+  if (damageScalingOf(pl.w, source) === 'AD') {
     return pl.dmg || 0;
   }
   return pl.ap || 0;
@@ -20,14 +20,26 @@ function basicBaseDamage(pl = P) {
   const classBase = CLASS_BASE[pl.w];
   return classBase.dmg + classBase.dmgLv * classLevelGains(pl);
 }
-// Basic attack damage of pl before multipliers: AD for weapon classes; casters use their base damage plus AP x basicAp.
-function basicPower(pl = P) {
-  if (!classBasicIsMagic(pl.w)) {
+// AP ratio of an attack-based source when it scales with AP: the caster's basicAp, else the apRatio of its damage style.
+function attackApRatio(w, source = 'b') {
+  return classBasicApRatio(w) || damageEntry(w, source).apRatio || 0;
+}
+// Attack power of pl before multipliers, for the basic attack and the skills built on it: its AD when the source scales
+// with AD; with AP, the class base damage plus AP x attackApRatio.
+function basicPower(pl = P, source = 'b') {
+  if (damageScalingOf(pl.w, source) === 'AD') {
     return pl.dmg || 0;
   }
-  return basicBaseDamage(pl) + (pl.ap || 0) * classBasicApRatio(pl.w);
+  return basicBaseDamage(pl) + (pl.ap || 0) * attackApRatio(pl.w, source);
 }
-// Share k of AP added to heals, shields and percentages.
+// Points a heal or shield of source gets from its scaling stat (AD or AP, see supportScaling) x ratio.
+function supportAdd(ratio, source = TSRC, pl = P) {
+  if (supportScalingOf(pl.w, source) === 'AD') {
+    return (pl.dmg || 0) * ratio;
+  }
+  return (pl.ap || 0) * ratio;
+}
+// Share k of AP added to percentages and mana.
 const apAdd = (k, pl = P) => (pl.ap || 0) * k;
 function faceCur() {
   if (cursorAim()) {

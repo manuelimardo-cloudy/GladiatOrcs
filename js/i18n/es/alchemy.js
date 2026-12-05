@@ -14,7 +14,7 @@ Object.assign(I18N.dict.es,{
  "buff.alchemy_potions_charges_movement_speed_each": "<b>Pociones de alquimia</b> ({0} cargas)<br>−<b>{1}%</b> de velocidad de movimiento (cada carga multiplica la ralentización).<br>{2}Restante: {3} s",
  "buff.with_or_more_charges_you_take": "Con {0} cargas o más recibís daño con el tiempo.<br>",
  "buff.with_or_more_charges_you_would": "Con {0} cargas o más recibirías daño con el tiempo.<br>",
- "passive.each_attack_potion_that_hits_stacks": "Tus pociones de ataque apilan cargas (la de stun, {0}). Cada carga ralentiza {1}% durante {2} s. Con {3} o más: <b>{4}</b> <span class=\"tip-ap\">(+{5}% AP)</span> de daño por segundo. Ese objetivo además te devuelve <b>{6} + {7} por nivel</b> de maná, y de nuevo cada {8} s mientras mantenga {3} cargas o más (un círculo a su alrededor muestra la espera).",
+ "passive.each_attack_potion_that_hits_stacks": "Tus pociones de ataque apilan cargas (la de stun, {0}). Cada carga ralentiza {1}% durante {2} s. Con {3} o más: <b>{4}</b> {5} de daño por segundo. Ese objetivo además te devuelve <b>{6} + {7} por nivel</b> de maná, y de nuevo cada {8} s mientras mantenga {3} cargas o más (un círculo a su alrededor muestra la espera).",
  "buff.shield_absorbs_next": "Escudo: absorbe los próximos <b>{0}</b> de daño.",
  "buff.shield_already_broken": "El escudo ya se rompió.",
  "fx.war_potion_shield": "¡Poción de guerra! +{0} escudo"

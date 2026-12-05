@@ -64,7 +64,7 @@ function devDown(pl) {
     if (dv) {
       dv.god = false;
     }
-    hurtP(P.hp / (1 - (P.dmgReduce || 0)) + 1, undefined, false, true);
+    hurtP(P.hp / (1 - (P.dmgReduce || 0)) + 1, undefined, 'AP', true);
     if (dv) {
       dv.god = g;
     }

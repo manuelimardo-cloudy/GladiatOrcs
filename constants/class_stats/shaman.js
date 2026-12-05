@@ -56,3 +56,10 @@ const TOTEMS = {
     empowered: { hits: 4, novaRadius: [5, 5, 5, 5.7, 6.1], stun: [1.19, 1.33, 1.47, 1.61, 1.75], damage: [111.9, 127.6, 143.8, 159.5, 175.7], ap: 0.58 } },
 };
 defBalance('TOTEMS', TOTEMS);
+const SHAMAN_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { supportScaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+};
+defBalance('SHAMAN_DAMAGE', SHAMAN_DAMAGE);

@@ -62,3 +62,8 @@ const TRANCE = {
   chaseCone: 60,
 };
 defBalance('TRANCE', TRANCE);
+const AXE_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD', apRatio: 1 },
+};
+defBalance('AXE_DAMAGE', AXE_DAMAGE);

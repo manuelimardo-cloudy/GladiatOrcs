@@ -1,6 +1,6 @@
 // en texts of the axe class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.en,{
- "skill.you_spin_you_can_move_meanwhile": "You spin {0} times over {4} s, free to move, in radius {1}: <b>{2}</b> damage per spin ({5}% attack damage) · <b>{3}</b> total.",
+ "skill.you_spin_you_can_move_meanwhile": "You spin {0} times over {4} s, free to move, in radius {1}: <b>{2}</b>{5} damage per spin · <b>{3}</b> total.",
  "skill.for_s_you_deal_damage_take": "Removes slows. For {0} s: +<b>{1}%</b> damage, −<b>{2}%</b> damage taken and +<b>{3}%</b> speed toward enemies (radius {5}, {6}°). Each basic hit cuts <b>{4} s</b> off its cooldown.",
  "skill.stuns_enemies_in_radius_for_s": "Hold to charge (up to {0} s) and release: stuns for <b>{3} s</b> in a radius of {1} to {2} by charge. No damage.",
  "levelup.warrior_axe": "Warrior Axe",

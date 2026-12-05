@@ -12,21 +12,21 @@ const warDamageCut = () => (ARENA.on ? lvAt(ARENA_SETTINGS, P.warL).potionWarRed
 // War potion buff on the acting player's attack speed and basic attack damage.
 const warAttackSpeed = () => (P.warT > 0 ? 1 + warRow().as : 1);
 // Damage of P's basic attack (AD, or base + AP for casters; see basicPower), with the war potion bonus.
-const atkDmg = () => basicPower(P) * (P.warT > 0 ? 1 + warRow().dmg : 1);
+const atkDmg = (source = 'b') => basicPower(P, source) * (P.warT > 0 ? 1 + warRow().dmg : 1);
 // War potion shield and move speed (fraction) at pl's AP; warPotionRow = ALC.war at the skill's level. Shared with the tooltip.
-const potShield = (warPotionRow, pl = P) => warPotionRow.shield + apAdd(warPotionRow.shieldAp, pl);
+const potShield = (warPotionRow, pl = P) => warPotionRow.shield + supportAdd(warPotionRow.shieldAp, 's2', pl);
 const potSpeed = (warPotionRow, pl = P) => warPotionRow.ms + apAdd(warPotionRow.msAp, pl);
 // Movement speed the war potion is giving pl right now (fixed when it hit).
 const potMsOf = (pl) => (pl.warT > 0 ? pl.potMs || 0 : 0);
 // Passive: each basic/stun potion hit stacks a multiplicative slow (no cap) and refreshes the timer.
 const alcStk = (enemy) => (enemy.alcT > 0 ? Math.pow(1 - ALC.passive.slow, enemy.alcN) : 1);
 const alcLvl = (enemy) => (enemy.alcT > 0 ? Math.min(15, enemy.alcN | 0) : 0);
-// At ALC.passive.dotStacks stacks: dotDamage + dotAp x thrower AP every dotTick s (AP and owner saved on apply).
+// At ALC.passive.dotStacks stacks: dotDamage + dotAp x thrower's scaling stat every dotTick s (stat and owner saved on apply).
 function alcApply(enemy, stackCount) {
   const previousStacks = enemy.alcT > 0 ? enemy.alcN || 0 : 0;
   enemy.alcN = previousStacks + stackCount;
   enemy.alcT = ALC.passive.dur * TS;
-  enemy.alcAp = P.ap || 0;
+  enemy.alcStat = skillScaleStat('p');
   enemy.alcOw = P;
 }
 // Mana the passive gives back to `player` for a target with the damage over time active.
@@ -66,9 +66,9 @@ function alcStatus(enemy, dt) {
       const tickInterval = ALC.passive.dotTick * TS;
       while (enemy.alcD >= tickInterval && !enemy.dead) {
         enemy.alcD -= tickInterval;
-        tmRun('b', enemy.alcOw, () =>
-          hurt(enemy, (ALC.passive.dotDamage + (enemy.alcAp || 0) * ALC.passive.dotAp) * ALC.passive.dotTick, true)
-        );
+        const tickDamage = (ALC.passive.dotDamage + (enemy.alcStat || 0) * ALC.passive.dotAp) * ALC.passive.dotTick;
+        const damageType = damageTypeOf(enemy.alcOw.w, 'p');
+        tmRun('b', enemy.alcOw, () => withDamageType(damageType, () => hurt(enemy, tickDamage, true)));
       }
     } else {
       enemy.alcD = 0;
@@ -160,7 +160,7 @@ function potionBreak(potion) {
       nx: potionRow.tick * TS,
       n: Math.round(potionRow.dur / potionRow.tick),
       pct: potion.d,
-      flat: apAdd(potionRow.apHeal),
+      flat: supportAdd(potionRow.apHeal, 's0'),
       ow: P,
     });
     smokeFx(x, z, radius, cloudDuration);
@@ -612,9 +612,9 @@ defClass(7, {
         nr(ALC.war.dmg * 100),
         rt(ALC.war.dur),
         nr(potShield(ALC.war)),
-        apTxt(ALC.war.shieldAp),
+        supportTxt(ALC.war.shieldAp, 's2'),
         dec(potSpeed(ALC.war) * 100),
-        apTxt(ALC.war.msAp * 100),
+        apPt(ALC.war.msAp),
       ]),
     ],
   ],
@@ -625,14 +625,14 @@ defClass(7, {
       ALC.min,
       ALC.rng,
       String(ALC.basic.r).replace('.', I18N.dec),
-      String(ALC.passive.slow * 100).replace('.', I18N.dec),
+      String(+(ALC.passive.slow * 100).toFixed(2)).replace('.', I18N.dec),
       ALC.passive.dur,
       ALC.passive.stunStacks,
     ]),
 });
 defClass(7, { weaponName: 'levelup.alchemy_potions' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(7, { basicAp: () => ALC.basic.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(7, { damageStyle: ALCHEMY_DAMAGE, basicAp: () => ALC.basic.ap });
 
 // Aim preview: each potion lands on a ground circle of its own radius.
 function alchemyAimSpec(skillIndex) {
@@ -665,7 +665,7 @@ defClass(7, {
         ALC.passive.dur,
         ALC.passive.dotStacks,
         nr(ALC.passive.dotDamage),
-        dec(100 * ALC.passive.dotAp),
+        apTxt(ALC.passive.dotAp, 'p'),
         ALC.passive.manaBase,
         ALC.passive.manaPerLevel,
         ALC.passive.manaCd,

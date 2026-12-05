@@ -49,3 +49,10 @@ const NECRO = {
   hook: { sp: 12.9, rng: 35, w: 0.8, damage: [223.3, 255.2, 287.1, 319, 335.2], ap: 0.87, root: 3.15, boost: 1.52, boostBy: 0.4, leap: 0.4 },
 };
 defBalance('NECRO', NECRO, ['shield', 'skel', 'hook']);
+const NECRO_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP' },
+};
+defBalance('NECRO_DAMAGE', NECRO_DAMAGE);

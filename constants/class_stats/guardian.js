@@ -94,3 +94,10 @@ const TEMPLE_LINK = {
   ccResist: 0.15,
 };
 defBalance('TEMPLE_LINK', TEMPLE_LINK);
+const GUARDIAN_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD' },
+  s1: { type: 'AP' },
+  s2: { supportScaling: 'AP' },
+};
+defBalance('GUARDIAN_DAMAGE', GUARDIAN_DAMAGE);

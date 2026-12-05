@@ -9,6 +9,7 @@ import {
   classData,
   isSameValue,
   listFields,
+  DAMAGE_KINDS,
   readClassSource,
   setValueAt,
   valueAt,
@@ -131,6 +132,10 @@ function setField(classId, path, value) {
 
 // Parses typed text into the type of the source value; returns undefined when it is not valid.
 function parseInput(text, sample) {
+  if (DAMAGE_KINDS.includes(sample)) {
+    const kind = text.trim().toUpperCase();
+    return DAMAGE_KINDS.includes(kind) ? kind : undefined;
+  }
   if (typeof sample === 'string') {
     return text.trim() === '' ? undefined : text;
   }

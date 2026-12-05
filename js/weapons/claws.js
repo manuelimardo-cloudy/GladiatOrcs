@@ -333,8 +333,8 @@ defClass(4, {
     ];
   },
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(4, { physicalSkills: [false, true, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(4, { damageStyle: CLAWS_DAMAGE });
 defClass(4, { weaponName: 'levelup.claws' });
 
 // Aim preview: the cone of Rip. Returns null for the other skills.

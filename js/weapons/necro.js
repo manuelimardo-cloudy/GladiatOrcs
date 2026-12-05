@@ -195,7 +195,7 @@ function necroSkill(skillIndex) {
 // Points of a new shield; low: cast below NECRO.shield.low health. Shared with the tooltip.
 const boneAmount = (low) => {
   const shieldRow = nv(NECRO.shield, 0);
-  return (shieldRow.shield + apAdd(shieldRow.apShield)) * (low ? 1 + shieldRow.lowBonus : 1);
+  return (shieldRow.shield + supportAdd(shieldRow.apShield, 's0')) * (low ? 1 + shieldRow.lowBonus : 1);
 };
 // The shield was destroyed by damage (running as its owner, inside hurtP): the nova goes off on the next necroTick,
 // so nobody is hurt from inside another hit, and it still happens if that same hit kills the necromancer.
@@ -392,10 +392,10 @@ function skelDamage(skeleton, damage, color, kind = '') {
   }
 }
 // Waves: monsters' area attacks, and the skeleton within a monster's melee reach (extra = margin).
-function skelArea(x, z, radius, damage) {
+function skelArea(x, z, radius, damage, color) {
   for (const skeleton of NSK) {
     if (Math.hypot(skeleton.g.position.x - x, skeleton.g.position.z - z) < radius + skeleton.c.rad) {
-      skelDamage(skeleton, damage, '#fff');
+      skelDamage(skeleton, damage, color);
     }
   }
 }
@@ -472,7 +472,7 @@ function skelHurt(proxy, damage, crit, isDot, hitKind) {
       SFX.hit();
     }
   }
-  let floatColor = '#fff';
+  let floatColor = DAMAGE_COLORS[hitDamageType(P.w)];
   let floatKind = '';
   if (isDot) {
     floatColor = '#8be04a';
@@ -717,7 +717,7 @@ defClass(11, {
       tl('skill.for_s_you_gain_a_bone_shield', [
         rt(NECRO.shield.dur),
         f(boneAmount(false)),
-        apTxt(NECRO.shield.apShield),
+        supportTxt(NECRO.shield.apShield, 's0'),
         f(boneAmount(true)),
         nr(NECRO.shield.low * 100),
         f(NECRO.shield.r),
@@ -767,8 +767,8 @@ defClass(11, {
     ]),
 });
 defClass(11, { weaponName: 'levelup.necromancer_rod' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(11, { basicAp: () => NECRO.bolt.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(11, { damageStyle: NECRO_DAMAGE, basicAp: () => NECRO.bolt.ap });
 
 // Aim preview: the bone hook is a line. Returns null for the other skills.
 function necroAimSpec(skillIndex) {
@@ -817,7 +817,7 @@ defBuffs(26, (buffList, formatSeconds, formatOne) => {
       tip: tl('buff.bone_shield_absorbs_next', [
         shieldPoints,
         dec(shieldRow.r),
-        nr(abilityDmg(shieldRow.damage, shieldRow.ap) * skillDmgMult()),
+        nr(abilityDmg(shieldRow.damage, shieldRow.ap, 's0') * skillDmgMult()),
         rt(shieldRow.root),
         formatSeconds(P.bone),
       ]),

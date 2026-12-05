@@ -294,7 +294,7 @@ body.rp #skills button[data-lv]::before{content:'Nv ' attr(data-lv);position:abs
 #tip .tip-now{color:#f5d58a;font-weight:bold}
 #tip .tip-val{color:#f5d58a;font-size:1.5em;line-height:1}
 #tip .tip-ap{color:#c98bff}
-#tip .tip-ad{color:#f2c94c}
+#tip .tip-ad{color:#ff5a4a}
 #vt button{width:auto;height:auto;min-width:90px;padding:8px 18px;font-size:16px;white-space:nowrap}
 /* Market (Warcraft 3 look): carved dark stone panels framed in gold. */
 #shopbar,#vendor .shop-cat,#vendor-close,.vl{background:linear-gradient(180deg,#3a3430,#1c1815);border:2px solid #b8964e;box-shadow:inset 0 0 0 2px #14100c,inset 0 0 0 3px #6a5426,0 3px 10px rgba(0,0,0,.7)}

@@ -50,3 +50,9 @@ const ICE = {
   cube: { dur: [3.5, 3.78, 4.06, 4.34, 4.9], r: 2, mana: 0.4, min: 0.5 },
 };
 defBalance('ICE', ICE, ['wave', 'blizzard', 'cube']);
+const ICE_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+};
+defBalance('ICE_DAMAGE', ICE_DAMAGE);

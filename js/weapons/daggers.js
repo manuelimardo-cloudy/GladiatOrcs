@@ -357,7 +357,7 @@ function malApply(e, pow, balanceRow) {
     iv: pulseInterval,
     nx: pulseInterval,
     per: (e.max * balanceRow.healthMax * pow) / balanceRow.pulses,
-    apPer: (apAdd(balanceRow.ap) * pow) / balanceRow.pulses,
+    apPer: (scaleAdd(balanceRow.ap, 's0') * pow) / balanceRow.pulses,
     ow: P,
   };
 }
@@ -888,7 +888,7 @@ defClass(12, {
         nr((1 - DAGGERS.blade.slow) * 100),
         rt(DAGGERS.blade.dur),
         f(100 * DAGGERS.blade.healthMax * sk),
-        DAGGERS.blade.ap ? tl('skill.damage', [nr(apAdd(DAGGERS.blade.ap) * sk), apTxt(DAGGERS.blade.ap * sk)]) : '',
+        DAGGERS.blade.ap ? tl('skill.damage', [nr(scaleAdd(DAGGERS.blade.ap, 's0') * sk), apTxt(DAGGERS.blade.ap * sk, 's0')]) : '',
         DAGGERS.blade.pulses,
         rt(DAGGERS.blade.damageDur),
         nr(DAGGERS.manaBack.missing * 100),
@@ -930,8 +930,8 @@ defClass(12, {
     return tl('levelup.cuts_in_a_arc_toward_the', [weapon.arc, weapon.rng, nr(DAGGERS.back.extra * 100)]);
   },
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(12, { physicalSkills: [false, false, true] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(12, { damageStyle: DAGGERS_DAMAGE });
 defClass(12, { weaponName: 'levelup.dual_daggers' });
 
 // Aim preview: the blade throw and the slash are lines. Returns null for the other skill.

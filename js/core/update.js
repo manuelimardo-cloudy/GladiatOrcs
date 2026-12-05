@@ -254,7 +254,7 @@ function projTick(dt) {
           if (!a.r) {
             withP(pl, () => {
               necroFocus(a.src);
-              hurtP(a.d * consDmg(a.src), 'proj', !a.magic);
+              hurtP(a.d * consDmg(a.src), 'proj', a.damageType || monsterAttackType(a.src));
             });
           }
           x = true;
@@ -266,7 +266,7 @@ function projTick(dt) {
       for (const s of NSK) {
         if (s.hp > 0 && dist(p, s.g.position) < s.c.rad) {
           if (!a.r) {
-            skelDamage(s, a.d * consDmg(a.src), '#fff');
+            skelDamage(s, a.d * consDmg(a.src), DAMAGE_COLORS[a.damageType || monsterAttackType(a.src)]);
           }
           x = true;
           break;
@@ -513,11 +513,11 @@ function enemyStep(e, dt) {
         withP(o, () => {
           if (!(P.stl > 0) && !P.down) {
             necroFocus(e);
-            hurtP(e.dmg * consDmg(e), 'melee', true);
+            hurtP(e.dmg * consDmg(e), 'melee', monsterAttackType(e));
           }
         });
       } else if (o) {
-        skelDamage(o, e.dmg * consDmg(e), '#fff');
+        skelDamage(o, e.dmg * consDmg(e), DAMAGE_COLORS[monsterAttackType(e)]);
       }
       e.apT = null;
     }

@@ -51,3 +51,10 @@ const DRUID = {
 defBalance('DRUID', DRUID, ['roots', 'rejuvenate']);
 const STONESKIN = { dur: 3.5, warning: 1.5, shield: [93.3, 114.1, 143.4, 173.9, 197], apShield: 0, r: 6.5, damage: [81.2, 87, 95.7, 101.5, 110.2], ap: 1.45 };
 defBalance('STONESKIN', STONESKIN);
+const DRUID_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { supportScaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+};
+defBalance('DRUID_DAMAGE', DRUID_DAMAGE);

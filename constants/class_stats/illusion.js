@@ -51,3 +51,10 @@ const ILLUSION = {
     swapDamage: [20, 30, 40, 50, 60], swapAp: 0.3, swapRadius: 5 },
 };
 defBalance('ILLUSION', ILLUSION, ['clone', 'star', 'nova']);
+const ILLUSION_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AP', scaling: 'AP', supportScaling: 'AP' },
+};
+defBalance('ILLUSION_DAMAGE', ILLUSION_DAMAGE);

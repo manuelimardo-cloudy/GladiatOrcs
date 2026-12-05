@@ -49,3 +49,10 @@ const BOW = {
     dotDur: 3, frenzyInterval: 0.45, frenzyDur: 11.66667 },
 };
 defBalance('BOW', BOW);
+const BOW_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD' },
+  s1: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('BOW_DAMAGE', BOW_DAMAGE);

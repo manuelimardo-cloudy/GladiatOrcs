@@ -309,11 +309,11 @@ function totemStacksTick(dt) {
   }
 }
 // Numbers of a placed totem, shared by game, tooltips and buff chips. c = level block, em = empowered.
-const fireTotemDmg = (c, em) => abilityDmg(c.damage, c.ap) * (em ? 1 + c.empowered.damage : 1);
+const fireTotemDmg = (c, em) => abilityDmg(c.damage, c.ap, 's0') * (em ? 1 + c.empowered.damage : 1);
 const fireTotemRate = (c, em) => c.every / (em ? 1 + c.empowered.speed : 1);
 const healTotemRate = (c, em, pl, ow = P) =>
-  (pl.max * c.heal + apAdd(c.apHeal, ow)) * (em ? 1 + c.empowered.boost : 1);
-const healTotemNova = (m) => m.novaHeal + apAdd(m.apNova);
+  (pl.max * c.heal + supportAdd(c.apHeal, 's1', ow)) * (em ? 1 + c.empowered.boost : 1);
+const healTotemNova = (m) => m.novaHeal + supportAdd(m.apNova, 's1');
 // The effect an empowered totem has when it lands (runs as its owner, inside the skill).
 function totemFury(t) {
   const m = t.c.empowered,
@@ -539,7 +539,7 @@ defClass(1, {
             TOTEMS.healer,
             tl('skill.empowered_healer', [
               f(healTotemNova(TOTEMS.healer.empowered)),
-              apTxt(TOTEMS.healer.empowered.apNova),
+              supportTxt(TOTEMS.healer.empowered.apNova, 's1'),
               f(TOTEMS.healer.empowered.novaRadius),
               nr(100 * TOTEMS.healer.empowered.boost),
             ])
@@ -551,8 +551,8 @@ defClass(1, {
       tl('skill.lasts_s_each_ally_in_radius', [
         rt(TOTEMS.stone.dur),
         f(TOTEMS.stone.radius),
-        f(TOTEMS.stone.shield + apAdd(TOTEMS.stone.apShield)),
-        apTxt(TOTEMS.stone.apShield),
+        f(TOTEMS.stone.shield + supportAdd(TOTEMS.stone.apShield, 's2')),
+        supportTxt(TOTEMS.stone.apShield, 's2'),
         totemTip(TOTEMS.stone) +
           furyTip(
             TOTEMS.stone,
@@ -568,6 +568,8 @@ defClass(1, {
   ],
 });
 defClass(1, { weaponName: 'levelup.shaman_mace' });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(1, { damageStyle: SHAMAN_DAMAGE });
 // Share of pl's basic damage on enemy orcs returned as mana; 0 for other classes.
 defDamage({ basicMana: (pl) => (pl.w === 1 ? TOTEMS.basic.manaFromDamage : 0) });
 // Extra sentence of the basic attack tooltip; returns the translated text.
@@ -656,7 +658,7 @@ defBuffs(9, (L, s, f1) => {
   if (P.inStone) {
     const t = P.inStone,
       c = t.c || nv(TOTEMS.stone, 2, t.ow || P),
-      rate = ((c.shield + apAdd(c.apShield, t.ow || P)) * TS) / (t.life_total || c.dur * TS);
+      rate = ((c.shield + supportAdd(c.apShield, 's2', t.ow || P)) * TS) / (t.life_total || c.dur * TS);
     L.push({
       id: 'ts',
       ic: '🪨',

@@ -50,3 +50,10 @@ const HAMMER = {
     breakMs: [0.20, 0.25, 0.30, 0.35, 0.40], breakMsDur: [1.3, 1.4, 1.5, 1.6, 1.7], breakStacks: 2 },
 };
 defBalance('HAMMER', HAMMER);
+const HAMMER_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD' },
+  s1: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('HAMMER_DAMAGE', HAMMER_DAMAGE);

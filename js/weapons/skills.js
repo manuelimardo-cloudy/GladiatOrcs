@@ -471,7 +471,7 @@ function druidAura(pl, dt) {
 // Total healing of one Rejuvenate cast by pl. Shared with the tooltip.
 const rejTotal = (pl) => {
   const balanceRow = nv(DRUID.rejuvenate, 1, pl);
-  return (balanceRow.heal + apAdd(balanceRow.apHeal, pl)) * skillDmgMult() * druidBonus(pl);
+  return (balanceRow.heal + supportAdd(balanceRow.apHeal, 's1', pl)) * skillDmgMult() * druidBonus(pl);
 };
 // A Rejuvenate pulse on a low-health target cuts the remaining Rejuvenate cooldown of its caster.
 function rejuvenatePulseCooldown(target, caster) {
@@ -532,7 +532,7 @@ function druidSkill(skillIndex) {
   if (skillIndex == 2) {
     const balanceRow = nv(STONESKIN, 2);
     const target = allyAim();
-    const shieldHp = (balanceRow.shield + apAdd(balanceRow.apShield)) * damageMult * sustainMult(target);
+    const shieldHp = (balanceRow.shield + supportAdd(balanceRow.apShield, 's2')) * damageMult * sustainMult(target);
     const duration = balanceRow.dur * TS;
     target.skin = {
       hp: shieldHp,
@@ -749,7 +749,7 @@ defClass(3, {
       tl('skill.rejuvenate'),
       tl('skill.aim_the_cursor_at_an_ally', [
         f(rejTotal(P)),
-        apTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P)),
+        supportTxt(DRUID.rejuvenate.apHeal * sk * druidBonus(P), 's1'),
         DRUID.rejuvenate.pulses,
         f(DRUID.rejuvenate.pulses / DRUID.rejuvenate.dur),
         f(DRUID.rejuvenate.dur),
@@ -761,8 +761,8 @@ defClass(3, {
       tl('skill.stoneskin'),
       tl('skill.stone_armor_on_the_ally_under', [
         rt(STONESKIN.dur),
-        f((STONESKIN.shield + apAdd(STONESKIN.apShield)) * sd),
-        apTxt(STONESKIN.apShield * sd),
+        f((STONESKIN.shield + supportAdd(STONESKIN.apShield, 's2')) * sd),
+        supportTxt(STONESKIN.apShield * sd, 's2'),
         rt(STONESKIN.warning),
         f(STONESKIN.r),
         nr(D(STONESKIN.damage, STONESKIN.ap) * sd),
@@ -783,8 +783,8 @@ defClass(3, {
     ]),
 });
 defClass(3, { weaponName: 'levelup.druid_staff' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(3, { basicAp: () => DRUID.basic.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(3, { damageStyle: DRUID_DAMAGE, basicAp: () => DRUID.basic.ap });
 
 // Aim preview: Entangling Roots is a ground circle; the others target an ally (self-cast when none is aimed).
 function druidAimSpec(skillIndex) {

@@ -72,6 +72,45 @@ const NPC_ABILITIES = {
   stampede: { damage: 468, distMin: 3, distMax: 12, charge: 0.4, vel: 5, len: 18, width: 3.2, cooldown: 8 },
 };
 
+balanceOwner = 'monsters';
+
+// ===== ARMOR AND MAGIC RESIST (players and enemies) =====
+//  perPoint = damage reduction per point (0.01 = 1 %). cap = highest reduction reachable.
+const RESISTANCE = {
+  perPoint: 0.01,
+  cap: 0.75,
+};
+defBalance('RESISTANCE', RESISTANCE);
+
+//  armor reduces AD (physical) damage, magicResist reduces AP (magic) damage. attack = type of its basic attack or shot.
+const MONSTER_DEFENSE = {
+  mob_goblin: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_skeleton_warrior: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_goblin_dart_thrower: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_archer: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_bomb: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_slime: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_spectre: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_scorpion: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_brute: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_dark_sorcerer: { armor: 0, magicResist: 0, attack: 'AD' },
+  mob_minotaur: { armor: 0, magicResist: 0, attack: 'AD' },
+};
+defBalance('MONSTER_DEFENSE', MONSTER_DEFENSE);
+
+//  Damage type of each enemy ability: AD or AP.
+const MONSTER_ABILITY_TYPES = {
+  sorcerer: 'AP',
+  shadowRay: 'AP',
+  slimeJump: 'AP',
+  bombExplosion: 'AP',
+  ghostTeleport: 'AP',
+  scorpionStinger: 'AP',
+  stampede: 'AP',
+};
+defBalance('MONSTER_ABILITY_TYPES', MONSTER_ABILITY_TYPES);
+balanceOwner = null;
+
 // ===== WAVES =====
 //  Each row is a wave: adding or removing rows changes how many waves the match has.
 //  mult  = points multiplier (1 = normal, 1.4 = peak, marked with ⚠)

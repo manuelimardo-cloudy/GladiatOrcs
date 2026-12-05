@@ -183,7 +183,7 @@ const mudExposureRadius = (charge, pl = P) =>
   nv(MUD.exposure, 0, pl).radius * (1 + (MUD.exposure.radiusMax - 1) * charge);
 function mudExposureDamage() {
   const levelRow = nv(MUD.exposure, 0);
-  return abilityDmg(levelRow.damage, levelRow.ap) * skillDmgMult();
+  return abilityDmg(levelRow.damage, levelRow.ap, 's0') * skillDmgMult();
 }
 // Charge goes from 0 (just pressed) to 1 (full).
 const mudChargeFraction = (pl) => (pl.chg && pl.chg.kind == 'mud_exposure' ? chargeK(pl) : 0);
@@ -297,7 +297,7 @@ const mudRollRadius = (hitWall) => MUD.charge.radius * (hitWall ? 1 + MUD.charge
 function mudRollDamage(hitWall) {
   const levelRow = nv(MUD.charge, 1);
   const damageRow = hitWall ? levelRow.wall : levelRow;
-  return (abilityDmg(damageRow.damage, damageRow.ap) + damageRow.perStack * (P.mudN | 0)) * skillDmgMult();
+  return (abilityDmg(damageRow.damage, damageRow.ap, 's1') + damageRow.perStack * (P.mudN | 0)) * skillDmgMult();
 }
 // Skill 2: starts rolling toward the cursor.
 function mudCharge() {
@@ -414,7 +414,7 @@ function mudCrash(hitWall) {
 const mudTideRange = () => MUD.tide.range;
 const mudTideDamage = () => {
   const levelRow = nv(MUD.tide, 2);
-  return (abilityDmg(levelRow.damage, levelRow.ap) + levelRow.perStack * (P.mudN | 0)) * skillDmgMult();
+  return (abilityDmg(levelRow.damage, levelRow.ap, 's2') + levelRow.perStack * (P.mudN | 0)) * skillDmgMult();
 };
 // Skill 3: starts channeling the cone.
 function mudTide() {
@@ -1698,8 +1698,8 @@ defClass(MUD_WEAPON, {
   ],
 });
 defClass(MUD_WEAPON, { basicTip: () => mudBasicText() }); // basic attack tooltip
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(MUD_WEAPON, { basicAp: () => MUD.basic.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(MUD_WEAPON, { damageStyle: MUD_DAMAGE, basicAp: () => MUD.basic.ap });
 defClass(MUD_WEAPON, { weaponName: 'levelup.mud_cultist' }); // i18n key of the class name
 
 // Aim preview: the path of the rolling Dirt Charge ball. Returns null for the other skills.

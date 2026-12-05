@@ -183,11 +183,11 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
     };
   return pl;
 }
-function hitPlayers(x, z, r, d) {
-  skelArea(x, z, r, d);
+function hitPlayers(x, z, r, d, damageType) {
+  skelArea(x, z, r, d, DAMAGE_COLORS[damageType]);
   for (const pl of PL) {
     if (!pl.down && Math.hypot(pl.p.x - x, pl.p.z - z) < r) {
-      withP(pl, () => hurtP(d, 'skill'));
+      withP(pl, () => hurtP(d, 'skill', damageType));
     }
   }
 }

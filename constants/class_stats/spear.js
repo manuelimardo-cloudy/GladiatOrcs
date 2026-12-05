@@ -49,3 +49,10 @@ const SPEAR = {
   charge: { dur: 10, ms: 0.15, msIn: 0.30, seek: 12, cone: 180, r: 5, stun: 1.26, damage: [111.9, 127.6, 143.8, 175.7, 191.4], ap: 2, spin: 0.45 },
 };
 defBalance('SPEAR', SPEAR, ['lunge', 'multi', 'charge']);
+const SPEAR_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AD', scaling: 'AD' },
+  s1: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('SPEAR_DAMAGE', SPEAR_DAMAGE);

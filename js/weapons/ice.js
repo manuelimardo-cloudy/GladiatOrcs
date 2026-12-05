@@ -636,8 +636,8 @@ defClass(10, {
 });
 defClass(10, { atkMul: () => ICE.ball.dm });
 defClass(10, { weaponName: 'levelup.ice_staff' });
-// Caster: the basic attack deals magic damage and scales with AP; returns its AP ratio.
-defClass(10, { basicAp: () => ICE.ball.ap });
+// Damage type and scaling of each source, and the AP ratio of the caster basic attack.
+defClass(10, { damageStyle: ICE_DAMAGE, basicAp: () => ICE.ball.ap });
 
 // Aim preview: the wave is a line that keeps firing, the blizzard is a ground circle. Returns null for the cube.
 function iceAimSpec(skillIndex) {

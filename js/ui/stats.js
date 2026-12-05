@@ -67,6 +67,11 @@ function deltaTag(d, p = 0, unit = '', lowerBetter = false) {
   const good = d > 0 !== lowerBetter;
   return ' <em class="' + (good ? 'dp' : 'dn') + '">(' + (d > 0 ? '+' : '-') + numFmt(Math.abs(d), p) + unit + ')</em>';
 }
+// Armor / magic resist description with the current reduction per point and its cap (both editable in balance).
+function resistDesc(key) {
+  const asPercent = (fraction) => String(+(100 * fraction).toFixed(2)).replace('.', I18N.dec);
+  return tl(key, [asPercent(RESISTANCE.perPoint), asPercent(RESISTANCE.cap)]);
+}
 // Row: [icon, name, tooltip description, value(stats, weapon), decimals, unit, lower is better (optional)]
 const STAT_ROWS = [
   [
@@ -77,10 +82,10 @@ const STAT_ROWS = [
     0, // decimals
     '', // unit
   ],
-  ['🛡️', tl('stats.armor'), tl('stats.armor_desc'), (s) => s.armor, 0, ''],
+  ['🛡️', tl('stats.armor'), () => resistDesc('stats.armor_desc'), (s) => s.armor, 0, ''],
   ['❤️', tl('stats.health_regen'), tl('stats.health_regen_desc'), (s) => s.hpTotal, 1, ''],
   ['✨', tl('stats.ability_power'), tl('stats.ability_power_desc'), (s) => s.ap, 0, ''],
-  ['🔮', tl('stats.magic_resist'), tl('stats.magic_resist_desc'), (s) => s.mr, 0, ''],
+  ['🔮', tl('stats.magic_resist'), () => resistDesc('stats.magic_resist_desc'), (s) => s.mr, 0, ''],
   ['💧', tl('stats.mana_regen'), tl('stats.mana_regen_desc'), (s) => s.mpTotal, 1, ''],
   [
     '🗡️', // icon
@@ -187,7 +192,7 @@ for (const bx of STAT_BOXES) {
         ' ' +
         n +
         '</b><br>' +
-        d +
+        (typeof d == 'function' ? d() : d) +
         '<br>' +
         tl('stats.current') +
         ' <b>' +

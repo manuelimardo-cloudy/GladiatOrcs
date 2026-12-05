@@ -50,3 +50,9 @@ const DAGGERS = {
   slash: { range: 7, width: 0.8, channel: 0.2, markDur: 5, expiredShare: 0.5, damage: [69.6, 87, 98.6, 110.2, 133.4], ap: 2 },
 };
 defBalance('DAGGERS', DAGGERS, ['blade', 'stealth', 'slash']);
+const DAGGERS_DAMAGE = {
+  b: { type: 'AD', scaling: 'AD', apRatio: 1 },
+  s0: { type: 'AP', scaling: 'AP' },
+  s2: { type: 'AD', scaling: 'AD' },
+};
+defBalance('DAGGERS_DAMAGE', DAGGERS_DAMAGE);

@@ -25,7 +25,7 @@ function guardSkill(skillIndex) {
   if (skillIndex == 2) {
     const balanceRow = nv(DSTANCE, 2);
     P.dstT = balanceRow.dur * TS;
-    P.dstH = balanceRow.regen + apAdd(balanceRow.apHeal);
+    P.dstH = balanceRow.regen + supportAdd(balanceRow.apHeal, 's2');
     ring(playerPos.x, playerPos.z, 2, 0xffd860);
     burst(playerPos, 0xffd860, 14);
     pop(playerPos, lk('float.defensive_stance'), '#ffd860');
@@ -821,8 +821,8 @@ defClass(5, {
         nr(stanceCut().melee * 100),
         nr(stanceCut().proj * 100),
         nr(stanceCut().skill * 100),
-        f(DSTANCE.regen + apAdd(DSTANCE.apHeal)),
-        apTxt(DSTANCE.apHeal),
+        f(DSTANCE.regen + supportAdd(DSTANCE.apHeal, 's2')),
+        supportTxt(DSTANCE.apHeal, 's2'),
         nr(DSTANCE.hitMana),
         f(DSTANCE.hitHeal),
         f(DSTANCE.hitRadius),
@@ -832,8 +832,8 @@ defClass(5, {
     ],
   ],
 });
-// Damaging skill slots that deal physical damage (armor) instead of magic.
-defClass(5, { physicalSkills: [true, false, false] });
+// Damage type (armor or magic resist) and scaling stat of each damage source.
+defClass(5, { damageStyle: GUARDIAN_DAMAGE });
 defClass(5, { weaponName: 'levelup.guardian_shield' });
 
 // Aim preview: the cone and dash of the shield bash. Returns null for the other skills.

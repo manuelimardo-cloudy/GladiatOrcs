@@ -4,6 +4,7 @@ export const EXPORT_FORMAT = 'gladiatorcs/class-stats';
 export const EXPORT_VERSION = 1;
 export const SKILL_LEVELS = 5; // must match CHARACTER.levelMaxAbility
 export const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert'];
+export const DAMAGE_KINDS = ['AD', 'AP'];
 
 // Columns of the `stats` array, in file order.
 export const STAT_COLUMNS = [
@@ -76,6 +77,27 @@ export function classData({ block, tables }) {
   return { data: structuredClone(data), levelledKeys };
 }
 
+// Runs the source of constants/mob_stats.js and returns the balance tables it registers (the `monsters` export entry).
+export function readMonsterSource(source) {
+  const tables = {};
+  const defBalance = (tableName, table, levelledKeys) => {
+    tables[tableName] = { table, levelledKeys };
+  };
+  new Function('defBalance', 'balanceOwner', source)(defBalance, null);
+  return { tables };
+}
+
+// Turns what readMonsterSource returns into the editable data of the monster tables.
+export function monsterData({ tables }) {
+  const tableValues = {};
+  const levelledKeys = {};
+  for (const [tableName, definition] of Object.entries(tables)) {
+    tableValues[tableName] = definition.table;
+    levelledKeys[tableName] = definition.levelledKeys || null;
+  }
+  return { data: structuredClone({ tables: tableValues }), levelledKeys };
+}
+
 // True when the array at `path` holds one value per skill level (and is therefore edited as a single field).
 function isLevelList(path, value, levelledKeys) {
   if (value.length !== SKILL_LEVELS || !value.every((item) => typeof item === 'number')) {
@@ -111,9 +133,12 @@ export function listFields(data, levelledKeys) {
     }
     fields.push({ path, value, isLevelled: false });
   };
-  visit(data.difficulty, ['difficulty']);
-  visit(data.stats, ['stats']);
-  data.abilities.forEach((ability, index) => {
+  // The monster entry has tables only.
+  if (data.abilities) {
+    visit(data.difficulty, ['difficulty']);
+    visit(data.stats, ['stats']);
+  }
+  (data.abilities || []).forEach((ability, index) => {
     for (const column of ABILITY_COLUMNS) {
       const value = ability[column];
       const isLevelled = Array.isArray(value);
@@ -150,6 +175,9 @@ export function isSameValue(first, second) {
 export function valueError(path, current, value) {
   if (path[0] === 'difficulty') {
     return DIFFICULTIES.includes(value) ? null : 'must be one of ' + DIFFICULTIES.join(', ');
+  }
+  if (DAMAGE_KINDS.includes(current)) {
+    return DAMAGE_KINDS.includes(value) ? null : 'must be one of ' + DAMAGE_KINDS.join(', ');
   }
   const isList = Array.isArray(value);
   if (isList !== Array.isArray(current) && !acceptsLevels(path)) {

@@ -41,9 +41,10 @@
 //   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
 //   onBasicHit(enemy)  a basic-attack hit (melee or ranged) of the acting player P landed on enemy
 //   holdLifesteal(pl, amount)  lifesteal pl just earned; return true to keep it and heal pl later
-//   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
-//   basicAp()      caster classes: AP ratio of the basic attack; the basic then deals magic damage from the class's own base
-//                  damage (AD column, without items) plus AP x this ratio. Omit it for weapon classes (basic = AD, physical)
+//   damageStyle    the <CLASS>_DAMAGE balance table: per damage source ('b', 's0'..'s2', 'p') its type ('AD' is reduced by
+//                  armor, 'AP' by magic resist), the stat it scales with and supportScaling (heals and shields); weapon
+//                  classes add apRatio to scaling entries
+//   basicAp()      caster classes: AP ratio of their basic attack when it scales with AP
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
@@ -85,25 +86,49 @@ function classBlocksKeyRepeat(w, skillIndex) {
   return Boolean(noRepeat && noRepeat(skillIndex));
 }
 
-// True when the basic attack of class w deals magic damage that scales with AP (the class registers basicAp).
-function classBasicIsMagic(w) {
-  return Boolean(classApi(w).basicAp);
+// Damage style entry of one source of class w; an empty object when the class declares none.
+function damageEntry(w, source) {
+  const style = classApi(w).damageStyle;
+  return (style && style[source]) || {};
 }
 
-// AP ratio of the basic attack of class w; 0 for weapon classes.
+// 'AD' or 'AP': which resistance reduces the damage of a source of class w (no source = basic attack).
+function damageTypeOf(w, source) {
+  return damageEntry(w, source || 'b').type || 'AP';
+}
+
+// 'AD' or 'AP': the stat the damage of a source of class w scales with.
+function damageScalingOf(w, source) {
+  return damageEntry(w, source).scaling || 'AP';
+}
+
+// 'AD' or 'AP': the stat the heals and shields of a source of class w scale with.
+function supportScalingOf(w, source) {
+  return damageEntry(w, source).supportScaling || 'AP';
+}
+
+// Damage type of the hit being applied by a player of class w: the forced type, else the one of the current source.
+function hitDamageType(w) {
+  return forcedDamageType || damageTypeOf(w, TSRC);
+}
+
+let forcedDamageType = null;
+
+// Runs applyDamage with its hits typed as damageType, for damage whose type differs from its telemetry source.
+function withDamageType(damageType, applyDamage) {
+  const previousType = forcedDamageType;
+  forcedDamageType = damageType;
+  try {
+    return applyDamage();
+  } finally {
+    forcedDamageType = previousType;
+  }
+}
+
+// AP ratio of the basic attack of caster class w; 0 for weapon classes.
 function classBasicApRatio(w) {
   const basicAp = classApi(w).basicAp;
   return basicAp ? basicAp() : 0;
-}
-
-// True when the damage tagged with source ('s0'..'s2', 'b', 'p'...) from a player of class w is physical (reduced by armor).
-// Basic hits are physical unless classBasicIsMagic (decided by the caller); here only skill slots declared in physicalSkills count.
-function classSourceIsPhysical(w, source) {
-  const physicalSkills = classApi(w).physicalSkills;
-  if (!physicalSkills || !/^s\d$/.test(source || '')) {
-    return false;
-  }
-  return Boolean(physicalSkills[Number(source[1])]);
 }
 
 // True when the skill button is greyed out for a class-specific reason.

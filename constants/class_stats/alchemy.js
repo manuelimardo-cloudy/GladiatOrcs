@@ -52,3 +52,11 @@ const ALC = {
     shield: [109.8, 134.2, 152.5, 164.7, 201.3], shieldAp: 0.183, ms: [0.10, 0.11, 0.12, 0.13, 0.14], msAp: 0.001 },
 };
 defBalance('ALC', ALC, ['heal', 'stun', 'war']);
+const ALCHEMY_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { supportScaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  s2: { supportScaling: 'AP' },
+  p: { type: 'AP', scaling: 'AP' },
+};
+defBalance('ALCHEMY_DAMAGE', ALCHEMY_DAMAGE);

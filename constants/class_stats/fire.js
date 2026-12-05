@@ -49,3 +49,10 @@ const FIRE = {
   feet: { ms: [0.4, 0.43, 0.46, 0.5, 0.56], drain: 0.0375, ramp: 0.01, max: 0.075, dur: [5, 5.4, 5.8, 6.2, 7], cd: [15, 13.8, 12.6, 11.4, 9.8], slowShare: 0.5 },
 };
 defBalance('FIRE', FIRE, ['big', 'feet']);
+const FIRE_DAMAGE = {
+  b: { type: 'AP', scaling: 'AP' },
+  s0: { type: 'AP', scaling: 'AP' },
+  s1: { type: 'AP', scaling: 'AP' },
+  p: { type: 'AP', scaling: 'AP' },
+};
+defBalance('FIRE_DAMAGE', FIRE_DAMAGE);
