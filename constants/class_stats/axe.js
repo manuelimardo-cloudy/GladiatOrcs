@@ -3,7 +3,7 @@ defClassBalance('axe', {
   kind: {},
   difficulty: 'easy',
   stats: ['Warrior Axe',
-    1.61, // hits per second
+    1.6, // hits per second
     130, // melee arc
     2.7, // range
     0, // extra move speed
