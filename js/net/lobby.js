@@ -2433,6 +2433,19 @@
     }
     launchMatch();
   };
+  // Host: a guest surrenders in a running FFA. They leave the match, wait in the room and the others keep playing.
+  window.surrenderToRoom = (slot) => {
+    const conn = NET.conns.get(slot);
+    const member = players.find((p) => p.slot == slot);
+    if (NET.role != 'host' || !NET.started || !conn || !member) {
+      return;
+    }
+    dropPlayer(slot);
+    member.wait = 1;
+    member.ready = false;
+    netSend(conn, { t: 'lobbyback' });
+    pubLobby();
+  };
   window.backToRoom = () => {
     if (NET.role != 'host') {
       return;

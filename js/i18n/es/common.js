@@ -513,6 +513,7 @@ Object.assign(I18N.dict.es,{
  "score.kick": "KICK",
  "score.vote_kick": "Votar expulsión",
  "vote.already_in_progress": "Ya hay una votación en curso",
+ "vote.confirm_surrender_lobby": "¿Rendirte y volver al lobby?",
  "vote.confirm_surrender": "¿Rendirte y volver al menú principal?",
  "vote.confirm_restart": "¿Reiniciar la partida?",
  "vote.back_to_lobby_passed": "Volviendo al lobby",

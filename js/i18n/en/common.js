@@ -513,6 +513,7 @@ Object.assign(I18N.dict.en,{
  "score.kick": "KICK",
  "score.vote_kick": "Vote kick",
  "vote.already_in_progress": "A vote is already in progress",
+ "vote.confirm_surrender_lobby": "Surrender and go back to the lobby?",
  "vote.confirm_surrender": "Surrender and go back to the main menu?",
  "vote.confirm_restart": "Restart the match?",
  "vote.back_to_lobby_passed": "Returning to the lobby",
