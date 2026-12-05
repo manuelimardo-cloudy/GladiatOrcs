@@ -18,6 +18,7 @@ const CLOT_VIEWS = new Map();
 const CLOT_HOP_SECONDS = 0.55; // seconds a clot hops out of the corpse
 const CLOT_BOUNCE_SECONDS = 0.28; // seconds of its landing bounce
 const CLOT_SCALE = 1.6; // clot mesh scale
+const MARK_STACKS_SHIFT = 128; // the snapshot state packs the speed stacks above the leap/channel code
 let lastClotId = 0;
 // Why a clot disappeared (the `how` argument of endBloodClot / wlkblobend).
 const CLOT_EXPIRED = 0;
@@ -82,6 +83,26 @@ function curseMax(target) {
   }
   return target.cu.reduce((highest, curse) => Math.max(highest, curse.n), 0);
 }
+// Curse stacks of this warlock active on living enemies that count towards its movement speed (capped).
+function warlockSpeedStacks(player) {
+  if (player.w !== classWire('warlock')) {
+    return 0;
+  }
+  // Guests don't simulate curses: the count arrives in the snapshot.
+  if (NET.role == 'guest') {
+    return Math.floor((player.wlkSt | 0) / MARK_STACKS_SHIFT);
+  }
+  let stacks = 0;
+  for (const target of E) {
+    const isGone = target.dead || (target.pvp && (target.pl.down || target.pl.gone));
+    if (!isGone) {
+      stacks += curseOf(target, player);
+    }
+  }
+  return Math.min(WARLOCK.markSpeed.maxStacks, stacks);
+}
+// Movement speed bonus (0.06 = +6%) the warlock gets from the given number of stacks.
+const warlockSpeedBonus = (stacks) => stacks * WARLOCK.markSpeed.perStack;
 // Progress (1..15) of a detonation being channelled on e, 0 if none (or if the channel was cancelled).
 function wlkDetK(target) {
   const detonation = target.det;
@@ -347,11 +368,26 @@ function dropBloodClot(originX, originZ) {
   const clotRow = WARLOCK.clot;
   const id = ++lastClotId;
   const angle = rnd(0, PI * 2);
-  const distance = rnd(1.4, 2.8);
-  const landX = originX + Math.cos(angle) * distance;
-  const landZ = originZ + Math.sin(angle) * distance;
-  BLOOD_CLOTS.push({ id, x: landX, z: landZ, t: clotRow.dur * TS, ow: P });
-  V_('wlkblob', id, landX, landZ, originX, originZ);
+  const distance = rnd(clotRow.scatterMin, clotRow.scatterMax);
+  const landing = clotLandingSpot(originX + Math.cos(angle) * distance, originZ + Math.sin(angle) * distance);
+  BLOOD_CLOTS.push({ id, x: landing.x, z: landing.z, t: clotRow.dur * TS, ow: P });
+  V_('wlkblob', id, landing.x, landing.z, originX, originZ);
+}
+// Moves a landing point (x, z) out of walls and obstacles and back inside the map; returns the corrected {x, z}.
+function clotLandingSpot(x, z) {
+  const spot = { x, z };
+  pushOut(nWL(spot.x, spot.z), spot, 0.45);
+  pushOut(nOB(spot.x, spot.z), spot, 0.45);
+  if (state == 'shop') {
+    return spot;
+  }
+  const limit = ARENA.on ? ARENA.R - PCR : AR - 1;
+  const distanceFromCenter = Math.hypot(spot.x, spot.z);
+  if (distanceFromCenter > limit) {
+    spot.x *= limit / distanceFromCenter;
+    spot.z *= limit / distanceFromCenter;
+  }
+  return spot;
 }
 // Removes clot number clotIndex; how is one of the CLOT_* end reasons.
 function endBloodClot(clotIndex, how) {
@@ -659,8 +695,12 @@ function warlockReset() {
 }
 
 // --- Visuals (host and guests) ---
-// What travels in the snapshot for each warlock: 100 while leaping, 1..99 channel progress, else 0.
+// What travels in the snapshot for each warlock: the speed stacks packed over the action code.
 function wlkStateOf(player) {
+  return warlockSpeedStacks(player) * MARK_STACKS_SHIFT + warlockActionCode(player);
+}
+// Action code: 100 while leaping, 1..99 channel progress, else 0.
+function warlockActionCode(player) {
   if (player.wj) {
     return 100;
   }
@@ -939,7 +979,7 @@ function warlockPlayerFx(player, dt) {
   }
   const position = player.p;
   const seconds = T / TS;
-  const snapshotState = NET.role == 'guest' ? player.wlkSt | 0 : wlkStateOf(player);
+  const snapshotState = NET.role == 'guest' ? (player.wlkSt | 0) % MARK_STACKS_SHIFT : warlockActionCode(player);
   const isAlive = !player.down && !player.gone;
   const isLeaping = isAlive && snapshotState == 100;
   const isChanneling = isAlive && snapshotState > 0 && snapshotState < 100;
@@ -962,6 +1002,7 @@ function warlockPlayerFx(player, dt) {
   if (!isAlive || stlHidden(player)) {
     return;
   }
+  bloodyFeetFx(player, dt);
   if (view.book && often(tattooHeat > 0.5 ? 24 : 7, dt)) {
     const bookAngle = player.g.rotation.y + 0.7;
     glow(
@@ -1007,6 +1048,38 @@ function warlockPlayerFx(player, dt) {
       });
     }
     spray(position.x, 1, position.z, BLOOD, 2, 4);
+  }
+}
+// Blood at the warlock's feet while its marks grant speed: footprints and drips, thicker with each stack.
+function bloodyFeetFx(player, dt) {
+  const stacks = warlockSpeedStacks(player);
+  if (!stacks) {
+    return;
+  }
+  const position = player.p;
+  const intensity = stacks / WARLOCK.markSpeed.maxStacks;
+  const facingAngle = player.g.rotation.y;
+  if (often(5 + 7 * intensity, dt)) {
+    const side = Math.random() < 0.5 ? -0.28 : 0.28;
+    const footX = position.x + Math.cos(facingAngle) * side;
+    const footZ = position.z - Math.sin(facingAngle) * side;
+    const printColor = Math.random() < 0.5 ? BLOOD : BLOOD_DARK;
+    decal('splat', footX, footZ, 0.32 + 0.4 * intensity, printColor, {
+      life: 0.9 + 0.9 * intensity,
+      alpha: 0.85,
+      from: 0.6,
+    });
+  }
+  if (often(8 + 30 * intensity, dt)) {
+    const angle = rnd(0, PI * 2);
+    const distance = rnd(0.2, 0.7);
+    const dripColor = Math.random() < 0.6 ? BLOOD : BLOOD_LIGHT;
+    glow(position.x + Math.cos(angle) * distance, 0.15, position.z + Math.sin(angle) * distance, dripColor, {
+      vy: rnd(0.5, 1.2 + intensity),
+      size: rnd(0.18, 0.28 + 0.2 * intensity),
+      life: rnd(0.3, 0.55),
+      alpha: 0.85,
+    });
   }
 }
 // How brightly the tattoos glow (0..1): leaping is full, channelling ramps up, a recent cast flashes, else a faint pulse.
@@ -1606,12 +1679,13 @@ function warlockCastsInChannel(skillIndex) {
   const isDetonating = !!P.chan && P.chan.k == 'deton';
   return isLeap && isDetonating;
 }
-// Speed hook: movement multiplier while channelling the detonation.
+// Speed hook: movement multiplier from the active marks and from channelling the detonation.
 function warlockSpeedFactor(player) {
+  const markFactor = 1 + warlockSpeedBonus(warlockSpeedStacks(player));
   if (player.chan && player.chan.k == 'deton') {
-    return nv(WARLOCK.detonate, 1).vel;
+    return markFactor * nv(WARLOCK.detonate, 1).vel;
   }
-  return 1;
+  return markFactor;
 }
 // Slow hook: speed factor from the blood trail, or null when the target isn't on one.
 function warlockTrailSlow(target) {
@@ -1745,6 +1819,8 @@ defClass(14, {
         apTxt(WARLOCK.curse.ap, 'p'),
         WARLOCK.curse.dur,
         WARLOCK.curse.max,
+        tipNum(nr(WARLOCK.markSpeed.perStack * 100)),
+        tipNum(WARLOCK.markSpeed.maxStacks),
       ]),
   },
 });
@@ -1763,6 +1839,22 @@ defBuffs(32, (L, s, f1) => {
       tip: tl('buff.feared_desc', [nr((1 - ((P.pvpE && P.pvpE.fearK) || WARLOCK.jump.fearVel)) * 100), s(P.fearT)]),
     });
   }
+});
+// Buff icon: movement speed from the active marks.
+defBuffs(32, (buffList) => {
+  const stacks = warlockSpeedStacks(P);
+  if (!stacks) {
+    return;
+  }
+  const bonus = nr(warlockSpeedBonus(stacks) * 100);
+  buffList.push({
+    id: 'blood_steps',
+    ic: '🩸',
+    n: tl('buff.blood_steps'),
+    v: '+' + bonus + '%',
+    c: '#ff4050',
+    tip: tl('buff.blood_steps_desc', [tipNum(bonus), stacks, WARLOCK.markSpeed.maxStacks]),
+  });
 });
 // Debuff icon: warlock curse stacks.
 defDebuff({

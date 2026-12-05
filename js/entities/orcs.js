@@ -92,7 +92,7 @@ function oskull(par, x, y, z, k, c = 0xe9b985, rot) {
 }
 
 // Classes that walk barefoot: the strapped boot is replaced by a bare foot with toes.
-const ORC_BAREFOOT = { priest: 1, mud: 1 };
+const ORC_BAREFOOT = { priest: 1, mud: 1, warlock: 1 };
 // Classes with only their own outfit: no arm wraps, chest strap, tooth necklace, belt or default loincloth.
 const ORC_NAKED = { mud: 1 };
 function orcLeg(p, SK, th, LE, BT, cls) {
