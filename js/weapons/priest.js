@@ -304,7 +304,8 @@ function priestShield(chargeProgress, givenTarget, empoweredBy) {
   const shieldRow = nv(PRIEST.shield, 1);
   const isValidTarget = givenTarget && !givenTarget.down && !givenTarget.gone;
   const target = isValidTarget ? givenTarget : allyAim();
-  const shieldValue = priestShieldVal(chargeProgress) + (empoweredBy ? priestEmpShieldBonus() : 0);
+  const castValue = priestShieldVal(chargeProgress) + (empoweredBy ? priestEmpShieldBonus() : 0);
+  const shieldValue = castValue * sustainMult(target);
   target.prSh = shieldValue;
   target.prShT = shieldRow.dur * TS;
   target.prShBy = P;

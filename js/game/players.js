@@ -196,12 +196,12 @@ function blockedAt(x, z, ox, oz, r, self) {
     const dn = (x - bx) ** 2 + (z - bz) ** 2;
     return dn < q * q && dn < (ox - bx) ** 2 + (oz - bz) ** 2;
   };
-  if (self && self.brPassT > 0) {
+  if (self && (self.brPassT > 0 || (self.g && classPhasing(self)))) {
     return null;
   }
   if (state == 'play') {
     for (const pl of PL) {
-      if (pl === self || pl.down || pl.inv > 0 || pl.brPassT > 0 || airborne(pl)) {
+      if (pl === self || pl.down || pl.inv > 0 || pl.brPassT > 0 || airborne(pl) || classPhasing(pl)) {
         continue;
       }
       if (chk(pl.p.x, pl.p.z, r + PCR - 0.02)) {

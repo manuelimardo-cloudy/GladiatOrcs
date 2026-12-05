@@ -3,7 +3,7 @@ function collide() {
   const L = [];
   if (state == 'play') {
     for (const pl of PL) {
-      if (!(pl.inv > 0) && !(pl.stl > 0) && !(pl.brPassT > 0) && !pl.down && !windBusy(pl) && !pl.mudRoll) {
+      if (!(pl.inv > 0) && !(pl.stl > 0) && !(pl.brPassT > 0) && !pl.down && !windBusy(pl) && !pl.mudRoll && !classPhasing(pl)) {
         L.push({ p: pl.p, r: PCR, m: pl.cube > 0 ? 1e6 : 1000 });
       }
     }
@@ -134,7 +134,9 @@ function updPlayer(dt) {
       tgt = P.dest;
     }
     const dch = !!P.chan && (P.chan.k == 'deton' || P.chan.k == 'drums');
-    if ((P.chan && !dch && !(P.chan.k == 'lunge' && P.chan.left <= 0)) || P.bash || P.wj || P.mudRoll || windBusy(P)) {
+    const isChannelRooted = P.chan && !dch && !(P.chan.k == 'lunge' && P.chan.left <= 0);
+    const isInForcedMove = P.bash || P.wj || P.mudRoll || windBusy(P) || classMoveLocked(P);
+    if (isChannelRooted || isInForcedMove) {
       tgt = null;
     }
     if (fe) {
@@ -272,7 +274,7 @@ function updPlayer(dt) {
   if (P.emb > 0) {
     tmRun('s2', null, () => spearEmberTick(dt, mov || !!(P.chan && P.chan.left > 0)));
   }
-  if (!airborne(P)) {
+  if (!airborne(P) && !classPhasing(P)) {
     solid(P.p, 0.5);
   }
   if (state != 'shop') {
@@ -284,7 +286,7 @@ function updPlayer(dt) {
   }
   anim(P.g, mov, poseSwing(P, Math.max(P.sw, P.rgSw || 0)), {
     ...orcCC(P),
-    ...classAnimFlags(P.w),
+    ...classAnimFlags(P),
     rev: rv,
     cast: P.cast,
     wind: lungeW(P),

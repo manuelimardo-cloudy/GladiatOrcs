@@ -10,15 +10,15 @@ defClassBalance('claws', {
     0, // extra attack speed
     2, // dash bars
     600, // health
-    450, // mana
+    200, // mana
     56, // health per level
-    28, // mana per level
+    10, // mana per level
     24, // AD per level
     80, // AD
     8.35, // health regen
-    6, // mana regen
+    10, // mana regen
     1.45, // health regen per level
-    1.3, // mana regen per level
+    2, // mana regen per level
     24, // armor
     20, // magic resist
     0, // ability power
@@ -28,22 +28,38 @@ defClassBalance('claws', {
   abilities: [
     ['Bloodthirst',
       [20, 18.4, 16.8, 15.2, 13], // cooldown
-      [157, 180, 205, 225, 260], // mana cost
+      [50, 50, 60, 60, 70], // mana cost
     ],
     ['Rip',
-      [6, 5.7, 5.4, 5.1, 4.8], // cooldown
-      [94, 110, 120, 135, 155], // mana cost
+      [5, 5, 4, 4, 2.5], // cooldown
+      [40, 60, 80, 100, 125], // mana cost
     ],
     ['Piercing Strike',
       [5, 4, 3.5, 3.2, 3], // cooldown
-      [103, 120, 125, 130, 140], // mana cost
+      [110, 120, 130, 140, 150], // mana cost
     ],
   ],
 });
 
 const CLAWS = {
-  sed: { dur: [13, 14, 15.1, 16.1, 18.2], steal: [0.25, 0.28, 0.32, 0.35, 0.41], apSteal: 0 },
-  rip: { strikes: 5, every: 0.2, damage: [70, 80, 90, 100, 110], ap: 1, arc: 100, range: 5 },
-  stab: { charge: 1.3, damageMin: [93.5, 105, 116, 132, 154], apMin: 0.2, damageMax: [220, 230, 240, 250, 280], apMax: 1, lenMin: 4, lenMax: 12, width: 0.5, velCharging: 0.4, slowDur: 2 },
+  sed: { dur: [12, 13, 14, 15, 16], steal: [0.2, 0.23, 0.26, 0.29, 0.32], apSteal: 0.001 },
+  rip: { strikes: 6, every: 0.16, damage: [60, 70, 80, 90, 100], ap: 0.25, arc: 110, range: 4.8 },
+  stab: {
+    charge: 1.3,
+    damageMin: [93.5, 105, 116, 132, 154],
+    apMin: 0.2,
+    damageMax: [220, 230, 240, 250, 280],
+    apMax: 1,
+    lenMin: 4,
+    lenMax: 12,
+    width: 0.5,
+    velCharging: 0.3,
+    slowDur: 3.5,
+    dashSpeed: 40,
+    fuse: 1.6,
+    burstShare: 0.5,
+    knockMin: 1,
+    knockMax: 1.6,
+  },
 };
 defBalance('CLAWS', CLAWS);

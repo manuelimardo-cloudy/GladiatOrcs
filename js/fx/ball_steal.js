@@ -16,6 +16,8 @@ const BALL_STEAL = {
 };
 // Returns a random value inside a [min, max] pair.
 const ballStealRnd = ([min, max]) => rnd(min, max);
+// Returns the seconds from the start of the effect until ball number ballIndex reaches its player.
+const ballStealArrival = (ballIndex) => BALL_STEAL.returnAt + ballIndex * BALL_STEAL.stagger + BALL_STEAL.flight;
 // Builds one ball sized within radiusRange at (x,z) with a random launch velocity, adds it to group and returns its state.
 function ballStealBall(group, x, z, ballIndex, colors, radiusRange) {
   const color = colors[ballIndex % colors.length];

@@ -89,13 +89,13 @@ const tmKill = () => {
     tmOf(TOWN || P).kills++;
   }
 };
-// Heals pl by h exactly like pl.hp=Math.min(pl.max,pl.hp+h), and credits what was really healed to giver's src.
-function tmHeal(pl, h, src, giver = pl) {
-  const n = Math.min(pl.max, pl.hp + h),
-    a = n - pl.hp;
-  pl.hp = n;
-  tmHealed(pl, a, src, giver);
-  return a;
+// Heals pl by amount (after sustainMult, capped at max health) and credits what was really healed to giver's src.
+function tmHeal(pl, amount, src, giver = pl) {
+  const newHealth = Math.min(pl.max, pl.hp + amount * sustainMult(pl));
+  const healed = newHealth - pl.hp;
+  pl.hp = newHealth;
+  tmHealed(pl, healed, src, giver);
+  return healed;
 }
 function tmHealed(pl, a, src, giver = pl) {
   if (!(a > 0)) {

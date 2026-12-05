@@ -592,6 +592,8 @@ const ME_N = [
     'stl',
     'stlH',
     'stlHr',
+    'mnT',
+    'mnR',
     'ambAtk',
     'ambSk',
     'mvB',
@@ -1360,7 +1362,7 @@ function gUpd(dt) {
         const ck = CASTK[((f >> 4) & 7) - 1];
         anim(pl.g, mov, poseSwing(pl, pl.sw), {
           ...orcCC(pl),
-          ...classAnimFlags(pl.w),
+          ...classAnimFlags(pl),
           rev: !!(f & 128) && !mov,
           dash: f & 2 ? 1 : 0,
           spin: f & 4 ? 1 : 0,

@@ -31,9 +31,9 @@ function rootSprouts(zone, radius, dur) {
   }
   return sprouts;
 }
-// Big roots that burst out of the ground over the whole radius, curling inward, then sink back.
-function rootEruption(x, z, radius) {
-  const life = 1.1;
+const ROOT_SINK_TIME = 0.35; // seconds the roots take to sink at the end of their life
+// Big roots that burst out of the ground over the whole radius, curling inward; they stand for life s, then sink back.
+function rootEruption(x, z, radius, life) {
   const rimCount = Math.round(radius * 4);
   const innerCount = Math.round(radius * 2.5);
   const eruption = new THREE.Group();
@@ -56,8 +56,8 @@ function rootEruption(x, z, radius) {
     eruption.add(model);
     spikes.push({ model, size, delay: (distance / radius) * 0.1 });
   }
-  vobj(eruption, life, (q) => {
-    const sink = Math.min(1, (life - q.t) / 0.35);
+  const effect = vobj(eruption, life, (q) => {
+    const sink = Math.max(0, Math.min(1, (life - q.t) / ROOT_SINK_TIME));
     for (const spike of spikes) {
       const progress = Math.max(0, Math.min(1, (q.t - spike.delay) / 0.2));
       const width = Math.max(0.001, spike.size * Math.min(1, progress * 2));
@@ -65,6 +65,7 @@ function rootEruption(x, z, radius) {
       spike.model.scale.set(width, height, width);
     }
   });
+  effect.isRootZone = true;
 }
 // Melee swing color, indexed by weapon.
 const SWINGC = [
@@ -637,14 +638,48 @@ const VX = {
       }
     });
   },
-  // Burst when the roots cast ends: shockwave, cracked ground, thorny roots erupting over radius r.
-  roots(x, z, r) {
+  // Rooting zone left behind for dur s: tinted ground with low roots already grown; red for arena rivals.
+  rootField(x, z, r, dur, own) {
+    const caster = PL[own];
+    const isFoe = !!(ARENA.on && caster && LP && caster !== LP && caster.team !== LP.team);
+    const zone = new THREE.Group();
+    const disc = flat(geo('Plane', 2, 2), tintMat(isFoe ? 0xc01818 : 0x2f7a24, TEX.glow), 0, 0.1, 0);
+    const edge = flat(geo('Plane', 2, 2), tintMat(isFoe ? 0xff8040 : 0xb0ff70, TEX.rune), 0, 0.13, 0);
+    disc.renderOrder = 1;
+    edge.renderOrder = 2;
+    disc.scale.set(r, r, 1);
+    edge.scale.set(r, r, 1);
+    zone.add(disc, edge);
+    zone.position.set(x, 0, z);
+    const sprouts = rootSprouts(zone, r, dur);
+    const effect = vobj(zone, dur, (q) => {
+      const fade = Math.max(0, Math.min(1, (dur - q.t) / 0.4));
+      disc.material.opacity = (isFoe ? 0.34 : 0.24) * fade;
+      edge.rotation.z = q.t * 0.6;
+      edge.material.opacity = (isFoe ? 0.85 : 0.6) * fade;
+      const sink = Math.max(0, Math.min(1, (dur - q.t) / ROOT_SINK_TIME));
+      for (const sprout of sprouts) {
+        sprout.model.scale.set(sprout.size, Math.max(0.001, sprout.size * sink), sprout.size);
+      }
+    });
+    effect.isRootZone = true;
+  },
+  // Expires every standing root zone effect at once (new round).
+  rootsClear() {
+    for (const effect of VOB) {
+      if (effect.isRootZone) {
+        effect.t = effect.life;
+      }
+    }
+  },
+  // Burst when the roots cast ends: shockwave, cracked ground, thorny roots erupting over radius r and standing dur s.
+  roots(x, z, r, dur) {
     decal('crack', x, z, r, 0x2a1a0a, { life: 2.2, alpha: 0.75 });
     decal('wave', x, z, r * 1.15, 0xb0ff70, { from: 0.1, life: 0.5, alpha: 1 });
     decal('wave', x, z, r, 0xffffff, { from: 0.05, life: 0.3, alpha: 0.8 });
     decal('rune', x, z, r, 0x58c040, { life: 0.9, spin: 2, from: 0.6 });
     glow(x, 0.6, z, 0xb0ff70, { size: r * 1.8, life: 0.25, grow: 0.5, alpha: 0.8 });
-    rootEruption(x, z, r);
+    rootEruption(x, z, r, dur);
     puff(x, z, r, 0x6a4a2a, Math.round(r * 14));
     spray(x, 0.3, z, 0x8a5a2a, Math.round(r * 8), r * 3, { lo: 0.5, hi: 1.5, life: 0.5, w: 0.12 });
     spray(x, 0.8, z, 0x90e060, Math.round(r * 8), r * 2.5, { lo: 0.3, hi: 1.2, life: 0.55 });
@@ -1191,6 +1226,7 @@ const FXB = {
   rhp: 1024, // health regen potion
   rmp: 2048, // mana regen potion
   unt: 4096, // untargetable
+  cmk: 1 << 14, // claws bleeding mark on this player
   dmk: 1 << 13, // daggers blink mark on this player
   chrg: 32768, // mana amulet charged
   boots: 65536, // move-speed boots
@@ -1244,6 +1280,7 @@ function buffBits(pl) {
   on('stl', pl.stl > 0);
   on('mal', pl.pvpE && pl.pvpE.mal);
   on('dmk', isDagMarked(pl));
+  on('cmk', pl.pvpE && pl.pvpE.clawMark);
   return b;
 }
 // Enemy status bit mask, read by the status effects below and by class code (e.g. >>10 curse, >>20 alchemy
@@ -1266,6 +1303,7 @@ const enemyBits = (e) =>
   (alcLvl(e) << 20) | // alchemy level, bits 20-23
   (e.slowBd > 0 ? 4 : 0) | // slowed (bard)
   (e.vulT > 0 ? BARD_VUL_BIT : 0) | // bard vulnerable
+  (e.clawMark ? CLAW_MARK_BIT : 0) | // claws bleeding mark
   (e.prSlow > 0 ? 4 : 0) | // slowed (priest)
   (e.mudSlow > 0 ? 4 : 0) | // slowed (mud)
   ((e.pvp ? e._sil : e.sil) > 0 ? PR_SIL_BIT : 0) | // silenced

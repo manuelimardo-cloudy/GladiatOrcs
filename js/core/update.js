@@ -377,9 +377,9 @@ function totemsTick(dt) {
             tmHeal(pl, (healTotemRate(t.c, em, pl) * dt) / TS, 's1', P);
             pl.inHeal = t;
           } else if (t.k == 2) {
-            const a = ((t.c.shield + apAdd(t.c.apShield)) * arHeal() * dt) / t.life_total;
-            pl.sh += a;
-            tmShield(P, a, 's2');
+            const shieldGain = (((t.c.shield + apAdd(t.c.apShield)) * arHeal() * dt) / t.life_total) * sustainMult(pl);
+            pl.sh += shieldGain;
+            tmShield(P, shieldGain, 's2');
             pl.inStone = t;
           }
         }
@@ -464,15 +464,7 @@ function blindMove(e, dt) {
     mx = k ? mx * k : (-dz / d) * e.bs;
     mz = k ? mz * k : (dx / d) * e.bs;
   }
-  const sf =
-    (e.slow > 0 ? CHARACTER.slowLight : 1) *
-    (e.chill > 0 ? ICE.chill.slow : 1) *
-    iceStk(e) *
-    alcStk(e) *
-    (e.slowBd > 0 ? e.slowBdk : 1) *
-    (e.prSlow > 0 ? e.prSlowK : 1) *
-    (e.mudSlow > 0 ? e.mudSlowK : 1) *
-    0.7;
+  const sf = moveSlow(e) * 0.7;
   e.g.rotation.y = Math.atan2(mx, mz);
   const a = avoid(e, ep, e.cr, mx, mz, e.bs, d, o),
     u = steer(e, a.x, a.z);

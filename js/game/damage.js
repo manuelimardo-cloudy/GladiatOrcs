@@ -109,7 +109,7 @@ function hurt(e, d, isDot = false, canCrit = true) {
     V_('crit', e.g.position.x, e.g.position.z);
   }
   if (P.ls > 0 && !e.t.crate) {
-    tmHeal(P, d * (P.lsr || 0), 's0');
+    lifestealHeal(P, d * (P.lsr || 0));
   }
   if (vampOf(P) > 0 && !e.t.crate && !P.down) {
     tmHeal(P, d * vampOf(P), 'p');

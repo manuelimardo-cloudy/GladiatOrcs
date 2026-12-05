@@ -193,12 +193,13 @@ function potionBreak(potion) {
       pl.warT = potion.d * TS;
       pl.warD = pl.warT;
       pl.warL = potion.lv;
-      pl.potSh = shieldPoints;
+      const receivedShield = shieldPoints * sustainMult(pl);
+      pl.potSh = receivedShield;
       pl.potMs = speedBonus;
-      tmShield(P, shieldPoints, 's2');
+      tmShield(P, receivedShield, 's2');
       V_('potcast', PL.indexOf(pl));
       burst(pl.p, 0xff5040, 12);
-      pop(pl.p, lk('fx.war_potion_shield', [Math.round(shieldPoints)]), '#ff7a60');
+      pop(pl.p, lk('fx.war_potion_shield', [Math.round(receivedShield)]), '#ff7a60');
     }
   }
 }
@@ -232,7 +233,8 @@ function alcTick(dt) {
           if (pl.down || !ally(pl, cloud.ow) || Math.hypot(pl.p.x - cloud.x, pl.p.z - cloud.z) > cloud.r + PCR) {
             continue;
           }
-          const healAmount = Math.min((pl.max * cloud.pct + cloud.flat) * arHeal(), pl.max - pl.hp);
+          const cloudHeal = (pl.max * cloud.pct + cloud.flat) * arHeal() * sustainMult(pl);
+          const healAmount = Math.min(cloudHeal, pl.max - pl.hp);
           if (healAmount > 0) {
             pl.hp += healAmount;
             tmHealed(pl, healAmount, 's0', cloud.ow);

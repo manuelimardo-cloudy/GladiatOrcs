@@ -10,6 +10,19 @@ const STATUS = [];
 function defStatus(s) {
   STATUS.push(s);
 }
+// Multipliers on the healing and new shields a player receives; classes register theirs with defSustain.
+const SUSTAIN_MODS = [];
+function defSustain(mod) {
+  SUSTAIN_MODS.push(mod);
+}
+// Total multiplier on the healing and shields player pl receives right now.
+function sustainMult(pl) {
+  let total = 1;
+  for (const mod of SUSTAIN_MODS) {
+    total *= mod(pl);
+  }
+  return total;
+}
 // Field defaults of every status, for a fresh arena proxy.
 function statusDefaults() {
   const o = {};

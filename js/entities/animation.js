@@ -1,5 +1,70 @@
 // Character animation. Arm poses give the forearm/hand direction (aLx, wpx), which keeps weapons aimed;
 // the elbow bend (eL, eR; <0 = forward) is taken out of the shoulder; knees (kL, kR; >0 = back) bend the shins.
+const POUNCE_HEIGHT = 1.15; // peak height of the leap pose
+// Key poses of the leap.
+const POUNCE_TAKEOFF = {
+  lean: 0.45, // torso pitch toward the heading
+  armX: 0.95, // arm swing (<0 = ahead)
+  armZ: 0.5, // arm spread
+  elbow: -0.65, // elbow bend
+  legL: -0.55, // left leg (>0 = trailing)
+  legR: 0.25, // right leg
+  kneeL: 1.15, // left knee
+  kneeR: 1.05, // right knee
+  twist: 0, // torso turn
+  bob: -0.18, // hip offset
+};
+const POUNCE_FLIGHT = {
+  lean: 1.05, // torso pitch toward the heading
+  armX: -2.6, // arm swing (<0 = ahead)
+  armZ: 0.32, // arm spread
+  elbow: -0.12, // elbow bend
+  legL: 1.2, // left leg (>0 = trailing)
+  legR: 0.7, // right leg
+  kneeL: 0.25, // left knee
+  kneeR: 0.85, // right knee
+  twist: 0.18, // torso turn
+  bob: 0, // hip offset
+};
+const POUNCE_LANDING = {
+  lean: 0.3, // torso pitch toward the heading
+  armX: 0.6, // arm swing (<0 = ahead)
+  armZ: 0.95, // arm spread
+  elbow: -0.2, // elbow bend
+  legL: -0.5, // left leg (>0 = trailing)
+  legR: 0.3, // right leg
+  kneeL: 1.1, // left knee
+  kneeR: 1.05, // right knee
+  twist: -0.22, // torso turn
+  bob: -0.06, // hip offset
+};
+// Returns the pose between two key poses; amount 0..1 is clamped and eased.
+function mixPose(from, to, amount) {
+  const clamped = Math.max(0, Math.min(1, amount));
+  const eased = clamped * clamped * (3 - 2 * clamped);
+  const pose = {};
+  for (const key in from) {
+    pose[key] = from[key] + (to[key] - from[key]) * eased;
+  }
+  return pose;
+}
+// Pose of the leap at progress (0..1), touching the ground at fraction touch; standing is the pose it recovers into.
+function leapPose(progress, touch, standing) {
+  const takeoffEnd = touch * 0.22;
+  const slashStart = touch * 0.72;
+  const slashEnd = touch + (1 - touch) * 0.25;
+  const recoveryStart = touch + (1 - touch) * 0.55;
+  if (progress < takeoffEnd) {
+    return mixPose(POUNCE_TAKEOFF, POUNCE_FLIGHT, progress / takeoffEnd);
+  }
+  if (progress < slashStart) {
+    return POUNCE_FLIGHT;
+  }
+  if (progress < slashEnd) {
+    return mixPose(POUNCE_FLIGHT, POUNCE_LANDING, (progress - slashStart) / (slashEnd - slashStart));
+  }
+  return mixPose(POUNCE_LANDING, standing, (progress - recoveryStart) / (1 - recoveryStart));
+}
 function anim(g, mov, sw, o) {
   const u = g.userData,
     ph = T * 12,
@@ -107,6 +172,43 @@ function anim(g, mov, sw, o) {
       kL = kR = 0.05 + 0.35 * q;
     }
   }
+  let hdR = null; // head rotation override
+  // Leap (o.pounce = progress 0..1, o.pounceTouch = fraction spent airborne): dive toward the heading, then land.
+  let leapHeight = 0;
+  const isLeaping = !!o && o.pounce > 0;
+  const isRecoverySwing = isLeaping && o.pounce >= o.pounceTouch && sw > 0;
+  if (isLeaping && !isRecoverySwing) {
+    const standing = {
+      lean, // torso pitch
+      armX: aLx, // arm swing
+      armZ: -aLz, // arm spread
+      elbow: eL, // elbow bend
+      legL: u.lL.rotation.x, // left leg
+      legR: u.lR.rotation.x, // right leg
+      kneeL: kL, // left knee
+      kneeR: kR, // right knee
+      twist, // torso turn
+      bob, // hip offset
+    };
+    const pose = leapPose(Math.min(1, o.pounce), o.pounceTouch, standing);
+    lean = pose.lean;
+    aLx = wpx = pose.armX;
+    aLz = -pose.armZ;
+    wpz = pose.armZ;
+    eL = eR = pose.elbow;
+    u.lL.rotation.x = pose.legL;
+    u.lR.rotation.x = pose.legR;
+    kL = pose.kneeL;
+    kR = pose.kneeR;
+    twist = pose.twist;
+    bob = pose.bob;
+    sway = 0;
+    // The head stays up, looking where the leap goes.
+    hdR = [-lean * 0.72 - (u.hunch || 0) * 0.9, -twist * 0.5, 0];
+    if (o.pounce < o.pounceTouch) {
+      leapHeight = Math.sin((o.pounce / o.pounceTouch) * PI) * POUNCE_HEIGHT;
+    }
+  }
   // Reviving an ally: crouch over them, arms reaching down with a slow pulse.
   if (o && o.rev && !(sw > 0) && !o.cast) {
     const q = Math.sin(T * 6) * 0.08;
@@ -180,7 +282,6 @@ function anim(g, mov, sw, o) {
     kR = 0.2 + Math.max(0, -Math.sin(a)) * 0.35;
   }
   // Stunned orc: dozes off standing (slumped torso, head to one side, limp arms, soft knees, slow breathing).
-  let hdR = null;
   if (o && o.zz) {
     const br = Math.sin(T * 2.2),
       hn = u.hunch || 0;
@@ -264,9 +365,9 @@ function anim(g, mov, sw, o) {
   // Bent knees shorten the legs: lower hips and torso together so the planted foot stays on the ground.
   const sink = u.sL ? Math.min(0.36 * (1 - Math.cos(Math.min(kL, kR))), 0.2) : 0;
   if (u.sL) {
-    u.lL.position.y = u.lR.position.y = 0.72 - sink;
+    u.lL.position.y = u.lR.position.y = 0.72 - sink + leapHeight;
   }
-  u.up.position.y = 0.75 + bob - sink;
+  u.up.position.y = 0.75 + bob - sink + leapHeight;
   const hn = u.hunch || 0;
   u.up.rotation.set(lean + hn, twist, sway);
   if (hdR) {

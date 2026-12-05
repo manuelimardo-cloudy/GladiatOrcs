@@ -169,14 +169,12 @@ function pvpCredit(A, Vt, dealt) {
   A.dd = (A.dd || 0) + dealt;
   tmDmg(dealt);
   if (!A.down) {
-    for (const [k, s] of [
-      // [heal share, telemetry source tag]
-      [A.ls > 0 ? A.lsr || 0 : 0, 's0'], // lifesteal
-      [vampOf(A), 'p'], // class vampirism
-    ]) {
-      if (k > 0) {
-        tmHeal(A, dealt * k, s);
-      }
+    if (A.ls > 0 && A.lsr > 0) {
+      lifestealHeal(A, dealt * A.lsr);
+    }
+    const vampirism = vampOf(A);
+    if (vampirism > 0) {
+      tmHeal(A, dealt * vampirism, 'p');
     }
   }
   if (Vt.down) {

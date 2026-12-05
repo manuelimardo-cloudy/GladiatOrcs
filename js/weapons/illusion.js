@@ -230,10 +230,11 @@ function soulShield(cloneRow) {
     if (player.down || player.gone || isOutOfReach) {
       continue;
     }
-    player.soul = { hp: shieldHp, max: shieldHp, t: duration, dur: duration };
-    tmShield(P, shieldHp, 's0');
+    const receivedShield = shieldHp * sustainMult(player);
+    player.soul = { hp: receivedShield, max: receivedShield, t: duration, dur: duration };
+    tmShield(P, receivedShield, 's0');
     shieldedIndexes.push(PL.indexOf(player));
-    pop(player.p, lk('float.plus_shield', [Math.round(shieldHp)]), '#d8a0ff');
+    pop(player.p, lk('float.plus_shield', [Math.round(receivedShield)]), '#d8a0ff');
   }
   V_('soulcast', pid(), novaRadius, shieldedIndexes);
 }

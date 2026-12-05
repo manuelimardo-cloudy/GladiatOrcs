@@ -159,7 +159,7 @@ function necroMarkFx() {
 function necroSkill(skillIndex) {
   const position = P.p;
   if (skillIndex == 0) {
-    const shieldHp = boneAmount(P.hp < P.max * nv(NECRO.shield, 0).low);
+    const shieldHp = boneAmount(P.hp < P.max * nv(NECRO.shield, 0).low) * sustainMult(P);
     P.bone = nv(NECRO.shield, 0).dur * TS;
     P.boneSh = shieldHp;
     tmShield(P, shieldHp, 's0');

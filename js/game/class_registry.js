@@ -35,9 +35,12 @@
 //   castInChannel(i)  skill i can be cast while P is channeling, without cancelling the channel
 //   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
+//   moveLocked(pl) true while pl cannot steer; phasing(pl): true while pl goes through walls, pillars and units
+//   animState(pl)  extra figure animation flags that change over time, merged over anim
 //   attack()       the basic attack (omit for the plain arc swing); attackCost(): mana per attack; atkInterval(): cooldown multiplier
 //   onSwing()      extra effect of the plain arc swing; swingSfx: its SFX name; onSwingHit(): that swing hit an enemy
 //   onBasicHit(enemy)  a basic-attack hit (melee or ranged) of the acting player P landed on enemy
+//   holdLifesteal(pl, amount)  lifesteal pl just earned; return true to keep it and heal pl later
 //   physicalSkills[3]  true per skill slot whose damage is physical (armor) instead of magic (magic resist); default magic
 //   onDash()       clean-up when the player dashes; swingVel: move multiplier while swinging (default CHARACTER.velOnAttack)
 // Figure hooks:
@@ -115,8 +118,22 @@ function classAlternateTip(w, skillIndex) {
 }
 
 // Flags the class adds to the figure animation ({dual, bow, shield}); an empty object when it has none.
-function classAnimFlags(w) {
-  return classApi(w).anim || {};
+function classAnimFlags(player) {
+  const api = classApi(player.w);
+  const state = api.animState ? api.animState(player) : null;
+  return { ...api.anim, ...state };
+}
+
+// True while the class keeps player from steering.
+function classMoveLocked(player) {
+  const moveLocked = classApi(player.w).moveLocked;
+  return Boolean(moveLocked && moveLocked(player));
+}
+
+// True while player goes through walls, pillars and units.
+function classPhasing(player) {
+  const phasing = classApi(player.w).phasing;
+  return Boolean(phasing && phasing(player));
 }
 
 // True when the class's figure is the shaman model (affects the gear built for it).
@@ -149,6 +166,14 @@ function classStatAttackMult(w, stats) {
 function classBotSkipsSkill(bot, skillIndex, target) {
   const botSkip = classApi(bot.w).botSkip;
   return Boolean(botSkip && botSkip(bot, skillIndex, target));
+}
+// Applies lifesteal earned by player pl: heals now unless the class holds it back to deliver it later.
+function lifestealHeal(pl, amount) {
+  const holdLifesteal = classApi(pl.w).holdLifesteal;
+  if (holdLifesteal && holdLifesteal(pl, amount)) {
+    return;
+  }
+  tmHeal(pl, amount, 's0');
 }
 const CLASS_HOOKS = {
   end: [],

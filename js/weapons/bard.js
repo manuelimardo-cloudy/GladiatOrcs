@@ -362,10 +362,11 @@ function bardHealSong() {
   SFX.bardheal();
   for (const pl of bardAllies(x, z, healRow.radius)) {
     if (pl.hp < pl.max * healRow.shieldBelow) {
-      pl.brSh = Math.max(pl.brSh || 0, shieldAmount);
+      const receivedShield = shieldAmount * sustainMult(pl);
+      pl.brSh = Math.max(pl.brSh || 0, receivedShield);
       pl.brShT = healRow.shieldDur * TS;
       pl.brShBy = P;
-      tmShield(P, shieldAmount, 's0');
+      tmShield(P, receivedShield, 's0');
       pop(pl.p, lk('float.song_shield'), '#ffe88a');
     }
     bardStack();
@@ -807,7 +808,7 @@ function bardPlayerTick(dt) {
       const healPerFrame = (P.brPS * bardStackRegen() * dt) / TS;
       // Credited without healing numbers, like any passive regeneration.
       for (const pl of bardAllies(P.p.x, P.p.z, BARD.passive.radius)) {
-        const healed = Math.min(pl.max, pl.hp + healPerFrame) - pl.hp;
+        const healed = Math.min(pl.max, pl.hp + healPerFrame * sustainMult(pl)) - pl.hp;
         if (healed > 0) {
           pl.hp += healed;
           tmOf(P).heal.p += healed;

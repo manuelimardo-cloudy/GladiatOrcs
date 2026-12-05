@@ -98,7 +98,7 @@ function mudSkill(skillIndex) {
 // Shields stack their points only: every cast is its own layer with its own duration. Returns the new layer.
 function mudShield(source) {
   mudShieldSync(P);
-  const points = mudShieldVal();
+  const points = mudShieldVal() * sustainMult(P);
   const duration = mudShieldDur() * TS;
   const layer = { v: points, t: duration, d: duration };
   tmShield(P, points, source);
@@ -204,7 +204,7 @@ function mudChargeTick(charge, step) {
   const table = MUD.exposure;
   const maxCharge = charge.mx;
   mudShieldSync(P);
-  const grow = (charge.base * (table.shieldMax - 1) * step) / maxCharge;
+  const grow = ((charge.base * (table.shieldMax - 1) * step) / maxCharge) * sustainMult(P);
   charge.l.v += grow;
   P.mudSh += grow;
   tmShield(P, grow, 's0');
@@ -232,12 +232,13 @@ function mudSteal(charge, pl) {
     shield.scale(pl, keepFraction);
   }
   const stolen = shieldBefore - shieldOf(pl);
+  const gained = stolen * sustainMult(P);
   charge.robbed.add(pl);
-  charge.l.v += stolen;
-  P.mudSh += stolen;
-  tmShield(P, stolen, 's0');
+  charge.l.v += gained;
+  P.mudSh += gained;
+  tmShield(P, gained, 's0');
   pop(pl.p, '-' + nr(stolen) + ' 🛡', '#d8a870');
-  pop(P.p, '+' + nr(stolen) + ' 🛡', '#d8a870');
+  pop(P.p, '+' + nr(gained) + ' 🛡', '#d8a870');
   V_('mudsteal', pid(pl), pid());
 }
 // Explosion, puddle, and its shield layer now lasts longer the longer it was charged.

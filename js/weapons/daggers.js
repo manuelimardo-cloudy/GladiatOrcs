@@ -23,10 +23,26 @@ function stealthHealOn() {
   P.stlH = healDuration;
   P.stlHr = ((P.max - P.hp) * stealthHealPct() * arHeal()) / healDuration;
 }
-// Enters stealth: starts the heal-over-time and clears any armed ambush bonuses.
+// Restores a share of the missing mana over time; the total is fixed on trigger and a new trigger replaces it.
+function manaBackOn() {
+  const duration = DAGGERS.manaBack.dur * TS;
+  P.mnT = duration;
+  P.mnR = ((P.mmp - P.mp) * DAGGERS.manaBack.missing) / duration;
+}
+// Ticks the mana recovery of the current player. Takes the frame time.
+function manaBackTick(dt) {
+  if (!(P.mnT > 0)) {
+    return;
+  }
+  const activeTime = Math.min(dt, P.mnT);
+  P.mnT -= dt;
+  P.mp = Math.min(P.mmp, P.mp + P.mnR * activeTime);
+}
+// Enters stealth: starts the heal and mana recovery and clears any armed ambush bonuses.
 function stealthOn() {
   const { x, z } = P.p;
   stealthHealOn();
+  manaBackOn();
   P.stl = nv(DAGGERS.stealth, 1).dur * TS;
   P.ambAtk = 0;
   P.ambSk = 0;
@@ -56,19 +72,22 @@ function dagEnd(pl) {
   pl.stl = 0;
   pl.stlH = 0;
   pl.stlHr = 0;
+  pl.mnT = 0;
+  pl.mnR = 0;
   pl.ambAtk = 0;
   pl.ambSk = 0;
   pl.mvB = 0;
   pl.noStl = 0;
   dagMarkClear(pl);
 }
-// Per player, from updPlayer: ticks the stealth heal, blade speed bonus, stealth lockout, stealth and blink mark.
+// Per player, from updPlayer: ticks the stealth heal, mana recovery, blade speed bonus, stealth lockout, stealth and blink mark.
 function dagTick(dt) {
   if (P.stlH > 0) {
     const healTime = Math.min(dt, P.stlH);
     P.stlH -= dt;
     tmHeal(P, P.stlHr * healTime, 's1');
   }
+  manaBackTick(dt);
   if (P.mvB > 0) {
     P.mvB -= dt;
   }
@@ -370,10 +389,11 @@ function malTick(e, dt) {
     e.mal = null;
   }
 }
-// A blade reached enemy e: grants the owner's speed bonus, marks it and interrupts rival casts.
+// A blade reached enemy e: grants the owner's speed bonus and mana recovery, marks it and interrupts rival casts.
 function knifeHit(knife, e) {
   const { x, z } = e.g.position;
   P.mvB = knife.c.dur * TS;
+  manaBackOn();
   V_('malhit', x, z);
   SFX.knifehit();
   if (!e.t.crate) {
@@ -871,6 +891,8 @@ defClass(12, {
         DAGGERS.blade.ap ? tl('skill.damage', [nr(apAdd(DAGGERS.blade.ap) * sk), apTxt(DAGGERS.blade.ap * sk)]) : '',
         DAGGERS.blade.pulses,
         rt(DAGGERS.blade.damageDur),
+        nr(DAGGERS.manaBack.missing * 100),
+        rt(DAGGERS.manaBack.dur),
       ]),
     ],
     [
@@ -884,6 +906,8 @@ defClass(12, {
         f(100 * stealthHealPct()),
         apPt(DAGGERS.stealth.apHeal),
         rt(DAGGERS.stealth.healDur),
+        nr(DAGGERS.manaBack.missing * 100),
+        rt(DAGGERS.manaBack.dur),
       ]),
     ],
     [
@@ -968,6 +992,19 @@ defBuffs(27, (L, s, f1) => {
       T: nv(DAGGERS.stealth, 1).healDur * TS,
       c: '#4cd964',
       tip: tl('buff.stealth_recovery', [healPerSecond, dec(P.stlHr * P.stlH), s(P.stlH)]),
+    });
+  }
+  if (P.mnT > 0) {
+    const manaPerSecond = dec(P.mnR * TS);
+    L.push({
+      id: 'dagmn',
+      ic: '💧',
+      n: tl('buff.mana_recovery_name'),
+      v: '+' + manaPerSecond + '/s',
+      t: P.mnT,
+      T: DAGGERS.manaBack.dur * TS,
+      c: '#7fb0ff',
+      tip: tl('buff.mana_recovery', [manaPerSecond, dec(P.mnR * P.mnT), s(P.mnT)]),
     });
   }
   if (P.ambAtk || P.ambSk) {

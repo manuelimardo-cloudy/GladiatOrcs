@@ -229,7 +229,7 @@ function rejTick(dt) {
       heal.n--;
       heal.t += heal.iv;
       rejuvenatePulseCooldown(P, heal.ow);
-      const healed = Math.min(heal.per * arHeal(), P.max - P.hp);
+      const healed = Math.min(heal.per * arHeal() * sustainMult(P), P.max - P.hp);
       P.hp += healed;
       tmHealed(P, healed, 's1', heal.ow);
     }
