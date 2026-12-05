@@ -15,7 +15,14 @@ function showMsg(h, ms, big) {
 }
 let pops = 0;
 const popV = V();
-function pop(p, t, c, k) {
+// Index of the concealed player whose own position vector is p, or -1.
+const concealedAt = (p) => PL.findIndex((pl) => pl.p === p && isConcealed(pl));
+// Floating text over p. concealedOwner (see concealedAt) hides it from that player's enemies.
+function pop(p, t, c, k, concealedOwner = concealedAt(p)) {
+  const owner = PL[concealedOwner];
+  if (owner && !ally(owner, viewPl())) {
+    return;
+  }
   if (pops >= (LOWFX ? 16 : 40)) {
     return;
   }
@@ -47,7 +54,9 @@ function popHeal(p, n) {
   pop(
     popAt,
     '+' + String(n < 9.95 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)).replace('.', I18N.dec),
-    HEAL_COL
+    HEAL_COL,
+    '',
+    concealedAt(p)
   );
 }
 function healShow(pl, a) {

@@ -1031,6 +1031,21 @@ Object.entries({
     T(0, 500, 1900, 0.22, 'sine', 0.09, 0.03, 6);
     T(0.2, 1900, 700, 0.4, 'sine', 0.07, 0.01, 5);
   },
+  // Blink behind the marked rival: sharp rising shriek, high trembling chime and a burst of smoke.
+  dagblink: (T, N) => {
+    T(0, 1800, 4200, 0.13, 'square', 0.11, 0.004, 0, 8000);
+    T(0.09, 3600, 3300, 0.4, 'triangle', 0.2, 0.004, 26);
+    T(0.09, 4800, 4400, 0.32, 'sine', 0.11, 0.004, 31);
+    N(0, 0.2, 9000, 4000, 0.18, 'highpass');
+    N(0.02, 0.45, 1600, 200, 0.26, 'bandpass', 1.4);
+  },
+  // Held cut landing on the marked rival: a fast blade swish with a metallic ring.
+  dagslice: (T, N) => {
+    N(0, 0.16, 7000, 1200, 0.3, 'bandpass', 3);
+    T(0.02, 2600, 700, 0.14, 'sawtooth', 0.08);
+    T(0.05, 3900, 3700, 0.22, 'triangle', 0.07);
+    N(0.08, 0.14, 900, 200, 0.2);
+  },
   // Windblade Master: dash with clone, wind cuts buff, leap; plus the flying cut and the landing.
   w15_0: (T, N) => {
     N(0, 0.3, 600, 5000, 0.2, 'bandpass', 3);

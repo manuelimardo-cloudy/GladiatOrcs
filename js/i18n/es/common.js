@@ -168,7 +168,7 @@ Object.assign(I18N.dict.es,{
  "lobby.fast_assassin_slashes_in_a_arc": "Asesino veloz: corta en arco de {0}. Pasiva: +{1} de daño a los enemigos golpeados por la espalda.",
  "lobby.throwing_blade_you_gain_speed_it": "Cuchilla arrojadiza: ganás velocidad, ralentiza al objetivo, le quita parte de su vida máxima e interrumpe la canalización de un orco rival.",
  "lobby.you_become_invisible_attacking_or_using": "Te volvés invisible para los enemigos; atacar o usar un poder te revela y ese golpe ya sale potenciado. Al terminar el tiempo, tu próximo ataque y tu próximo poder pegan mucho más.",
- "lobby.delayed_line_cut_in_pvp_press": "Tajo en línea con demora; si golpea a un rival, volvé a apretar dentro de {0} s para aparecer a su espalda.",
+ "lobby.delayed_line_cut_in_pvp_press": "Tajo en línea tras una breve canalización; si golpea a un rival, volvé a apretar dentro de {0} s para aparecer a su espalda.",
  "lobby.illusionist_thin_ranged_slash_that_takes": "Ilusionista: tajo fino a distancia que tarda {0} s en pegar. Su clon repite sus golpes; si los dos tajos alcanzan a un enemigo, lo ralentizan.",
  "lobby.summon_an_immobile_indestructible_clone_that": "Invocás un clon inmóvil e indestructible que imita tu ataque y tus otros dos poderes con el {0} del daño. Volvé a usarla para moverlo: daña lo que choca en el camino y donde aterriza, y cada orco rival golpeado te devuelve {1} de maná máximo. Si golpea a un orco rival, vos y los aliados cercanos ganan un escudo temporal.",
  "lobby.star_that_explodes_in_an_area": "Estrella que explota en área y marca: +{0} de daño recibido, hasta {1} veces. El clon lanza otra; si las dos explosiones alcanzan al mismo enemigo, recuperás {2} de tu maná máximo.",

@@ -212,6 +212,13 @@ const classPlayerTick = (dt) => {
     f(dt);
   }
 };
+// Concealment: defConcealed(pl => bool) marks a player as unseen by enemies (their floating texts are hidden).
+const CONCEALMENTS = [];
+function defConcealed(check) {
+  CONCEALMENTS.push(check);
+}
+// True while any class conceals player pl.
+const isConcealed = (pl) => CONCEALMENTS.some((check) => check(pl));
 // Buff icons: defBuffs(order, (L,s,f1)=>{...}) adds entries to list L (s formats seconds, f1 = rt).
 // Every function runs for the acting player whatever the class (allies can hold each other's shields); order = on-screen order.
 const BUFFS = [];

@@ -1,8 +1,8 @@
 // Dual daggers (weapon 12): backstab passive, malign blade, stealth and stab & slash.
 // Times in seconds (x TS when used); ability damage = abilityDmg(damage, ap) at the skill's level.
 const DKN = []; // thrown blades in flight (host/solo only)
-const DCUT = []; // line cuts waiting to land (host/solo only)
 const DSKULL = new Map(); // skulls over marked targets (everyone)
+const DCROSS = new Map(); // crosses on rivals that can be blinked to (everyone)
 // True while the malign blade ticks, so arena multipliers don't shrink its "% of max health".
 let DGPURE = false;
 
@@ -10,6 +10,8 @@ let DGPURE = false;
 const isStl = (pl) => (NET.role == 'guest' ? !!(pl.fxb & FXB.stl) : pl.stl > 0);
 // Invisible to enemies only: the viewed player and their allies still see it (see-through).
 const stlHidden = (pl) => isStl(pl) && !ally(pl, viewPl());
+// Floating numbers and texts over a stealthed player would give their position away.
+defConcealed(isStl);
 // Share of the missing health recovered on entering stealth (shared with the tooltip).
 const stealthHealPct = (pl = P) => {
   const balanceRow = nv(DAGGERS.stealth, 1, pl);
@@ -126,30 +128,49 @@ function dagSkill(skillIndex) {
     dagStab(ambushMult);
   }
 }
-// Stab & slash: queues a straight cut that lands after a short delay from where it was cast.
+// Stab & slash: channels in place while the strip shows on the ground, then the cut lands. Dash, stun and silence cancel it.
 function dagStab(mult) {
   const balanceRow = nv(DAGGERS.slash, 2);
   const { x, z } = P.p;
   const facingAngle = P.g.rotation.y;
-  P.sw = 0.3;
-  V_('dagmark', x, z, facingAngle, balanceRow.range, balanceRow.delay);
-  DCUT.push({
+  const channelTime = balanceRow.channel * TS;
+  P.chan = {
+    k: 'dagstab',
+    t: channelTime,
+    dur: channelTime,
     x,
     z,
     angle: facingAngle,
     damage: abilityDmg(balanceRow.damage, balanceRow.ap, 's2') * skillDmgMult() * mult,
     row: balanceRow,
-    t: balanceRow.delay * TS,
-    ow: P,
-  });
+    tick: dagStabTick,
+  };
+  P.cast = { k: 'raise', t: channelTime, d: channelTime };
+  P.dest = null;
+  V_('dagmark', x, z, facingAngle, balanceRow.range, balanceRow.width, balanceRow.channel, pid());
 }
-// Lands a queued cut: damages every enemy inside the strip and marks the closest rival orc hit.
+// Channel tick (see chanTick): keeps the aim locked and lands the cut when the time runs out. Takes the frame time.
+function dagStabTick(dt) {
+  const channel = P.chan;
+  P.g.rotation.y = channel.angle;
+  P.aimT = 0;
+  channel.t -= dt;
+  if (channel.t > 1e-6) {
+    return;
+  }
+  P.chan = null;
+  P.cast = null;
+  P.sw = 0.3;
+  withPS(P, 's2', () => dagCutLand(channel));
+}
+// Lands a channeled cut: damages every enemy inside the strip, except the closest rival orc, which is marked instead.
 function dagCutLand(cut) {
   const balanceRow = cut.row;
   const forwardX = Math.sin(cut.angle);
   const forwardZ = Math.cos(cut.angle);
   V_('dagcut', cut.x, cut.z, cut.angle, balanceRow.range);
-  let closestRival = null;
+  const hitEnemies = [];
+  let markedEnemy = null;
   let closestDistance = 1e9;
   for (const e of E) {
     if (e.dead) {
@@ -165,21 +186,48 @@ function dagCutLand(cut) {
     }
     // A rival dodging or invulnerable isn't "hit": they can't be marked.
     const canBeMarked = e.pvp && e.pl && !(e.pl.dash > 0 || e.pl.inv > 0) && !(ARENA.frz > 0);
-    hurt(e, cut.damage * rnd(0.95, 1.05));
+    hitEnemies.push(e);
     if (canBeMarked && !e.pl.down && along < closestDistance) {
       closestDistance = along;
-      closestRival = e.pl;
+      markedEnemy = e;
     }
   }
-  if (closestRival) {
-    P.mkTg = closestRival;
+  for (const e of hitEnemies) {
+    const damage = cut.damage * rnd(0.95, 1.05);
+    if (e !== markedEnemy) {
+      hurt(e, damage);
+      continue;
+    }
+    // The marked rival's damage is held back until the blink or the mark running out.
+    P.mkTg = e.pl;
     P.mkT = balanceRow.markDur * TS;
+    P.mkDmg = damage;
   }
+}
+// Deals the held damage, scaled by share, to the marked rival with a slash effect and sound.
+function dagMarkStrike(target, share) {
+  const enemy = E.find((e) => e.pl === target && !e.dead);
+  if (!enemy) {
+    return;
+  }
+  const facingAngle = P.g.rotation.y;
+  const halfLength = PCR * 2;
+  const startX = target.p.x - Math.sin(facingAngle) * halfLength;
+  const startZ = target.p.z - Math.cos(facingAngle) * halfLength;
+  const damage = P.mkDmg * share;
+  V_('dagcut', startX, startZ, facingAngle, halfLength * 2);
+  SFX.dagslice();
+  withPS(P, 's2', () => hurt(enemy, damage));
+}
+// True while a living daggers player can still blink to player pl (host/solo).
+function isDagMarked(pl) {
+  return PL.some((owner) => !owner.down && !owner.gone && owner.mkT > 0 && owner.mkTg === pl);
 }
 // Forgets the player's blink mark.
 function dagMarkClear(pl) {
   pl.mkTg = null;
   pl.mkT = 0;
+  pl.mkDmg = 0;
 }
 // Ticks the blink mark of the current player; bots use it right away.
 function dagMarkTick(dt) {
@@ -189,7 +237,12 @@ function dagMarkTick(dt) {
   P.mkT -= dt;
   const target = P.mkTg;
   const isTargetLost = target && (target.down || target.gone);
-  if (P.mkT <= 0 || isTargetLost) {
+  if (isTargetLost) {
+    dagMarkClear(P);
+    return;
+  }
+  if (P.mkT <= 0) {
+    dagMarkStrike(target, DAGGERS.slash.expiredShare);
     dagMarkClear(P);
     return;
   }
@@ -197,9 +250,11 @@ function dagMarkTick(dt) {
     dagRecast();
   }
 }
-// Blinks behind the marked rival and spends the mark; the mark is kept if there is no free spot.
+// Blinks behind the marked rival, deals the held damage and spends the mark; the mark is kept if there is no free spot.
 function dagRecast() {
-  if (P.mkTg && dagBlink(P.mkTg)) {
+  const target = P.mkTg;
+  if (target && dagBlink(target)) {
+    dagMarkStrike(target, 1);
     dagMarkClear(P);
   }
 }
@@ -227,6 +282,7 @@ function dagBlink(target) {
       continue;
     }
     V_('shadowstep', P.p.x, P.p.z, x, z);
+    SFX.dagblink();
     P.p.x = x;
     P.p.z = z;
     P.dest = null;
@@ -363,23 +419,8 @@ function knifeStep(knife, dt) {
   }
   return !!hitEnemy || hitWall || knife.s >= balanceRow.range;
 }
-// Host/solo: counts down the queued cuts and lands the due ones.
-function dagCutTick(dt) {
-  for (let cutIndex = DCUT.length - 1; cutIndex >= 0; cutIndex--) {
-    const cut = DCUT[cutIndex];
-    cut.t -= dt;
-    if (cut.t > 0) {
-      continue;
-    }
-    DCUT.splice(cutIndex, 1);
-    if (!cut.ow.down && !cut.ow.gone) {
-      withPS(cut.ow, 's2', () => dagCutLand(cut));
-    }
-  }
-}
-// Host/solo, once per frame: lands queued cuts, advances every blade in flight and removes the spent ones.
+// Host/solo, once per frame: advances every blade in flight and removes the spent ones.
 function dagWorldTick(dt) {
-  dagCutTick(dt);
   for (let knifeIndex = DKN.length - 1; knifeIndex >= 0; knifeIndex--) {
     const knife = DKN[knifeIndex];
     withPS(knife.ow, 's0', () => {
@@ -390,7 +431,7 @@ function dagWorldTick(dt) {
     });
   }
 }
-// Class reset hook: removes all blades, queued cuts and skulls.
+// Class reset hook: removes all blades, skulls and crosses.
 function dagReset() {
   for (const knife of DKN) {
     kill(knife.m);
@@ -398,22 +439,83 @@ function dagReset() {
   for (const skull of DSKULL.values()) {
     kill(skull);
   }
+  for (const cross of DCROSS.values()) {
+    kill(cross);
+  }
   DKN.length = 0;
-  DCUT.length = 0;
   DSKULL.clear();
+  DCROSS.clear();
 }
 
 // --- Visuals (host and guests) ---
+const DAG_VIOLET = 0xb050ff;
+const DAG_ORANGE = 0xff8c1a;
+const DAG_GREEN = 0x70ff40;
+// Smoke explosion left on both ends of a blink.
+function smokeBlast(x, z) {
+  const SMOKE_COLORS = [0x8a74a8, 0xcfc4dc, 0xf2eef8];
+  const CLOUD_COUNT = 30;
+  glow(x, 1.1, z, 0xe0b0ff, { size: 3.6, life: 0.22, grow: 0.6, alpha: 0.9 });
+  decal('wave', x, z, 2.8, DAG_VIOLET, { from: 0.1, life: 0.45 });
+  puff(x, z, 1.6, 0x2a2034, 30);
+  dustRing(x, z, 2.6, 0xcfc4dc, 16);
+  for (let cloudIndex = 0; cloudIndex < CLOUD_COUNT; cloudIndex++) {
+    const angle = (cloudIndex / CLOUD_COUNT) * PI * 2 + rnd(-0.2, 0.2);
+    const spread = rnd(0.5, 2.2);
+    smoke(x, rnd(0.4, 1.8), z, SMOKE_COLORS[cloudIndex % SMOKE_COLORS.length], {
+      size: rnd(1.8, 3),
+      alpha: 1,
+      life: rnd(0.7, 1.4),
+      vx: Math.cos(angle) * spread,
+      vy: rnd(0.4, 2),
+      vz: Math.sin(angle) * spread,
+    });
+  }
+}
 // Effects replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, {
-  // Telegraph of a queued cut: a thin line that lasts until it lands.
-  dagmark(x, z, angle, length, duration) {
-    for (let markIndex = 1; markIndex <= 14; markIndex++) {
-      const distance = (markIndex / 14) * length;
-      glow(x + Math.sin(angle) * distance, 0.25, z + Math.cos(angle) * distance, 0xb050ff, {
-        size: 0.3,
-        life: duration,
-        alpha: 0.6,
+  // Telegraph of the channeled cut: the whole strip on the ground, filling up until it lands; red for arena rivals.
+  dagmark(x, z, angle, length, halfWidth, duration, ownerIndex) {
+    const caster = PL[ownerIndex];
+    const isFoe = !!(ARENA.on && caster && LP && caster !== LP && caster.team !== LP.team);
+    const color = isFoe ? 0xff3030 : DAG_VIOLET;
+    const width = halfWidth * 2;
+    const strip = new THREE.Group();
+    // Adds a flat rectangle of the strip, centered at (side, along) in strip space.
+    const addRect = (side, along, rectWidth, rectLength, opacity) => {
+      const rect = flat(geo('Plane', 1, 1), fx(color, opacity), side, 0, along);
+      rect.scale.set(rectWidth, rectLength, 1);
+      strip.add(rect);
+      return rect;
+    };
+    addRect(0, length / 2, width, length, 0.25);
+    const progressFill = addRect(0, 0, width, 0.001, 0.45);
+    for (const side of [-halfWidth, halfWidth]) {
+      addRect(side, length / 2, 0.09, length, 0.95);
+    }
+    for (const along of [0, length]) {
+      addRect(0, along, width, 0.09, 0.95);
+    }
+    strip.position.set(x, 0.12, z);
+    strip.rotation.y = angle;
+    vobj(strip, duration, (effect) => {
+      const progress = Math.max(0.001, Math.min(1, effect.t / duration));
+      progressFill.scale.y = length * progress;
+      progressFill.position.z = (length * progress) / 2;
+    });
+  },
+  // Blink: smoke explosions at the start and the end, joined by a violet and green trail.
+  shadowstep(startX, startZ, endX, endZ) {
+    smokeBlast(startX, startZ);
+    smokeBlast(endX, endZ);
+    for (let stepIndex = 0; stepIndex <= 10; stepIndex++) {
+      const progress = stepIndex / 10;
+      const x = startX + (endX - startX) * progress;
+      const z = startZ + (endZ - startZ) * progress;
+      glow(x, 1.1, z, stepIndex % 2 ? DAG_GREEN : DAG_VIOLET, {
+        size: 0.9,
+        life: 0.15 + progress * 0.2,
+        alpha: 0.7,
       });
     }
   },
@@ -449,8 +551,108 @@ const MSKULL = new THREE.Group();
     MSKULL.add(glowing(B(0.022, 0.075, 0.02, 0, toothIndex * 0.05, -0.17, 0.12), DARK));
   }
 }
+// Fills one gash: a curved sliver, thickest in the middle and pointed at both ends.
+function paintGash(context, gash, halfWidth, color) {
+  const [startX, startY] = gash.start;
+  const [endX, endY] = gash.end;
+  const length = Math.hypot(endX - startX, endY - startY);
+  const normalX = -(endY - startY) / length;
+  const normalY = (endX - startX) / length;
+  const middleX = (startX + endX) / 2;
+  const middleY = (startY + endY) / 2;
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(startX, startY);
+  for (const [side, targetX, targetY] of [
+    [1, endX, endY],
+    [-1, startX, startY],
+  ]) {
+    const offset = gash.bend + side * halfWidth;
+    context.quadraticCurveTo(middleX + normalX * offset, middleY + normalY * offset, targetX, targetY);
+  }
+  context.fill();
+}
+// Cross-shaped cut of the blink mark: two uneven violet gashes, each with a faint thread of another color.
+const CROSS_TEX = noMip(
+  canvasTex(128, (context, radius) => {
+    const gashes = [
+      {
+        start: [-radius * 0.82, -radius * 0.7], // upper tip
+        end: [radius * 0.74, radius * 0.78], // lower tip
+        bend: 9, // sideways curve, px
+        thread: 'rgba(255,140,26,0.75)', // accent color
+      },
+      {
+        start: [radius * 0.66, -radius * 0.58], // upper tip
+        end: [-radius * 0.6, radius * 0.5], // lower tip
+        bend: -7, // sideways curve, px
+        thread: 'rgba(112,255,64,0.7)', // accent color
+      },
+    ];
+    for (const gash of gashes) {
+      context.shadowColor = '#7a20d0';
+      context.shadowBlur = 10;
+      paintGash(context, gash, 11, 'rgba(110,30,180,0.8)');
+      context.shadowBlur = 0;
+      paintGash(context, gash, 7, '#a040f0');
+      paintGash(context, gash, 3.5, '#e2b8ff');
+      paintGash(context, gash, 1, gash.thread);
+    }
+  })
+);
+// Builds a see-through cut sprite that is drawn over the body it marks.
+function crossSprite() {
+  const material = new THREE.SpriteMaterial({
+    map: CROSS_TEX,
+    transparent: true,
+    opacity: 0.65,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(own(material));
+  sprite.renderOrder = 8;
+  return sprite;
+}
+// Per-frame visuals: keeps a faintly pulsing cut on the body of every rival that can be blinked to.
+function dagCrossTick() {
+  const WAIST_HEIGHT = 1;
+  const SIZE = 1.4;
+  const SPARK_COLORS = [DAG_VIOLET, DAG_VIOLET, DAG_VIOLET, DAG_ORANGE, DAG_GREEN];
+  const marked = new Set();
+  for (const pl of PL) {
+    if (pl.down || pl.gone || !(pl.fxb & FXB.dmk) || stlHidden(pl)) {
+      continue;
+    }
+    let cross = DCROSS.get(pl);
+    if (!cross) {
+      cross = crossSprite();
+      S.add(cross);
+      DCROSS.set(pl, cross);
+    }
+    const size = SIZE * (1 + Math.sin(T * 6) * 0.04);
+    cross.position.set(pl.p.x, WAIST_HEIGHT, pl.p.z);
+    cross.scale.set(size, size, 1);
+    marked.add(pl);
+    if (Math.random() < 0.06) {
+      const color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+      glow(pl.p.x + rnd(-0.4, 0.4), WAIST_HEIGHT + rnd(-0.4, 0.4), pl.p.z + rnd(-0.4, 0.4), color, {
+        vy: 0.5,
+        size: 0.22,
+        life: 0.35,
+        alpha: 0.6,
+      });
+    }
+  }
+  for (const [pl, cross] of DCROSS) {
+    if (!marked.has(pl)) {
+      kill(cross);
+      DCROSS.delete(pl);
+    }
+  }
+}
 // Per-frame visuals: keeps one floating skull over every marked player and enemy and removes stale ones.
 function dagFxTick() {
+  dagCrossTick();
   const seen = new Set();
   const yaw = Math.atan2(off.x, off.z);
   // Places (creating if needed) the skull for a key at a position, height and scale, with occasional sparks.
@@ -689,10 +891,11 @@ defClass(12, {
       tl('skill.cuts_in_a_straight_line_after', [
         DAGGERS.slash.range,
         dec(DAGGERS.slash.width * 2),
-        rt(DAGGERS.slash.delay),
+        rt(DAGGERS.slash.channel),
         nr(D(DAGGERS.slash.damage, DAGGERS.slash.ap) * sk),
         apTxt(DAGGERS.slash.ap * sk),
         rt(DAGGERS.slash.markDur),
+        nr(DAGGERS.slash.expiredShare * 100),
       ]),
     ],
   ],
@@ -792,7 +995,7 @@ defBuffs(27, (L, s, f1) => {
       t: P.mkT,
       T: nv(DAGGERS.slash, 2).markDur * TS,
       c: '#b050ff',
-      tip: tl('buff.blink_mark_press_again', [s(P.mkT)]),
+      tip: tl('buff.blink_mark_press_again', [s(P.mkT), nr(DAGGERS.slash.expiredShare * 100)]),
     });
   }
   if (P.mvB > 0) {

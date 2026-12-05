@@ -53,9 +53,9 @@ const LK_GUEST = { 'msg.tap_to_continue': 'msg.waiting_for_host' },
     emit('burst', [...v(p), c, n == null ? 7 : n]);
   };
   const _pop = pop;
-  pop = (p, t, c, k) => {
-    _pop(p, t, c, k);
-    emit('pop', [...v(p), lkOk(t) ? t : String(t).slice(0, 24), c, k]);
+  pop = (p, t, c, k, concealedOwner = concealedAt(p)) => {
+    _pop(p, t, c, k, concealedOwner);
+    emit('pop', [...v(p), lkOk(t) ? t : String(t).slice(0, 24), c, k, concealedOwner]);
   };
   const _slash = slash;
   slash = (w) => {
@@ -106,7 +106,9 @@ function evPlay(ev) {
       break;
     case 'pop':
       if (nums(3) && (typeof a[3] == 'string' || lkOk(a[3])) && okCol(a[4])) {
-        pop(V(a[0], a[1], a[2]), a[3], a[4], a[5] === 'crit' || a[5] === 'dot' ? a[5] : '');
+        const kind = a[5] === 'crit' || a[5] === 'dot' ? a[5] : '';
+        const concealedOwner = Number.isInteger(a[6]) ? a[6] : -1;
+        pop(V(a[0], a[1], a[2]), a[3], a[4], kind, concealedOwner);
       }
       break;
     case 'hit':
@@ -595,6 +597,7 @@ const ME_N = [
     'mvB',
     'noStl',
     'mkT',
+    'mkDmg',
     'nvT',
     'fearT',
     'wbN',

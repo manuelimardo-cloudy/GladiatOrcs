@@ -173,6 +173,11 @@ function feetTick(dt) {
 // Per-frame channel dispatcher: routes other classes' channels and runs the nova pulses.
 function chanTick(dt) {
   const channel = P.chan;
+  // Channels that bring their own tick (it takes the frame time).
+  if (channel.tick) {
+    channel.tick(dt);
+    return;
+  }
   if (channel.k == 'lunge') {
     lungeTick(dt);
     return;

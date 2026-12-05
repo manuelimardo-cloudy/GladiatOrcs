@@ -20,7 +20,7 @@ defClassBalance('hammer', {
     1.76, // health regen per level
     1.35, // mana regen per level
     35, // armor
-    20, // magic resist
+    25, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance

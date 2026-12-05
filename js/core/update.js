@@ -36,7 +36,7 @@ function lkTxt(s, esc, swap, d = 0) {
   const _m = showMsg;
   showMsg = (h, ms, big) => _m(lkOk(h) ? lkTxt(h, 1) : h, ms, big);
   const _p = pop;
-  pop = (p, t, c, k) => _p(p, lkOk(t) ? lkTxt(t) : t, c, k);
+  pop = (p, t, c, k, concealedOwner) => _p(p, lkOk(t) ? lkTxt(t) : t, c, k, concealedOwner);
 }
 
 // Per-frame view and simulation update.

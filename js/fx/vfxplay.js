@@ -396,23 +396,6 @@ const VX = {
       });
     }
   },
-  shadowstep(x0, z0, x1, z1) {
-    for (const [x, z] of [
-      [x0, z0],
-      [x1, z1],
-    ]) {
-      puff(x, z, 1.4, 0x2a2034, 24);
-      decal('wave', x, z, 1.8, 0xb050ff, { from: 0.1, life: 0.35 });
-    }
-    for (let i = 0; i <= 10; i++) {
-      const u = i / 10;
-      glow(x0 + (x1 - x0) * u, 1.1, z0 + (z1 - z0) * u, i % 2 ? 0x70ff40 : 0xb050ff, {
-        size: 0.9,
-        life: 0.15 + u * 0.2,
-        alpha: 0.7,
-      });
-    }
-  },
   slash(x, z, a, r, arc) {
     const p = V(x, 0, z);
     crescent(p, a, arc, r, 0xb050ff, { y: 0.8, life: 0.28 });
@@ -1208,6 +1191,7 @@ const FXB = {
   rhp: 1024, // health regen potion
   rmp: 2048, // mana regen potion
   unt: 4096, // untargetable
+  dmk: 1 << 13, // daggers blink mark on this player
   chrg: 32768, // mana amulet charged
   boots: 65536, // move-speed boots
   hpR: 1 << 17, // health regen item
@@ -1259,6 +1243,7 @@ function buffBits(pl) {
   on('bone', pl.bone > 0);
   on('stl', pl.stl > 0);
   on('mal', pl.pvpE && pl.pvpE.mal);
+  on('dmk', isDagMarked(pl));
   return b;
 }
 // Enemy status bit mask, read by the status effects below and by class code (e.g. >>10 curse, >>20 alchemy

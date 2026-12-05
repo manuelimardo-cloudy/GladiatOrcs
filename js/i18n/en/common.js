@@ -168,7 +168,7 @@ Object.assign(I18N.dict.en,{
  "lobby.fast_assassin_slashes_in_a_arc": "Fast assassin: slashes in a {0} arc. Passive: +{1} damage to enemies hit from behind.",
  "lobby.throwing_blade_you_gain_speed_it": "Throwing blade: you gain speed, it slows the target, removes part of its max health, and interrupts a rival orc's channel.",
  "lobby.you_become_invisible_attacking_or_using": "You become invisible to enemies; attacking or using a power reveals you and that hit is already empowered. When the time runs out, your next attack and your next power hit much harder.",
- "lobby.delayed_line_cut_in_pvp_press": "Delayed straight cut; if it hits a rival, press again within {0} s to appear behind them.",
+ "lobby.delayed_line_cut_in_pvp_press": "Briefly channeled straight cut; if it hits a rival, press again within {0} s to appear behind them.",
  "lobby.illusionist_thin_ranged_slash_that_takes": "Illusionist: thin ranged slash that takes {0} s to hit. Its clone repeats your attacks; if both slashes hit an enemy, they slow it.",
  "lobby.summon_an_immobile_indestructible_clone_that": "Summon an immobile, indestructible clone that mimics your attack and your other two powers at {0} of the damage. Use it again to move it: it damages whatever it hits along the way and where it lands, and each rival orc hit gives you back {1} max mana. If it hits a rival orc, you and nearby allies gain a temporary shield.",
  "lobby.star_that_explodes_in_an_area": "Star that explodes in an area and marks: +{0} damage taken, up to {1} times. The clone casts another; if both explosions hit the same enemy, you recover {2} of your max mana.",
