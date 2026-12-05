@@ -48,7 +48,7 @@ const WARLOCK = {
   orb: { vel: 14.5, range: 13, radius: 0.42, ap: 0 },
   curse: { damage: 70.7, ap: 0.3, dur: 4.5, tick: 0.3, max: 5 },
   ball: { damage: [143.4, 156, 204.4, 244.4, 300], ap: 0.112, dur: 3, pulses: 10, vel: 13, range: 16, radius: 1.8, charges: 2 },
-  detonate: { damage: [87, 95.7, 104.4, 121.2, 136.3], ap: 0.177, extra: 0.6, channel: 1.3, vel: 0.7 },
+  detonate: { damage: [87, 100.7, 125.4, 140.2, 168.3], ap: 0.177, extra: 0.6, channel: 1.3, vel: 0.7 },
   jump: { dist: 7.5, vel: 11, radius: 6, damage: [30, 40, 60, 75, 90], ap: 0.68, charges: 2, fear: 2.6, fearVel: 0.35,
     trailDur: 4.5, trailWidth: 1.6, trailSlow: 0.65, trailSlowDur: 1, trailCharges: 1 },
   healthCost: [0.10, 0.04, 0.10],

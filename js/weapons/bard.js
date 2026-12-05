@@ -126,6 +126,13 @@ function bardStack(amount = 1) {
   P.brPT = passiveRow.dur * TS;
 }
 
+// Restarts the duration of the passive stacks the acting bard already has; adds none.
+function bardRefreshStacks() {
+  if (bardStacks(P)) {
+    P.brPT = BARD.passive.dur * TS;
+  }
+}
+
 // Basic attack: advances the 3-hit combo (thin wave, drum cone, big slowing wave); the dance makes every hit a finale.
 function bardAttack() {
   const comboRow = BARD.combo;
@@ -251,6 +258,10 @@ function bardWaveHit(wave, target) {
   V_('bardhit', pos.x, pos.z, wave.k);
   if (wave.basic) {
     basicHurt(target, wave.d * rnd(0.9, 1.1));
+    const isFinaleHit = wave.k == BARD_WAVE_BIG && !target.t.crate;
+    if (isFinaleHit) {
+      bardRefreshStacks();
+    }
   } else {
     if (!target.t.crate) {
       bardStack();
