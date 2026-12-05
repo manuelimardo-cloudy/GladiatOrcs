@@ -1477,7 +1477,40 @@ function animLabPostProcess(source, frames) {
     animLabApplyGuard(result, source.guard);
   }
   animLabApplyOffsets(result, source.offsets);
+  if (source.loop) {
+    animLabCloseLoop(result);
+  }
   return result;
+}
+
+// Makes a loop's last frame equal its first (the runtime wraps from one to the other), so it doesn't pop each cycle:
+// the gap between them, per bone and for the hips, is spread over the whole clip, growing from none at the start.
+function animLabCloseLoop(frames) {
+  const count = frames.root.length / 3;
+  if (count < 3) {
+    return;
+  }
+  const last = count - 1;
+  const first = new THREE.Quaternion();
+  const end = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
+  for (let bone = 0; bone < ANIM_BONES.length; bone++) {
+    first.fromArray(frames.rot, bone * 4);
+    end.fromArray(frames.rot, last * ANIM_LAB_QUATS + bone * 4);
+    const gap = first.clone().multiply(end.clone().invert()); // turns the last frame onto the first
+    for (let frame = 1; frame <= last; frame++) {
+      const index = frame * ANIM_LAB_QUATS + bone * 4;
+      turn.identity().slerp(gap, frame / last);
+      const rotation = new THREE.Quaternion().fromArray(frames.rot, index).premultiply(turn);
+      rotation.toArray(frames.rot, index);
+    }
+  }
+  for (let axis = 0; axis < 3; axis++) {
+    const gap = frames.root[axis] - frames.root[last * 3 + axis];
+    for (let frame = 1; frame <= last; frame++) {
+      frames.root[frame * 3 + axis] += gap * (frame / last);
+    }
+  }
 }
 
 // Frames between two times of the clip, in seconds (end null = to the end).
@@ -1524,12 +1557,33 @@ function animLabRemoveTravel(frames) {
   const last = (count - 1) * 3;
   for (const axis of [0, 2]) {
     const start = frames.root[axis];
-    const end = frames.root[last + axis];
+    const end = animLabTravelEnd(frames.root, count, axis);
+    frames.root[last + axis] = end; // a snapped-back last frame rejoins the travel line
     for (let frame = 0; frame < count; frame++) {
       const progress = count > 1 ? frame / (count - 1) : 0;
       frames.root[frame * 3 + axis] -= start + (end - start) * progress;
     }
   }
+}
+
+// Where the hips' travel ends on one axis. Some Mixamo walks snap the hips back to the start on their last frame (the
+// loop's reset is baked in): then the end is carried on from the frames before, at their usual step.
+function animLabTravelEnd(root, count, axis) {
+  const end = root[(count - 1) * 3 + axis];
+  if (count < 4) {
+    return end;
+  }
+  const steps = [];
+  for (let frame = 1; frame < count - 1; frame++) {
+    steps.push(root[frame * 3 + axis] - root[(frame - 1) * 3 + axis]);
+  }
+  const usualStep = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)];
+  const lastStep = end - root[(count - 2) * 3 + axis];
+  const snapsBack = Math.abs(lastStep - usualStep) > 5 * Math.abs(usualStep) + 0.05;
+  if (!snapsBack) {
+    return end;
+  }
+  return root[(count - 2) * 3 + axis] + usualStep;
 }
 
 // Forward tilt of the torso in a float frame, in radians (positive leans forward).

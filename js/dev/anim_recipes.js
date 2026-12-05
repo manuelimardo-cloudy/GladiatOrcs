@@ -220,7 +220,11 @@ const ANIM_RECIPES = [
   { name: 'warlock_m_attack_2', src: MAGIC_PACK + 'Standing 2H Magic Attack 03.fbx' },
   { name: 'warlock_m_cast_shout', src: MAGIC_PACK + 'Standing 2H Magic Area Attack 01.fbx' },
   // Priest: upright and solemn, casts with both hands.
-  { name: 'priest_m_idle', src: MAGIC_PACK + 'Standing Idle 03.fbx', offsets: PROUD },
+  {
+    name: 'priest_m_idle',
+    src: MAGIC_PACK + 'Standing Idle 03.fbx',
+    offsets: [...PROUD, { bone: 'lL', y: -58 }, { bone: 'lR', y: -58 }],
+  },
   { name: 'priest_m_walk', src: MAGIC_PACK + 'Standing Walk Forward.fbx', offsets: PROUD },
   { name: 'priest_m_attack_1', src: MAGIC_PACK + 'Standing 2H Cast Spell 01.fbx', speed: 1.2 },
   { name: 'priest_m_cast_shout', src: MAGIC_PACK + 'Standing 2H Magic Area Attack 02.fbx' },
