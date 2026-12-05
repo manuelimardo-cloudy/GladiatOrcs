@@ -27,7 +27,6 @@ function statSnap(pl) {
     hpTotal: regenSum(hpRegenParts(pl)),
     mpTotal: regenSum(mpRegenParts(pl)),
     berserk: pl.berserk > 0,
-    pois: (pl.poisAtkBoost || 0) > 0,
     war: pl.warT > 0,
     pot: potMsOf(pl),
     emb: pl.emb > 0,

@@ -289,17 +289,6 @@ function chanTick(dt) {
     detonTick(dt);
     return;
   }
-  if (channel.k == 'bowpen') {
-    channel.t -= dt;
-    P.cast = { k: 'raise', t: Math.max(0.01, channel.t), d: channel.dur };
-    if (channel.t <= 0) {
-      P.chan = null;
-      P.cast = null;
-      const arrowRow = channel.c;
-      fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel);
-    }
-    return;
-  }
   // Unknown channel kind: drop it so the player never stays stuck.
   P.chan = null;
   P.cast = null;

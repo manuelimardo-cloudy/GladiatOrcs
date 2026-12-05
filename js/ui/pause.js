@@ -91,27 +91,33 @@ $('pmb').addEventListener('pointerdown', (e) => {
     showMenu();
   }
 });
+// Inline SVG icons for the two scaling stats (AD: golden helm with red trim, AP: blue flame).
+const STAT_ICON_SVG = {
+  AD: '<svg class="stat-ico" viewBox="0 0 24 24" aria-label="AD"><path fill="#c0392b" d="M3 17c4 4 12 4 18-2-3 6-12 8-18 2z"/><path fill="#e0b34a" d="M5 16c-1-5 3-9 9-8l3 5c-4 3-8 4-12 3z"/><path stroke="#f5dc8a" stroke-width="2.4" stroke-linecap="round" fill="none" d="M7 9l11-6"/></svg>',
+  AP: '<svg class="stat-ico" viewBox="0 0 24 24" aria-label="AP"><path fill="#3f8fe8" d="M21 3C12 3 5 8 4 17c2-3 5-5 9-5-3 2-5 5-5 9 8-1 13-8 13-18z"/><path fill="#8cc8ff" d="M17 7c-5 1-8 4-9 8 3-3 6-4 9-4z"/></svg>',
+};
 // Scaling ratios in tooltips: AP in violet (.tip-ap), AD in red (.tip-ad); empty while the ratio is 0. k = effective
 // fraction of the stat (skill level never changes it). apTxt names the stat the damage of source scales with.
-const scaleStatLabel = (source = TSRC) => damageScalingOf(P.w, source),
+const statIcon = (stat) => STAT_ICON_SVG[stat],
+  scaleStatLabel = (source = TSRC) => damageScalingOf(P.w, source),
   // Wraps a ratio text in parentheses, colored by the stat it scales with ('AP' or 'AD').
   apSpan = (t, stat = 'AP') => ` <span class="${stat == 'AD' ? 'tip-ad' : 'tip-ap'}">(${t})</span>`,
-  apTxt = (k, source = TSRC) => (k ? apSpan(`+${dec(100 * k)}% ${scaleStatLabel(source)}`, scaleStatLabel(source)) : ''),
+  apTxt = (k, source = TSRC) => (k ? apSpan(`+${dec(100 * k)}% ${statIcon(scaleStatLabel(source))}`, scaleStatLabel(source)) : ''),
   // Ratio of a heal or shield, named after the stat the heals and shields of source scale with.
   supportTxt = (k, source = TSRC) => {
     const stat = supportScalingOf(P.w, source);
-    return k ? apSpan(`+${dec(100 * k)}% ${stat}`, stat) : '';
+    return k ? apSpan(`+${dec(100 * k)}% ${statIcon(stat)}`, stat) : '';
   },
   // Ratios that add to a percentage (apSteal, apBlock...): percentage points per point of AP.
   apPt = (k) => (k ? apSpan(tl('skill.per_ap_point', [String(+(100 * k).toFixed(3)).replace('.', I18N.dec)])) : '');
-// Tooltip line naming the damage type of a source; '' for sources that deal no damage.
-function damageTypeLine(w, source) {
+// Icon after the skill name for the damage type it deals (AD physical, AP magic); '' for sources that deal no damage.
+function damageTypeBadge(w, source) {
   const type = damageEntry(w, source).type;
   if (!type) {
     return '';
   }
   const key = type === 'AD' ? 'skill.physical_damage' : 'skill.magic_damage';
-  return `<br><i>${tl(key)}</i>`;
+  return ` <span class="tip-dmgtype" title="${tl(key)}">${statIcon(type)}</span>`;
 }
 // Every description is built with the skill blocks resolved at the skill's current level (params shadow the
 // balance tables).
@@ -138,6 +144,5 @@ function tipS2(i) {
       }
       return tmRun('s' + i, null, () => CLASS_API[w].tips(c)[i]);
     })();
-  const typeLine = damageTypeLine(w, 's' + i);
-  return `<b class="tip-t">${A[0]}</b>${A[1]}${typeLine}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl('skill.mana')) + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
+  return `<b class="tip-t">${A[0]}${damageTypeBadge(w, 's' + i)}</b>${A[1]}<br><span class="tip-gap"></span>${classHidesCost(w, i) ? '' : (payHpOf(w, i) ? tl('skill.health') : tl('skill.mana')) + ': <b style="color:#8fc0ff">' + mtxt(w, i, P.up[i]) + '</b> · '}${tl('skill.cooldown')}: ${rt((CDM[i] * cdm(i)) / TS)} s · ${tl('skill.level')} ${P.up[i]} / ${SK_MAX}`;
 }

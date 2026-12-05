@@ -1,6 +1,6 @@
 // Hunter's Bow skills.
 // Fires an arrow from the player toward the cursor. Takes damage, piercing flag, slow flag, basic-attack flag, speed and lifetime.
-function fireArrow(damage, pierce, slow, isBasicAttack, speed, life) {
+function fireArrow(damage, pierce, slow, isBasicAttack, speed, life, onHit, onMiss) {
   aimCur();
   const facingAngle = P.g.rotation.y;
   let arrowMesh;
@@ -20,24 +20,89 @@ function fireArrow(damage, pierce, slow, isBasicAttack, speed, life) {
     slow, // applies the arrow slow on hit
     bas: isBasicAttack, // basic attack (counts as a basic hit)
     pen: pierce, // piercing arrow (ignores pillars)
+    bow: 1, // bow arrow (plays the miss sound when it ends without a hit)
     h: [], // enemies already hit
+    onHit, // optional callback(enemy) when the arrow hits
+    onMiss, // optional callback when the arrow ends without hitting anything
     ow: P, // owner
     src: TSRC, // damage source tag
   });
 }
-// Poisoned arrows: extra damage on hit and total poison damage at the skill's level, plus AD.
-const venomHit = () => {
-  const balanceRow = nv(BOW.poison, 2);
-  return balanceRow.damageHit + scaleAdd(balanceRow.apHit, 's2');
-};
-const venomTot = () => {
-  const balanceRow = nv(BOW.poison, 2);
-  return balanceRow.damageDot + scaleAdd(balanceRow.apDot, 's2');
-};
-const venomDot = () => {
-  const duration = nv(BOW.poison, 2).dotDur * TS;
-  return { t: duration, r: venomTot() / duration, ow: P };
-};
+// Piercing Arrow recoil: a leap of backJump units opposite to where the arrow just flew; the pose reuses the claws leap.
+function bowRecoilJump(backJump) {
+  const facingAngle = P.g.rotation.y;
+  const flightSeconds = backJump / BOW_RECOIL_SPEED;
+  P.dest = null;
+  P.dash = 0;
+  P.bowLeap = {
+    dirX: -Math.sin(facingAngle), // heading (opposite to the arrow)
+    dirZ: -Math.cos(facingAngle),
+    left: backJump, // distance still to travel
+  };
+  V_('bowleap', pid(), flightSeconds);
+  ring(P.p.x, P.p.z, 1.6, 0x7fe8ff);
+}
+const BOW_RECOIL_SPEED = 26; // units per second of the recoil leap
+// playerTick hook: moves the recoil leap one step; a pillar or the arena edge ends it. Takes the frame time.
+function bowLeapTick(dt) {
+  const leap = P.bowLeap;
+  const stepLength = Math.min(leap.left, BOW_RECOIL_SPEED * dt);
+  P.p.x += leap.dirX * stepLength;
+  P.p.z += leap.dirZ * stepLength;
+  leap.left -= stepLength;
+  const pushed = { x: P.p.x, z: P.p.z };
+  pushOut(nOB(pushed.x, pushed.z), pushed, PCR);
+  const isBlocked = Math.hypot(pushed.x - P.p.x, pushed.z - P.p.z) > 1e-6;
+  P.p.x = pushed.x;
+  P.p.z = pushed.z;
+  if (state != 'shop') {
+    clampArena(P.p, 1);
+  }
+  if (isBlocked || leap.left <= 1e-6) {
+    P.bowLeap = null;
+  }
+}
+classHooks({
+  // Stuns, death, respawn and new rounds drop the leap.
+  interrupt: (pl) => {
+    pl.bowLeap = null;
+  },
+  end: (pl) => {
+    pl.bowLeap = null;
+  },
+  playerTick: (dt) => {
+    if (P.bowLeap) {
+      bowLeapTick(dt);
+    }
+    huntersFocusTick(dt);
+  },
+});
+classHooks({ end: huntersFocusReset });
+defClass(2, {
+  // The player can't steer while leaping.
+  moveLocked: (pl) => !!pl.bowLeap,
+  // Skips the generic collisions while leaping; bowLeapTick checks pillars itself.
+  phasing: (pl) => !!pl.bowLeap,
+  // No dashing mid-leap.
+  noDash: () => !!P.bowLeap,
+  // Leap pose progress (0 when not leaping) and its airborne fraction, shared with the claws leap animation.
+  animState: (pl) => ({ pounce: bowPoseProgress(pl), pounceTouch: bowAirFraction(pl) }),
+});
+const BOW_LAND_TIME = 0.15; // seconds of the landing after the flight
+// Share of the leap pose of player pl spent in the air.
+function bowAirFraction(pl) {
+  const flight = pl.bowFlight || 1;
+  return Math.max(0.1, (flight - BOW_LAND_TIME) / flight);
+}
+// Progress (0..1) of the leap pose of player pl; 0 when it is not leaping.
+function bowPoseProgress(pl) {
+  if (pl.bowLeapAt == null) {
+    return 0;
+  }
+  const progress = (T - pl.bowLeapAt) / (pl.bowFlight * TS);
+  const isRunning = progress >= 0 && progress < 1;
+  return isRunning ? Math.max(progress, 0.01) : 0;
+}
 // Ground marker of an Arrow Rain zone, scaled relative to the base radius.
 function rainMark(x, z, scale) {
   const marker_ = marker(x, z, BOW.rain.radius, 0.5, 0xfff0c0, 0.85, 0.15, 32);
@@ -45,7 +110,87 @@ function rainMark(x, z, scale) {
   marker_.scale.setScalar(scale);
   return marker_;
 }
-// Casts the bow skill at skillIndex: Arrow Rain (0), Piercing Arrow (1), Poisoned Arrows (2).
+// Bear traps on the ground (host/solo only): armed after armDelay, they root the first rival that steps on them.
+const BEAR_TRAPS = [];
+let bearTrapCounter = 0; // id shared with guests so they can show the trap closing
+// Whether the player stands on open ground: not airborne and not inside a pillar.
+function standsOnGround() {
+  if (P.bowLeap || P.clawDash || airborne(P)) {
+    return false;
+  }
+  const probe = { x: P.p.x, z: P.p.z };
+  pushOut(nOB(probe.x, probe.z), probe, PCR);
+  return Math.hypot(probe.x - P.p.x, probe.z - P.p.z) < 1e-6;
+}
+// Drops a trap right under the player's feet; it starts closed and shows up on every client.
+// Without ground under the feet nothing is placed and the cast is refunded. Returns true if placed.
+function placeBearTrap() {
+  const trapRow = nv(BOW.trap, 2);
+  if (!standsOnGround()) {
+    P.cd[2] = 0;
+    P.mp = Math.min(P.mmp, P.mp + mcost(P.w, 2, P.up[2]));
+    return false;
+  }
+  const trapX = P.p.x;
+  const trapZ = P.p.z;
+  bearTrapCounter++;
+  BEAR_TRAPS.push({
+    id: bearTrapCounter,
+    x: trapX,
+    z: trapZ,
+    armIn: trapRow.armDelay * TS, // time left before it opens
+    radius: trapRow.radius, // distance at which it is stepped on
+    root: trapRow.root * TS, // root duration
+    ow: P, // owner
+  });
+  V_('trapset', bearTrapCounter, trapX, trapZ, trapRow.armDelay);
+  ring(trapX, trapZ, 1.2, 0xb8bcc4);
+  return true;
+}
+// Whether e is a living rival of the trap owner that stands on the trap.
+function bearTrapTriggeredBy(trap, e) {
+  if (e.dead || e.t.crate || !isRootFoe(trap, e)) {
+    return false;
+  }
+  return Math.hypot(e.g.position.x - trap.x, e.g.position.z - trap.z) < trap.radius;
+}
+// The trap snaps shut on e: roots it (no stun) and the trap disappears.
+function bearTrapSnap(trap, e) {
+  e.root = Math.max(e.root || 0, trap.root);
+  rootEnemy(e, trap.root);
+  if (Number.isInteger(e.id)) {
+    emit('roots', [[e.id], trap.root]);
+  }
+  pop(e.g.position, lk('float.immobilized'), '#60ffb0');
+  V_('trapsnap', trap.id);
+  withP(trap.ow, () => huntersFocusAdd(BOW.trap.focusStacks));
+}
+// Per frame (host/solo): arms the traps and springs the ones a rival stands on.
+function bearTrapTick(dt) {
+  for (let trapIndex = BEAR_TRAPS.length - 1; trapIndex >= 0; trapIndex--) {
+    const trap = BEAR_TRAPS[trapIndex];
+    trap.armIn -= dt;
+    if (trap.armIn > 0) {
+      continue;
+    }
+    const victim = withPS(trap.ow, 's2', () => E.find((e) => bearTrapTriggeredBy(trap, e)));
+    if (victim) {
+      bearTrapSnap(trap, victim);
+      BEAR_TRAPS.splice(trapIndex, 1);
+    }
+  }
+}
+// New round / reset: removes every trap and its visual.
+function bearTrapReset() {
+  const hadTraps = BEAR_TRAPS.length > 0;
+  BEAR_TRAPS.length = 0;
+  // Skipped without traps: the boot reset runs before the network event queue exists.
+  if (hadTraps) {
+    V_('trapsclear');
+  }
+}
+classHooks({ tick: bearTrapTick, reset: bearTrapReset });
+// Casts the bow skill at skillIndex: Arrow Rain (0), Bear Trap (2). Piercing Arrow (1) is the 'bow_piercing' charge.
 function bowSkill(skillIndex) {
   const playerPos = P.p;
   if (skillIndex == 0) {
@@ -66,45 +211,141 @@ function bowSkill(skillIndex) {
       ow: P,
     });
   }
-  if (skillIndex == 1) {
-    const balanceRow = nv(BOW.piercing, 1);
-    P.chan = { k: 'bowpen', t: BOW.piercing.cast * TS, dur: BOW.piercing.cast * TS, c: balanceRow };
-    P.dest = null;
-  }
   if (skillIndex == 2) {
-    const balanceRow = nv(BOW.poison, 2);
-    P.pois = balanceRow.dur * TS;
-    if (ARENA.on) {
-      P.poisAtkBoost = round4(nv(ARENA_SETTINGS, 2).frenzyDur * TS);
-    } else {
-      P.poisAtkBoost = balanceRow.frenzyDur * TS;
-    }
-    burst(P.p, 0x6fe04a, 14);
-    ring(playerPos.x, playerPos.z, 2, 0x6fe04a);
+    placeBearTrap();
   }
 }
-defClass(2, { skill: bowSkill, pose: ['raise', 'bow', 'shout'] });
-defClass(2, {
-  attack: bowAttack,
-  // Attack-interval multiplier: poison frenzy shortens it, otherwise 1.
-  atkInterval: () => {
-    if ((P.poisAtkBoost || 0) <= 0) {
-      return 1;
+// Piercing Arrow: starts drawing at once, standing still; holds as long as the key is down; the arrow leaves on release.
+// Releasing before the draw time cancels it (mana back, but the skill goes on cooldown).
+defCharge('bow_piercing', {
+  w: 2,
+  slot: 1,
+  endless: true, // holds past full charge
+  dashCancel: true, // dashing cuts the draw
+  free: true, // other skills allowed meanwhile
+  cdOnRelease: true, // cooldown starts when the arrow leaves
+  hold: 1, // keeps facing the cursor
+  time: () => nv(BOW.piercing, 1).cast, // minimum draw time
+  vel: () => 0, // rooted while drawing
+  bar: true, // shows the charge bar above the HUD bars
+  // Plays the bow-stretch sound when the draw begins.
+  start: () => {
+    SFX.bowdraw();
+  },
+  // Per frame: shows the bow-draw pose, progressing with the draw.
+  tick: (charge) => {
+    P.cast = { k: 'draw', t: Math.max(0.01, charge.mx - charge.t), d: charge.mx };
+    P.dest = null;
+    // Bots have no key to let go: they shoot as soon as the draw is complete.
+    if (P.bot && charge.t >= charge.mx) {
+      chargeRelease();
     }
-    if (ARENA.on) {
-      return nv(ARENA_SETTINGS, 2).frenzyInterval;
-    }
-    return nv(BOW.poison, 2).frenzyInterval;
+  },
+  // Draw completed and key released: fires the arrow, starts the cooldown and hops back.
+  release: () => {
+    const arrowRow = nv(BOW.piercing, 1);
+    P.cast = null;
+    P.cd[1] = P.cmx[1] = CDM[1] * cdm(1);
+    fireArrow(abilityDmg(arrowRow.damage, arrowRow.ap, 's1'), 1, 0, 0, arrowRow.vel, arrowRow.range / arrowRow.vel);
+    SFX.bowpiercing();
+    bowRecoilJump(arrowRow.backJump);
+  },
+  // Released too early: gives the mana back and starts the cooldown.
+  cancel: () => {
+    P.cast = null;
+    P.cd[1] = P.cmx[1] = CDM[1] * cdm(1);
+    P.mp = Math.min(P.mmp, P.mp + mcost(P.w, 1, P.up[1]));
   },
 });
-// Basic attack: fires a slowing arrow toward the cursor.
-function bowAttack() {
-  fireArrow(atkDmg(), 0, 1, 1, BOW.arrow.vel, BOW.arrow.range / BOW.arrow.vel);
-  SFX.shoot();
+defClass(2, { skill: bowSkill, pose: ['raise', 0, 'shout'] });
+defClass(2, { attack: bowAttack });
+// Hunter's Focus (passive): each basic arrow hit adds a stack of attack speed and refreshes the timer; a miss or timeout drops all stacks.
+function huntersFocusReset(pl) {
+  pl.focusStacks = 0;
+  pl.focusTimer = 0;
 }
+// Adds stacks (up to the cap) and restarts the fixed duration; runs with P = owner.
+function huntersFocusAdd(stackCount) {
+  P.focusStacks = Math.min((P.focusStacks || 0) + stackCount, BOW.passive.maxStacks);
+  P.focusTimer = BOW.passive.dur * TS;
+}
+// A basic arrow hit gives one stack; runs with P = owner.
+function huntersFocusHit() {
+  huntersFocusAdd(1);
+  P.cd[2] = Math.max(0, P.cd[2] - BOW.trap.basicCdReduce * TS);
+}
+// Per-frame countdown of the stacks; all of them are lost when the timer runs out.
+function huntersFocusTick(dt) {
+  if (!P.focusStacks) {
+    return;
+  }
+  P.focusTimer -= dt;
+  if (P.focusTimer <= 0) {
+    huntersFocusReset(P);
+  }
+}
+// Attack speed multiplier from the current stacks.
+function huntersFocusAttackSpeed() {
+  return 1 + (P.focusStacks || 0) * BOW.passive.attackSpeed;
+}
+defAttackSpeed(() => huntersFocusAttackSpeed());
+// Basic attack: fires a slowing arrow toward the cursor; the passive reacts to its hit or miss.
+function bowAttack() {
+  const owner = P;
+  const onHit = () => withP(owner, huntersFocusHit);
+  const onMiss = () => withP(owner, () => huntersFocusReset(owner));
+  fireArrow(atkDmg(), 0, 1, 1, BOW.arrow.vel, BOW.arrow.range / BOW.arrow.vel, onHit, onMiss);
+  SFX.bowshot();
+}
+// Passive slot: icon, name, description and live stack counter.
+defClass(2, {
+  passive: {
+    ic: '🎯',
+    n: tl('passive.hunters_focus'),
+    d: () =>
+      tl('passive.hunters_focus_desc', [
+        nr(BOW.passive.attackSpeed * 100),
+        BOW.passive.dur,
+        BOW.passive.maxStacks,
+        BOW.trap.focusStacks,
+        nr(BOW.passive.attackSpeed * BOW.passive.maxStacks * 100),
+      ]),
+    st: (pl) => {
+      if (!pl.focusStacks) {
+        return null;
+      }
+      return {
+        v: 'x' + pl.focusStacks,
+        f: pl.focusTimer / (BOW.passive.dur * TS),
+      };
+    },
+  },
+});
+// Buff icon for Hunter's Focus: stack count and the time left before the stacks drop.
+defBuffs(59, (buffList) => {
+  if (!P.focusStacks) {
+    return;
+  }
+  buffList.push({
+    id: 'hunters_focus',
+    ic: '🎯',
+    n: tl('passive.hunters_focus'),
+    v: 'x' + P.focusStacks,
+    t: P.focusTimer,
+    T: BOW.passive.dur * TS,
+    c: '#ffd36a',
+    tip: tl('passive.hunters_focus_desc', [
+      nr(BOW.passive.attackSpeed * 100),
+      BOW.passive.dur,
+      BOW.passive.maxStacks,
+      BOW.trap.focusStacks,
+      nr(BOW.passive.attackSpeed * BOW.passive.maxStacks * 100),
+    ]),
+  });
+});
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(2, {
-  tips: ({ BOW, ARENA_SETTINGS, D, f }) => [
+  tips: ({ BOW, D, f }) => [
     [
       tl('skill.arrow_rain'),
       tl('skill.area_of_radius_at_the_cursor', [
@@ -120,22 +361,19 @@ defClass(2, {
       tl('skill.s_cast_standing_still_dash_cancels', [
         f(BOW.piercing.cast),
         f(BOW.piercing.range),
+        f(BOW.piercing.backJump),
         nr(D(BOW.piercing.damage, BOW.piercing.ap)),
         apTxt(BOW.piercing.ap),
         nr(BOW.piercing.pillarMult * 100),
       ]),
     ],
     [
-      tl('skill.poisoned_arrows'),
-      tl('skill.for_s_your_arrows_basic_and', [
-        rt(BOW.poison.dur),
-        nr(venomHit()),
-        apTxt(BOW.poison.apHit),
-        nr(venomTot()),
-        apTxt(BOW.poison.apDot),
-        rt(BOW.poison.dotDur),
-        rt(ARENA.on ? ARENA_SETTINGS.frenzyDur : BOW.poison.frenzyDur),
-        nr((1 - (ARENA.on ? ARENA_SETTINGS.frenzyInterval : BOW.poison.frenzyInterval)) * 100),
+      tl('skill.bear_trap'),
+      tl('skill.drops_a_trap_m_away', [
+        f(BOW.trap.armDelay),
+        f(BOW.trap.root),
+        BOW.trap.focusStacks,
+        BOW.trap.basicCdReduce,
       ]),
     ],
   ],
@@ -152,13 +390,10 @@ defClass(2, {
 defClass(2, { damageStyle: BOW_DAMAGE });
 defClass(2, { weaponName: 'levelup.hunter_s_bow' });
 
-// Aim preview: Rain of Arrows is a ground circle, Piercing Arrow a line. Returns null for other skills.
+// Aim preview: Rain of Arrows is a ground circle. Returns null for other skills (Piercing Arrow casts at once).
 function bowAimSpec(skillIndex) {
   if (skillIndex === 0) {
     return { def: BOW.rain.def, max: BOW.rain.max, r: nv(BOW.rain, 0).radius, c: 0xfff0c0 };
-  }
-  if (skillIndex === 1) {
-    return { line: nv(BOW.piercing, 1).range, c: 0x7fe8ff };
   }
   return null;
 }
@@ -171,56 +406,204 @@ function bowSkillCost(skillIndex, level) {
   return Math.round(mcBase(2, 0, level)) + lvAt(BOW.rain, level).manaExtra;
 }
 
-// Attack-interval multiplier of the poison frenzy, read from a stat snapshot (stats panel).
-function bowStatAttackMult(stats) {
-  return stats.pois ? BOW.poison.frenzyInterval : 1;
-}
-
 defClass(2, {
   mesh: 4,
   weaponScale: 1.35,
   anim: { bow: 1 },
   aim: bowAimSpec,
   cost: bowSkillCost,
-  statAtkMul: bowStatAttackMult,
 });
-// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
-defBuffs(7, (buffList, formatSeconds, f1) => {
-  const frenzyInterval = ARENA.on ? nv(ARENA_SETTINGS, 2).frenzyInterval : nv(BOW.poison, 2).frenzyInterval;
-  const frenzyDuration = ARENA.on ? nv(ARENA_SETTINGS, 2).frenzyDur * TS : nv(BOW.poison, 2).frenzyDur * TS;
-  if (P.pois > 0) {
-    const c = nv(BOW.poison, 2);
-    buffList.push({
-      id: 'po',
-      ic: '🧪',
-      n: tl('buff.poison'),
-      v: '',
-      t: P.pois,
-      T: c.dur * TS,
-      c: '#6fe04a',
-      tip: tl('buff.poisoned_arrows_your_arrows_deal_damage', [
-        nr(venomHit()),
-        apTxt(c.apHit, 's2'),
-        nr(venomTot()),
-        apTxt(c.apDot, 's2'),
-        c.dotDur,
-        formatSeconds(P.pois),
-      ]),
+
+// Bear trap visual: two toothed jaws hinged on a bar around a trigger plate. Starts closed, opens after the arm
+// delay, slams shut when sprung and then sinks into the ground.
+const TRAP_JAW_CLOSED = 1.42; // hinge angle (rad) with the jaws folded up and meeting
+const TRAP_JAW_OPEN = 0.05; // hinge angle when armed (almost flat)
+const TRAP_OPEN_TIME = 0.25; // seconds the jaws take to open
+const TRAP_SHUT_TIME = 0.1; // seconds the jaws take to slam shut
+const TRAP_LINGER_TIME = 0.5; // seconds a sprung trap stays before sinking
+const TRAP_SINK_TIME = 0.3; // seconds the sprung trap takes to sink
+const TRAP_RADIUS = 1.05; // jaw ring radius
+const TRAP_TEETH = 9; // teeth per jaw
+const TRAP_EFFECTS = new Map(); // trap id -> visual effect, to close it when it springs
+// One half of the trap: a half ring with teeth, lying on the z >= 0 side of the hinge axis (x axis).
+function bearTrapJaw() {
+  const jaw = new THREE.Group();
+  const steel = M(0x55595f, 0x0a0a0c);
+  const toothSteel = M(0x9aa0a8, 0x101012);
+  const arc = mesh(geo('Torus', TRAP_RADIUS, 0.07, 6, 20, PI), 0, 0, 0.07, 0, steel);
+  arc.rotation.x = PI / 2;
+  jaw.add(arc);
+  for (let toothIndex = 0; toothIndex < TRAP_TEETH; toothIndex++) {
+    const angle = ((toothIndex + 0.5) / TRAP_TEETH) * PI;
+    const isLongTooth = toothIndex % 2 == 0;
+    const toothHeight = isLongTooth ? 0.42 : 0.3;
+    const tooth = mesh(geo('Cone', 0.11, toothHeight, 4), 0, Math.cos(angle) * TRAP_RADIUS, 0.07 + toothHeight / 2, Math.sin(angle) * TRAP_RADIUS, toothSteel);
+    tooth.rotation.y = PI / 4;
+    jaw.add(tooth);
+  }
+  return jaw;
+}
+// The whole trap: hinge bar, trigger plate and the two jaws (returned in `jaws` to animate them).
+function bearTrapModel() {
+  const trap = new THREE.Group();
+  const jawFront = bearTrapJaw();
+  const jawBackPivot = new THREE.Group();
+  const jawBack = bearTrapJaw();
+  jawBack.rotation.y = PI; // same half ring, on the z <= 0 side
+  jawBackPivot.add(jawBack);
+  const hingeBar = mesh(geo('Cylinder', 0.06, 0.06, TRAP_RADIUS * 2.1, 8), 0, 0, 0.07, 0, M(0x3c4046));
+  hingeBar.rotation.z = PI / 2;
+  const plate = mesh(geo('Box', 0.85, 0.07, 0.55), 0, 0, 0.12, 0, M(0x2e3238, 0x050506));
+  trap.add(hingeBar, plate, jawFront, jawBackPivot);
+  return { trap, jawFront, jawBackPivot };
+}
+// Eases t from 0 to 1 and back out of range safely.
+const trapEase = (t) => {
+  const clamped = Math.max(0, Math.min(1, t));
+  return 1 - (1 - clamped) * (1 - clamped);
+};
+Object.assign(VX, {
+  // Player number playerIndex starts the recoil leap pose; it lasts flightSeconds.
+  bowleap(playerIndex, flightSeconds) {
+    SFX.bowjump();
+    onPl(playerIndex, (position, pl) => {
+      pl.bowLeapAt = T;
+      pl.bowFlight = flightSeconds + BOW_LAND_TIME;
+    });
+  },
+  // A trap appears closed at (x, z) and opens after armDelay seconds. id links it to its later 'trapsnap'.
+  trapset(id, x, z, armDelay) {
+    const { trap, jawFront, jawBackPivot } = bearTrapModel();
+    trap.position.set(x, 0.02, z);
+    trap.rotation.y = (id * 2.4) % (PI * 2);
+    SFX.beartrapplace();
+    const animation = { didOpenFx: false, snapAt: null, snapFrom: TRAP_JAW_OPEN };
+    const effect = vobj(trap, 3600, (q) => {
+      let hingeAngle = TRAP_JAW_CLOSED;
+      let sinkDepth = 0;
+      if (animation.snapAt != null) {
+        const sinceSnap = q.t - animation.snapAt;
+        const shut = trapEase(sinceSnap / TRAP_SHUT_TIME);
+        hingeAngle = animation.snapFrom + (TRAP_JAW_CLOSED - animation.snapFrom) * shut;
+        sinkDepth = Math.max(0, Math.min(1, (sinceSnap - TRAP_LINGER_TIME) / TRAP_SINK_TIME));
+        if (sinceSnap >= TRAP_LINGER_TIME + TRAP_SINK_TIME) {
+          q.life = q.t;
+        }
+      } else if (q.t >= armDelay) {
+        const opened = trapEase((q.t - armDelay) / TRAP_OPEN_TIME);
+        hingeAngle = TRAP_JAW_CLOSED + (TRAP_JAW_OPEN - TRAP_JAW_CLOSED) * opened;
+        animation.snapFrom = hingeAngle;
+        if (!animation.didOpenFx) {
+          animation.didOpenFx = true;
+          SFX.beartraparmed();
+          puff(x, z, 0.8, 0x8a7050, 6);
+          decal('wave', x, z, 1.4, 0xd8dce4, { from: 0.3, life: 0.3, alpha: 0.6 });
+        }
+      }
+      const popIn = trapEase(q.t / 0.15);
+      trap.scale.setScalar(0.4 + 0.6 * popIn);
+      trap.position.y = 0.02 - sinkDepth * 0.5;
+      jawFront.rotation.x = -hingeAngle;
+      jawBackPivot.rotation.x = hingeAngle;
+    });
+    effect.isBearTrap = true;
+    effect.animation = animation;
+    TRAP_EFFECTS.set(id, effect);
+  },
+  // The trap with this id springs: the jaws slam shut, then it sinks away.
+  trapsnap(id) {
+    const effect = TRAP_EFFECTS.get(id);
+    if (!effect || effect.animation.snapAt != null) {
+      return;
+    }
+    TRAP_EFFECTS.delete(id);
+    effect.animation.snapAt = effect.t;
+    SFX.beartrap();
+    const { x, z } = effect.m.position;
+    decal('wave', x, z, 2, 0xff6040, { from: 0.2, life: 0.35, alpha: 0.8 });
+    spray(x, 0.3, z, 0xd8dce4, 8, 4, { lo: 0.4, hi: 1.4 });
+    quake(x, z, 0.12);
+  },
+  // Removes every standing trap at once (new round).
+  trapsclear() {
+    for (const effect of VOB) {
+      if (effect.isBearTrap) {
+        effect.life = effect.t;
+      }
+    }
+    TRAP_EFFECTS.clear();
+  },
+});
+// Golden arrows that circle the hunter close to its body, one per Hunter's Focus stack.
+const FOCUS_ARROW_ORBIT_RADIUS = 0.75; // distance from the hunter's center
+const FOCUS_ARROW_HEIGHT = 1.1; // base height of the orbit
+const FOCUS_ARROW_SPIN_SPEED = 2.6; // radians per second
+const FOCUS_ARROWS = new Map(); // player -> {arrows: meshes, group}
+// Builds one small golden arrow pointing along +Z (shaft, head and fletching).
+function focusArrowMesh() {
+  const gold = M(0xffc83a, 0xa86a08);
+  const group = new THREE.Group();
+  const shaft = mesh(geo('Box', 0.04, 0.04, 0.5), 0, 0, 0, 0, gold);
+  const head = mesh(geo('Cone', 0.08, 0.2, 4), 0, 0, 0, 0.34, gold);
+  head.rotation.x = PI / 2;
+  const fletchingUp = mesh(geo('Box', 0.01, 0.14, 0.14), 0, 0, 0, -0.22, gold);
+  const fletchingSide = mesh(geo('Box', 0.14, 0.01, 0.14), 0, 0, 0, -0.22, gold);
+  group.add(shaft, head, fletchingUp, fletchingSide);
+  S.add(group);
+  return group;
+}
+// Removes the arrows of one player from the scene.
+function focusArrowsDrop(pl) {
+  const visuals = FOCUS_ARROWS.get(pl);
+  if (!visuals) {
+    return;
+  }
+  visuals.forEach((arrow) => kill(arrow));
+  FOCUS_ARROWS.delete(pl);
+}
+// Per frame: shows one orbiting arrow per stack for every hunter (host and guests read the synced stacks).
+function focusArrowsFxTick() {
+  const time = T / TS;
+  for (const pl of PL) {
+    const stacks = pl.focusStacks | 0;
+    const isShown = stacks > 0 && !pl.down && !pl.gone && !stlHidden(pl);
+    if (!isShown) {
+      focusArrowsDrop(pl);
+      continue;
+    }
+    let arrows = FOCUS_ARROWS.get(pl);
+    if (!arrows) {
+      arrows = [];
+      FOCUS_ARROWS.set(pl, arrows);
+    }
+    while (arrows.length < stacks) {
+      arrows.push(focusArrowMesh());
+    }
+    while (arrows.length > stacks) {
+      kill(arrows.pop());
+    }
+    arrows.forEach((arrow, arrowIndex) => {
+      const angle = time * FOCUS_ARROW_SPIN_SPEED + (arrowIndex * PI * 2) / stacks;
+      const bob = 0.08 * Math.sin(time * 3 + arrowIndex * 1.7);
+      arrow.position.set(
+        pl.p.x + Math.cos(angle) * FOCUS_ARROW_ORBIT_RADIUS,
+        FOCUS_ARROW_HEIGHT + bob,
+        pl.p.z + Math.sin(angle) * FOCUS_ARROW_ORBIT_RADIUS
+      );
+      arrow.rotation.y = -angle;
     });
   }
-  if (P.w == 2 && P.poisAtkBoost > 0) {
-    buffList.push({
-      id: 'pa',
-      ic: '⚡',
-      n: tl('buff.frenzy'),
-      v: '−' + nr((1 - frenzyInterval) * 100) + '%',
-      t: P.poisAtkBoost,
-      T: frenzyDuration,
-      c: '#ffd24a',
-      tip: tl('buff.venomous_frenzy_your_basic_attack_recharges', [
-        nr((1 - frenzyInterval) * 100),
-        formatSeconds(P.poisAtkBoost),
-      ]),
-    });
+  for (const pl of [...FOCUS_ARROWS.keys()]) {
+    if (!PL.includes(pl)) {
+      focusArrowsDrop(pl);
+    }
   }
-});
+}
+classHooks({ fxTick: focusArrowsFxTick, reset: () => [...FOCUS_ARROWS.keys()].forEach(focusArrowsDrop) });
+// Guests mirror the host's stack count so everyone sees the arrows.
+defPlayerSync(
+  (pl) => pl.focusStacks | 0,
+  (pl, stacks) => {
+    pl.focusStacks = stacks;
+  }
+);

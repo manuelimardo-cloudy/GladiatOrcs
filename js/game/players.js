@@ -160,7 +160,6 @@ function makeOrc(w, fem, cloth, local, col = local ? 0x40ff60 : 0x40a0ff) {
       tfN: 0,
       tfS: 0,
       tfL: [],
-      pois: 0,
       ap: CLASS_BASE[w].ap,
       skillDmg: 1,
       dmgReduce: 0,

@@ -155,6 +155,19 @@ function anim(g, mov, sw, o) {
       lean = L(0, -0.3, upk) + 0.65 * dn;
       eL = eR = L(-0.7, -0.1, upk) - 0.6 * dn;
       kL = kR = 0.08 + 0.55 * dn;
+    } else if (c.k == 'draw') {
+      // Bow draw: bow arm straight ahead, string hand pulled back to the cheek and held until the cast ends.
+      const draw = Math.min(1, p * 1.5);
+      aLx = L(-1.9, -2.6, draw);
+      aLz = -0.05;
+      wpx = L(-0.55, -1.45, draw);
+      wpz = -0.4;
+      twist = -0.35;
+      lean = 0.05;
+      eR = -0.06;
+      eL = L(-0.35, -1.5, draw);
+      kL = 0.18;
+      kR = 0.1;
     } else if (c.k == 'drink') {
       const q = Math.sin(p * PI);
       wpz = L(0.12, -0.7, q);

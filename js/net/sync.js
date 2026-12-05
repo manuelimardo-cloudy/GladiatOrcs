@@ -441,7 +441,6 @@ function buildSnap(fullData = false) {
       r2(z.r / BOW.rain.radius), // radius / arrow rain radius
       r2(Math.max(0, z.t)), // time left
       r2(z.dur), // duration
-      z.ow && z.ow.pois > 0 ? 1 : 0, // poison arrows
     ]),
     g: GD.slice(0, 200).map((c) => [c.nid, r2(c.position.x), r2(c.position.z)]), // coins [id,x,z]
     sh: Math.round(shopT), // shop time left
@@ -495,7 +494,7 @@ function syncSend(m) {
   }
   EVQ.length = 0;
 }
-const CASTK = ['raise', 'drink', 'shout']; // cast kind, by index in the flags
+const CASTK = ['raise', 'drink', 'shout', 'draw']; // cast kind, by index in the flags
 // projectile: [kind,id,x,y,z,rotation]
 const prj = (a, k) => [
   k,
@@ -548,8 +547,6 @@ const ME_N = [
     'ap',
     'atk',
     'dc',
-    'pois',
-    'poisAtkBoost',
     'berserk',
     'tempDmg',
     'tempDmgT',
@@ -1155,7 +1152,7 @@ function applySnap(m) {
   syncList(
     GZN,
     m.z,
-    7,
+    6,
     (a) => ({
       m: rainMark(a[1], a[2], a[3] || 1),
       x: a[1],
@@ -1163,11 +1160,8 @@ function applySnap(m) {
       r: BOW.rain.radius * (a[3] || 1),
       dur: a[5] || 1,
       sp: 0,
-      pois: a[6],
     }),
-    (o, a) => {
-      o.pois = a[6];
-    },
+    () => {},
     (o) => kill(o.m),
     0
   );
@@ -1438,7 +1432,7 @@ function gUpd(dt) {
       z.sp--;
       const a = rnd(0, PI * 2),
         r = z.r * Math.sqrt(Math.random());
-      RAIN.add(particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, z.pois ? 0x8be04a : 0xfff0c0, { vy: -24 }));
+      RAIN.add(particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, 0xfff0c0, { vy: -24 }));
     }
   }
   for (const c of GD) {

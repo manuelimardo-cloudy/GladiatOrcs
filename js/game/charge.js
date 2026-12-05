@@ -7,6 +7,7 @@
 //   release(k,c)  the skill itself, k = charge 0..1, c = the (already cleared) charge state
 //   free        skill slots that may still be cast meanwhile (true = all, default none)     attack   basic attacks allowed meanwhile
 //   repress     pressing the same key again releases it     dashCancel  dashing cuts it     cdOnRelease  the cooldown starts on release
+//   endless     no auto-release at full charge: it holds until the key is let go; releasing early calls cancel(c) instead of release
 //   color       ring/ember colour; also turns on the "fully charged" ring + sound and the charging pose/embers (omit for none)
 //   view        optional aim preview: {own, key(pl), make(pl,foe)->[meshes], update(meshes,pl,k)}; own = only the local player sees it
 const CHARGE = {};
@@ -51,8 +52,15 @@ function chargeRelease() {
     return;
   }
   const k = chargeK(P);
+  const chargeDef = CHARGE[c.kind];
   P.chg = null;
-  CHARGE[c.kind].release(k, c);
+  if (chargeDef.endless && k < 1) {
+    if (chargeDef.cancel) {
+      chargeDef.cancel(c);
+    }
+    return;
+  }
+  chargeDef.release(k, c);
 }
 function chargeTick(dt) {
   const c = P.chg,
@@ -62,6 +70,10 @@ function chargeTick(dt) {
   aimCur(d.hold);
   if (d.tick) {
     d.tick(c, step);
+  }
+  if (chargeK(P) >= 1 && d.endless) {
+    c.full = true;
+    return;
   }
   if (chargeK(P) >= 1) {
     if (d.color) {

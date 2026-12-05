@@ -53,7 +53,7 @@ function cannotPaySkill(player, skillIndex) {
 const SK_KEYS = [
     ['whirlwind', 'war_trance', 'shout'],
     ['fire_totem', 'healing_totem', 'stone_claw_totem'],
-    ['arrow_rain', 'piercing_arrow', 'poisoned_arrows'],
+    ['arrow_rain', 'piercing_arrow', 'bear_trap'],
     ['entangling_roots', 'rejuvenate', 'stoneskin'],
     ['bloodthirst', 'rip', 'piercing_strike'],
     ['shield_bash', 'defensive_circle', 'defensive_stance'],
@@ -156,16 +156,13 @@ function tick(dt) {
             st = Math.max(-dt, Math.min(0, (ex * a.v.x + ez * a.v.z) / a.v.lengthSq())); // swept over this frame's path so fast arrows can't skip enemies
           if (Math.hypot(a.v.x * st - ex, a.v.z * st - ez) < 0.25 + e.cr) {
             a.h.push(e);
-            let d = a.d * rnd(0.85, 1.15),
-              pb = 0;
-            if ((a.bas || a.pen) && P.pois > 0) {
-              pb = venomHit();
-              d += pb;
-              e.pz.push(venomDot());
-            }
-            tmSplit(pb ? [['s2', pb / d]] : null, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)));
+            const d = a.d * rnd(0.85, 1.15);
+            tmSplit(null, () => (a.bas || a.k == 15 ? basicHurt(e, d) : hurt(e, d)));
             if (a.k == 15) {
               necroHit(e);
+            }
+            if (a.onHit) {
+              a.onHit(e);
             }
             knock(e, p, 0.4);
             if (a.slow) {
@@ -179,6 +176,12 @@ function tick(dt) {
         }
       }
       if (x) {
+        if (a.bow && a.h.length == 0) {
+          SFX.arrowmiss();
+        }
+        if (a.onMiss && a.h.length == 0) {
+          a.onMiss();
+        }
         S.remove(a.m);
         PA.splice(i, 1);
       }
@@ -197,9 +200,6 @@ function tick(dt) {
         if (!e.dead && Math.hypot(e.g.position.x - z.x, e.g.position.z - z.z) < z.r) {
           e.pa += z.rate * dt;
           tmPa(e, P, 's0', z.rate * dt);
-          if (P.pois > 0 && Math.random() < dt * 4) {
-            e.pz.push(venomDot());
-          }
         }
       }
       z.sp += (dt * 150) / z.dur;
@@ -208,7 +208,7 @@ function tick(dt) {
         const a = rnd(0, PI * 2),
           r = z.r * Math.sqrt(Math.random());
         RAIN.add(
-          particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, P.pois > 0 ? 0x8be04a : 0xfff0c0, { vy: -24 })
+          particle(z.x + Math.cos(a) * r, 9, z.z + Math.sin(a) * r, 0xfff0c0, { vy: -24 })
         );
       }
       if (z.t <= 0) {
