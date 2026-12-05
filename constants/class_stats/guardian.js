@@ -3,7 +3,7 @@ defClassBalance('guardian', {
   kind: { shield: 1 },
   difficulty: 'hard',
   stats: ['Guardian Shield',
-    2.1036, // hits per second
+    2.2736, // hits per second
     130, // melee arc
     2.1, // range
     -0.11, // extra move speed
@@ -42,7 +42,7 @@ defClassBalance('guardian', {
 });
 
 const SHIELD_BASH = {
-  healthMax: [0.1244, 0.1434, 0.2208, 0.24, 0.27],
+  healthMax: [0.1144, 0.1334, 0.2008, 0.221, 0.256],
   damage: [13.8, 15, 23, 27, 31],
   ap: 0.5,
   arc: 180,

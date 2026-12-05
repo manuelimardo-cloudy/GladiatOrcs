@@ -11,7 +11,7 @@ Object.assign(I18N.dict.es,{
  "buff.shield_breaker": "Rompeescudos",
  "buff.shield_breaker_movement_speed_remaining_s": "<b>Rompeescudos</b><br>+<b>{0}%</b> de velocidad de movimiento.<br>Restante: {1} s",
  "passive.bonebreaker": "ROMPE HUESOS",
- "passive.each_stun_on_a_rival_orc": "Cada aturdimiento a un orco rival da 1 carga (<b>{3}</b> si Ruptura le rompe el escudo). Cada carga suma <b>+{0}</b> de daño al Golpe de mazo; sin tope, dura toda la partida.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Actual:</span> ×{1} · <b class=\"tip-val\">+{2}</b> de daño.",
+ "passive.each_stun_on_a_rival_orc": "Cada aturdimiento a un orco rival da 1 carga (<b>{3}</b> si Ruptura le rompe el escudo). Cada carga suma <b>+{0}</b> de daño al Golpe de mazo; sin tope, dura toda la partida.<br><span class=\"tip-gap\"></span>Cada enemigo aturdido suelta orbes que recuperan {4}{5} de maná al llegar a vos.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Actual:</span> ×{1} · <b class=\"tip-val\">+{2}</b> de daño.",
  "hud.mace_bonus": "Golpe de mazo +{0} de daño",
  "float.momentum": "¡Impulso!",
  "float.crack": "¡CRAAAC!"

@@ -11,7 +11,7 @@ Object.assign(I18N.dict.en,{
  "buff.shield_breaker": "Shield Breaker",
  "buff.shield_breaker_movement_speed_remaining_s": "<b>Shield Breaker</b><br>+<b>{0}%</b> movement speed.<br>Remaining: {1} s",
  "passive.bonebreaker": "BONE BREAKER",
- "passive.each_stun_on_a_rival_orc": "Each stun on a rival orc gives 1 charge (<b>{3}</b> if Rupture breaks its shield). Each charge adds <b>+{0}</b> Mace Strike damage; no cap, lasts the whole match.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Now:</span> ×{1} · <b class=\"tip-val\">+{2}</b> damage.",
+ "passive.each_stun_on_a_rival_orc": "Each stun on a rival orc gives 1 charge (<b>{3}</b> if Rupture breaks its shield). Each charge adds <b>+{0}</b> Mace Strike damage; no cap, lasts the whole match.<br><span class=\"tip-gap\"></span>Each stunned enemy drops orbs that restore {4}{5} mana as they reach you.<br><span class=\"tip-gap\"></span><span class=\"tip-now\">Now:</span> ×{1} · <b class=\"tip-val\">+{2}</b> damage.",
  "hud.mace_bonus": "Mace +{0} damage",
  "float.momentum": "Momentum!",
  "float.crack": "CRAAACK!"

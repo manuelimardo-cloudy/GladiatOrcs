@@ -3,9 +3,11 @@
 // slow: fraction of speed enemies keep (.2 = 80% slow). Rupture hits half-width r on each side of the line.
 const SWALLS = []; // live walls (host/solo only)
 const HWV = []; // wall visuals (everyone)
-// Passive: each stun on a rival orc is a permanent stack (pl.hmS, kept all match) adding mace damage.
+// Passive: every stun restores mana as its orbs arrive; each stun on a rival orc is also a permanent stack (pl.hmS) adding mace damage.
 const hammerStacks = (pl) => pl.hmS || 0;
 const hammerBonus = (pl = P) => hammerStacks(pl) * HAMMER.passive.damage;
+// Mana restored per stunned enemy. Shared with the tooltip.
+const stunMana = (pl = P) => HAMMER.passive.mana + apAdd(HAMMER.passive.manaAp, pl);
 // Mace damage before the skill damage multiplier. Shared with the tooltip.
 const maceDmg = (balanceRow) => abilityDmg(balanceRow.damage, balanceRow.ap, 's1') + hammerBonus();
 // Extra move speed (fraction) after a mace blow that threw nobody into a wall. Shared with movement and stats.
@@ -23,7 +25,7 @@ function canBreak(e) {
   }
   return shieldOf(e.pl) > 0;
 }
-// Stuns e for secs as the acting player. Crates and totems (crate flag) are immune; only rival orcs give stacks.
+// Stuns e for secs as the acting player, who gets mana back with the orbs. Crates and totems are immune; only rival orcs give stacks.
 function hammerStun(e, secs, stacks = 1) {
   if (e.t.crate) {
     return false;
@@ -33,8 +35,10 @@ function hammerStun(e, secs, stacks = 1) {
   e.ap = 0;
   if (e.pvp) {
     P.hmS = hammerStacks(P) + stacks;
-    V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), stacks);
   }
+  const orbStacks = e.pvp ? stacks : 1; // monsters drop one batch of orbs: mana only, no charge
+  V_('hmsteal', e.g.position.x, e.g.position.z, pid(P), orbStacks);
+  stunSendMana(P, orbStacks);
   return true;
 }
 // Electric stomp: stuns and damages everything around the player.
@@ -471,19 +475,57 @@ function wallFxTick(dtGame) {
     });
   }
 }
-// --- Stack steal visuals: yellow balls knocked out of a stunned rival fly back to the hammer (see fx/ball_steal.js). ---
+// --- Stun orb visuals: yellow balls knocked out of a stunned enemy fly back to the hammer (see fx/ball_steal.js). ---
 const HSTEAL = {
-  ballsPerStack: 6, // balls knocked out per stolen charge
+  ballsPerStack: 6, // balls knocked out per batch (one per charge on rivals)
   maxBalls: 20, // cap per stun
   style: {
     colors: [0xffe030, 0xfff27a, 0xffc400], // ball and spark colors
     radius: [0.11, 0.18], // ball size range
   },
 };
-// Plays the steal of "stacks" charges knocked out at (x,z) that return to player number playerIndex.
+// Returns how many balls "stacks" batches knock out. Shared by the effect and the mana they carry.
+const stunBallCount = (stacks) => Math.min(HSTEAL.maxBalls, stacks * HSTEAL.ballsPerStack);
+// Plays "stacks" batches of balls knocked out at (x,z) that return to player number playerIndex.
 function hammerStealFx(x, z, playerIndex, stacks) {
-  const ballCount = Math.min(HSTEAL.maxBalls, stacks * HSTEAL.ballsPerStack);
-  ballStealFx(x, z, playerIndex, ballCount, HSTEAL.style);
+  ballStealFx(x, z, playerIndex, stunBallCount(stacks), HSTEAL.style);
+}
+// Stun mana travelling with its balls (host only): { player, amount, timeLeft (real seconds) }
+const STUN_MANA = [];
+// Splits the mana of one stun by player pl into one pending gain per ball.
+function stunSendMana(pl, stacks) {
+  const ballCount = stunBallCount(stacks);
+  const totalMana = stunMana(pl);
+  for (let ballIndex = 0; ballIndex < ballCount; ballIndex++) {
+    STUN_MANA.push({
+      player: pl,
+      amount: totalMana / ballCount,
+      timeLeft: ballStealArrival(ballIndex),
+    });
+  }
+}
+// lateTick hook: pays the mana whose ball arrived, unless the player is down or gone. Takes the frame time.
+function stunManaTick(dtGame) {
+  for (let index = STUN_MANA.length - 1; index >= 0; index--) {
+    const pending = STUN_MANA[index];
+    pending.timeLeft -= dtGame / TS;
+    if (pending.timeLeft > 0) {
+      continue;
+    }
+    const player = pending.player;
+    if (!player.down && !player.gone) {
+      player.mp = Math.min(player.mmp, player.mp + pending.amount);
+    }
+    STUN_MANA.splice(index, 1);
+  }
+}
+// Drops the mana flying toward player pl (death, respawn, new arena round).
+function stunManaDrop(pl) {
+  for (let index = STUN_MANA.length - 1; index >= 0; index--) {
+    if (STUN_MANA[index].player === pl) {
+      STUN_MANA.splice(index, 1);
+    }
+  }
 }
 // Replayed by guests (see V_ in fx/vfxplay.js).
 Object.assign(VX, { hmsteal: hammerStealFx });
@@ -500,6 +542,7 @@ function hammerHud() {
 }
 // Falling and new arena rounds keep the passive stacks (a new match builds new players).
 function hammerEnd(pl) {
+  stunManaDrop(pl);
   pl.rupT = 0;
   pl.maceT = 0;
   pl.brkT = 0;
@@ -512,8 +555,9 @@ function hammerReset() {
   }
   HWV.length = 0;
   SWALLS.length = 0;
+  STUN_MANA.length = 0;
 }
-classHooks({ end: hammerEnd, reset: hammerReset });
+classHooks({ lateTick: stunManaTick, end: hammerEnd, reset: hammerReset });
 // Registers the skill dispatcher and cast poses.
 defClass(8, { skill: hammerSkill, pose: ['shout', 'raise', 'raise'] });
 defSpeed((pl) => (pl.rupT > 0 ? 1 + nv(HAMMER.rupture, 2).ms : 1) * (1 + maceMs(pl)) * (1 + breakMs(pl)));
@@ -606,6 +650,8 @@ defClass(8, {
         hammerStacks(P),
         dec(hammerBonus() * damageMult),
         HAMMER.rupture.breakStacks,
+        tipNum(dec(stunMana())),
+        supportTxt(HAMMER.passive.manaAp, 'p'),
       ]);
     },
     st: (p) => (hammerStacks(p) ? { v: '×' + hammerStacks(p), f: 1 } : null),

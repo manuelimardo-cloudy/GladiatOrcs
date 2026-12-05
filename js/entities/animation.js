@@ -65,6 +65,31 @@ function leapPose(progress, touch, standing) {
   }
   return mixPose(POUNCE_LANDING, standing, (progress - recoveryStart) / (1 - recoveryStart));
 }
+const BOW_DRAW_HELD_LEFT = 0.01; // cast time left that a fully drawn bow stays at while held
+// Bow draw pose at progress (0..1): wide braced stance, torso leaning back and the string hand pulled to the cheek.
+// isHeld (fully drawn) adds the tremor of the tension.
+function bowDrawPose(progress, isHeld) {
+  const clamped = Math.max(0, Math.min(1, progress));
+  const draw = clamped * clamped * (3 - 2 * clamped);
+  const mix = (from, to) => from + (to - from) * draw;
+  let tremor = 0;
+  if (isHeld) {
+    tremor = Math.sin(T * 55) * 0.04;
+  }
+  return {
+    stringArmX: mix(-1.9, -2.65) + tremor, // string arm swing
+    bowArmX: mix(-0.55, -1.45) + tremor * 0.5, // bow arm swing
+    stringElbow: mix(-0.35, -1.8), // string arm elbow bend
+    twist: mix(-0.2, -0.45), // torso turn
+    lean: mix(0.12, -0.22), // torso pitch (<0 = back)
+    sway: tremor * 0.6, // torso roll
+    bob: mix(0, -0.06), // hip offset
+    legL: mix(0, -0.55), // left leg (<0 = ahead)
+    legR: mix(0, 0.45), // right leg (>0 = trailing)
+    kneeL: mix(0.1, 0.6), // left knee
+    kneeR: mix(0.1, 0.3), // right knee
+  };
+}
 function anim(g, mov, sw, o) {
   const u = g.userData,
     ph = T * 12,
@@ -156,18 +181,21 @@ function anim(g, mov, sw, o) {
       eL = eR = L(-0.7, -0.1, upk) - 0.6 * dn;
       kL = kR = 0.08 + 0.55 * dn;
     } else if (c.k == 'draw') {
-      // Bow draw: bow arm straight ahead, string hand pulled back to the cheek and held until the cast ends.
-      const draw = Math.min(1, p * 1.5);
-      aLx = L(-1.9, -2.6, draw);
+      const pose = bowDrawPose(p, c.t <= BOW_DRAW_HELD_LEFT);
+      aLx = pose.stringArmX;
       aLz = -0.05;
-      wpx = L(-0.55, -1.45, draw);
+      wpx = pose.bowArmX;
       wpz = -0.4;
-      twist = -0.35;
-      lean = 0.05;
+      twist = pose.twist;
+      lean = pose.lean;
+      sway = pose.sway;
+      bob = pose.bob;
       eR = -0.06;
-      eL = L(-0.35, -1.5, draw);
-      kL = 0.18;
-      kR = 0.1;
+      eL = pose.stringElbow;
+      kL = pose.kneeL;
+      kR = pose.kneeR;
+      u.lL.rotation.x = pose.legL;
+      u.lR.rotation.x = pose.legR;
     } else if (c.k == 'drink') {
       const q = Math.sin(p * PI);
       wpz = L(0.12, -0.7, q);

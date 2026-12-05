@@ -242,7 +242,7 @@ defCharge('bow_piercing', {
   },
   // Per frame: shows the bow-draw pose, progressing with the draw.
   tick: (charge) => {
-    P.cast = { k: 'draw', t: Math.max(0.01, charge.mx - charge.t), d: charge.mx };
+    P.cast = { k: 'draw', t: Math.max(BOW_DRAW_HELD_LEFT, charge.mx - charge.t), d: charge.mx };
     P.dest = null;
     // Bots have no key to let go: they shoot as soon as the draw is complete.
     if (P.bot && charge.t >= charge.mx) {
@@ -612,6 +612,157 @@ function focusArrowsFxTick() {
   }
 }
 classHooks({ fxTick: focusArrowsFxTick, reset: () => [...FOCUS_ARROWS.keys()].forEach(focusArrowsDrop) });
+// Piercing Arrow draw warning: energy gathering on the arrowhead, a flash when fully drawn and a pulse while held.
+// It never shows where the arrow will go.
+const DRAW_GLOW_ALLY_COLOR = 0x7fe8ff; // own and allied hunters
+const DRAW_GLOW_FOE_COLOR = 0xff4030; // rival hunters
+const DRAW_GLOW_TIP_Y = -0.92; // arrowhead position, in weapon model coordinates
+const DRAW_GLOW_MIN_RADIUS = 0.07; // core radius when the draw starts
+const DRAW_GLOW_MAX_RADIUS = 0.19; // core radius when fully drawn
+const DRAW_GLOW_HALO_SCALE = 2.1; // halo radius over core radius
+const DRAW_GLOW_PULSE_SPEED = 18; // radians per second of the held pulse
+const DRAW_GLOW_SPARK_INTERVAL = 0.03; // seconds between converging sparks
+const DRAW_GLOW_SPARK_DISTANCE = 1.1; // distance the sparks come from
+const DRAW_GLOW_SPARK_LIFE = 0.22; // seconds a spark takes to reach the arrowhead
+const DRAW_GLOW_FLASH_SPARKS = 16; // sparks thrown out by the fully-drawn flash
+const DRAW_GLOWS = new Map(); // player -> {core, halo, weaponModel, color, sparkWait, wasHeld}
+const drawGlowPoint = new THREE.Vector3(); // scratch: world position of the arrowhead
+// Draw of player pl as {left, total} cast time, or null. Host/solo read the cast, guests and replays the snapshot.
+function bowDrawState(pl) {
+  if (pl.cast) {
+    if (pl.cast.k != 'draw') {
+      return null;
+    }
+    return { left: pl.cast.t, total: pl.cast.d };
+  }
+  const isRemoteDraw = castKindOfFlags(pl.fl | 0) == 'draw' && pl.castT > 0 && pl.castD > 0;
+  if (!isRemoteDraw) {
+    return null;
+  }
+  return { left: pl.castT, total: pl.castD };
+}
+// The held weapon model of player pl, or null.
+function heldWeaponModel(pl) {
+  let weaponModel = null;
+  pl.g.userData.wp.traverse((node) => {
+    if (node.userData.hand) {
+      weaponModel = node;
+    }
+  });
+  return weaponModel;
+}
+// Creates the glow of player pl in the given color; returns null without a weapon model.
+function drawGlowCreate(pl, color) {
+  const weaponModel = heldWeaponModel(pl);
+  if (!weaponModel) {
+    return null;
+  }
+  const sphere = geo('Sphere', 1, 18, 14);
+  const additive = { depthWrite: false, blending: THREE.AdditiveBlending };
+  const core = mesh(sphere, 0, 0, 0, 0, fx(color, 0.95, additive));
+  const halo = mesh(sphere, 0, 0, 0, 0, fx(color, 0.22, additive));
+  S.add(core, halo);
+  const visuals = { core, halo, weaponModel, color, sparkWait: 0, wasHeld: false };
+  DRAW_GLOWS.set(pl, visuals);
+  return visuals;
+}
+// Removes the glow of one player from the scene.
+function drawGlowDrop(pl) {
+  const visuals = DRAW_GLOWS.get(pl);
+  if (!visuals) {
+    return;
+  }
+  kill(visuals.core);
+  kill(visuals.halo);
+  DRAW_GLOWS.delete(pl);
+}
+// One spark flying from a random point around the arrowhead into it.
+function drawGlowSpark(point, color) {
+  const angle = rnd(0, PI * 2);
+  const height = rnd(-0.7, 0.9);
+  const offsetX = Math.cos(angle) * DRAW_GLOW_SPARK_DISTANCE;
+  const offsetY = height * DRAW_GLOW_SPARK_DISTANCE;
+  const offsetZ = Math.sin(angle) * DRAW_GLOW_SPARK_DISTANCE;
+  glow(point.x + offsetX, point.y + offsetY, point.z + offsetZ, color, {
+    vx: -offsetX / DRAW_GLOW_SPARK_LIFE,
+    vy: -offsetY / DRAW_GLOW_SPARK_LIFE,
+    vz: -offsetZ / DRAW_GLOW_SPARK_LIFE,
+    life: DRAW_GLOW_SPARK_LIFE,
+    size: 0.28,
+    grow: -0.5,
+  });
+}
+// Burst on the arrowhead the moment the bow is fully drawn.
+function drawGlowFlash(point, color) {
+  glow(point.x, point.y, point.z, 0xffffff, { life: 0.22, size: 1.5, grow: 0.6 });
+  glow(point.x, point.y, point.z, color, { life: 0.35, size: 2.3, grow: 0.4 });
+  for (let sparkIndex = 0; sparkIndex < DRAW_GLOW_FLASH_SPARKS; sparkIndex++) {
+    const angle = (sparkIndex / DRAW_GLOW_FLASH_SPARKS) * PI * 2;
+    glow(point.x, point.y, point.z, color, {
+      vx: Math.cos(angle) * 5,
+      vy: rnd(-1, 2),
+      vz: Math.sin(angle) * 5,
+      drag: 4,
+      life: 0.3,
+      size: 0.35,
+    });
+  }
+}
+// Updates the glow of one drawing player. Takes its draw state and the frame time.
+function drawGlowUpdate(pl, draw, dt) {
+  const isFoe = !ally(pl, viewPl());
+  const color = isFoe ? DRAW_GLOW_FOE_COLOR : DRAW_GLOW_ALLY_COLOR;
+  let visuals = DRAW_GLOWS.get(pl);
+  if (visuals && visuals.color !== color) {
+    drawGlowDrop(pl);
+    visuals = null;
+  }
+  if (!visuals) {
+    visuals = drawGlowCreate(pl, color);
+  }
+  if (!visuals) {
+    return;
+  }
+  visuals.weaponModel.updateWorldMatrix(true, false);
+  const point = visuals.weaponModel.localToWorld(drawGlowPoint.set(0, DRAW_GLOW_TIP_Y, 0));
+  const progress = Math.max(0, Math.min(1, 1 - draw.left / draw.total));
+  const isHeld = draw.left <= BOW_DRAW_HELD_LEFT;
+  let radius = DRAW_GLOW_MIN_RADIUS + (DRAW_GLOW_MAX_RADIUS - DRAW_GLOW_MIN_RADIUS) * progress;
+  if (isHeld) {
+    radius *= 1 + 0.3 * Math.sin((T / TS) * DRAW_GLOW_PULSE_SPEED);
+  }
+  visuals.core.position.copy(point);
+  visuals.core.scale.setScalar(radius);
+  visuals.halo.position.copy(point);
+  visuals.halo.scale.setScalar(radius * DRAW_GLOW_HALO_SCALE);
+  if (isHeld && !visuals.wasHeld) {
+    drawGlowFlash(point, color);
+  }
+  visuals.wasHeld = isHeld;
+  visuals.sparkWait -= dt;
+  if (!isHeld && visuals.sparkWait <= 0) {
+    visuals.sparkWait = DRAW_GLOW_SPARK_INTERVAL;
+    drawGlowSpark(point, color);
+  }
+}
+// Per frame: shows the glow on every drawing hunter and removes it from the rest.
+function drawGlowFxTick(dt) {
+  for (const pl of PL) {
+    const isGone = state == 'over' || pl.down || pl.gone || stlHidden(pl);
+    const draw = isGone ? null : bowDrawState(pl);
+    if (!draw) {
+      drawGlowDrop(pl);
+      continue;
+    }
+    drawGlowUpdate(pl, draw, dt);
+  }
+  for (const pl of [...DRAW_GLOWS.keys()]) {
+    if (!PL.includes(pl)) {
+      drawGlowDrop(pl);
+    }
+  }
+}
+classHooks({ fxTick: drawGlowFxTick, reset: () => [...DRAW_GLOWS.keys()].forEach(drawGlowDrop) });
 // Guests mirror the host's stack count so everyone sees the arrows.
 defPlayerSync(
   (pl) => pl.focusStacks | 0,
