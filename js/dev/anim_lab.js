@@ -60,6 +60,8 @@ const LAB = {
   poseMove: false, // gear mounts: the gizmo moves instead of turning
   gizmo: null, // THREE.TransformControls of Pose mode
   poseFields: null, // number inputs of the selection, refreshed when the cursor or the pose changes
+  armLayouts: {}, // orc shoulders and arm scale by gender, for the two-handed grip (animLabArmLayout)
+  recipes: [], // ANIM_RECIPES plus their female two-handed variants (animLabRecipeList)
 };
 
 if (ANIM_LAB_ON) {
@@ -73,6 +75,7 @@ async function animLabStart() {
   }
   await animLabScript('js/dev/anim_recipes.js');
   await animLabScript('js/dev/anim_poses.js');
+  LAB.recipes = animLabRecipeList();
   animLabBuildUi();
   animLabBuildScene();
   animLabSetClass(0);
@@ -181,7 +184,7 @@ async function animLabRunRecipes() {
   const shouldSave = params.has('save');
   const lines = [];
   let saved = 0;
-  for (const recipe of ANIM_RECIPES) {
+  for (const recipe of LAB.recipes) {
     if (only && !recipe.name.includes(only)) {
       continue;
     }
@@ -205,6 +208,21 @@ async function animLabRunRecipes() {
   if (LAB.sources.length) {
     animLabSelect(LAB.sources[0]);
   }
+}
+
+// Recipes the lab builds: ANIM_RECIPES plus, for each two-handed cast, hit and death, the same clip baked on the female
+// orc (her shoulders and arms differ). Attacks stay male only: female orcs play the male attack clips.
+function animLabRecipeList() {
+  const list = [];
+  for (const recipe of ANIM_RECIPES) {
+    list.push(recipe);
+    const isLoop = /_(idle|walk|run)$/.test(recipe.name);
+    const isAttack = /_attack_\d+$/.test(recipe.name);
+    if (recipe.twoHanded && !isLoop && !isAttack && /^[a-z]+_m_/.test(recipe.name)) {
+      list.push({ ...recipe, name: recipe.name.replace('_m_', '_f_') });
+    }
+  }
+  return list;
 }
 
 // A converted-ready source from a recipe; models caches the parsed files (each source gets its own copy).
@@ -326,7 +344,7 @@ function animLabBuildUi() {
   const recipeSelect = animLabEl('select', 'display:block;width:100%;margin-top:6px');
   recipeSelect.appendChild(animLabEl('option', null, '- open a recipe clip (to pose it) -'));
   recipeSelect.firstChild.value = '';
-  for (const recipe of ANIM_RECIPES) {
+  for (const recipe of LAB.recipes) {
     const option = animLabEl('option', null, recipe.name);
     option.value = recipe.name;
     recipeSelect.appendChild(option);
@@ -409,7 +427,7 @@ async function animLabOpenRecipe(name) {
   }
   let source = LAB.sources.find((loaded) => loaded.name == name);
   if (!source) {
-    const recipe = ANIM_RECIPES.find((candidate) => candidate.name == name);
+    const recipe = LAB.recipes.find((candidate) => candidate.name == name);
     LAB.status.textContent = 'Building ' + name + ' from anim_src/' + recipe.src + '...';
     try {
       source = await animLabSourceFromRecipe(recipe, LAB.models);
@@ -475,6 +493,14 @@ function animLabRenderSettings() {
     animLabReconvert(source);
   };
   box.appendChild(field('Mirror (Mixamo right hand -> orc weapon hand)', mirrorInput));
+  const twoHandedInput = animLabEl('input');
+  twoHandedInput.type = 'checkbox';
+  twoHandedInput.checked = source.twoHanded;
+  twoHandedInput.onchange = () => {
+    source.twoHanded = twoHandedInput.checked;
+    animLabReconvert(source);
+  };
+  box.appendChild(field('Two-handed grip (both fists on the weapon)', twoHandedInput));
   const strideInput = animLabEl('input', 'width:70px');
   strideInput.type = 'number';
   strideInput.step = 0.05;
@@ -705,7 +731,7 @@ function animLabCurrentClip() {
 
 // Poses both orcs at the given clip time with the game's own sampler and writer. With an action shown, each orc
 // plays the clip the game picks for it. A male clip on the female orc gets the female gait (only on loops, like the
-// game); the spear and the guitar then take the arms, as in animOrc().
+// game); the spear and the guitar then take the arms, as in animOrc() (death clips: as in animDeathPose()).
 function animLabPoseFigures(clip, time) {
   for (const figure of LAB.figures) {
     const u = figure.userData;
@@ -726,14 +752,18 @@ function animLabPoseFigures(clip, time) {
     }
     animSample(figureClip, figureTime, state.pose);
     if (femStyle && figureClip.loop) {
-      animFemaleGait(state.pose, figureTime / figureClip.dur);
+      animFemaleGait(state.pose, figureTime / figureClip.dur, state.twoHanded);
     }
     animWritePose(u, state, state.pose);
     const isWalking = LAB.previewAction == 'walk';
-    if (u.lance) {
+    // A downed orc keeps the clip's torso, as in animDeathPose(): no spear pose, the guitar only stays hugged.
+    const isDeath = /_death$/.test(figureClip.name);
+    if (u.lance && !isDeath) {
       spearPose(u, isWalking, 0, {});
     }
-    if (u.guitar) {
+    if (u.guitar && isDeath) {
+      guitarHoldWhileDown(u);
+    } else if (u.guitar) {
       guitarPose(u, isWalking, 0, {});
     }
   }
@@ -841,6 +871,7 @@ function animLabMakeSource(name, fileName, model, clip, options) {
     // Max degrees the torso may face away from the walk direction (Mixamo combat stances turn it 30-60°), or false.
     facing: options.facing != null ? options.facing : animLabDefaultFacing(actionName),
     offsets: options.offsets || [], // extra bone rotations, see animLabApplyOffsets()
+    twoHanded: !!options.twoHanded, // both hands on the weapon, see animLabTwoHandedGrip()
     poseKeys: JSON.parse(JSON.stringify(ANIM_POSES[name] || {})), // hand-made keys per bone, see animLabApplyPoseKeys()
     unposed: null, // the converted frames before the hand-made keys (set by animLabConvert)
     guard: null, // {pose, bones, weight}: upper body held from another clip, see animLabApplyGuard()
@@ -1073,6 +1104,9 @@ function animLabConvert(source) {
     }
     root.push(hipOffset.x, hipOffset.y, hipOffset.z);
   }
+  if (source.twoHanded) {
+    animLabTwoHandedGrip(source, frames, rot);
+  }
   const shaped = animLabPostProcess(source, { rot, root });
   source.unposed = { rot: shaped.rot.slice(), root: shaped.root };
   animLabApplyPoseKeys(shaped, source.poseKeys, source.loop);
@@ -1088,6 +1122,331 @@ function animLabConvert(source) {
     rot: shaped.rot.map((value) => Math.round(value * 1000)),
     root: shaped.root.map((value) => Math.round(value * 1000)),
   };
+}
+
+// --- Two-handed grip (recipe twoHanded): both fists on the weapon, the weapon along the Mixamo blade ---
+// Rotations alone can't keep the hands together: orcs have wider shoulders and longer arms than the Mixamo body.
+// So each frame takes where the Mixamo hands are (relative to the chest, scaled to the orc arm) and solves the orc
+// arms with inverse kinematics, all in torso space (the parent space of the arms).
+
+const ANIM_LAB_GRIP_GAP = 0.2; // weapon units from the weapon fist to the other fist along the shaft
+const ANIM_LAB_GRIP_FULL = 0.25; // Mixamo hand gap (leg lengths) up to which both hands hold the weapon
+const ANIM_LAB_GRIP_NONE = 0.4; // Mixamo hand gap from which the off hand lets go (casts, power-ups)
+const ANIM_LAB_FIST = new THREE.Vector3(0, -0.29, 0); // fist centre in forearm space (the weapon grip, WY - ELBOW.y)
+const ANIM_LAB_NO_TURN = new THREE.Quaternion();
+const ANIM_LAB_ELBOW_INERTIA = 1.5; // pull of the elbow side of the frame before, against the clip's (1 = equal)
+const ANIM_LAB_TWIST_INERTIA = 0.15; // cost of turning the forearm away from the twist of the frame before
+const ANIM_LAB_TWIST_STEP = (30 * PI) / 180; // most the weapon forearm twists from one frame to the next
+const ANIM_LAB_OFF_TWIST_STEP = (10 * PI) / 180; // same for the off forearm (its twist only turns the fist)
+const ANIM_LAB_BLADE_BLEND = 3; // frames either side averaged into the blade direction (hands that just met are noisy)
+const ANIM_LAB_GRIP_BLEND = 6; // frames either side averaged into the grip weight, so a hand takes or leaves the shaft gently
+
+// Shoulders (torso space) and arm length scale of the orc figure of a gender, measured once.
+function animLabArmLayout(isFemale) {
+  if (!LAB.armLayouts[isFemale]) {
+    const u = orcFigure(0, isFemale, PCLOTH[0]).userData;
+    LAB.armLayouts[isFemale] = {
+      off: { shoulder: u.aL.position.clone(), scaleY: u.aL.scale.y },
+      weapon: { shoulder: u.wp.position.clone(), scaleY: u.wp.scale.y },
+    };
+  }
+  return LAB.armLayouts[isFemale];
+}
+
+// Torso-space position of a forearm-space point, for an arm ({shoulder, scaleY}) turned by armRotation with its
+// forearm turned by foreRotation (the forearm hangs from the elbow, inside the arm's length scale).
+function animLabArmPoint(arm, armRotation, foreRotation, point) {
+  const inArm = point.clone().applyQuaternion(foreRotation);
+  inArm.y += ELBOW.y;
+  inArm.y *= arm.scaleY;
+  return inArm.applyQuaternion(armRotation).add(arm.shoulder);
+}
+
+// Forearm rotation: bent forward by bend (radians), after a twist about its own axis (which keeps the fist in place).
+function animLabForeRotation(bend, twist) {
+  const bendTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -bend);
+  const twistTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), twist);
+  return bendTurn.multiply(twistTurn);
+}
+
+// Elbow bend (radians) that puts the fist at a distance from the shoulder, clamped to what the arm can reach.
+function animLabBendFor(arm, distance) {
+  const reachAt = (bend) => {
+    const fist = animLabArmPoint(arm, ANIM_LAB_NO_TURN, animLabForeRotation(bend, 0), ANIM_LAB_FIST);
+    return fist.distanceTo(arm.shoulder);
+  };
+  let straighter = 0;
+  let bentMore = 2.6; // the reach shrinks as the elbow bends
+  if (distance >= reachAt(straighter)) {
+    return straighter;
+  }
+  if (distance <= reachAt(bentMore)) {
+    return bentMore;
+  }
+  for (let step = 0; step < 24; step++) {
+    const middle = (straighter + bentMore) / 2;
+    if (reachAt(middle) > distance) {
+      straighter = middle;
+    } else {
+      bentMore = middle;
+    }
+  }
+  return (straighter + bentMore) / 2;
+}
+
+// Rotation matrix whose x axis runs along main and whose y axis leans toward side (its part across main).
+function animLabBasis(main, side) {
+  const x = main.clone().normalize();
+  const y = side.clone().addScaledVector(x, -side.dot(x));
+  if (y.lengthSq() < 1e-8) {
+    y.set(0, 0, 1).addScaledVector(x, -x.z); // side along main: any direction across it will do
+  }
+  y.normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  return new THREE.Matrix4().makeBasis(x, y, z);
+}
+
+// Two-bone IK of one arm: {armRotation, bend, elbowSide} that put the fist on target (or as near as the arm
+// reaches). The elbow points toward hint (a torso-space direction from the shoulder); previousSide, the elbowSide of
+// the frame before (or null), keeps it from flipping round where the hint runs along the shoulder-to-fist line.
+function animLabSolveArm(arm, target, hint, previousSide) {
+  const bend = animLabBendFor(arm, target.distanceTo(arm.shoulder));
+  const foreRotation = animLabForeRotation(bend, 0);
+  const restFist = animLabArmPoint(arm, ANIM_LAB_NO_TURN, foreRotation, ANIM_LAB_FIST).sub(arm.shoulder);
+  // The forearm bends forward (+z), so at rest the elbow juts back off the shoulder-to-fist line; unlike the elbow
+  // position itself this stays defined with the arm straight.
+  const restElbowSide = new THREE.Vector3(0, 0, -1);
+  const toFist = target.clone().sub(arm.shoulder).normalize();
+  const across = (vector) => vector.clone().addScaledVector(toFist, -vector.dot(toFist));
+  const side = across(hint);
+  if (side.lengthSq() > 1e-8) {
+    side.normalize();
+  }
+  if (previousSide) {
+    side.addScaledVector(across(previousSide).normalize(), ANIM_LAB_ELBOW_INERTIA);
+  }
+  const from = animLabBasis(restFist, restElbowSide);
+  const to = animLabBasis(toFist, side);
+  const elbowSide = new THREE.Vector3().setFromMatrixColumn(to, 1);
+  const armRotation = new THREE.Quaternion().setFromRotationMatrix(to.multiply(from.transpose()));
+  return { armRotation, bend, elbowSide };
+}
+
+// Forearm twist (radians) that points the forearm's +z (the held weapon) closest to a torso-space direction. Near
+// previousTwist (null: anywhere) when the direction runs along the forearm and every twist points about as well,
+// and at most maxStep (radians) away from it.
+function animLabTwistFor(arm, armRotation, bend, direction, previousTwist, maxStep) {
+  const score = (twist) => {
+    const foreRotation = animLabForeRotation(bend, twist);
+    const fist = animLabArmPoint(arm, armRotation, foreRotation, ANIM_LAB_FIST);
+    const ahead = animLabArmPoint(arm, armRotation, foreRotation, ANIM_LAB_FIST.clone().setZ(1));
+    const alignment = ahead.sub(fist).normalize().dot(direction);
+    if (previousTwist == null) {
+      return alignment;
+    }
+    return alignment - ANIM_LAB_TWIST_INERTIA * (1 - Math.cos(twist - previousTwist));
+  };
+  let best = previousTwist || 0;
+  let bestScore = score(best);
+  let stepSize = (2 * PI) / 72;
+  let from = 0;
+  let steps = 72;
+  // A coarse turn all the way round, then a finer one around the best twist.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let step = 0; step < steps; step++) {
+      const twist = from + step * stepSize;
+      const value = score(twist);
+      if (value > bestScore) {
+        bestScore = value;
+        best = twist;
+      }
+    }
+    from = best - stepSize;
+    stepSize /= 10;
+    steps = 21;
+  }
+  if (previousTwist == null) {
+    return best;
+  }
+  const change = Math.atan2(Math.sin(best - previousTwist), Math.cos(best - previousTwist));
+  return previousTwist + Math.max(-maxStep, Math.min(maxStep, change));
+}
+
+// How much each frame's Mixamo hands hold the weapon together: {held: 1 together .. 0 apart, weight: held averaged
+// over ANIM_LAB_GRIP_BLEND frames either side, so a hand takes or leaves the shaft gently}.
+function animLabGripWeights(frames, legLength, isLoop) {
+  const held = frames.map((bones) => {
+    const handGap = bones.LeftHand.position.distanceTo(bones.RightHand.position) / legLength;
+    const gripRatio = (ANIM_LAB_GRIP_NONE - handGap) / (ANIM_LAB_GRIP_NONE - ANIM_LAB_GRIP_FULL);
+    return Math.max(0, Math.min(1, gripRatio));
+  });
+  const weight = held.map((value, frame) => {
+    let sum = 0;
+    for (let offset = -ANIM_LAB_GRIP_BLEND; offset <= ANIM_LAB_GRIP_BLEND; offset++) {
+      sum += held[animLabFrameIndex(frame + offset, held.length, isLoop)];
+    }
+    return sum / (2 * ANIM_LAB_GRIP_BLEND + 1);
+  });
+  return { held, weight };
+}
+
+// A frame index moved past the ends of a clip: wrapped round on loops, held at the ends otherwise.
+function animLabFrameIndex(index, count, isLoop) {
+  if (isLoop) {
+    return (index + count) % count;
+  }
+  return Math.max(0, Math.min(count - 1, index));
+}
+
+// Where both fists can hold the weapon, nearest to the wanted hands centre. Orc shoulders are wide for their arms, so a
+// grip beside the hip (Mixamo idles) is out of the off arm's reach: the centre slides to the body's midline, then
+// toward a point in front of the chest, just as far as needed. Fists sit halfGrip either side of the centre.
+function animLabReachableCentre(layout, centre, towardWeaponFist, halfGrip) {
+  const reach = 0.95 * -(ELBOW.y + ANIM_LAB_FIST.y) * Math.min(layout.off.scaleY, layout.weapon.scaleY);
+  const midline = centre.clone().setX(0);
+  // On the midline, down and forward from the shoulders, well inside both arms' reach.
+  const shoulderHalfWidth = Math.max(-layout.off.shoulder.x, layout.weapon.shoulder.x);
+  const forward = Math.sqrt(Math.max(0, (0.8 * reach) ** 2 - shoulderHalfWidth ** 2));
+  const chestFront = new THREE.Vector3(0, layout.off.shoulder.y - forward * 0.6, forward * 0.8);
+  // Path from the wanted centre (0) to the midline (1) to the chest front (2).
+  const pointAt = (progress) => {
+    if (progress <= 1) {
+      return centre.clone().lerp(midline, progress);
+    }
+    return midline.clone().lerp(chestFront, progress - 1);
+  };
+  const isReachable = (point) => {
+    const weaponFist = point.clone().addScaledVector(towardWeaponFist, halfGrip);
+    const offFist = point.clone().addScaledVector(towardWeaponFist, -halfGrip);
+    return weaponFist.distanceTo(layout.weapon.shoulder) <= reach && offFist.distanceTo(layout.off.shoulder) <= reach;
+  };
+  if (isReachable(centre)) {
+    return centre;
+  }
+  let unreachable = 0;
+  let reachable = 2;
+  for (let step = 0; step < 20; step++) {
+    const middle = (unreachable + reachable) / 2;
+    if (isReachable(pointAt(middle))) {
+      reachable = middle;
+    } else {
+      unreachable = middle;
+    }
+  }
+  return pointAt(reachable);
+}
+
+// Mixamo model-space vector at a frame -> orc torso space: undo the chest's turn from rest, mirror, scale to the orc.
+function animLabToTorso(vector, chestTurnInverse, mirror, scale) {
+  const result = vector.clone().applyQuaternion(chestTurnInverse);
+  if (mirror) {
+    result.x = -result.x;
+  }
+  return result.multiplyScalar(scale);
+}
+
+// Replaces the arm rotations of raw converted frames (rot, before post-processing) with a two-handed grip: the
+// weapon fist where the Mixamo hands are, the weapon along the blade (Mixamo's right hand holds it by the guard)
+// and the off fist on the shaft. Where the Mixamo hands part, the fists glide back to where the plain retarget puts
+// them. Every frame is solved, with each elbow and the weapon twist carried on from the frame before, so the arms
+// never flip round between frames.
+function animLabTwoHandedGrip(source, frames, rot) {
+  const rest = source.rest;
+  const layout = animLabArmLayout(/^[a-z]+_f_/.test(source.name));
+  const orcArmLength = -(ELBOW.y + ANIM_LAB_FIST.y) * layout.weapon.scaleY; // shoulder to fist, arm straight
+  const mixamoArmLength =
+    rest.RightArm.position.distanceTo(rest.RightForeArm.position) +
+    rest.RightForeArm.position.distanceTo(rest.RightHand.position);
+  const scale = orcArmLength / mixamoArmLength;
+  const legLength = animLabLegLength(rest);
+  const weaponIsTop = source.mirror; // the orc weapon hand follows Mixamo's right hand, the upper one
+  const offOnShaft = ANIM_LAB_FIST.clone().setZ(weaponIsTop ? -ANIM_LAB_GRIP_GAP : ANIM_LAB_GRIP_GAP);
+  const shoulderMiddle = layout.off.shoulder.clone().add(layout.weapon.shoulder).multiplyScalar(0.5);
+  const restChestInverse = rest.Spine2.rotation.clone().invert();
+  const boneOffsets = ['aL', 'fL', 'wp', 'fR'].map((boneName) => ANIM_BONES.indexOf(boneName) * 4);
+  const elbowAt = (arm, armRotation) => {
+    const elbow = new THREE.Vector3(0, ELBOW.y * arm.scaleY, 0);
+    return elbow.applyQuaternion(armRotation);
+  };
+  const carried = { offSide: null, weaponSide: null, offTwist: null, weaponTwist: null }; // from the frame before
+  const grip = animLabGripWeights(frames, legLength, source.loop);
+  const toTorsoAt = (bones) => {
+    const chestTurnInverse = bones.Spine2.rotation.clone().multiply(restChestInverse).invert();
+    return (vector) => animLabToTorso(vector, chestTurnInverse, source.mirror, scale);
+  };
+  // Blade direction (torso space) of each frame, from Mixamo's lower to upper hand, weighted by how well they hold.
+  const rawBlades = frames.map((bones) => {
+    const between = bones.RightHand.position.clone().sub(bones.LeftHand.position);
+    return toTorsoAt(bones)(between).normalize();
+  });
+  const blades = rawBlades.map((blade, frame) => {
+    const sum = new THREE.Vector3();
+    for (let offset = -ANIM_LAB_BLADE_BLEND; offset <= ANIM_LAB_BLADE_BLEND; offset++) {
+      const index = animLabFrameIndex(frame + offset, frames.length, source.loop);
+      sum.addScaledVector(rawBlades[index], grip.held[index]);
+    }
+    return sum.lengthSq() > 1e-8 ? sum.normalize() : blade;
+  });
+  frames.forEach((bonesNow, frame) => {
+    const frameStart = frame * ANIM_LAB_QUATS;
+    const original = boneOffsets.map((offset) => new THREE.Quaternion().fromArray(rot, frameStart + offset));
+    const [offArmTurn, offForeTurn, weaponArmTurn, weaponForeTurn] = original;
+    // Where the plain retarget puts each fist, which way the forearms point and where the elbows are.
+    const plainOffFist = animLabArmPoint(layout.off, offArmTurn, offForeTurn, ANIM_LAB_FIST);
+    const plainWeaponFist = animLabArmPoint(layout.weapon, weaponArmTurn, weaponForeTurn, ANIM_LAB_FIST);
+    const aheadOf = (arm, armTurn, foreTurn, fist) =>
+      animLabArmPoint(arm, armTurn, foreTurn, ANIM_LAB_FIST.clone().setZ(1)).sub(fist).normalize();
+    const plainOffAhead = aheadOf(layout.off, offArmTurn, offForeTurn, plainOffFist);
+    const plainWeaponAhead = aheadOf(layout.weapon, weaponArmTurn, weaponForeTurn, plainWeaponFist);
+    const weight = grip.weight[frame];
+    let weaponTarget = plainWeaponFist;
+    let weaponAhead = plainWeaponAhead;
+    if (weight > 0) {
+      const toTorso = toTorsoAt(bonesNow);
+      const at = (boneName) => bonesNow[boneName].position.clone();
+      const mixamoShoulders = at('LeftArm').add(at('RightArm')).multiplyScalar(0.5);
+      const mixamoHands = at('LeftHand').add(at('RightHand')).multiplyScalar(0.5);
+      const blade = blades[frame];
+      const wantedCentre = shoulderMiddle.clone().add(toTorso(mixamoHands.sub(mixamoShoulders)));
+      const towardWeaponFist = blade.clone().multiplyScalar(weaponIsTop ? 1 : -1);
+      const halfGrip = ANIM_LAB_GRIP_GAP / 2;
+      const handsCentre = animLabReachableCentre(layout, wantedCentre, towardWeaponFist, halfGrip);
+      const gripFist = handsCentre.addScaledVector(towardWeaponFist, halfGrip);
+      weaponTarget = plainWeaponFist.clone().lerp(gripFist, weight);
+      // The weapon follows the blade only where the hands really hold it, not while they are still meeting.
+      weaponAhead = plainWeaponAhead.clone().lerp(blade, weight * grip.held[frame]).normalize();
+    }
+    const weaponElbow = elbowAt(layout.weapon, weaponArmTurn);
+    const weaponArm = animLabSolveArm(layout.weapon, weaponTarget, weaponElbow, carried.weaponSide);
+    carried.weaponSide = weaponArm.elbowSide;
+    const weaponTwist = animLabTwistFor(
+      layout.weapon,
+      weaponArm.armRotation,
+      weaponArm.bend,
+      weaponAhead,
+      carried.weaponTwist,
+      ANIM_LAB_TWIST_STEP
+    );
+    carried.weaponTwist = weaponTwist;
+    const weaponFore = animLabForeRotation(weaponArm.bend, weaponTwist);
+    const onShaft = animLabArmPoint(layout.weapon, weaponArm.armRotation, weaponFore, offOnShaft);
+    const offTarget = plainOffFist.clone().lerp(onShaft, weight);
+    const offArm = animLabSolveArm(layout.off, offTarget, elbowAt(layout.off, offArmTurn), carried.offSide);
+    carried.offSide = offArm.elbowSide;
+    const offTwist = animLabTwistFor(
+      layout.off,
+      offArm.armRotation,
+      offArm.bend,
+      plainOffAhead,
+      carried.offTwist,
+      ANIM_LAB_OFF_TWIST_STEP
+    );
+    carried.offTwist = offTwist;
+    const solved = [offArm.armRotation, animLabForeRotation(offArm.bend, offTwist), weaponArm.armRotation, weaponFore];
+    solved.forEach((turn, index) => {
+      turn.toArray(rot, frameStart + boneOffsets[index]);
+    });
+  });
 }
 
 // --- Post-processing (recipe steps), on float frames: {rot: ANIM_BONES quaternions per frame, root: xyz per frame} ---

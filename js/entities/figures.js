@@ -48,67 +48,6 @@ function weapon(k) {
       TC(0.025, 0.065, 0.9, 0x9a948a, 0, y, 0.8, 4, [0.45, 1, 1], ZR)
     );
   }
-  // Illusion orb: floats over the open hand (dyn = not baked, so illuFxTick can bob and spin it).
-  if (k == 18) {
-    const orb = new THREE.Group(),
-      dyn = (m) => ((m.userData.dyn = 1), m);
-    orb.position.set(0, y + 0.34, 0.3);
-    orb.userData.orb = 1;
-    const halo = dyn(
-      mesh(
-        geo('Icosahedron', 0.27, 1),
-        0,
-        0,
-        0,
-        0,
-        own(new THREE.MeshBasicMaterial({ color: 0xff9ad8, opacity: 0.35, transparent: true, depthWrite: false }))
-      )
-    );
-    const r1 = dyn(mesh(geo('Torus', 0.31, 0.018, 5, 22), 0, 0, 0, 0, MB(0xe8c070))),
-      r2 = dyn(mesh(geo('Torus', 0.36, 0.012, 5, 22), 0, 0, 0, 0, MB(0xffd0ec)));
-    r1.rotation.x = PI / 2.4;
-    r2.rotation.set(-PI / 3, 0.6, 0);
-    orb.add(
-      dyn(mesh(geo('Icosahedron', 0.17, 1), 0, 0, 0, 0, MB(0xff6ab8))),
-      dyn(mesh(geo('Octahedron', 0.09, 0), 0, 0.05, 0.06, 0.1, MB(0xfff2fa))),
-      halo,
-      r1,
-      r2
-    );
-    g.add(orb);
-  }
-  // Warlock grimoire: open book floating beside the hand (dyn: wlkFxTick bobs it and flips pages).
-  if (k == 19) {
-    const book = new THREE.Group(),
-      dyn = (m) => ((m.userData.dyn = 1), m);
-    book.position.set(0.22, y + 0.3, 0.34);
-    book.rotation.x = -0.5;
-    book.userData.book = 1;
-    for (const s of [-1, 1]) {
-      const side = new THREE.Group();
-      side.rotation.z = s * 0.32;
-      side.add(
-        dyn(B(0.34, 0.05, 0.48, 0x2a0c40, s * 0.17, 0, 0)),
-        dyn(B(0.3, 0.04, 0.43, 0xe8d8c0, s * 0.165, 0.04, 0)),
-        dyn(B(0.05, 0.06, 0.05, 0xc9a24a, s * 0.32, 0.01, 0.22)),
-        dyn(B(0.05, 0.06, 0.05, 0xc9a24a, s * 0.32, 0.01, -0.22))
-      );
-      for (let i = 0; i < 3; i++) {
-        side.add(dyn(mesh(geo('Box', 0.2, 0.006, 0.025), 0, s * 0.16, 0.064, -0.12 + i * 0.11, MB(0xc01028))));
-      }
-      book.add(side);
-    }
-    book.add(dyn(B(0.07, 0.08, 0.5, 0x14061e, 0, 0, 0)));
-    for (let i = 0; i < 3; i++) {
-      const pg = new THREE.Group();
-      pg.userData.page = 1;
-      pg.position.y = 0.05;
-      pg.add(dyn(B(0.012, 0.24, 0.38, 0xf2e6d0, 0, 0.12, 0)));
-      book.add(pg);
-    }
-    book.add(dyn(mesh(geo('Octahedron', 0.09, 0), 0, 0, 0.38, 0, MB(0xff2840))));
-    g.add(book);
-  }
   // Wind sword: hilt only; the see-through wind blade (userData.wblade) is spun/hidden by windFxTick.
   if (k == 20) {
     g.add(
@@ -487,7 +426,11 @@ function fig(o) {
     sR = joint(lR, KNEE);
   if (figureClass.forearmGear) {
     for (const gear of figureClass.forearmGear(o)) {
-      strapForearmGear(fL, gear, aL.scale.y);
+      if (gear.hand) {
+        strapForearmGear(fR, gear, wp.scale.y);
+      } else {
+        strapForearmGear(fL, gear, aL.scale.y);
+      }
     }
   }
   if (figureClass.coat) {
@@ -523,6 +466,60 @@ function fig(o) {
   };
   return g;
 }
+// Marks a mesh as dynamic (not baked), so per-frame effects can move it. Returns the mesh.
+function dynamicMesh(part) {
+  part.userData.dyn = 1;
+  return part;
+}
+
+// Illusion orb, centred on its origin; held over the palm by the 'illusion_orb' gear mount (illuFxTick bobs and spins it).
+function illusionOrbModel() {
+  const orb = new THREE.Group();
+  orb.userData.orb = 1;
+  const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xff9ad8, opacity: 0.35, transparent: true, depthWrite: false });
+  const halo = dynamicMesh(mesh(geo('Icosahedron', 0.27, 1), 0, 0, 0, 0, own(haloMaterial)));
+  const innerRing = dynamicMesh(mesh(geo('Torus', 0.31, 0.018, 5, 22), 0, 0, 0, 0, MB(0xe8c070)));
+  innerRing.rotation.x = PI / 2.4;
+  const outerRing = dynamicMesh(mesh(geo('Torus', 0.36, 0.012, 5, 22), 0, 0, 0, 0, MB(0xffd0ec)));
+  outerRing.rotation.set(-PI / 3, 0.6, 0);
+  const core = dynamicMesh(mesh(geo('Icosahedron', 0.17, 1), 0, 0, 0, 0, MB(0xff6ab8)));
+  const spark = dynamicMesh(mesh(geo('Octahedron', 0.09, 0), 0, 0.05, 0.06, 0.1, MB(0xfff2fa)));
+  orb.add(core, spark, halo, innerRing, outerRing);
+  return orb;
+}
+
+// Warlock grimoire: an open book, pages up (+y) and spine along z, resting on the palm by the 'warlock_book' gear
+// mount (warlockPlayerFx sways it and flips the pages).
+function warlockGrimoireModel() {
+  const book = new THREE.Group();
+  book.userData.book = 1;
+  for (const side of [-1, 1]) {
+    const half = new THREE.Group();
+    half.rotation.z = side * 0.32;
+    half.add(
+      dynamicMesh(B(0.34, 0.05, 0.48, 0x2a0c40, side * 0.17, 0, 0)), // cover
+      dynamicMesh(B(0.3, 0.04, 0.43, 0xe8d8c0, side * 0.165, 0.04, 0)), // paper
+      dynamicMesh(B(0.05, 0.06, 0.05, 0xc9a24a, side * 0.32, 0.01, 0.22)), // corner clasp
+      dynamicMesh(B(0.05, 0.06, 0.05, 0xc9a24a, side * 0.32, 0.01, -0.22)) // corner clasp
+    );
+    for (let line = 0; line < 3; line++) {
+      const ink = mesh(geo('Box', 0.2, 0.006, 0.025), 0, side * 0.16, 0.064, -0.12 + line * 0.11, MB(0xc01028));
+      half.add(dynamicMesh(ink));
+    }
+    book.add(half);
+  }
+  book.add(dynamicMesh(B(0.07, 0.08, 0.5, 0x14061e, 0, 0, 0))); // spine
+  for (let pageIndex = 0; pageIndex < 3; pageIndex++) {
+    const page = new THREE.Group();
+    page.userData.page = 1;
+    page.position.y = 0.05;
+    page.add(dynamicMesh(B(0.012, 0.24, 0.38, 0xf2e6d0, 0, 0.12, 0)));
+    book.add(page);
+  }
+  book.add(dynamicMesh(mesh(geo('Octahedron', 0.09, 0), 0, 0, 0.38, 0, MB(0xff2840)))); // gem
+  return book;
+}
+
 // Elbows and knees: once gear is on, each limb bone is split at its joint; pieces below the cut (and the held
 // weapon) move to a child bone (forearm / shin) so limbs can bend.
 const ELBOW = { y: -0.36, cut: -0.33 },
@@ -546,7 +543,7 @@ function joint(limb, J, into) {
   }
   return j;
 }
-// Straps gear ({mount, model, scale}) to the off forearm at GEAR_MOUNTS[mount]. A wrapper undoes the arm's length
+// Straps gear ({mount, model, scale}) to a forearm at GEAR_MOUNTS[mount]. A wrapper undoes the arm's length
 // scale so the model keeps its shape; the holder is its own bone (baked apart) so the anim lab can move it.
 function strapForearmGear(forearm, gear, armScaleY) {
   const mount = GEAR_MOUNTS[gear.mount];

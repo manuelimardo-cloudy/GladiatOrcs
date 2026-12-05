@@ -1092,6 +1092,10 @@ defClass(13, {
   aim: illusionAimSpec,
   cost: illusionSkillCost,
 });
+// The orb floats over the palm of the weapon hand, placed by GEAR_MOUNTS.illusion_orb. Returns the gear list.
+defClass(13, {
+  forearmGear: () => [{ mount: 'illusion_orb', model: illusionOrbModel(), scale: 1, hand: true }],
+});
 // Buff icons (see buffList): added for any player carrying the state, in the order given by the first number.
 defBuffs(13, (buffList, formatSeconds, formatOne) => {
   if (P.soul && P.soul.hp > 0) {

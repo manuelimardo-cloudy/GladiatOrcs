@@ -34,6 +34,7 @@ function animState(g) {
     u.animator = {
       family: u.animSet || 'common',
       classId: u.animClass || null, // class id, for per-class clips
+      twoHanded: !!u.twoHanded, // holds its weapon with both hands (defClass twoHanded)
       fem: !!(u.opts && u.opts.fem),
       lastT: T, // game time of the previous update
       lastX: g.position.x,
@@ -317,7 +318,7 @@ function animComposeClips(a, o, pose) {
   if (a.loco) {
     animSample(a.loco.clip, a.loco.time, pose);
     if (a.loco.femStyle) {
-      animFemaleGait(pose, a.loco.time / a.loco.clip.dur);
+      animFemaleGait(pose, a.loco.time / a.loco.clip.dur, a.twoHanded);
     }
   } else {
     pose.set(a.lastPose);
@@ -402,8 +403,9 @@ function animPremultiply(pose, index, q) {
   pose[index + 3] = q.w * w - q.x * x - q.y * y - q.z * z;
 }
 
-// Female gait for a male clip: shorter stride, swaying hips, arms closer to the body. phase: 0..1 of the loop.
-function animFemaleGait(pose, phase) {
+// Female gait for a male clip: shorter stride, swaying hips, arms closer to the body. phase: 0..1 of the loop;
+// keepArms: the hands hold one weapon together, so the arms keep the clip's pose.
+function animFemaleGait(pose, phase, keepArms) {
   const legBones = [2, 3, 4, 5];
   for (const bone of legBones) {
     animScaleRotation(pose, bone * 4, 0.85);
@@ -411,6 +413,9 @@ function animFemaleGait(pose, phase) {
   const hipSway = Math.sin(phase * PI * 4) * 0.05;
   _animQuat.setFromAxisAngle(_animAxisZ, hipSway);
   animPremultiply(pose, 0, _animQuat);
+  if (keepArms) {
+    return;
+  }
   _animQuat.setFromAxisAngle(_animAxisZ, 0.08);
   animPremultiply(pose, 6 * 4, _animQuat);
   _animQuat.setFromAxisAngle(_animAxisZ, -0.08);
@@ -542,6 +547,9 @@ function animDeathPose(g, seconds) {
     animBlend(a.pose, a.pose, a.snap, a.snapWeight, null);
   }
   animWritePose(u, a, a.pose);
+  if (u.guitar) {
+    guitarHoldWhileDown(u);
+  }
   a.lastPose.set(a.pose);
   a.procWeight = 0;
   return true;

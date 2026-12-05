@@ -106,6 +106,7 @@ function orcFigure(w, fem, cloth) {
   g.rotation.order = 'YXZ';
   g.userData.animSet = orcClass.animSet || 'common';
   g.userData.animClass = CLASS_IDS[w];
+  g.userData.twoHanded = !!orcClass.twoHanded;
   if (orcClass.onMake) {
     orcClass.onMake(g);
   }

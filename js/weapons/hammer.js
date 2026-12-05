@@ -559,6 +559,7 @@ defClass(8, {
 defClass(8, { physicalSkills: [true, true, true] });
 defClass(8, { weaponName: 'levelup.two_handed_hammer' });
 defClass(8, { animSet: 'heavy' }); // weapon family of the animation clips
+defClass(8, { twoHanded: true }); // both hands on the weapon in idle and walk
 
 // Aim preview: the mace is a cone, the rupture is a wide line. Returns null for the first skill.
 function hammerAimSpec(skillIndex) {

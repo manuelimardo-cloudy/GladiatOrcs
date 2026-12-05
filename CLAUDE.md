@@ -112,6 +112,10 @@ procedural de `anim()` (`js/entities/animation.js`) con fade. Enemigos, clones y
   (cada cambio pone una key en el frame del cursor; una sola key vale para todo el clip) y "Save pose". Las keys van a
   `js/dev/anim_poses.js` y la posición del equipo atado al antebrazo (`defClass(w,{forearmGear})`, p. ej. el escudo del chamán)
   va a `js/anim/gear_mounts.js`. Los dos los genera el lab: no se editan a mano. Los builds de recetas reaplican las keys.
+- Armas a dos manos: la receta lleva `twoHanded: true`. El lab resuelve los brazos con IK, así que los dos puños van sobre
+  el mango y el arma apunta como la hoja de Mixamo (suelta la mano donde Mixamo separa las manos). Casts, hit y death también
+  generan `<prefijo>_f_<acción>` sobre la orca; los ataques no: la orca usa el clip `_m_`. No se ponen keys de brazos en Pose mode a esos clips salvo para retocar,
+  y la clase declara `defClass(w, { twoHanded: true })` para que la caminata femenina no le abra los brazos.
 - Qué FBX usa cada clip, y sus retoques (espejo, recorte, velocidad, posturas), van en las recetas de `js/dev/anim_recipes.js`.
   Para regenerar todo: `?animlab=1&recipes=1&save=1` con el servidor de desarrollo. Por defecto el lab endereza el torso
   (las guardias de Mixamo se inclinan 20–35°), gira el torso al frente en idle/walk/run (las guardias de combate lo giran

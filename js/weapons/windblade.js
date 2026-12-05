@@ -1404,6 +1404,7 @@ defClass(15, {
 defClass(15, { physicalSkills: [false, false, true] });
 defClass(15, { weaponName: 'levelup.windblade_master' });
 defClass(15, { animSet: 'heavy' }); // weapon family of the animation clips
+defClass(15, { twoHanded: true }); // both hands on the weapon in idle and walk
 
 // Aim preview: the clone dash is a line, the jump is a ground circle. Returns null for the other skill.
 function windbladeAimSpec(skillIndex) {

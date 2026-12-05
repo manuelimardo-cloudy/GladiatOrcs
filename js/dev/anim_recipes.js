@@ -14,6 +14,9 @@
 //             false elsewhere: attacks and casts keep their combat stance)
 //   offsets   [{bone, x, y, z (degrees), from, to (seconds)}] posture tweaks (bones: ANIM_BONES)
 //   guard     {src, at, mirror, bones, weight}: holds bones (default the arms) at one frame of another clip
+//   twoHanded both fists on the weapon and the weapon along the Mixamo blade (inverse kinematics on the orc arms;
+//             it lets go where the Mixamo hands part). Casts, hit and death also get a female clip (<prefix>_f_<action>);
+//             attacks keep the male clip for both.
 // Hand-made keys (anim lab Pose mode, js/dev/anim_poses.js) are applied after all of these, by clip name.
 const MALE_LOCOMOTION = 'Male Locomotion Pack/';
 const FEMALE_LOCOMOTION = 'Female Basic Locomotion Pack/';
@@ -34,6 +37,9 @@ const TIGHT_ARMS = [
   { bone: 'wp', z: -5 },
 ];
 // Head down and shoulders in: feral or sinister classes (the torso itself stays upright).
+// Book casters (warlock, illusion): relaxed stance, the book held open in front; the book arm stays still on the walk.
+const BOOK_IDLE = MALE_LOCOMOTION + 'idle.fbx';
+const BOOK_WALK_GUARD = { src: BOOK_IDLE, at: 0, bones: ['wp', 'fR'] };
 const PROWL = [
   { bone: 'hd', x: 10 },
   { bone: 'aL', x: -6, z: 4 },
@@ -58,35 +64,47 @@ const ANIM_RECIPES = [
   { name: 'common_m_cast_shout', src: ONE_HANDED + 'standing taunt battlecry.fbx' },
 
   // --- heavy (two-handed): axe, hammer, windblade ---
-  { name: 'heavy_m_idle', src: GREAT_SWORD + 'great sword idle.fbx' },
-  { name: 'heavy_m_walk', src: GREAT_SWORD + 'great sword walk.fbx' },
-  { name: 'heavy_m_hit', src: GREAT_SWORD + 'great sword impact.fbx' },
-  { name: 'heavy_m_death', src: GREAT_SWORD + 'two handed sword death.fbx' },
-  { name: 'heavy_m_attack_1', src: GREAT_SWORD + 'great sword slash.fbx' },
-  { name: 'heavy_m_attack_2', src: GREAT_SWORD + 'great sword attack.fbx' },
-  { name: 'heavy_m_attack_3', src: GREAT_SWORD + 'great sword slash (5).fbx' },
-  { name: 'heavy_m_cast_raise', src: GREAT_SWORD + 'great sword casting.fbx' },
-  { name: 'heavy_m_cast_shout', src: GREAT_SWORD + 'great sword power up.fbx' },
-  // Axe: wide, brutal sweeps that end in a spin.
-  { name: 'axe_m_idle', src: GREAT_SWORD + 'great sword idle (2).fbx', offsets: WIDE_ARMS },
-  { name: 'axe_m_attack_1', src: GREAT_SWORD + 'great sword slash (3).fbx', offsets: WIDE_ARMS },
-  { name: 'axe_m_attack_2', src: GREAT_SWORD + 'great sword slash (4).fbx', offsets: WIDE_ARMS },
-  { name: 'axe_m_attack_3', src: GREAT_SWORD + 'great sword high spin attack.fbx' },
+  { name: 'heavy_m_idle', src: GREAT_SWORD + 'great sword idle.fbx', twoHanded: true },
+  { name: 'heavy_m_walk', src: GREAT_SWORD + 'great sword walk.fbx', twoHanded: true },
+  { name: 'heavy_m_hit', src: GREAT_SWORD + 'great sword impact.fbx', twoHanded: true },
+  { name: 'heavy_m_death', src: GREAT_SWORD + 'two handed sword death.fbx', twoHanded: true },
+  { name: 'heavy_m_attack_1', src: GREAT_SWORD + 'great sword slash.fbx', twoHanded: true },
+  { name: 'heavy_m_attack_2', src: GREAT_SWORD + 'great sword attack.fbx', twoHanded: true },
+  { name: 'heavy_m_attack_3', src: GREAT_SWORD + 'great sword slash (5).fbx', twoHanded: true },
+  { name: 'heavy_m_cast_raise', src: GREAT_SWORD + 'great sword casting.fbx', twoHanded: true },
+  { name: 'heavy_m_cast_shout', src: GREAT_SWORD + 'great sword power up.fbx', twoHanded: true },
+  // Axe: overhead chops forward, then a spin.
+  { name: 'axe_m_idle', src: GREAT_SWORD + 'great sword idle (2).fbx', twoHanded: true },
+  {
+    name: 'axe_m_attack_1',
+    src: GREAT_SWORD + 'great sword slash (2).fbx',
+    markers: { hit: 3.4 },
+    window: [0.8, 0.2],
+    twoHanded: true,
+  },
+  { name: 'axe_m_attack_2', src: GREAT_SWORD + 'great sword slash.fbx', markers: { hit: 0.6 }, twoHanded: true },
+  { name: 'axe_m_attack_3', src: GREAT_SWORD + 'great sword high spin attack.fbx', twoHanded: true },
   // Hammer: slow and heavy, blows from above.
-  { name: 'hammer_m_idle', src: GREAT_SWORD + 'great sword idle (4).fbx', offsets: WIDE_ARMS },
-  { name: 'hammer_m_attack_1', src: 'Heavy Weapon Swing.fbx', speed: 0.9 },
-  { name: 'hammer_m_attack_2', src: GREAT_SWORD + 'great sword jump attack.fbx', speed: 0.9 },
+  { name: 'hammer_m_idle', src: GREAT_SWORD + 'great sword idle (4).fbx', twoHanded: true },
+  { name: 'hammer_m_attack_1', src: 'Heavy Weapon Swing.fbx', speed: 0.9, twoHanded: true },
+  { name: 'hammer_m_attack_2', src: GREAT_SWORD + 'great sword jump attack.fbx', speed: 0.9, twoHanded: true },
   // Windblade: light guard and quick cuts, alternating sides.
-  { name: 'windblade_m_idle', src: GREAT_SWORD + 'great sword idle (3).fbx', offsets: TIGHT_ARMS },
-  { name: 'windblade_m_attack_1', src: GREAT_SWORD + 'great sword slash (5).fbx', speed: 1.25 },
-  { name: 'windblade_m_attack_2', src: GREAT_SWORD + 'great sword slash (5).fbx', speed: 1.25, mirror: false },
-  { name: 'windblade_m_attack_3', src: GREAT_SWORD + 'great sword slash.fbx', speed: 1.2 },
+  { name: 'windblade_m_idle', src: GREAT_SWORD + 'great sword idle (3).fbx', twoHanded: true },
+  { name: 'windblade_m_attack_1', src: GREAT_SWORD + 'great sword slash (5).fbx', speed: 1.25, twoHanded: true },
+  {
+    name: 'windblade_m_attack_2',
+    src: GREAT_SWORD + 'great sword slash (5).fbx',
+    speed: 1.25,
+    mirror: false,
+    twoHanded: true,
+  },
+  { name: 'windblade_m_attack_3', src: GREAT_SWORD + 'great sword slash.fbx', speed: 1.2, twoHanded: true },
 
   // --- shield (one hand + shield): guardian, shaman ---
   { name: 'shield_m_idle', src: SWORD_SHIELD + 'sword and shield idle.fbx' },
   { name: 'shield_m_walk', src: SWORD_SHIELD + 'sword and shield walk.fbx' },
   { name: 'shield_m_hit', src: SWORD_SHIELD + 'sword and shield impact.fbx' },
-  { name: 'shield_m_death', src: SWORD_SHIELD + 'sword and shield death.fbx' },
+  { name: 'shield_m_death', src: SWORD_SHIELD + 'sword and shield death.fbx', trim: [0, 2.27] },
   { name: 'shield_m_attack_1', src: SWORD_SHIELD + 'sword and shield slash.fbx' },
   { name: 'shield_m_attack_2', src: SWORD_SHIELD + 'sword and shield attack.fbx' },
   { name: 'shield_m_attack_3', src: SWORD_SHIELD + 'sword and shield slash (3).fbx' },
@@ -108,7 +126,11 @@ const ANIM_RECIPES = [
 
   // --- dual (a weapon per hand), from the one-handed pack, alternating hands: claws, daggers ---
   { name: 'dual_m_idle', src: ONE_HANDED + 'standing idle.fbx' },
-  { name: 'dual_m_walk', src: ONE_HANDED + 'standing walk forward.fbx' },
+  {
+    name: 'dual_m_walk',
+    src: MALE_LOCOMOTION + 'walking.fbx',
+    guard: { src: ONE_HANDED + 'standing idle.fbx', at: 0 },
+  },
   { name: 'dual_m_hit', src: ONE_HANDED + 'standing react large gut.fbx' },
   { name: 'dual_m_attack_1', src: ONE_HANDED + 'standing melee attack horizontal.fbx' },
   { name: 'dual_m_attack_2', src: ONE_HANDED + 'standing melee attack horizontal.fbx', mirror: false },
@@ -116,7 +138,12 @@ const ANIM_RECIPES = [
   { name: 'dual_m_cast_shout', src: ONE_HANDED + 'standing taunt battlecry.fbx' },
   // Claws: feral, short ripping swipes from both sides.
   { name: 'claws_m_idle', src: ONE_HANDED + 'standing idle looking ver. 2.fbx', offsets: PROWL },
-  { name: 'claws_m_walk', src: ONE_HANDED + 'standing walk forward.fbx', offsets: PROWL },
+  {
+    name: 'claws_m_walk',
+    src: MALE_LOCOMOTION + 'walking.fbx',
+    guard: { src: ONE_HANDED + 'standing idle looking ver. 2.fbx', at: 0 },
+    offsets: PROWL,
+  },
   { name: 'claws_m_attack_1', src: ONE_HANDED + 'standing melee attack backhand.fbx', speed: 1.3, offsets: PROWL },
   {
     name: 'claws_m_attack_2',
@@ -136,7 +163,7 @@ const ANIM_RECIPES = [
   { name: 'bow_m_idle', src: LONGBOW + 'standing idle 01.fbx', mirror: false },
   { name: 'bow_m_walk', src: LONGBOW + 'standing walk forward.fbx', mirror: false },
   { name: 'bow_m_hit', src: LONGBOW + 'standing react small from front.fbx', mirror: false },
-  { name: 'bow_m_death', src: LONGBOW + 'standing death backward 01.fbx', mirror: false },
+  { name: 'bow_m_death', src: LONGBOW + 'standing death backward 01.fbx', mirror: false, trim: [0, 3] },
   { name: 'bow_m_dash', src: LONGBOW + 'standing dodge forward.fbx', mirror: false },
   { name: 'bow_m_attack_1', src: LONGBOW + 'standing aim recoil.fbx', mirror: false },
   { name: 'bow_m_cast_raise', src: LONGBOW + 'standing aim overdraw.fbx', mirror: false },
@@ -182,10 +209,13 @@ const ANIM_RECIPES = [
   { name: 'necro_m_attack_1', src: MAGIC_PACK + 'Standing 2H Magic Attack 04.fbx' },
   { name: 'necro_m_attack_2', src: MAGIC_PACK + 'Standing 1H Magic Attack 01.fbx', offsets: PROWL },
   // Illusion: watchful, light one-handed tricks.
-  { name: 'illusion_m_idle', src: LONGBOW + 'standing idle 02 looking.fbx', mirror: false },
+  { name: 'illusion_m_idle', src: BOOK_IDLE },
+  { name: 'illusion_m_walk', src: MALE_LOCOMOTION + 'walking.fbx', guard: BOOK_WALK_GUARD },
   { name: 'illusion_m_attack_1', src: MAGIC_PACK + 'Standing 1H Magic Attack 02.fbx', speed: 1.1 },
   { name: 'illusion_m_attack_2', src: MAGIC_PACK + 'Standing 1H Magic Attack 02.fbx', speed: 1.1, mirror: false },
   // Warlock: big, theatrical two-handed curses.
+  { name: 'warlock_m_idle', src: BOOK_IDLE },
+  { name: 'warlock_m_walk', src: MALE_LOCOMOTION + 'walking.fbx', guard: BOOK_WALK_GUARD },
   { name: 'warlock_m_attack_1', src: MAGIC_PACK + 'Standing 2H Magic Attack 05.fbx' },
   { name: 'warlock_m_attack_2', src: MAGIC_PACK + 'Standing 2H Magic Attack 03.fbx' },
   { name: 'warlock_m_cast_shout', src: MAGIC_PACK + 'Standing 2H Magic Area Attack 01.fbx' },
@@ -194,11 +224,14 @@ const ANIM_RECIPES = [
   { name: 'priest_m_walk', src: MAGIC_PACK + 'Standing Walk Forward.fbx', offsets: PROUD },
   { name: 'priest_m_attack_1', src: MAGIC_PACK + 'Standing 2H Cast Spell 01.fbx', speed: 1.2 },
   { name: 'priest_m_cast_shout', src: MAGIC_PACK + 'Standing 2H Magic Area Attack 02.fbx' },
-  // Bard: the guitar poses the arms; a lively idle.
+  // Bard: the guitar poses torso and arms; clips give only legs and hips (Mixamo has no guitar).
   { name: 'bard_m_idle', src: ONE_HANDED + 'unarmed idle looking ver. 2.fbx' },
+  { name: 'bard_m_walk', src: MALE_LOCOMOTION + 'walking.fbx' },
+  { name: 'bard_m_attack_1', src: ONE_HANDED + 'standing melee attack downward.fbx' },
+  { name: 'bard_m_attack_2', src: ONE_HANDED + 'standing melee attack downward.fbx', mirror: false },
+  { name: 'bard_m_death', src: MAGIC_PACK + 'Standing React Death Backward.fbx', upright: false },
   // Druid: a caster that sweeps with the staff in both hands.
-  { name: 'druid_m_attack_1', src: GREAT_SWORD + 'great sword slash.fbx' },
-  { name: 'druid_m_attack_2', src: GREAT_SWORD + 'great sword slash.fbx', mirror: false },
+  { name: 'druid_m_attack_1', src: GREAT_SWORD + 'great sword slash.fbx', twoHanded: true },
   // Mud cultist: heavy brawler, punches and kicks.
   { name: 'mud_m_idle', src: ONE_HANDED + 'unarmed idle.fbx', offsets: WIDE_ARMS },
   { name: 'mud_m_attack_1', src: LONGBOW + 'standing melee punch.fbx' },

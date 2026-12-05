@@ -172,3 +172,17 @@ function guitarPose(u, mov, sw, o) {
   guitarArm(u.wp, u.fR, guitarPoint(g, across, G.face + lift, 0), G.elbow.strum, G.stretch.strum, u.armS);
   guitarArm(u.aL, u.fL, guitarPoint(g, ...G.fret, G.neck), G.elbow.fret, G.stretch.fret, u.armS);
 }
+// A downed bard hugs the guitar: both hands back on it at its rest spot. The torso is left to the death clip, so the
+// guitar falls with the chest. Takes the figure's userData.
+function guitarHoldWhileDown(u) {
+  const grip = GUITAR_GRIP;
+  const guitar = u.guitar;
+  guitarAim(guitar, ...grip.pos, grip.pitch);
+  const [shoulderX, shoulderY, shoulderZ] = grip.shoulder;
+  u.wp.position.set(u.ax + shoulderX, 0.87 + shoulderY, shoulderZ);
+  u.aL.position.set(-u.ax, 0.87, 0);
+  const strumPoint = guitarPoint(guitar, 0, grip.face, 0);
+  guitarArm(u.wp, u.fR, strumPoint, grip.elbow.strum, grip.stretch.strum, u.armS);
+  const fretPoint = guitarPoint(guitar, ...grip.fret, grip.neck);
+  guitarArm(u.aL, u.fL, fretPoint, grip.elbow.fret, grip.stretch.fret, u.armS);
+}
