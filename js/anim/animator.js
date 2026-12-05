@@ -21,17 +21,19 @@ const ANIM_RATE_MAX = 2.2; // fastest locomotion playback rate
 const ANIM_ATTACK_IMPACT = 0.4; // fraction of the swing window where the clip's hit marker lands
 const ANIM_CAST_IMPACT = 0.5; // fraction of the cast window where the clip's release marker lands
 const ANIM_COMBO_RESET = 1.2; // seconds without attacking that restart the combo
+const ANIM_CLIP_HUNCH_SHARE = 0.35; // share of the orc hunch kept under clips (see animClipHunch)
 const ANIM_HUNCH_HEAD = 0.9; // share of the orc hunch the head takes back, to keep looking forward
 const _animQuat = new THREE.Quaternion();
 const _animAxisX = new THREE.Vector3(1, 0, 0);
 const _animAxisZ = new THREE.Vector3(0, 0, 1);
 
-// Animator state of a figure, created on first use. Reads the family (defClass animSet) and gender from the figure.
+// Animator state of a figure, created on first use. Reads family (animSet), class id and gender from the figure.
 function animState(g) {
   const u = g.userData;
   if (!u.animator) {
     u.animator = {
       family: u.animSet || 'common',
+      classId: u.animClass || null, // class id, for per-class clips
       fem: !!(u.opts && u.opts.fem),
       lastT: T, // game time of the previous update
       lastX: g.position.x,
@@ -176,10 +178,10 @@ function animUpdateLocomotion(a, g, mov, dt) {
 // Locomotion clip for the speed: idle when still, else the walk or run whose natural speed is closer; null if missing.
 function animPickLocomotion(a, mov) {
   if (!mov || a.speed < 0.3) {
-    return animClipFor(a.family, a.fem, 'idle');
+    return animClipFor(a.family, a.fem, 'idle', a.classId);
   }
-  const walk = animClipFor(a.family, a.fem, 'walk');
-  const run = animClipFor(a.family, a.fem, 'run');
+  const walk = animClipFor(a.family, a.fem, 'walk', a.classId);
+  const run = animClipFor(a.family, a.fem, 'run', a.classId);
   if (walk && run) {
     const walkGap = Math.abs(animClipSpeed(walk.clip) - a.speed);
     const runGap = Math.abs(animClipSpeed(run.clip) - a.speed);
@@ -249,7 +251,7 @@ function animActionIsInterruptible(a) {
 
 // Starts the next attack of the combo; sw is the swing window just set by the game (game time).
 function animStartAttack(a, sw) {
-  const variants = animVariantsFor(a.family, a.fem, 'attack');
+  const variants = animVariantsFor(a.family, a.fem, 'attack', a.classId);
   if (!variants.length) {
     return;
   }
@@ -263,7 +265,7 @@ function animStartAttack(a, sw) {
 
 // Starts a one-shot action if its clip exists. options: {window: seconds to the end of the impact, full: legs too}.
 function animStartAction(a, kind, clipAction, options) {
-  const found = animClipFor(a.family, a.fem, clipAction);
+  const found = animClipFor(a.family, a.fem, clipAction, a.classId);
   if (!found) {
     return false;
   }
@@ -443,6 +445,13 @@ function animResetBones(u, a) {
   u.lL.position.z = u.lR.position.z = 0;
 }
 
+// Forward hunch (radians) added to clip poses: a share of the figure's hunch, so clip-driven orcs stand straighter
+// than the procedural ones (Mixamo stances already lean in). Read and write use the same value, so anim()'s poses
+// keep their full hunch.
+function animClipHunch(u) {
+  return (u.hunch || 0) * ANIM_CLIP_HUNCH_SHARE;
+}
+
 // Reads the figure's bones into a pose, taking the orc hunch back out (clips are authored without it); the exact
 // inverse of the hunch handling in animWritePose().
 function animReadPose(u, a, out) {
@@ -453,7 +462,7 @@ function animReadPose(u, a, out) {
     out[bone * 4 + 2] = q.z;
     out[bone * 4 + 3] = q.w;
   }
-  const hunch = u.hunch || 0;
+  const hunch = animClipHunch(u);
   if (hunch) {
     _animQuat.setFromAxisAngle(_animAxisX, -hunch);
     animPostmultiply(out, 0, _animQuat);
@@ -486,7 +495,7 @@ function animWritePose(u, a, pose) {
     const i = bone * 4;
     u[ANIM_BONES[bone]].quaternion.set(pose[i], pose[i + 1], pose[i + 2], pose[i + 3]);
   }
-  const hunch = u.hunch || 0;
+  const hunch = animClipHunch(u);
   if (hunch) {
     _animQuat.setFromAxisAngle(_animAxisX, hunch);
     u.up.quaternion.multiply(_animQuat);
@@ -519,7 +528,7 @@ function animDeathClip(g) {
     return null;
   }
   const a = animState(g);
-  const found = animClipFor(a.family, a.fem, 'death');
+  const found = animClipFor(a.family, a.fem, 'death', a.classId);
   return found ? found.clip : null;
 }
 

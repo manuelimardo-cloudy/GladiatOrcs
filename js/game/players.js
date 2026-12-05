@@ -88,7 +88,7 @@ function placeBar(bar, p, y) {
   bar.quaternion.copy(cam.quaternion);
 }
 // Orc figure of class w (not added to the scene): the class decides its weapon model (mesh), model size and look
-// flags; the figure also learns its animation family (animSet).
+// flags; the figure also learns its animation family (animSet) and class id (animClass, for per-class clips).
 function orcFigure(w, fem, cloth) {
   const orcClass = classApi(w);
   const g = fig({
@@ -105,6 +105,7 @@ function orcFigure(w, fem, cloth) {
   });
   g.rotation.order = 'YXZ';
   g.userData.animSet = orcClass.animSet || 'common';
+  g.userData.animClass = CLASS_IDS[w];
   if (orcClass.onMake) {
     orcClass.onMake(g);
   }

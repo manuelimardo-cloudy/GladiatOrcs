@@ -107,6 +107,10 @@ procedural de `anim()` (`js/entities/animation.js`) con fade. Enemigos, clones y
   para "Save to project"). Nunca se editan a mano: se reconvierten desde el FBX.
 - Los FBX originales van en `anim_src/` (ignorado por git): la licencia de Mixamo no permite redistribuirlos.
 - La familia de cada clase es `defClass(w, { animSet })` en su archivo; acciones y búsqueda de clips en `js/anim/clip_registry.js`.
+  Un clip se busca por clase (`<idClase>_m_attack_1`), después por familia (`heavy_m_attack_1`) y después en `common`.
+- Qué FBX usa cada clip, y sus retoques (espejo, recorte, velocidad, posturas), van en las recetas de `js/dev/anim_recipes.js`.
+  Para regenerar todo: `?animlab=1&recipes=1&save=1` con el servidor de desarrollo. Por defecto el lab endereza el torso
+  (las guardias de Mixamo se inclinan 20–35°) y recorta ataques y casts alrededor del golpe.
 
 ## REGLAS OBLIGATORIAS DE ASSETS (aplican a toda persona e IA que use Claude CLI)
 

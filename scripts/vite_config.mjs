@@ -31,6 +31,14 @@ function writeClipManifest() {
   return names;
 }
 
+// Drops the dev server's cached transform of a file, so the next request reads it from disk again.
+function forgetCachedFile(server, filePath) {
+  const modules = server.moduleGraph.getModulesByFile(filePath.replace(/\\/g, '/')) || [];
+  for (const module of modules) {
+    server.moduleGraph.invalidateModule(module);
+  }
+}
+
 // Anim lab (?animlab=1): POST /__anim_lab/save {name, code} writes js/anim/clips/<name>.js and refreshes the manifest.
 const animLabSave = {
   name: 'anim-lab-save',
@@ -53,8 +61,13 @@ const animLabSave = {
             throw new Error('bad clip name or content');
           }
           fs.mkdirSync(CLIPS_DIR, { recursive: true });
-          fs.writeFileSync(path.join(CLIPS_DIR, name + '.js'), code);
+          const clipPath = path.join(CLIPS_DIR, name + '.js');
+          fs.writeFileSync(clipPath, code);
           const names = writeClipManifest();
+          // These paths are not watched (see server.watch), so drop their cached copies by hand; else a reload
+          // would still get the old manifest and clips.
+          forgetCachedFile(server, CLIP_MANIFEST);
+          forgetCachedFile(server, clipPath);
           response.setHeader('Content-Type', 'application/json');
           response.end(JSON.stringify({ ok: true, clips: names.length }));
         } catch (error) {
