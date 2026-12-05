@@ -688,6 +688,7 @@ function meBlock(pl) {
   const u = pl.soul;
   o.al = u ? [r2(u.hp), r2(u.max), r2(u.t), r2(u.dur)] : 0;
   o.icd = { ...pl.icd };
+  o.db = readDebuffs(pl);
   o.rg2 = (pl.regs || []).map((r) => [r.id, r2(r.t), r.hp, r.mp]);
   return o;
 }
@@ -1288,6 +1289,8 @@ function applyPl(pl, o) {
         .map((r) => ({ id: r[0], t: r[1], hp: r[2], mp: r[3] }))
     : [];
   pl.shopReady = o.sr == 1;
+  const isDebuffRow = (row) => Array.isArray(row) && typeof row[0] == 'string' && row.slice(1).every(fin);
+  pl.debuffs = Array.isArray(o.db) ? o.db.filter(isDebuffRow) : [];
 }
 function onHostPause(on) {
   GS.hostPaused = !!on;

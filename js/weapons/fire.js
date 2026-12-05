@@ -817,6 +817,7 @@ defBuffs(24, (buffList, formatSeconds) => {
   }
   buffList.push({
     id: 'burn',
+    debuff: true,
     ic: '🔥',
     n: tl('buff.burning'),
     v: '×' + stacks,

@@ -11,5 +11,7 @@ Object.assign(I18N.dict.es,{
  "buff.twin_shield_soulmate_absorbs_the_next": "<b>Escudo gemelo</b> (Alma gemela)<br>Absorbe los próximos <b>{0}</b> de daño.<br>Restante: {1} s",
  "buff.magic_nova_damages_enemies_near_you": "<b>Nova de magia</b><br>Daña a los enemigos cerca tuyo y de tu clon. Si un enemigo está dentro de las dos auras, te curás y recuperás maná. Volvé a usar la habilidad una vez para cambiar de lugar con tu clon.<br>Restante: {0} s",
  "passive.not_in_the_market": "No en el mercado",
- "float.plus_shield": "+{0} escudo"
+ "float.plus_shield": "+{0} escudo",
+ "debuff.star_mark_name": "Marcas estelares",
+ "debuff.star_mark": "<b>Marcas estelares</b><br>{0} marcas: recibís +<b>{1}%</b> de daño.<br>Restante: {2} s"
 });

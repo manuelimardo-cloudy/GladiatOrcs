@@ -1052,3 +1052,30 @@ defBuffs(27, (L, s, f1) => {
     });
   }
 });
+// Debuff icon: malign blade mark.
+defDebuff({
+  id: 'malign',
+  read: (proxy) => (proxy.mal ? [proxy.mal.t, proxy.mal.n] : null),
+  view: ([pulses], formatSeconds, timeLeft) => ({
+    ic: '🗡️',
+    n: tl('debuff.malign_name'),
+    v: '×' + pulses,
+    c: '#a060d0',
+    tip: tl('debuff.malign', [pulses, formatSeconds(timeLeft)]),
+  }),
+});
+// Debuff icon: a rival can blink to this player.
+defDebuff({
+  id: 'blink_mark',
+  read: (proxy, pl) => {
+    const owner = PL.find((other) => !other.down && !other.gone && other.mkT > 0 && other.mkTg === pl);
+    return owner ? [owner.mkT] : null;
+  },
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '🎯',
+    n: tl('debuff.blink_mark_name'),
+    v: '',
+    c: '#9a70d0',
+    tip: tl('debuff.blink_mark', [formatSeconds(timeLeft)]),
+  }),
+});

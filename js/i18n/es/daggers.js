@@ -20,5 +20,9 @@ Object.assign(I18N.dict.es,{
  "passive.backstab": "Espalda",
  "passive.damage_to_enemies_you_hit_from": "+{0}% de daño por la espalda (básico y Stab & slash).",
  "buff.ambush_attack": "x{0} ataque",
- "buff.ambush_power": "x{0} poder"
+ "buff.ambush_power": "x{0} poder",
+ "debuff.malign_name": "Marca maligna",
+ "debuff.malign": "<b>Marca maligna</b><br>Recibís daño en pulsos (quedan {0}).<br>Marca restante: {1} s",
+ "debuff.blink_mark_name": "Marca de salto",
+ "debuff.blink_mark": "<b>Marca de salto</b><br>Un rival puede saltar hacia vos.<br>Restante: {0} s"
 });

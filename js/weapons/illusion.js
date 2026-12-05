@@ -1211,3 +1211,15 @@ defBuffs(54, (buffList, formatSeconds, formatOne) => {
     });
   }
 });
+// Debuff icon: star marks.
+defDebuff({
+  id: 'star_mark',
+  read: (proxy) => (proxy.starT > 0 ? [proxy.starT, proxy.starN, illuAmp(proxy) - 1] : null),
+  view: ([count, extra], formatSeconds, timeLeft) => ({
+    ic: '⭐',
+    n: tl('debuff.star_mark_name'),
+    v: '×' + count,
+    c: '#e090ff',
+    tip: tl('debuff.star_mark', [count, nr(extra * 100), formatSeconds(timeLeft)]),
+  }),
+});

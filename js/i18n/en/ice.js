@@ -8,5 +8,7 @@ Object.assign(I18N.dict.en,{
  "buff.ice_cube_invulnerable_and_untargetable_you": "<b>Ice Cube</b><br>Invulnerable and untargetable; you can't move or act. Press Ice Cube again to leave early (after {0} s).<br>Remaining: {1} s",
  "passive.frost": "Frost",
  "passive.damage_to_chilled_enemies": "+{0}% damage to chilled enemies.",
- "float.ice_cube": "Ice Cube!"
+ "float.ice_cube": "Ice Cube!",
+ "debuff.chill_name": "Chilled",
+ "debuff.chill": "<b>Chilled</b><br>Ice mages deal +<b>{0}%</b> damage to you; the chill slows you {1}%.<br>Remaining: {2} s"
 });

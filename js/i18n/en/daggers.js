@@ -20,5 +20,9 @@ Object.assign(I18N.dict.en,{
  "passive.backstab": "Backstab",
  "passive.damage_to_enemies_you_hit_from": "+{0}% damage from behind (basic and Stab & slash).",
  "buff.ambush_attack": "x{0} attack",
- "buff.ambush_power": "x{0} power"
+ "buff.ambush_power": "x{0} power",
+ "debuff.malign_name": "Malign Mark",
+ "debuff.malign": "<b>Malign Mark</b><br>You take damage in pulses ({0} left).<br>Mark remaining: {1} s",
+ "debuff.blink_mark_name": "Blink Mark",
+ "debuff.blink_mark": "<b>Blink Mark</b><br>A rival can blink to you.<br>Remaining: {0} s"
 });

@@ -17,5 +17,7 @@ Object.assign(I18N.dict.es,{
  "windblade.next_wind_cut": "Sigue: corte de viento",
  "windblade.next_slash": "Sigue: tajo {0} de {1}",
  "windblade.return_cooldown": "Devolver: {0} s",
- "windblade.return_ready": "Devolver: listo"
+ "windblade.return_ready": "Devolver: listo",
+ "debuff.wind_bleed_name": "Sangrado de viento",
+ "debuff.wind_bleed": "<b>Sangrado de viento</b><br>{0} sangrados: recibís daño periódicamente y el atacante se cura.<br>Restante: {1} s"
 });

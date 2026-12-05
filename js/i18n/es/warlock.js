@@ -10,5 +10,9 @@ Object.assign(I18N.dict.es,{
  "passive.no_marks": "Sin marcas",
  "passive.curse": "Maldición",
  "passive.your_basic_attack_blood_ball_and": "Básico, Bola de sangre y Salto de miedo aplican maldición: <b>{0}</b>{1} en {2} s por carga (máx. {3}).",
- "float.fear": "¡Miedo!"
+ "float.fear": "¡Miedo!",
+ "debuff.curse_name": "Maldición",
+ "debuff.curse": "<b>Maldición</b><br>{0}/{1} cargas: recibís daño periódicamente.<br>Restante: {2} s",
+ "debuff.blood_dot_name": "Bola de sangre",
+ "debuff.blood_dot": "<b>Bola de sangre</b><br>Recibís daño en el tiempo.<br>Restante: {0} s"
 });

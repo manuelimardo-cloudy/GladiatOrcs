@@ -1491,6 +1491,7 @@ defBuffs(33, (buffList, formatSeconds, f1) => {
   if (P.wbsD > 0) {
     buffList.push({
       id: 'wbsd',
+      debuff: true,
       ic: '🌀',
       n: tl('buff.wind_stolen_from_you'),
       v: '−' + nr((P.wbsDK || 0) * 100) + '%',
@@ -1500,4 +1501,22 @@ defBuffs(33, (buffList, formatSeconds, f1) => {
       tip: tl('buff.wind_stolen_from_you_movement_speed', [nr((P.wbsDK || 0) * 100), formatSeconds(P.wbsD)]),
     });
   }
+});
+// Debuff icon: windblade bleed stacks.
+defDebuff({
+  id: 'wind_bleed',
+  read: (proxy) => {
+    if (!proxy.wbb || !proxy.wbb.length) {
+      return null;
+    }
+    const timeLeft = Math.max(...proxy.wbb.map((stack) => (stack.n - 1) * stack.iv + stack.t));
+    return [timeLeft, proxy.wbb.length];
+  },
+  view: ([stacks], formatSeconds, timeLeft) => ({
+    ic: '🌬️',
+    n: tl('debuff.wind_bleed_name'),
+    v: '×' + stacks,
+    c: '#ff7060',
+    tip: tl('debuff.wind_bleed', [stacks, formatSeconds(timeLeft)]),
+  }),
 });

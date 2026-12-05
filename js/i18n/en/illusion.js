@@ -11,5 +11,7 @@ Object.assign(I18N.dict.en,{
  "buff.twin_shield_soulmate_absorbs_the_next": "<b>Twin Shield</b> (Soulmate)<br>Absorbs the next <b>{0}</b> damage.<br>Remaining: {1} s",
  "buff.magic_nova_damages_enemies_near_you": "<b>Magic Nova</b><br>Damages enemies near you and your clone. If an enemy is inside both auras, you heal and recover mana. Press the skill again once to swap places with your clone.<br>Remaining: {0} s",
  "passive.not_in_the_market": "Not in the market",
- "float.plus_shield": "+{0} shield"
+ "float.plus_shield": "+{0} shield",
+ "debuff.star_mark_name": "Star Marks",
+ "debuff.star_mark": "<b>Star Marks</b><br>{0} marks: you take +<b>{1}%</b> damage.<br>Remaining: {2} s"
 });

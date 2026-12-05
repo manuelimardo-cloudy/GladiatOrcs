@@ -14,5 +14,7 @@ Object.assign(I18N.dict.en,{
  "buff.priest_regen_name": "Violet Regeneration",
  "buff.priest_regen": "<b>Violet Regeneration</b><br>+<b>{0}</b> health and +<b>{1}</b> mana per second.<br>Remaining: {2} s",
  "buff.silenced_name": "Silenced",
- "buff.silenced": "<b>Silenced</b><br>You can't cast skills or dash.<br>Remaining: {0} s"
+ "buff.silenced": "<b>Silenced</b><br>You can't cast skills or dash.<br>Remaining: {0} s",
+ "debuff.consecrated_name": "Consecrated",
+ "debuff.consecrated": "<b>Consecrated</b><br>You deal −<b>{0}%</b> damage.<br>Remaining: {1} s"
 });

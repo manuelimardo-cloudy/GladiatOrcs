@@ -824,3 +824,15 @@ defBuffs(26, (buffList, formatSeconds, formatOne) => {
     });
   }
 });
+// Debuff icon: Death Touch counter.
+defDebuff({
+  id: 'necro_mark',
+  read: (proxy) => (proxy.nm ? [proxy.nm.t, proxy.nm.n] : null),
+  view: ([count], formatSeconds, timeLeft) => ({
+    ic: '💀',
+    n: tl('debuff.necro_mark_name'),
+    v: count + '/' + NECRO.passive.strikes,
+    c: '#e8dcc0',
+    tip: tl('debuff.necro_mark', [count, NECRO.passive.strikes, nr(NECRO.passive.minExtra), dec(NECRO.passive.pct * 100), formatSeconds(timeLeft)]),
+  }),
+});

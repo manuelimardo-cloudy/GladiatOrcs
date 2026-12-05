@@ -8,5 +8,7 @@ Object.assign(I18N.dict.es,{
  "buff.ice_cube_invulnerable_and_untargetable_you": "<b>Cubo de hielo</b><br>Invulnerable e inapuntable; no podés moverte ni actuar. Volvé a apretar Cubo de hielo para salir antes (pasados {0} s).<br>Restante: {1} s",
  "passive.frost": "Escarcha",
  "passive.damage_to_chilled_enemies": "+{0}% de daño a los enemigos enfriados.",
- "float.ice_cube": "¡Cubo de hielo!"
+ "float.ice_cube": "¡Cubo de hielo!",
+ "debuff.chill_name": "Enfriado",
+ "debuff.chill": "<b>Enfriado</b><br>Los magos de hielo te hacen +<b>{0}%</b> de daño; el frío te ralentiza {1}%.<br>Restante: {2} s"
 });

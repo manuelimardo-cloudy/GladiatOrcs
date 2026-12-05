@@ -1770,6 +1770,7 @@ defBuffs(49, (buffList, formatSeconds) => {
   if (P.prSilD > 0) {
     buffList.push({
       id: 'prsi',
+      debuff: true,
       ic: '🔇',
       n: tl('buff.silenced_name'),
       v: '',
@@ -1779,4 +1780,16 @@ defBuffs(49, (buffList, formatSeconds) => {
       tip: tl('buff.silenced', [formatSeconds(P.prSilD)]),
     });
   }
+});
+// Debuff icon: consecrated, dealing less damage.
+defDebuff({
+  id: 'consecrated',
+  read: (proxy) => (proxy.consT > 0 ? [proxy.consT] : null),
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '✝️',
+    n: tl('debuff.consecrated_name'),
+    v: '−' + nr(PRIEST.passive.weaken * 100) + '%',
+    c: '#ffe27a',
+    tip: tl('debuff.consecrated', [nr(PRIEST.passive.weaken * 100), formatSeconds(timeLeft)]),
+  }),
 });

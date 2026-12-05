@@ -1958,6 +1958,7 @@ defBuffs(36, (buffList, formatSeconds) => {
   if (P.brVulD > 0) {
     buffList.push({
       id: 'brvu',
+      debuff: true,
       ic: '🎯',
       n: tl('buff.bard_exposed_name'),
       v: '+' + nr(P.brVulK * 100) + '%',

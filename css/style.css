@@ -118,6 +118,8 @@ button em{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;f
 .vl{position:fixed;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;font-size:13px;font-weight:bold;color:#f5d58a;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;z-index:3;display:none;text-align:center}
 .vl small{display:block;font-size:10px;font-weight:normal;color:#f2e8d5}
 #buffs{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#debuffs{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#debuffs .bf{border-color:#c0503c;background:rgba(62,30,24,.9)}
 .bf{pointer-events:auto;display:flex;align-items:center;gap:6px;background:rgba(52,43,34,.88);border:1px solid #9a7e4c;border-radius:6px;padding:3px 7px 5px;font-size:12px;min-width:130px;position:relative;overflow:hidden}
 .bf b{font-size:15px}.bf span{flex:1}.bf em{font-style:normal;color:#f5d58a;font-variant-numeric:tabular-nums}
 .bf i{position:absolute;left:0;bottom:0;height:2px;background:#6fe07a}

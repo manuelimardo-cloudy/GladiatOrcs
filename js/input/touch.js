@@ -735,7 +735,7 @@ function tcInfoFor(t) {
     const it = ITEM_BY_ID[inv(who)[+b.dataset.i]];
     return it ? [b, itemTip(it, false), 'down'] : null;
   }
-  if ((b = t.closest('#buffs .bf'))) {
+  if ((b = t.closest('#buffs .bf, #debuffs .bf'))) {
     const id = Object.keys(BF).find((k) => BF[k] === b),
       f = id && withP(who, buffList).find((x) => x.id == id);
     return f ? [b, f.tip, 'down'] : null;

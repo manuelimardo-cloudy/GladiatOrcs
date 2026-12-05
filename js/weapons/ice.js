@@ -688,3 +688,15 @@ defBuffs(31, (L, s, f1) => {
     });
   }
 });
+// Debuff icon: chilled by an ice mage.
+defDebuff({
+  id: 'chill',
+  read: (proxy) => (proxy.chill > 0 ? [proxy.chill] : null),
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '❄️',
+    n: tl('debuff.chill_name'),
+    v: '',
+    c: '#a0e8ff',
+    tip: tl('debuff.chill', [nr(ICE.passive * 100), nr((1 - ICE.chill.slow) * 100), formatSeconds(timeLeft)]),
+  }),
+});

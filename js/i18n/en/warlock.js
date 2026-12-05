@@ -10,5 +10,9 @@ Object.assign(I18N.dict.en,{
  "passive.no_marks": "No marks",
  "passive.curse": "Curse",
  "passive.your_basic_attack_blood_ball_and": "Basic, Blood Ball and Fear Leap apply curse: <b>{0}</b>{1} over {2} s per charge (max {3}).",
- "float.fear": "Fear!"
+ "float.fear": "Fear!",
+ "debuff.curse_name": "Curse",
+ "debuff.curse": "<b>Curse</b><br>{0}/{1} stacks: you take damage periodically.<br>Remaining: {2} s",
+ "debuff.blood_dot_name": "Blood Ball",
+ "debuff.blood_dot": "<b>Blood Ball</b><br>You take damage over time.<br>Remaining: {0} s"
 });

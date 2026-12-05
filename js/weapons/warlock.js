@@ -1757,6 +1757,7 @@ defBuffs(32, (L, s, f1) => {
   if (P.fearT > 0) {
     L.push({
       id: 'fear',
+      debuff: true,
       ic: '😱',
       n: tl('buff.feared'),
       v: '',
@@ -1766,4 +1767,38 @@ defBuffs(32, (L, s, f1) => {
       tip: tl('buff.feared_desc', [nr((1 - ((P.pvpE && P.pvpE.fearK) || WARLOCK.jump.fearVel)) * 100), s(P.fearT)]),
     });
   }
+});
+// Debuff icon: warlock curse stacks.
+defDebuff({
+  id: 'curse',
+  read: (proxy) => {
+    if (!curseMax(proxy)) {
+      return null;
+    }
+    return [Math.max(...proxy.cu.map((curse) => curse.t)), curseMax(proxy)];
+  },
+  view: ([stacks], formatSeconds, timeLeft) => ({
+    ic: '☠️',
+    n: tl('debuff.curse_name'),
+    v: '×' + stacks,
+    c: '#c070ff',
+    tip: tl('debuff.curse', [stacks, WARLOCK.curse.max, formatSeconds(timeLeft)]),
+  }),
+});
+// Debuff icon: blood ball damage over time.
+defDebuff({
+  id: 'blood_dot',
+  read: (proxy) => {
+    if (!proxy.bdot || !proxy.bdot.length) {
+      return null;
+    }
+    return [Math.max(...proxy.bdot.map((orb) => (orb.n - 1) * orb.iv + orb.t))];
+  },
+  view: (values, formatSeconds, timeLeft) => ({
+    ic: '🔴',
+    n: tl('debuff.blood_dot_name'),
+    v: '',
+    c: '#c01020',
+    tip: tl('debuff.blood_dot', [formatSeconds(timeLeft)]),
+  }),
 });

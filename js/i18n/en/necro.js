@@ -11,5 +11,7 @@ Object.assign(I18N.dict.en,{
  "fx.rooted": "Rooted!",
  "float.death_touch": "Death Touch!",
  "float.bone_shield": "Bone Shield!",
- "float.immobilized": "Immobilized!"
+ "float.immobilized": "Immobilized!",
+ "debuff.necro_mark_name": "Death Touch Mark",
+ "debuff.necro_mark": "<b>Death Touch Mark</b><br>{0}/{1} consecutive hits. Hit {1} deals extra damage: {2} or {3}% of your max health, whichever is higher.<br>Remaining: {4} s"
 });

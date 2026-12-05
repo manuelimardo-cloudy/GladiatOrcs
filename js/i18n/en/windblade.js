@@ -17,5 +17,7 @@ Object.assign(I18N.dict.en,{
  "windblade.next_wind_cut": "Next: wind cut",
  "windblade.next_slash": "Next: slash {0} of {1}",
  "windblade.return_cooldown": "Return: {0} s",
- "windblade.return_ready": "Return: ready"
+ "windblade.return_ready": "Return: ready",
+ "debuff.wind_bleed_name": "Wind Bleed",
+ "debuff.wind_bleed": "<b>Wind Bleed</b><br>{0} bleeds: you take damage periodically and the attacker heals.<br>Remaining: {1} s"
 });

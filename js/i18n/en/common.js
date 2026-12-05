@@ -917,5 +917,17 @@ Object.assign(I18N.dict.en,{
  "lobby.watch": "Watch",
  "lobby.is_watching_the_match": "{0} is watching the match",
  "spectator.guest_menu": "<button data-a=\"r\">Keep watching<small>The match goes on</small></button>{0}<button data-a=\"y\">Leave match<small>Back to main menu</small></button>",
- "spectator.host_menu": "<button data-a=\"r\">Resume<small>or press P</small></button>{0}<button data-a=\"srem\">Restart match</button><button data-a=\"slob\">Back to lobby</button><button data-a=\"n\">Back to main menu</button>{1}"
+ "spectator.host_menu": "<button data-a=\"r\">Resume<small>or press P</small></button>{0}<button data-a=\"srem\">Restart match</button><button data-a=\"slob\">Back to lobby</button><button data-a=\"n\">Back to main menu</button>{1}",
+ "debuff.stun_name": "Stunned",
+ "debuff.stun": "<b>Stunned</b><br>You can't move, attack, use skills or dash.<br>Remaining: {0} s",
+ "debuff.root_name": "Rooted",
+ "debuff.root": "<b>Rooted</b><br>You can't walk; you can still attack, use skills and dash.<br>Remaining: {0} s",
+ "debuff.slow_name": "Slowed",
+ "debuff.slow": "<b>Slowed</b><br>−<b>{0}%</b> movement speed from all slows.<br>Remaining: {1} s",
+ "debuff.poison_name": "Poisoned",
+ "debuff.poison": "<b>Poisoned</b><br>You take poison damage over time.<br>Remaining: {0} s",
+ "debuff.dot_name": "Damage Over Time",
+ "debuff.dot": "<b>Damage Over Time</b><br>You take damage periodically.<br>Remaining: {0} s",
+ "debuff.wound_name": "Wounded",
+ "debuff.wound": "<b>Wounded</b><br>−<b>{0}%</b> healing and new shields received.<br>Remaining: {1} s"
 });

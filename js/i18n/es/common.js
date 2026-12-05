@@ -917,5 +917,17 @@ Object.assign(I18N.dict.es,{
  "lobby.watch": "Mirar",
  "lobby.is_watching_the_match": "{0} está mirando la partida",
  "spectator.guest_menu": "<button data-a=\"r\">Seguir mirando<small>La partida continúa</small></button>{0}<button data-a=\"y\">Salir de la partida<small>Volver al menú principal</small></button>",
- "spectator.host_menu": "<button data-a=\"r\">Reanudar<small>o apretá P</small></button>{0}<button data-a=\"srem\">Reiniciar partida</button><button data-a=\"slob\">Volver al lobby</button><button data-a=\"n\">Volver al menú principal</button>{1}"
+ "spectator.host_menu": "<button data-a=\"r\">Reanudar<small>o apretá P</small></button>{0}<button data-a=\"srem\">Reiniciar partida</button><button data-a=\"slob\">Volver al lobby</button><button data-a=\"n\">Volver al menú principal</button>{1}",
+ "debuff.stun_name": "Aturdido",
+ "debuff.stun": "<b>Aturdido</b><br>No podés moverte, atacar, usar habilidades ni dash.<br>Restante: {0} s",
+ "debuff.root_name": "Inmovilizado",
+ "debuff.root": "<b>Inmovilizado</b><br>No podés caminar; podés atacar, usar habilidades y dash.<br>Restante: {0} s",
+ "debuff.slow_name": "Ralentizado",
+ "debuff.slow": "<b>Ralentizado</b><br>−<b>{0}%</b> de velocidad de movimiento sumando las ralentizaciones.<br>Restante: {1} s",
+ "debuff.poison_name": "Envenenado",
+ "debuff.poison": "<b>Envenenado</b><br>Recibís daño de veneno en el tiempo.<br>Restante: {0} s",
+ "debuff.dot_name": "Daño en el tiempo",
+ "debuff.dot": "<b>Daño en el tiempo</b><br>Recibís daño periódicamente.<br>Restante: {0} s",
+ "debuff.wound_name": "Herido",
+ "debuff.wound": "<b>Herido</b><br>−<b>{0}%</b> de curación y escudos nuevos recibidos.<br>Restante: {1} s"
 });

@@ -11,5 +11,7 @@ Object.assign(I18N.dict.es,{
  "fx.rooted": "¡Inmovilizado!",
  "float.death_touch": "¡Toque mortal!",
  "float.bone_shield": "¡Escudo de hueso!",
- "float.immobilized": "¡Inmovilizado!"
+ "float.immobilized": "¡Inmovilizado!",
+ "debuff.necro_mark_name": "Marca del Toque de la Muerte",
+ "debuff.necro_mark": "<b>Marca del Toque de la Muerte</b><br>{0}/{1} golpes seguidos. El golpe {1} hace daño extra: {2} o {3}% de tu vida máxima, el mayor.<br>Restante: {4} s"
 });

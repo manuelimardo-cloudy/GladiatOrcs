@@ -879,3 +879,15 @@ function bloodStealHit(enemy) {
   }
 }
 defClass(4, { onBasicHit: bloodStealHit, holdLifesteal: bloodHold });
+// Debuff icon: bleeding mark waiting to burst.
+defDebuff({
+  id: 'claw_mark',
+  read: (proxy) => (proxy.clawMark ? [proxy.clawMark.timeLeft, proxy.clawMark.damage] : null),
+  view: ([damage], formatSeconds, timeLeft) => ({
+    ic: '🐾',
+    n: tl('debuff.claw_mark_name'),
+    v: '',
+    c: '#ff4040',
+    tip: tl('debuff.claw_mark', [nr(damage), formatSeconds(timeLeft)]),
+  }),
+});

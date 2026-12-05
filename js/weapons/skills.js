@@ -906,3 +906,15 @@ defBuffs(5, (L, s, f1) => {
     });
   }
 });
+// Debuff icon: reduced healing and shields from the rooting zone.
+defDebuff({
+  id: 'wound',
+  read: (proxy) => (proxy.rootWoundT > 0 ? [proxy.rootWoundT, 1 - proxy.rootWoundK] : null),
+  view: ([lost], formatSeconds, timeLeft) => ({
+    ic: '🥀',
+    n: tl('debuff.wound_name'),
+    v: '−' + nr(lost * 100) + '%',
+    c: '#80a050',
+    tip: tl('debuff.wound', [nr(lost * 100), formatSeconds(timeLeft)]),
+  }),
+});

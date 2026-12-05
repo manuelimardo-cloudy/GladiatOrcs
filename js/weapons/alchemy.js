@@ -726,28 +726,25 @@ defBuffs(19, (buffList, formatSeconds, formatOne) => {
     });
   }
 });
-// Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.
-defBuffs(55, (buffList, formatSeconds, formatOne) => {
-  if (P.pvpE && P.pvpE.alcT > 0) {
-    const enemy = P.pvpE;
-    const passiveRow = ALC.passive;
-    const slowMultiplier = alcStk(enemy);
-    buffList.push({
-      id: 'alc',
+// Debuff icon: alchemy potion charges.
+defDebuff({
+  id: 'potions',
+  read: (proxy) => (proxy.alcT > 0 ? [proxy.alcT, proxy.alcN | 0, 1 - alcStk(proxy)] : null),
+  view: ([charges, lost], formatSeconds, timeLeft) => {
+    const dotStacks = ALC.passive.dotStacks;
+    const isDamaging = charges >= dotStacks;
+    const dotKey = isDamaging ? 'buff.with_or_more_charges_you_take' : 'buff.with_or_more_charges_you_would';
+    return {
       ic: '⚗️',
-      n: tl('buff.potions') + (enemy.alcN | 0),
-      v: '−' + nr((1 - slowMultiplier) * 100) + '%',
-      t: enemy.alcT,
-      T: passiveRow.dur * TS,
+      n: tl('buff.potions') + charges,
+      v: '−' + nr(lost * 100) + '%',
       c: '#b0e060',
       tip: tl('buff.alchemy_potions_charges_movement_speed_each', [
-        enemy.alcN | 0,
-        nr((1 - slowMultiplier) * 100),
-        (enemy.alcN | 0) >= passiveRow.dotStacks
-          ? tl('buff.with_or_more_charges_you_take', [passiveRow.dotStacks])
-          : tl('buff.with_or_more_charges_you_would', [passiveRow.dotStacks]),
-        formatSeconds(enemy.alcT),
+        charges,
+        nr(lost * 100),
+        tl(dotKey, [dotStacks]),
+        formatSeconds(timeLeft),
       ]),
-    });
-  }
+    };
+  },
 });

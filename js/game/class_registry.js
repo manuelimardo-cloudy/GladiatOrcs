@@ -319,3 +319,25 @@ function defBuffs(order, fn) {
   BUFFS.push({ order, fn });
   BUFFS.sort((a, b) => a.order - b.order);
 }
+// Debuff icons (top left): defDebuff({id, read, view}).
+//   read(proxy, pl)     host/solo: [timeLeft, ...numbers] while pl suffers it (proxy = its arena target), else null
+//   view(values, secs)  any client: {ic, n, v, c, tip} from those numbers, in the local language (secs formats time)
+const DEBUFFS = [];
+function defDebuff(debuff) {
+  DEBUFFS.push(debuff);
+}
+// Debuffs player pl suffers right now, as [id, timeLeft, ...numbers] rows that can travel over the network.
+function readDebuffs(pl) {
+  const proxy = pl.pvpE;
+  if (!ARENA.on || !proxy || pl.down || pl.gone) {
+    return [];
+  }
+  const rows = [];
+  for (const debuff of DEBUFFS) {
+    const values = debuff.read(proxy, pl);
+    if (values) {
+      rows.push([debuff.id, ...values]);
+    }
+  }
+  return rows;
+}

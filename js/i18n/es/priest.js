@@ -14,5 +14,7 @@ Object.assign(I18N.dict.es,{
  "buff.priest_regen_name": "Regeneración Violeta",
  "buff.priest_regen": "<b>Regeneración Violeta</b><br>+<b>{0}</b> de vida y +<b>{1}</b> de maná por segundo.<br>Resta: {2} s",
  "buff.silenced_name": "Silenciado",
- "buff.silenced": "<b>Silenciado</b><br>No podés usar habilidades ni dash.<br>Resta: {0} s"
+ "buff.silenced": "<b>Silenciado</b><br>No podés usar habilidades ni dash.<br>Resta: {0} s",
+ "debuff.consecrated_name": "Consagrado",
+ "debuff.consecrated": "<b>Consagrado</b><br>Hacés −<b>{0}%</b> de daño.<br>Restante: {1} s"
 });
