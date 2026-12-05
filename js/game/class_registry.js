@@ -34,7 +34,7 @@
 //   bot(me,tg,td)  replaces the generic bot skill logic; botSkip(me,i,tg): true = generic bot holds skill i back
 //   cdFree(i)      skill i can be pressed while its cooldown runs
 //   castInChannel(i)  skill i can be cast while P is channeling, without cancelling the channel
-//   busy()         state that blocks skills, basic attacks and dashing (rolling, leaping, ice cube...)
+//   busy(i)        state that blocks skill i, basic attacks and dashing (no i) (rolling, leaping, ice cube...)
 //   noDash() / noAttack()  reasons the player cannot dash / basic-attack now
 //   moveLocked(pl) true while pl cannot steer; phasing(pl): true while pl goes through walls, pillars and units
 //   animState(pl)  extra figure animation flags that change over time, merged over anim

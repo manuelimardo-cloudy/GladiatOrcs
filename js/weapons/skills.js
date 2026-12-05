@@ -563,7 +563,7 @@ function isSkillBlocked(skillIndex, classApi) {
   if (paused || !isStateAllowed || isOnCooldown || P.down || isBlockedByChannel) {
     return true;
   }
-  return chargeBlocks(skillIndex) || !!(classApi.busy && classApi.busy());
+  return chargeBlocks(skillIndex) || !!(classApi.busy && classApi.busy(skillIndex));
 }
 // Pays the mana (or health, for classes that pay with it) of skill skillIndex; returns false if the player can't afford it.
 function paySkillCost(skillIndex, classApi) {

@@ -272,8 +272,11 @@ defClass(4, { swingVel: CHARACTER.velOnAttackClawsDaggers });
 // Blocks the basic attack while Rip still has swipes pending; returns true during the channel.
 defClass(4, { noAttack: () => !!P.rg });
 defClass(4, {
-  // Blocks skills, attacks and dashing while leaping.
-  busy: () => !!P.clawDash,
+  // Blocks attacks, dashing and every skill but Rip while leaping; takes the pressed skill (none for attacks).
+  busy: (skillIndex) => {
+    const isRip = skillIndex === 1;
+    return !!P.clawDash && !isRip;
+  },
   // Blocks the dash key while leaping.
   noDash: () => !!P.clawDash,
   // The player can't steer while leaping.
