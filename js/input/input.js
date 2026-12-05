@@ -168,8 +168,10 @@ addEventListener('keydown', (e) => {
     aimOff();
     return;
   }
-  if (k == 'p' || (k == 'escape' && !(state == 'shop' && !$('vendor').classList.contains('h')))) {
+  if (k == 'p') {
     pause();
+  } else if (k == 'escape' && !(state == 'shop' && !$('vendor').classList.contains('h'))) {
+    pause(true);
   }
   if (k == 'm') {
     mute = !mute;
