@@ -4,6 +4,7 @@
 //   timers      fields counted down every frame (> 0 = active)
 //   tick(e,dt)  extra per-frame work (DoT, expiry...)
 //   holds       timer fields a cleanse removes (see clearHolds); onClear(e): extra clean-up on cleanse
+//   purge(e)    removes the class's other harmful effects when a unit is purged (see purgeDebuffs)
 //   slow(e)     movement multiplier while active, or null (strongest wins); override: replaces generic slows
 //   mul(e)      multiplier on top of the strongest slow (stacking slows); pvp: only for a player's arena proxy
 const STATUS = [];
@@ -137,4 +138,25 @@ function clearHolds(e, roots = true, slows = true) {
     }
   }
   return had;
+}
+// Removes every debuff on player pl's arena proxy; true if it had any control effect or slow.
+function purgeDebuffs(pl) {
+  const proxy = pl.pvpE;
+  if (!proxy) {
+    return false;
+  }
+  const hadHold = clearHolds(proxy);
+  const hadControl = proxy._st > 0 || proxy._fear > 0 || proxy._sil > 0;
+  proxy._st = 0;
+  proxy._dz = 0;
+  proxy.dots = [];
+  proxy.pz = [];
+  proxy.pa = 0;
+  proxy.tpa = null;
+  for (const status of STATUS) {
+    if (status.purge) {
+      status.purge(proxy);
+    }
+  }
+  return hadHold || hadControl;
 }

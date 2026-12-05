@@ -695,6 +695,10 @@ defStatus({
   fields: { rootFieldT: 0, rootFieldK: 1, rootWoundT: 0, rootWoundK: 1 },
   timers: ['rootFieldT', 'rootWoundT'],
   holds: ['rootFieldT'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.rootWoundT = 0;
+  },
   slow: (e) => (e.rootFieldT > 0 ? e.rootFieldK : null),
 });
 defSustain((pl) => {

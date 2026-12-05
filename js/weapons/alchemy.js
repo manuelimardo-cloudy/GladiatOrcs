@@ -567,6 +567,10 @@ defShield(numShield('potSh', { order: 6, color: '#ff9a8a', vfx: 2 }));
 defStatus({
   fields: { alcT: 0, alcN: 0, alcManaCd: 0 },
   holds: ['alcT'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.alcD = 0;
+  },
   onClear: (e) => {
     e.alcN = 0;
   },

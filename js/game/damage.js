@@ -6,8 +6,19 @@ function gain(x) {
 }
 // Level-up gains as an lk spec (js/net/sync.js), so each client shows its own language.
 const lvlGainTxt = () => {
-  const c = CLASS_BASE[P.w];
-  return lk('msg.level_gains', [c.hpLv, c.dmgLv, c.mpLv, c.hpRLv, c.mpRLv, Math.round(CHARACTER.healPerLevel * 100)]);
+  const classBase = CLASS_BASE[P.w];
+  const gains = [
+    classBase.hpLv, // max health
+    classBase.dmgLv, // attack damage
+    classBase.mpLv, // max mana
+    classBase.hpRLv, // health regen
+    classBase.mpRLv, // mana regen
+    Math.round(CHARACTER.healPerLevel * 100), // restored percent
+  ];
+  if (classBase.apLv > 0) {
+    return lk('msg.level_gains_ap', [...gains, classBase.apLv]);
+  }
+  return lk('msg.level_gains', gains);
 };
 // Skill points: no skill passes SK_MAX; points that can't be spent are dropped so the panel never gets stuck.
 const freeLv = (pl) => pl.up.reduce((n, u) => n + SK_MAX - u, 0),

@@ -873,6 +873,10 @@ defClass(12, { swingVel: CHARACTER.velOnAttackClawsDaggers });
 defStatus({
   fields: { slowD: 0, mal: null },
   holds: ['slowD'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.mal = null;
+  },
   tick: malTick,
   slow: (e) => (e.slowD > 0 ? (e.slowDk ?? DAGGERS.blade.slow) : null),
 });

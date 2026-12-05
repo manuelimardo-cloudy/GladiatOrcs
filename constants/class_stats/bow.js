@@ -53,6 +53,6 @@ const BOW_DAMAGE = {
   b: { type: 'AD', scaling: 'AD', apRatio: 1 },
   s0: { type: 'AD', scaling: 'AD' },
   s1: { type: 'AD', scaling: 'AD' },
-  s2: { type: 'AD', scaling: 'AD' },
+  s2: { type: 'AP', scaling: 'AP' },
 };
 defBalance('BOW_DAMAGE', BOW_DAMAGE);

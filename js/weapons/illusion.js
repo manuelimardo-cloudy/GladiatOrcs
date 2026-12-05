@@ -1045,6 +1045,11 @@ defShield(hpShield('soul', { order: 7, color: '#d8a0ff', vfx: 1 }));
 defStatus({
   fields: { slowI: 0, starT: 0, starN: 0 },
   holds: ['slowI'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.starT = 0;
+    target.starN = 0;
+  },
   tick: illuStatus,
   slow: (e) => (e.slowI > 0 ? ILLUSION.cut.slow : null),
 });

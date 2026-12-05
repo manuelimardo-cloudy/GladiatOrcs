@@ -11,7 +11,7 @@ defClassBalance('axe', {
     1, // dash bars
     825, // health
     400, // mana
-    105, // health per level
+    95, // health per level
     20, // mana per level
     9.57, // AD per level
     63.8, // AD
@@ -19,8 +19,8 @@ defClassBalance('axe', {
     6.5, // mana regen
     1.075, // health regen per level
     1.45, // mana regen per level
-    35, // armor
-    35, // magic resist
+    31, // armor
+    36, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance

@@ -1649,6 +1649,11 @@ defShield(numShield('prSh', { order: 2, color: '#fff2b0', broke: priestShieldBro
 defStatus({
   fields: { prSlow: 0, prSlowK: 1, consT: 0, _sil: 0 },
   holds: ['prSlow'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target._sil = 0;
+    target.consT = 0;
+  },
   tick: priestStatus,
   slow: (e) => (e.prSlow > 0 ? e.prSlowK : null),
 });

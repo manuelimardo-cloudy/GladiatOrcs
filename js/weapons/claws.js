@@ -283,7 +283,14 @@ defClass(4, {
   // Extra figure animation of player pl: leap pose progress (0 when not leaping) and its airborne fraction.
   animState: (pl) => ({ pounce: clawPoseProgress(pl), pounceTouch: clawTouchFraction(pl) }),
 });
-defStatus({ fields: { clawMark: null }, tick: clawMarkTick });
+defStatus({
+  fields: { clawMark: null },
+  tick: clawMarkTick,
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.clawMark = null;
+  },
+});
 // Skill tooltips: tables arrive already resolved at the skill's level (see tipS2).
 defClass(4, {
   tips: ({ CLAWS, D, sk, f }) => {

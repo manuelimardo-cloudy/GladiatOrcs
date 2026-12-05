@@ -1633,6 +1633,13 @@ defSpeed(warlockSpeedFactor);
 defStatus({
   fields: { slowW: 0, _fear: 0, fearSrc: null, cu: null, bdot: null, det: null },
   holds: ['slowW'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target._fear = 0;
+    target.cu = null;
+    target.bdot = null;
+    target.det = null;
+  },
   tick: warlockStatusTick,
   slow: warlockTrailSlow,
 });

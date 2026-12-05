@@ -113,7 +113,7 @@ function balanceRow(id, path, label) {
 }
 
 // Display order of the stat columns: each stat is followed by its per-level column.
-const BAL_STAT_ORDER = [1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 13, 15, 14, 16, 12, 11, 19, 21, 17, 18, 20];
+const BAL_STAT_ORDER = [1, 2, 3, 4, 5, 6, 7, 9, 8, 10, 13, 15, 14, 16, 12, 11, 19, 20, 17, 18, 21];
 
 // Position of a stat column in the balance panel (unknown columns go last).
 function balanceStatRank(column) {

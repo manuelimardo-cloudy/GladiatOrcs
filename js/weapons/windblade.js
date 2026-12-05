@@ -1317,6 +1317,10 @@ defSpeed((pl) => 1 + windMoveSpeedBonus(pl));
 defStatus({
   fields: { slowC: 0, wbsT: 0, wbsK: 0, wbb: null },
   holds: ['slowC', 'wbsT'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.wbb = null;
+  },
   tick: windStatus,
   slow: (target) => {
     if (!(target.slowC > 0)) {

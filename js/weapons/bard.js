@@ -448,35 +448,6 @@ function bardDrums() {
   P.dest = null;
   pop(P.p, lk('float.channeling'), '#ff8ac8');
 }
-// Removes stun, root, fear and slows (true if there was any), then every other harmful effect.
-function bardCleanse(pl) {
-  const status = pl.pvpE;
-  if (!status) {
-    return false;
-  }
-  let hadEffect = clearHolds(status);
-  if (status._st > 0 || status._fear > 0 || status._sil > 0) {
-    hadEffect = true;
-  }
-  status._st = 0;
-  status._dz = 0;
-  status._fear = 0;
-  status._sil = 0;
-  status.dots = [];
-  status.pz = [];
-  status.pa = 0;
-  status.tpa = null;
-  status.cu = null;
-  status.bdot = null;
-  status.det = null;
-  status.wbb = null;
-  status.mal = null;
-  status.alcD = 0;
-  status.starT = 0;
-  status.starN = 0;
-  status.vulT = 0;
-  return hadEffect;
-}
 // Per frame while the acting bard channels the drums; on completion cleanses and buffs nearby allies.
 function drumTick(dt) {
   const channel = P.chan;
@@ -507,7 +478,7 @@ function drumTick(dt) {
   V_('barddrums', x, z, drumsRow.radius);
   SFX.bardroll();
   for (const pl of alliesInRange) {
-    if (bardCleanse(pl)) {
+    if (purgeDebuffs(pl)) {
       removedAny = true;
     }
     pl.brBoostK = pl.brBoostT > 0 ? Math.max(pl.brBoostK, drumsRow.boost) : drumsRow.boost;
@@ -1755,6 +1726,10 @@ defShield(numShield('brSh', { order: 3, color: '#ffe88a' }));
 defStatus({
   fields: { slowBd: 0, slowBdk: 1, vulT: 0, vulK: 0 },
   holds: ['slowBd'],
+  // Removes this class's harmful effects from a purged unit.
+  purge: (target) => {
+    target.vulT = 0;
+  },
   tick: bardStatus,
   slow: (target) => (target.slowBd > 0 ? target.slowBdk : null),
 });

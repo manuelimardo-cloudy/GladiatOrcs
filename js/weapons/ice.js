@@ -353,6 +353,7 @@ function iceSkill(skillIndex) {
     P.cast = null;
     P.aimT = 0;
     pop(p, lk('float.ice_cube'), '#a0e8ff');
+    purgeDebuffs(P);
     iceNova();
     const manaGained = Math.min(P.mmp - P.mp, P.mmp * ICE.cube.mana);
     if (manaGained > 0) {
