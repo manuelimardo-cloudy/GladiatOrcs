@@ -14,13 +14,13 @@ defClassBalance('priest', {
     45.5, // health per level
     50, // mana per level
     8.41, // AD per level
-    41.8, // AD
+    40.8, // AD
     6.6, // health regen
-    7.05, // mana regen
+    8.05, // mana regen
     1.155, // health regen per level
-    1.25, // mana regen per level
+    1.55, // mana regen per level
     19, // armor
-    27, // magic resist
+    25, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance

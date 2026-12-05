@@ -20,7 +20,7 @@ defClassBalance('axe', {
     1.075, // health regen per level
     1.45, // mana regen per level
     31, // armor
-    36, // magic resist
+    30, // magic resist
     0, // ability power
     0, // ability power per level
     0, // crit chance
