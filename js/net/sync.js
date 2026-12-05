@@ -392,6 +392,7 @@ function buildSnap(fullData = false) {
       enemyBits(e), // status bit mask
       e.dz > 0 || e.stun > 0 ? 1 : 0, // stunned
       e.nm ? e.nm.n : 0, // necro mark count
+      ...ENEMY_SYNC.map((field) => field.write(e)), // class-registered fields (defEnemySync)
     ]),
     r: [
       ...PA.map((a) => prj(a, a.k || (a.pen ? 2 : 1))),
@@ -1084,6 +1085,10 @@ function applySnap(m) {
     e.tel = Array.isArray(a[9]) && a[9].length == 4 && a[9].every(fin) ? a[9] : 0;
     e.dz = a[11] === 1 ? 1 : 0;
     e.nmN = a[12] | 0;
+    const FIRST_REGISTERED_ENEMY_FIELD = 13; // index of the first defEnemySync field
+    ENEMY_SYNC.forEach((field, fieldIndex) => {
+      field.read(e, a[FIRST_REGISTERED_ENEMY_FIELD + fieldIndex] || 0);
+    });
     seen.add(a[0]);
   }
   for (const [id, e] of GM) {

@@ -906,6 +906,15 @@ Object.entries({
     T(0, 2300, 700, 0.1, 'square', 0.04, 0.003, 0, 6000);
     T(0, 150, 48, 0.16, 'sine', 0.3, 0.004);
   },
+  // Claws hit on torn tendons: sharp slice, a tight fiber snapping and a wet thud.
+  tendon: (T, N) => {
+    N(0, 0.07, 9000, 3000, 0.3, 'highpass');
+    N(0.015, 0.13, 3800, 700, 0.22, 'bandpass', 5);
+    T(0.05, 620, 140, 0.11, 'square', 0.09, 0.002, 0, 2600);
+    T(0.05, 1240, 380, 0.07, 'triangle', 0.1, 0.002);
+    N(0.07, 0.12, 700, 150, 0.2, 'bandpass', 3);
+    T(0.06, 130, 55, 0.12, 'sine', 0.22, 0.004);
+  },
   charged: (T, N) => {
     T(0, 880, 1320, 0.18, 'triangle', 0.12);
   },
@@ -1553,6 +1562,7 @@ const SOUND_SLOTS = {
     ['skinboom', 4],
   ],
   claws: [
+    ['tendon', 0],
     ['rend', 3],
     ['charged', 4],
     ['pierce', 4],

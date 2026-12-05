@@ -905,6 +905,8 @@ function clawTendonHit(enemy) {
   const passive = CLAWS.passive;
   const stacks = enemy.clawTendonStacks || 0;
   if (stacks >= passive.maxStacks) {
+    V_('clawtendon', enemy.g.position.x, enemy.g.position.z);
+    SFX.tendon();
     tmRun('p', null, () => hurt(enemy, clawTendonBonus(enemy), true));
   }
   enemy.clawTendonStacks = Math.min(passive.maxStacks, stacks + 1);
@@ -936,6 +938,208 @@ defStatus({
     target.clawTendonStacks = 0;
     target.clawTendonTime = 0;
     target.clawTendonSlow = 0;
+  },
+});
+// --- Hamstring visuals (host, solo and guests): one cut per stack over the victim; full stacks tear them open ---
+const CLAW_CUT_OPEN_TIME = 0.35; // seconds the cuts take to open
+const CLAW_CUT_FRAMES = 6; // textures of the opening animation
+const CLAW_CUT_MIN_SIZE = 1.7; // smallest cuts, so they read over little monsters
+const CLAW_CUT_SPACING = 0.56; // distance between cuts, as a share of the texture radius
+const CLAW_CUT_VIEWS = new Map(); // victim player or enemy -> { sprite, openedAt }
+const CLAW_CUT_TEXTURES = new Map(); // 'count:frame' -> texture
+
+// Paints one cut at horizontal position centerX; openness (0..1) widens it and bares the torn tendon fibers.
+function clawPaintCut(context, radius, centerX, openness) {
+  const gash = {
+    start: [centerX + radius * 0.24, -radius * 0.7], // upper tip
+    end: [centerX - radius * 0.24, radius * 0.7], // lower tip
+    bend: 5, // sideways curve, px
+  };
+  const width = 9 + 11 * openness;
+  context.shadowColor = '#3a0004';
+  context.shadowBlur = 8;
+  paintGash(context, gash, width + 4, 'rgba(60,0,4,0.95)');
+  context.shadowBlur = 0;
+  paintGash(context, gash, width, '#d40c16');
+  if (openness <= 0) {
+    paintGash(context, gash, width * 0.45, '#ff4a38');
+    paintGash(context, gash, 1.4, '#ffe0d0');
+    return;
+  }
+  paintGash(context, gash, width * 0.66, '#2c0002');
+  clawPaintFibers(context, gash, width * 0.36, openness);
+}
+// Paints the torn tendon inside an open cut: frayed strands curling back from both edges, one still hanging on.
+function clawPaintFibers(context, gash, halfSpan, openness) {
+  const [startX, startY] = gash.start;
+  const [endX, endY] = gash.end;
+  const strands = [
+    { spot: 0.32, isTorn: true }, // spot = position along the cut
+    { spot: 0.46, isTorn: false },
+    { spot: 0.6, isTorn: true },
+    { spot: 0.72, isTorn: true },
+  ];
+  context.strokeStyle = `rgba(255,196,170,${openness})`;
+  context.lineCap = 'round';
+  for (const strand of strands) {
+    const x = startX + (endX - startX) * strand.spot + gash.bend * 0.45;
+    const y = startY + (endY - startY) * strand.spot;
+    const span = halfSpan * (1 - Math.abs(strand.spot - 0.5));
+    context.beginPath();
+    if (strand.isTorn) {
+      context.lineWidth = 2.4;
+      context.moveTo(x - span, y - 3);
+      context.quadraticCurveTo(x - span * 0.4, y - 2, x - span * 0.25, y + 7);
+      context.moveTo(x + span, y + 1);
+      context.quadraticCurveTo(x + span * 0.45, y, x + span * 0.3, y - 8);
+    } else {
+      context.lineWidth = 1.3;
+      context.moveTo(x - span, y + 8);
+      context.quadraticCurveTo(x, y + 4, x + span, y - 8);
+    }
+    context.stroke();
+  }
+}
+// Returns the texture with cutCount cuts at opening frame `frame`, painted on first use.
+function clawCutMap(cutCount, frame) {
+  const key = `${cutCount}:${frame}`;
+  let texture = CLAW_CUT_TEXTURES.get(key);
+  if (!texture) {
+    const openness = frame / (CLAW_CUT_FRAMES - 1);
+    texture = noMip(
+      canvasTex(128, (context, radius) => {
+        const middleSlot = (CLAWS.passive.maxStacks - 1) / 2;
+        for (let slot = 0; slot < cutCount; slot++) {
+          clawPaintCut(context, radius, (slot - middleSlot) * radius * CLAW_CUT_SPACING, openness);
+        }
+      })
+    );
+    CLAW_CUT_TEXTURES.set(key, texture);
+  }
+  return texture;
+}
+// Places the cuts of one victim at the given height and size; creates the view the first time.
+function clawCutUpdate(victim, position, stacks, height, size, dt) {
+  let view = CLAW_CUT_VIEWS.get(victim);
+  if (!view) {
+    const material = new THREE.SpriteMaterial({
+      map: clawCutMap(stacks, 0),
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(own(material));
+    sprite.renderOrder = 12;
+    S.add(sprite);
+    view = { sprite, openedAt: null };
+    CLAW_CUT_VIEWS.set(victim, view);
+  }
+  const isTorn = stacks >= CLAWS.passive.maxStacks;
+  let openness = 0;
+  if (isTorn) {
+    if (view.openedAt === null) {
+      view.openedAt = T;
+    }
+    openness = Math.min(1, (T - view.openedAt) / (CLAW_CUT_OPEN_TIME * TS));
+  } else {
+    view.openedAt = null;
+  }
+  view.sprite.material.map = clawCutMap(stacks, Math.round(openness * (CLAW_CUT_FRAMES - 1)));
+  let scale = size;
+  if (isTorn) {
+    // Open wounds throb, with a short swell while they tear.
+    scale = size * (1 + Math.sin(openness * PI) * 0.35 + Math.sin(T * 9) * 0.05);
+  }
+  view.sprite.position.set(position.x, height, position.z);
+  view.sprite.scale.set(scale, scale, 1);
+  if (isTorn && often(6, dt)) {
+    BITS.add(
+      particle(position.x + rnd(-0.4, 0.4), height - 0.2, position.z + rnd(-0.2, 0.2), CLAW_BLOOD_COLORS[1], {
+        size: rnd(0.05, 0.1),
+        vy: rnd(-1, 0),
+      })
+    );
+  }
+}
+// Stacks to draw on a unit: guests and replays use the synced count, the host reads the unit itself.
+function clawShownStacks(unit, proxy) {
+  if (NET.role == 'guest') {
+    return unit.clawTendonSeen | 0;
+  }
+  return proxy ? proxy.clawTendonStacks | 0 : 0;
+}
+// fxTick hook: shows the Hamstring cuts over every stacked rival and monster. Takes the frame time.
+function clawCutFxTick(dtGame) {
+  const dt = dtGame / TS;
+  const shown = new Set();
+  for (const pl of PL) {
+    const stacks = clawShownStacks(pl, pl.pvpE);
+    if (!stacks || pl.down || pl.gone || stlHidden(pl)) {
+      continue;
+    }
+    clawCutUpdate(pl, pl.p, stacks, 3.9, 1.9, dt);
+    shown.add(pl);
+  }
+  for (const enemy of E) {
+    const stacks = clawShownStacks(enemy, enemy);
+    if (!stacks || enemy.dead || enemy.pvp) {
+      continue;
+    }
+    const size = Math.max(CLAW_CUT_MIN_SIZE, 1.5 * enemy.t.s);
+    clawCutUpdate(enemy, enemy.g.position, stacks, 2.6 * enemy.t.s + size * 0.45, size, dt);
+    shown.add(enemy);
+  }
+  for (const [victim, view] of CLAW_CUT_VIEWS) {
+    if (!shown.has(victim)) {
+      kill(view.sprite);
+      CLAW_CUT_VIEWS.delete(victim);
+    }
+  }
+}
+// reset hook: removes every cut.
+function clawCutReset() {
+  for (const view of CLAW_CUT_VIEWS.values()) {
+    kill(view.sprite);
+  }
+  CLAW_CUT_VIEWS.clear();
+}
+classHooks({ fxTick: clawCutFxTick, reset: clawCutReset });
+defPlayerSync(
+  (pl) => (pl.pvpE ? pl.pvpE.clawTendonStacks | 0 : 0),
+  (pl, stacks) => {
+    pl.clawTendonSeen = stacks;
+  }
+);
+defEnemySync(
+  (enemy) => enemy.clawTendonStacks | 0,
+  (enemy, stacks) => {
+    enemy.clawTendonSeen = stacks;
+  }
+);
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX, {
+  // A claw hit on the torn tendons of the victim at (x,z): one bright slash, snapped fibers and a blood spurt.
+  clawtendon(x, z) {
+    const side = Math.random() < 0.5 ? 1 : -1;
+    for (let point = 0; point < 11; point++) {
+      const along = point / 10 - 0.5;
+      const pointX = x + along * 2 * side;
+      const pointY = 1.3 - along * 1.5;
+      const taper = 1 - Math.abs(along) * 1.4;
+      glow(pointX, pointY, z, 0xffffff, { size: 0.55 * taper, life: 0.14 });
+      glow(pointX, pointY, z, 0xff1418, { size: 1.1 * taper, life: 0.22 });
+    }
+    for (let fiber = 0; fiber < 10; fiber++) {
+      const angle = rnd(0, PI * 2);
+      const speed = rnd(5, 10);
+      streak(x, rnd(0.9, 1.7), z, 0xffd9c8, Math.cos(angle) * speed, rnd(-1, 4), Math.sin(angle) * speed, {
+        life: rnd(0.12, 0.24),
+        w: 0.05,
+      });
+    }
+    spray(x, 1.3, z, 0xc00812, 14, 8);
+    clawBloodBalls(x, z, 4, 0.9);
+    decal('splat', x, z, 0.9, 0x7a0008, { life: 2 });
   },
 });
 // Values shown by the Hamstring passive tooltip.

@@ -104,7 +104,7 @@ function dagTick(dt) {
   dagMarkTick(dt);
 }
 
-// --- Passive: extra damage when the attacker stands behind the target ---
+// --- Passive: extra damage and a short slow when the attacker stands behind the target ---
 // True when attacker A is a daggers player standing behind enemy e.
 function backstab(A, e) {
   if (A.w != 12 || e.t.crate) {
@@ -117,6 +117,39 @@ function backstab(A, e) {
   const targetYaw = e.g.rotation.y;
   return (dx * Math.sin(targetYaw) + dz * Math.cos(targetYaw)) / distance <= -Math.cos((DAGGERS.back.arc * PI) / 360);
 }
+
+// Share of movement speed a backstab of player pl takes away, 0..1 (shared with the tooltip).
+function backSlowShare(pl = P) {
+  const passive = DAGGERS.back;
+  return Math.min(1, passive.slow + apAdd(passive.apSlow, pl));
+}
+// Slows an enemy hit from behind by the attacker; a new hit refreshes it. Dodging or invulnerable rivals are spared.
+function backSlowApply(attacker, enemy) {
+  const isEvading = enemy.pl && (enemy.pl.dash > 0 || enemy.pl.inv > 0);
+  if (isEvading) {
+    return;
+  }
+  enemy.backSlowTime = DAGGERS.back.slowDur * TS;
+  enemy.backSlowPower = backSlowShare(attacker);
+}
+// Movement multiplier of a unit while its backstab slow runs, or null.
+function backSlowFactor(enemy) {
+  if (enemy.backSlowTime > 0) {
+    return 1 - enemy.backSlowPower;
+  }
+  return null;
+}
+// Removes the backstab slow from a purged unit.
+function backSlowPurge(target) {
+  target.backSlowTime = 0;
+}
+defStatus({
+  fields: { backSlowTime: 0, backSlowPower: 0 },
+  timers: ['backSlowTime'],
+  holds: ['backSlowTime'],
+  slow: backSlowFactor,
+  purge: backSlowPurge,
+});
 
 // --- Basic attack ---
 // Basic attack hook: leaves stealth and spends the ambush attack bonus.
@@ -713,6 +746,146 @@ function dagFxTick() {
   }
 }
 
+// --- Backstab slow visuals (host, solo and guests): a heavy violet mire around the feet of the slowed unit ---
+const BACK_SLOW_FADE_IN = 0.15; // seconds
+const BACK_SLOW_FADE_OUT = 0.3; // seconds
+const BACK_SLOW_PLAYER_RADIUS = 1.35;
+const BACK_SLOW_WISP_RATE = 7; // wisps per second
+const BACK_SLOW_WISP_COLORS = [0x7a2fc0, 0xb050ff, 0x4a1878];
+const BACK_SLOW_VIEWS = new Map(); // slowed player or enemy -> view (see backSlowView)
+// Broken ring: uneven arcs with drooping drips, so its slow spin is readable.
+const BACK_SLOW_RING_TEX = canvasTex(256, (context, radius) => {
+  const arcs = [
+    { from: 0.1, to: 1.5, width: 13 }, // angles in radians, width in px
+    { from: 2.2, to: 3.4, width: 9 },
+    { from: 4.2, to: 5.7, width: 11 },
+  ];
+  context.strokeStyle = '#fff';
+  context.fillStyle = '#fff';
+  context.lineCap = 'round';
+  context.shadowColor = '#fff';
+  context.shadowBlur = 12;
+  for (const arc of arcs) {
+    context.lineWidth = arc.width;
+    context.beginPath();
+    context.arc(0, 0, radius * 0.8, arc.from, arc.to);
+    context.stroke();
+    context.beginPath();
+    context.arc(Math.cos(arc.to) * radius * 0.66, Math.sin(arc.to) * radius * 0.66, arc.width * 0.55, 0, PI * 2);
+    context.fill();
+  }
+});
+// Creates the ground view of one slowed unit: a dark pool under two rings.
+function backSlowView() {
+  const group = new THREE.Group();
+  const pool = flat(geo('Plane', 2, 2), tintMat(0x3c0c66, TEX.glow), 0, 0, 0);
+  const outerRing = flat(geo('Plane', 2, 2), tintMat(0x9a3ce8, BACK_SLOW_RING_TEX), 0, 0.01, 0);
+  const innerRing = flat(geo('Plane', 2, 2), tintMat(0xd29cff, BACK_SLOW_RING_TEX), 0, 0.02, 0);
+  pool.renderOrder = 1;
+  outerRing.renderOrder = 2;
+  innerRing.renderOrder = 2;
+  group.add(pool, outerRing, innerRing);
+  S.add(group);
+  return { group, pool, outerRing, innerRing, presence: 0 };
+}
+// Animates one view: slow counter-spinning rings, a heavy breathing pulse and lazy wisps while the slow runs.
+function backSlowAnimate(view, radius, isActive, dt) {
+  const breath = Math.sin(T * 2.4);
+  const presence = view.presence;
+  view.pool.material.opacity = presence * (0.85 + breath * 0.1);
+  view.outerRing.material.opacity = presence * (0.8 + breath * 0.15);
+  view.innerRing.material.opacity = presence * (0.6 - breath * 0.15);
+  const poolSize = radius * (1.25 + breath * 0.06);
+  const outerSize = radius * (1.05 + breath * 0.08);
+  const innerSize = radius * (0.68 - breath * 0.07);
+  view.pool.scale.set(poolSize, poolSize, 1);
+  view.outerRing.scale.set(outerSize, outerSize, 1);
+  view.innerRing.scale.set(innerSize, innerSize, 1);
+  view.outerRing.rotation.z += dt * 0.9;
+  view.innerRing.rotation.z -= dt * 0.55;
+  if (!isActive || !often(BACK_SLOW_WISP_RATE, dt)) {
+    return;
+  }
+  const angle = rnd(0, PI * 2);
+  const distance = radius * rnd(0.35, 0.8);
+  const x = view.group.position.x + Math.cos(angle) * distance;
+  const z = view.group.position.z + Math.sin(angle) * distance;
+  const color = BACK_SLOW_WISP_COLORS[Math.floor(Math.random() * BACK_SLOW_WISP_COLORS.length)];
+  smoke(x, 0.2, z, color, { size: rnd(0.45, 0.8), alpha: 0.75 * presence, life: rnd(0.8, 1.2), vy: 0.35 });
+  glow(x, 0.15, z, 0xc070ff, { size: 0.28, life: 0.7, vy: 0.45, alpha: 0.7 * presence });
+}
+// Whether a unit shows as slowed: guests and replays use the synced flag, the host reads the unit itself.
+function isBackSlowShown(unit, proxy) {
+  if (NET.role == 'guest') {
+    return !!unit.backSlowSeen;
+  }
+  return !!proxy && proxy.backSlowTime > 0;
+}
+// Slowed units to draw this frame, as a map of unit -> { position, radius }.
+function backSlowTargets() {
+  const targets = new Map();
+  for (const pl of PL) {
+    if (pl.down || pl.gone || stlHidden(pl) || !isBackSlowShown(pl, pl.pvpE)) {
+      continue;
+    }
+    targets.set(pl, { position: pl.p, radius: BACK_SLOW_PLAYER_RADIUS });
+  }
+  for (const enemy of E) {
+    if (enemy.dead || enemy.pvp || !isBackSlowShown(enemy, enemy)) {
+      continue;
+    }
+    const radius = Math.max(BACK_SLOW_PLAYER_RADIUS * 0.85, 1.25 * enemy.t.s);
+    targets.set(enemy, { position: enemy.g.position, radius });
+  }
+  return targets;
+}
+// fxTick hook: keeps one mire under every slowed unit and fades out the finished ones. Takes the frame time.
+function backSlowFxTick(dtGame) {
+  const dt = dtGame / TS;
+  const targets = backSlowTargets();
+  for (const unit of targets.keys()) {
+    if (!BACK_SLOW_VIEWS.has(unit)) {
+      BACK_SLOW_VIEWS.set(unit, backSlowView());
+    }
+  }
+  for (const [unit, view] of BACK_SLOW_VIEWS) {
+    const target = targets.get(unit);
+    if (target) {
+      view.presence = Math.min(1, view.presence + dt / BACK_SLOW_FADE_IN);
+      view.radius = target.radius;
+      view.group.position.set(target.position.x, 0.11, target.position.z);
+    } else {
+      view.presence -= dt / BACK_SLOW_FADE_OUT;
+    }
+    if (view.presence <= 0) {
+      kill(view.group);
+      BACK_SLOW_VIEWS.delete(unit);
+      continue;
+    }
+    backSlowAnimate(view, view.radius, !!target, dt);
+  }
+}
+// reset hook: removes every mire.
+function backSlowReset() {
+  for (const view of BACK_SLOW_VIEWS.values()) {
+    kill(view.group);
+  }
+  BACK_SLOW_VIEWS.clear();
+}
+classHooks({ fxTick: backSlowFxTick, reset: backSlowReset });
+defPlayerSync(
+  (pl) => (pl.pvpE && pl.pvpE.backSlowTime > 0 ? 1 : 0),
+  (pl, isSlowedFlag) => {
+    pl.backSlowSeen = isSlowedFlag;
+  }
+);
+defEnemySync(
+  (enemy) => (enemy.backSlowTime > 0 ? 1 : 0),
+  (enemy, isSlowedFlag) => {
+    enemy.backSlowSeen = isSlowedFlag;
+  }
+);
+
 // Stealth look, applied before each render: see-through for you and allies, hidden (body, bars, name) for enemies.
 const GHOSTM = new Map();
 // Returns the cached see-through copy of a material.
@@ -852,11 +1025,12 @@ defClass(12, {
   },
 });
 defDamage({
-  // Outgoing damage multiplier: backstab bonus unless the hit is flagged (q) or not from behind.
+  // Outgoing damage multiplier: backstab bonus and slow unless the hit is flagged (q) or not from behind.
   out: (A, e, q) => {
     if (q || !backstab(A, e)) {
       return 1;
     }
+    backSlowApply(A, e);
     V_('backstab', e.g.position.x, e.g.position.z);
     return 1 + DAGGERS.back.extra;
   },
@@ -962,12 +1136,22 @@ defClass(12, {
   aim: daggersAimSpec,
   dim: daggersButtonDimmed,
 });
+// Values shown by the Backstab passive tooltip.
+function backstabTipArgs() {
+  const passive = DAGGERS.back;
+  return [
+    tipPct(nr(passive.extra * 100)),
+    tipNum(dec(backSlowShare() * 100) + '%'),
+    apPt(passive.apSlow),
+    tipNum(rt(passive.slowDur)),
+  ];
+}
 // Passive slot: ic icon, n name, d() text, st(p) -> {v: counter, f: 0..1 fill} while active, else null.
 defClass(12, {
   passive: {
     ic: '🗡️',
     n: tl('passive.backstab'),
-    d: () => tl('passive.damage_to_enemies_you_hit_from', [nr(DAGGERS.back.extra * 100)]),
+    d: () => tl('passive.damage_to_enemies_you_hit_from', backstabTipArgs()),
   },
 });
 // Buff icons (see buffList): added for any player carrying the state; the first number is the sort order.

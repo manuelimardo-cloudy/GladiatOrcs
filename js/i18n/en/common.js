@@ -795,6 +795,7 @@ Object.assign(I18N.dict.en,{
  "sound.rootburst": "Druid Staff · Roots: eruption",
  "sound.skinwarn": "Druid Staff · Stoneskin: explosion warning tick",
  "sound.skinboom": "Druid Staff · Stoneskin: explosion",
+ "sound.tendon": "Claws · Hamstring: hit on torn tendons",
  "sound.rend": "Claws · Rend: each swipe",
  "sound.charged": "Claws · Piercing strike: fully charged",
  "sound.pierce": "Claws · Piercing strike: release",

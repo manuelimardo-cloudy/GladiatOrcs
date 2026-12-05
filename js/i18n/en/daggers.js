@@ -18,7 +18,7 @@ Object.assign(I18N.dict.en,{
  "buff.evil_blade_movement_speed_remaining_s": "<b>Evil Blade</b><br>+<b>{0}%</b> movement speed.<br>Remaining: {1} s",
  "passive.you_were_recently_damaged": "You were recently damaged",
  "passive.backstab": "Backstab",
- "passive.damage_to_enemies_you_hit_from": "Deal <b class=\"tip-ad\">+{0}%</b> damage when you hit from behind (basic attack and Stab & Slash).",
+ "passive.damage_to_enemies_you_hit_from": "Deal {0} damage when you hit from behind (basic attack and Stab & Slash).<br><span class=\"tip-gap\"></span>Those hits slow by {1}{2} for {3} s.",
  "buff.ambush_attack": "x{0} attack",
  "buff.ambush_power": "x{0} power",
  "debuff.malign_name": "Malign Mark",

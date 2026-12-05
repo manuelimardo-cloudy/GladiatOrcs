@@ -18,7 +18,7 @@ Object.assign(I18N.dict.es,{
  "buff.evil_blade_movement_speed_remaining_s": "<b>Cuchilla maligna</b><br>+<b>{0}%</b> de velocidad de movimiento.<br>Restante: {1} s",
  "passive.you_were_recently_damaged": "Recibiste daño hace poco",
  "passive.backstab": "Espalda",
- "passive.damage_to_enemies_you_hit_from": "Hacés <b class=\"tip-ad\">+{0}%</b> de daño al golpear por la espalda (ataque básico y Stab & slash).",
+ "passive.damage_to_enemies_you_hit_from": "Hacés {0} de daño al golpear por la espalda (ataque básico y Stab & slash).<br><span class=\"tip-gap\"></span>Esos golpes ralentizan {1}{2} durante {3} s.",
  "buff.ambush_attack": "x{0} ataque",
  "buff.ambush_power": "x{0} poder",
  "debuff.malign_name": "Marca maligna",

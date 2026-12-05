@@ -298,6 +298,12 @@ const PLAYER_SYNC = [];
 function defPlayerSync(write, read) {
   PLAYER_SYNC.push({ write, read });
 }
+// Extra per-monster network fields: defEnemySync(write(enemy) -> number, read(enemy, value)); same contract as
+// defPlayerSync, for the monster rows of the snapshot.
+const ENEMY_SYNC = [];
+function defEnemySync(write, read) {
+  ENEMY_SYNC.push({ write, read });
+}
 const SYNCED_TIMER_PRECISION = 1000; // timers travel as integers: game units x this
 // Countdown the host owns and guests must see: framesLeft(pl) gives the time left in game units on the host. Guests get
 // it every snapshot and keep counting it down locally between snapshots, so it drops smoothly like a local timer.

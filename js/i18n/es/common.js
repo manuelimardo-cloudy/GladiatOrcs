@@ -795,6 +795,7 @@ Object.assign(I18N.dict.es,{
  "sound.rootburst": "Druid Staff · Raíces: erupción",
  "sound.skinwarn": "Druid Staff · Piel de piedra: tic de aviso",
  "sound.skinboom": "Druid Staff · Piel de piedra: explosión",
+ "sound.tendon": "Claws · Cortar tendones: golpe sobre tendones abiertos",
  "sound.rend": "Claws · Desgarrar: cada zarpazo",
  "sound.charged": "Claws · Golpe perforante: carga completa",
  "sound.pierce": "Claws · Golpe perforante: disparo",
