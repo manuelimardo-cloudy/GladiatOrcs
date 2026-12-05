@@ -108,9 +108,14 @@ procedural de `anim()` (`js/entities/animation.js`) con fade. Enemigos, clones y
 - Los FBX originales van en `anim_src/` (ignorado por git): la licencia de Mixamo no permite redistribuirlos.
 - La familia de cada clase es `defClass(w, { animSet })` en su archivo; acciones y búsqueda de clips en `js/anim/clip_registry.js`.
   Un clip se busca por clase (`<idClase>_m_attack_1`), después por familia (`heavy_m_attack_1`) y después en `common`.
+- Posado a mano: en el lab, "open a recipe clip" + "Pose mode". Clic en una articulación del orco, girarla con el gizmo
+  (cada cambio pone una key en el frame del cursor; una sola key vale para todo el clip) y "Save pose". Las keys van a
+  `js/dev/anim_poses.js` y la posición del equipo atado al antebrazo (`defClass(w,{forearmGear})`, p. ej. el escudo del chamán)
+  va a `js/anim/gear_mounts.js`. Los dos los genera el lab: no se editan a mano. Los builds de recetas reaplican las keys.
 - Qué FBX usa cada clip, y sus retoques (espejo, recorte, velocidad, posturas), van en las recetas de `js/dev/anim_recipes.js`.
   Para regenerar todo: `?animlab=1&recipes=1&save=1` con el servidor de desarrollo. Por defecto el lab endereza el torso
-  (las guardias de Mixamo se inclinan 20–35°) y recorta ataques y casts alrededor del golpe.
+  (las guardias de Mixamo se inclinan 20–35°), gira el torso al frente en idle/walk/run (las guardias de combate lo giran
+  30–60°) y recorta ataques y casts alrededor del golpe.
 
 ## REGLAS OBLIGATORIAS DE ASSETS (aplican a toda persona e IA que use Claude CLI)
 

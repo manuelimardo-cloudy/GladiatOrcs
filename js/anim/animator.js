@@ -1,5 +1,5 @@
 // Clip animator for the playable orcs. Layers, from bottom to top:
-//  1. locomotion (idle / walk / run), played at the rate that matches the real move speed;
+//  1. locomotion (idle / walk), played at the rate that matches the real move speed;
 //  2. an action (attack combo, cast, dash, hit, emote, get up) over the upper body, or the whole body when standing
 //     still or when the action needs the legs;
 //  3. a fading snapshot of the last pose, so every switch crossfades instead of snapping;
@@ -15,9 +15,9 @@ const ANIM_LEG_Y = 0.72; // rest height of the hip joints (fig())
 const ANIM_RECOVERY_RATE = 1.3; // playback rate of an attack or cast after its impact
 // Locomotion rate = (move speed / clip speed) ^ this. 1 would keep the feet planted, but orcs move about three
 // times faster than a mocap run, so a softer curve keeps the legs readable (some foot slide, like most action games).
-const ANIM_CADENCE_EXPONENT = 0.5;
+const ANIM_CADENCE_EXPONENT = 0.35;
 const ANIM_RATE_MIN = 0.6; // slowest locomotion playback rate
-const ANIM_RATE_MAX = 2.2; // fastest locomotion playback rate
+const ANIM_RATE_MAX = 1.5; // fastest locomotion playback rate
 const ANIM_ATTACK_IMPACT = 0.4; // fraction of the swing window where the clip's hit marker lands
 const ANIM_CAST_IMPACT = 0.5; // fraction of the cast window where the clip's release marker lands
 const ANIM_COMBO_RESET = 1.2; // seconds without attacking that restart the combo
@@ -147,7 +147,7 @@ function animClipSpeed(clip) {
   return clip.stride > 0 ? clip.stride / clip.dur : 0;
 }
 
-// Picks idle / walk / run for the current speed, crossfading on change; walk and run keep their step phase.
+// Picks idle or walk for the current speed, crossfading on change.
 function animUpdateLocomotion(a, g, mov, dt) {
   const next = animPickLocomotion(a, mov);
   const current = a.loco;
@@ -156,10 +156,7 @@ function animUpdateLocomotion(a, g, mov, dt) {
     return;
   }
   if (!current || current.clip !== next.clip) {
-    let time = 0;
-    if (current && current.clip.stride > 0 && next.clip.stride > 0) {
-      time = (current.time / current.clip.dur) * next.clip.dur;
-    }
+    const time = 0;
     if (current) {
       animSnapshot(a, 0.2);
     }
@@ -175,19 +172,12 @@ function animUpdateLocomotion(a, g, mov, dt) {
   loco.time = (loco.time + dt * rate) % loco.clip.dur;
 }
 
-// Locomotion clip for the speed: idle when still, else the walk or run whose natural speed is closer; null if missing.
+// Locomotion clip: idle when still, else the walk (every gait, at a rate that follows the speed); null if missing.
 function animPickLocomotion(a, mov) {
   if (!mov || a.speed < 0.3) {
     return animClipFor(a.family, a.fem, 'idle', a.classId);
   }
-  const walk = animClipFor(a.family, a.fem, 'walk', a.classId);
-  const run = animClipFor(a.family, a.fem, 'run', a.classId);
-  if (walk && run) {
-    const walkGap = Math.abs(animClipSpeed(walk.clip) - a.speed);
-    const runGap = Math.abs(animClipSpeed(run.clip) - a.speed);
-    return runGap < walkGap ? run : walk;
-  }
-  return walk || run;
+  return animClipFor(a.family, a.fem, 'walk', a.classId);
 }
 
 // Detects the start of attacks, casts, dashes, hits and emotes from the flags, and advances the running action.

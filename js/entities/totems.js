@@ -570,6 +570,15 @@ defClass(1, {
 });
 defClass(1, { weaponName: 'levelup.shaman_mace' });
 defClass(1, { animSet: 'shield' }); // weapon family of the animation clips
+defClass(1, {
+  // Gear strapped to the off forearm of figure options o: the shield, placed by GEAR_MOUNTS.shaman_shield.
+  forearmGear: (o) => {
+    if (!o.shaman) {
+      return [];
+    }
+    return [{ mount: 'shaman_shield', model: shamanShield(), scale: SHAMAN_SHIELD_SCALE }];
+  },
+});
 
 // Aim preview of the totem skills: placement ring = usual reach, or nova radius (gold) if the next totem is empowered.
 function totemAimSpec(skillIndex) {

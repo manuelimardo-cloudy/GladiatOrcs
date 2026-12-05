@@ -97,6 +97,14 @@ function animVariantsFor(family, fem, action, classId) {
   return [];
 }
 
+// Where each strapped gear model sits on its bone (js/anim/gear_mounts.js, written by the anim lab's Pose mode).
+const GEAR_MOUNTS = {};
+
+// Registers a gear mount. mount: {position: [x, y, z] bone units, rotation: [x, y, z] degrees}.
+function defGearMount(id, mount) {
+  GEAR_MOUNTS[id] = mount;
+}
+
 // Seconds of a clip marker, or the given fraction of the clip when it has no such marker.
 function animMarker(clip, name, fallbackFraction) {
   const seconds = clip.markers[name];

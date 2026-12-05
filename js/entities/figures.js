@@ -331,16 +331,6 @@ function fig(o) {
     aL.add(offhandMesh);
   }
   const mountedParts = mount ? { [figureClass.mountKey]: mount } : {};
-  // Shaman: shield strapped to the off hand. Its height scale undoes the longer orc arms (aL.scale.y below).
-  if (o.shaman && o.cls == 1) {
-    const sh = shamanShield(),
-      k = SHAMAN_SHIELD_SCALE;
-    sh.position.set(-0.13, -0.62, 0.2);
-    sh.rotation.y = -0.6;
-    sh.scale.set(k, k / (ORC ? (o.fem ? 1.14 : 1.28) : 1), k);
-    sh.userData.hand = 1;
-    aL.add(sh);
-  }
   if (o.bowS) {
     weaponMesh.children[0].scale.setScalar(o.bowS);
   }
@@ -495,6 +485,11 @@ function fig(o) {
     fR = joint(wp, ELBOW),
     sL = joint(lL, KNEE),
     sR = joint(lR, KNEE);
+  if (figureClass.forearmGear) {
+    for (const gear of figureClass.forearmGear(o)) {
+      strapForearmGear(fL, gear, aL.scale.y);
+    }
+  }
   if (figureClass.coat) {
     figureClass.coat(g, o, { up, hd, legs: [lL, lR], arms: [aL, wp] });
   }
@@ -550,6 +545,27 @@ function joint(limb, J, into) {
     limb.add(j);
   }
   return j;
+}
+// Straps gear ({mount, model, scale}) to the off forearm at GEAR_MOUNTS[mount]. A wrapper undoes the arm's length
+// scale so the model keeps its shape; the holder is its own bone (baked apart) so the anim lab can move it.
+function strapForearmGear(forearm, gear, armScaleY) {
+  const mount = GEAR_MOUNTS[gear.mount];
+  const unscaled = new THREE.Group();
+  unscaled.userData.bone = 1;
+  unscaled.scale.y = 1 / armScaleY;
+  const holder = new THREE.Group();
+  holder.userData.bone = 1;
+  holder.userData.gearMount = gear.mount;
+  holder.position.fromArray(mount.position);
+  holder.rotation.set(
+    (mount.rotation[0] * PI) / 180,
+    (mount.rotation[1] * PI) / 180,
+    (mount.rotation[2] * PI) / 180
+  );
+  holder.scale.setScalar(gear.scale);
+  holder.add(gear.model);
+  unscaled.add(holder);
+  forearm.add(unscaled);
 }
 // Skeleton archer's quiver: rotten leather tube of arrows slung across the back.
 function boneQuiver(up) {

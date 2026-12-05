@@ -41,6 +41,7 @@
 // Figure hooks:
 //   mesh           weapon model id in ORC_WEAPONS; mount(model): group holding the model instead of the hand (saved in userData[mountKey])
 //   offhand        model also held in the other hand; weaponScale: model size; look: fig() flags (pad, hair, punk, shaman)
+//   forearmGear(o) [{mount, model, scale}] strapped to the off forearm at GEAR_MOUNTS[mount] (js/anim/gear_mounts.js)
 //   dress(o,up)    adds gear before CLASS_GEAR; coat(g,o,parts): paints the figure before baking
 //   bakeTint(vertex,normal,color,mesh)  tints vertices while baking (also gives userData.skin = the baked meshes)
 //   onMake(g) / figureDone(g,o,leather)  run when the orc figure is made / finished

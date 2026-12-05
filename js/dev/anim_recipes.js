@@ -10,8 +10,11 @@
 //             false keeps the whole clip
 //   speed     playback speed baked into the clip (1.2 = 20% faster)
 //   upright   target torso tilt in degrees (default 0: stands the orc up), false keeps the clip's
+//   facing    max degrees the torso's median heading may turn from the front (default 10 for idle / walk / run,
+//             false elsewhere: attacks and casts keep their combat stance)
 //   offsets   [{bone, x, y, z (degrees), from, to (seconds)}] posture tweaks (bones: ANIM_BONES)
 //   guard     {src, at, mirror, bones, weight}: holds bones (default the arms) at one frame of another clip
+// Hand-made keys (anim lab Pose mode, js/dev/anim_poses.js) are applied after all of these, by clip name.
 const MALE_LOCOMOTION = 'Male Locomotion Pack/';
 const FEMALE_LOCOMOTION = 'Female Basic Locomotion Pack/';
 const GREAT_SWORD = 'Great Sword Pack (Two handed)/';
@@ -43,10 +46,8 @@ const ANIM_RECIPES = [
   // --- common: every class falls back to these ---
   { name: 'common_m_idle', src: MALE_LOCOMOTION + 'idle.fbx' },
   { name: 'common_m_walk', src: MALE_LOCOMOTION + 'walking.fbx' },
-  { name: 'common_m_run', src: MALE_LOCOMOTION + 'standard run.fbx' },
   { name: 'common_f_idle', src: FEMALE_LOCOMOTION + 'idle.fbx' },
   { name: 'common_f_walk', src: FEMALE_LOCOMOTION + 'walking.fbx' },
-  { name: 'common_f_run', src: FEMALE_LOCOMOTION + 'running.fbx' },
   { name: 'common_m_hit', src: MAGIC_PACK + 'Standing React Small From Front.fbx' },
   { name: 'common_m_death', src: MAGIC_PACK + 'Standing React Death Backward.fbx' },
   { name: 'common_m_get_up', src: MAGIC_PACK + 'Crouch To Standing Idle.fbx' },
@@ -59,7 +60,6 @@ const ANIM_RECIPES = [
   // --- heavy (two-handed): axe, hammer, windblade ---
   { name: 'heavy_m_idle', src: GREAT_SWORD + 'great sword idle.fbx' },
   { name: 'heavy_m_walk', src: GREAT_SWORD + 'great sword walk.fbx' },
-  { name: 'heavy_m_run', src: GREAT_SWORD + 'great sword run.fbx' },
   { name: 'heavy_m_hit', src: GREAT_SWORD + 'great sword impact.fbx' },
   { name: 'heavy_m_death', src: GREAT_SWORD + 'two handed sword death.fbx' },
   { name: 'heavy_m_attack_1', src: GREAT_SWORD + 'great sword slash.fbx' },
@@ -74,7 +74,6 @@ const ANIM_RECIPES = [
   { name: 'axe_m_attack_3', src: GREAT_SWORD + 'great sword high spin attack.fbx' },
   // Hammer: slow and heavy, blows from above.
   { name: 'hammer_m_idle', src: GREAT_SWORD + 'great sword idle (4).fbx', offsets: WIDE_ARMS },
-  { name: 'hammer_m_walk', src: GREAT_SWORD + 'great sword walk (2).fbx', speed: 0.9 },
   { name: 'hammer_m_attack_1', src: 'Heavy Weapon Swing.fbx', speed: 0.9 },
   { name: 'hammer_m_attack_2', src: GREAT_SWORD + 'great sword jump attack.fbx', speed: 0.9 },
   // Windblade: light guard and quick cuts, alternating sides.
@@ -86,7 +85,6 @@ const ANIM_RECIPES = [
   // --- shield (one hand + shield): guardian, shaman ---
   { name: 'shield_m_idle', src: SWORD_SHIELD + 'sword and shield idle.fbx' },
   { name: 'shield_m_walk', src: SWORD_SHIELD + 'sword and shield walk.fbx' },
-  { name: 'shield_m_run', src: SWORD_SHIELD + 'sword and shield run.fbx' },
   { name: 'shield_m_hit', src: SWORD_SHIELD + 'sword and shield impact.fbx' },
   { name: 'shield_m_death', src: SWORD_SHIELD + 'sword and shield death.fbx' },
   { name: 'shield_m_attack_1', src: SWORD_SHIELD + 'sword and shield slash.fbx' },
@@ -96,18 +94,21 @@ const ANIM_RECIPES = [
   { name: 'shield_m_cast_shout', src: SWORD_SHIELD + 'sword and shield power up.fbx' },
   // Guardian: the shield is in the weapon hand, so the Mixamo shield arm drives it; a wall that bashes forward.
   { name: 'guardian_m_idle', src: SWORD_SHIELD + 'sword and shield block idle.fbx', mirror: false },
-  { name: 'guardian_m_walk', src: SWORD_SHIELD + 'sword and shield walk (2).fbx', mirror: false, offsets: WIDE_ARMS },
-  { name: 'guardian_m_run', src: SWORD_SHIELD + 'sword and shield run (2).fbx', mirror: false },
+  { name: 'guardian_m_walk', src: SWORD_SHIELD + 'sword and shield walk.fbx', mirror: false, offsets: WIDE_ARMS },
   { name: 'guardian_m_attack_1', src: SWORD_SHIELD + 'sword and shield attack (2).fbx', speed: 0.9 },
   { name: 'guardian_m_attack_2', src: SWORD_SHIELD + 'sword and shield attack (4).fbx', speed: 0.9 },
   // Shaman: upright and calm, raises the maul to call the totems.
   { name: 'shaman_m_idle', src: SWORD_SHIELD + 'sword and shield idle (2).fbx', offsets: PROUD },
+  // The shield arm across the chest comes from the hand-made keys (js/dev/anim_poses.js, anim lab Pose mode).
+  { name: 'shaman_m_walk', src: SWORD_SHIELD + 'sword and shield walk.fbx' },
   { name: 'shaman_m_cast_raise', src: SWORD_SHIELD + 'sword and shield casting (2).fbx' },
+  // Shaman combo: two blows, the shield family's first and third.
+  { name: 'shaman_m_attack_1', src: SWORD_SHIELD + 'sword and shield slash.fbx' },
+  { name: 'shaman_m_attack_2', src: SWORD_SHIELD + 'sword and shield slash (3).fbx' },
 
   // --- dual (a weapon per hand), from the one-handed pack, alternating hands: claws, daggers ---
   { name: 'dual_m_idle', src: ONE_HANDED + 'standing idle.fbx' },
   { name: 'dual_m_walk', src: ONE_HANDED + 'standing walk forward.fbx' },
-  { name: 'dual_m_run', src: ONE_HANDED + 'standing run forward.fbx' },
   { name: 'dual_m_hit', src: ONE_HANDED + 'standing react large gut.fbx' },
   { name: 'dual_m_attack_1', src: ONE_HANDED + 'standing melee attack horizontal.fbx' },
   { name: 'dual_m_attack_2', src: ONE_HANDED + 'standing melee attack horizontal.fbx', mirror: false },
@@ -134,7 +135,6 @@ const ANIM_RECIPES = [
   // --- bow: the Mixamo bow is in the left hand, the orc's in the weapon hand ---
   { name: 'bow_m_idle', src: LONGBOW + 'standing idle 01.fbx', mirror: false },
   { name: 'bow_m_walk', src: LONGBOW + 'standing walk forward.fbx', mirror: false },
-  { name: 'bow_m_run', src: LONGBOW + 'standing run forward.fbx', mirror: false },
   { name: 'bow_m_hit', src: LONGBOW + 'standing react small from front.fbx', mirror: false },
   { name: 'bow_m_death', src: LONGBOW + 'standing death backward 01.fbx', mirror: false },
   { name: 'bow_m_dash', src: LONGBOW + 'standing dodge forward.fbx', mirror: false },
@@ -150,7 +150,6 @@ const ANIM_RECIPES = [
     offsets: [{ bone: 'lL', x: -8 }],
   },
   { name: 'spear_m_walk', src: MALE_LOCOMOTION + 'walking.fbx', guard: { src: 'Bayonet Stab.fbx', at: 0 } },
-  { name: 'spear_m_run', src: MALE_LOCOMOTION + 'standard run.fbx', guard: { src: 'Bayonet Stab.fbx', at: 0 } },
   { name: 'spear_m_attack_1', src: 'Bayonet Stab.fbx' },
   { name: 'spear_m_attack_2', src: 'Slash Advance.fbx' },
   { name: 'spear_m_attack_3', src: 'Bayonet Stab.fbx', speed: 1.4 },
@@ -158,7 +157,6 @@ const ANIM_RECIPES = [
   // --- caster: fire, alchemy, ice, necro, illusion, warlock, bard, priest, druid, mud ---
   { name: 'caster_m_idle', src: MAGIC_PACK + 'standing idle.fbx' },
   { name: 'caster_m_walk', src: MAGIC_PACK + 'Standing Walk Forward.fbx' },
-  { name: 'caster_m_run', src: MAGIC_PACK + 'Standing Run Forward.fbx' },
   { name: 'caster_m_hit', src: MAGIC_PACK + 'Standing React Small From Front.fbx' },
   { name: 'caster_m_death', src: MAGIC_PACK + 'Standing React Death Backward.fbx' },
   { name: 'caster_m_attack_1', src: MAGIC_PACK + 'Standing 1H Magic Attack 01.fbx' },
