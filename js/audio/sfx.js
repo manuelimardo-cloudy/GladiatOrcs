@@ -124,6 +124,16 @@ const SREC = {},
     thorn3: 'thorns_3.ogg',
     thorn4: 'thorns_4.ogg',
     lvlup: 'level_up.ogg',
+    bowshot: 'bow_shot.ogg',
+    bowdraw: 'bow_draw.ogg',
+    bowpiercing: 'bow_piercing_shot.ogg',
+    beartrap: 'bear_trap_snap.ogg',
+    bowjump: 'bow_jump_whoosh.ogg',
+    beartrapplace: 'bear_trap_place.ogg',
+    beartraparmed: 'bear_trap_armed.ogg',
+    arrowwhoosh: 'bow_arrow_whoosh.ogg',
+    arrowmiss: 'bow_arrow_miss.ogg',
+    arrowground: 'bow_arrow_ground.ogg',
   };
 let WARB = null, // wave-start war drums (SFX.wave falls back to the synth until decoded)
   DASHB = null, // dash whoosh
@@ -229,12 +239,9 @@ const SFX = {
   totem: () => snd(160, 320, 0.35, 'triangle', 0.12),
   skill: () => snd(250, 600, 0.25, 'sine', 0.1),
   shoot: () => snd(900, 500, 0.08, 'square', 0.03),
+  // Arrow Rain: one recorded arrow hitting the ground per drop, silent until it is loaded.
   rain: () => {
-    if (!AC || mute) {
-      return;
-    }
-    sNoise(0, 0.14, rnd(3200, 4200), 900, 0.07, 'bandpass', 2);
-    sTone(0.1, rnd(150, 190), 60, 0.07, 'triangle', 0.06);
+    recSnd('arrowground', 0.7);
   },
   fire: () => snd(700, 200, 0.12, 'sawtooth', 0.04),
   // Fire mage basic attack: recorded fire whoosh, falls back to the synth blip until loaded.
@@ -554,7 +561,12 @@ const recVoice = (key, volume, options = {}) => {
   const fadeIn = options.fadeIn || 0;
   const overlap = options.overlap || 0;
   const gainNode = AC.createGain();
-  withMix(key, () => gainNode.connect(audioOut()));
+  // Inside a sound that has its own mix row (e.g. a skill cast), that row's bus wins; otherwise the clip's own.
+  if (mixKey) {
+    gainNode.connect(audioOut());
+  } else {
+    withMix(key, () => gainNode.connect(audioOut()));
+  }
   const startAt = AC.currentTime + delay;
   gainNode.gain.setValueAtTime(fadeIn > 0 ? 0 : volume, startAt);
   if (fadeIn > 0) {
@@ -776,23 +788,56 @@ Object.entries({
     N(0.26, 0.35, 2600, 500, 0.12, 'bandpass', 5);
     N(0.4, 0.3, 1800, 350, 0.1, 'bandpass', 6);
   },
-  // Bow: arrow rain, piercing arrow, poison arrows.
+  // Bow basic attack: recorded bow shot, silent until it is loaded.
+  bowshot: () => {
+    recSnd('bowshot', 0.8);
+  },
+  // Piercing Arrow draw: recorded bow stretch, silent until it is loaded.
+  bowdraw: () => {
+    recSnd('bowdraw', 0.8);
+  },
+  // Piercing Arrow release: recorded arrow shot, silent until it is loaded.
+  bowpiercing: () => {
+    recSnd('bowpiercing', 0.8);
+  },
+  // Bow arrow missing or hitting a wall: recorded whoosh, silent until it is loaded.
+  arrowmiss: () => {
+    recSnd('arrowmiss', 0.8);
+  },
+  // Bear Trap snapping shut: recorded metal clap, silent until it is loaded.
+  beartrap: () => {
+    recSnd('beartrap', 0.9);
+  },
+  // Piercing Arrow recoil leap: recorded jump whoosh, silent until it is loaded.
+  bowjump: () => {
+    recSnd('bowjump', 0.8);
+  },
+  // Bear Trap being set on the ground: recorded assembly clicks, silent until it is loaded.
+  beartrapplace: () => {
+    recSnd('beartrapplace', 0.8);
+  },
+  // Bear Trap opening and getting ready: recorded steel clank, silent until it is loaded.
+  beartraparmed: () => {
+    recSnd('beartraparmed', 0.8);
+  },
+  // Bow: Arrow Rain cast. Piercing Arrow and Bear Trap use the recorded sounds above (no generic cast).
+  // Arrow Rain: many recorded arrow whooshes layered at slightly staggered times (synth until loaded).
   w2_0: (T, N) => {
+    const whooshCount = 10;
+    const whooshSpread = 0.4;
+    let loaded = false;
+    for (let whooshIndex = 0; whooshIndex < whooshCount; whooshIndex++) {
+      const delay = rnd(0, whooshSpread);
+      const volume = rnd(0.3, 0.5);
+      loaded = !!recVoice('arrowwhoosh', volume, { delay }) || loaded;
+    }
+    if (loaded) {
+      return;
+    }
     for (let i = 0; i < 5; i++) {
       N(i * 0.05, 0.12, 2000, 5200, 0.07, 'bandpass', 6);
     }
     T(0, 320, 140, 0.2, 'triangle', 0.1);
-  },
-  w2_1: (T, N) => {
-    T(0, 1600, 300, 0.3, 'sawtooth', 0.06, 0.008, 0, 4000);
-    N(0, 0.35, 6000, 900, 0.15, 'bandpass', 3);
-    T(0, 220, 90, 0.12, 'triangle', 0.14);
-  },
-  w2_2: (T, N) => {
-    for (let i = 0; i < 6; i++) {
-      T(i * 0.06, rnd(180, 320), rnd(500, 800), 0.07, 'sine', 0.1);
-    }
-    N(0, 0.45, 3500, 1500, 0.05, 'highpass');
   },
   // Druid: roots, rejuvenate, stoneskin, and the stoneskin explosion.
   w3_0: (T, N) => {
@@ -1490,7 +1535,17 @@ const SOUND_SLOTS = {
     ['fury1', 3],
     ['fury2', 4],
   ],
-  bow: [['rain', 2]],
+  bow: [
+    ['bowshot', 1],
+    ['arrowmiss', 1],
+    ['rain', 2],
+    ['bowdraw', 3],
+    ['bowpiercing', 3],
+    ['bowjump', 3],
+    ['beartrapplace', 4],
+    ['beartraparmed', 4],
+    ['beartrap', 4],
+  ],
   druid: [
     ['rootgrab', 2],
     ['rootburst', 2],

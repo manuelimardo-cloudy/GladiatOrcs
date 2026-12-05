@@ -4,7 +4,6 @@
 // A proxy reads as dead to its own team (P = acting player); hurt() hands its damage to pvpHurt, which applies it
 // to the real player through hurtP (dash, armor, shields...). ARENA_* numbers come from constants/orc_stats.js via classes.js.
 // ARENA_STANCE / ARENA_WARCUT: weaker damage cuts than in waves.
-// ARENA_POIS_AS / ARENA_POIS_T: poisoned-arrows frenzy (attack-interval multiplier; seconds in game time units, x TS).
 // A stun cancels everything pl is doing: charges, channels, spins, dashes and every class skill in progress.
 // Effects already launched (projectiles, zones, totems) and timed buffs stay.
 function interruptActions(pl) {
@@ -387,10 +386,8 @@ function arenaRound() {
       P.trT = 0;
       P.warT = 0;
       P.potSh = 0;
-      P.pois = 0;
       P.rjs = [];
       P.regs = [];
-      P.poisAtkBoost = 0;
       P.ls = 0;
       P.skin = null;
       P.skinOn = false;

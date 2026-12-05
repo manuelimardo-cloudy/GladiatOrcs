@@ -167,10 +167,6 @@ function auraTick(dt) {
     em(RJV, 8 * q);
   }
 
-  if (P.pois > 0) {
-    em(0x6fe04a, 10);
-    em(0xa040c0, 6);
-  }
   if (P.inHeal) {
     em(0x4cd964, 14);
     em(0xffffff, 4);

@@ -1218,7 +1218,6 @@ const VX = {
 // Player buffs, auras and item passives travel as this bit mask (see sync.js). Value = condition that sets the bit.
 const FXB = {
   rj: 1, // druid rejuvenate stacks
-  pois: 2, // poisoned
   heal: 4, // inside a healing totem
   stone: 8, // inside a stone claw totem
   def: 16, // defense buff (dstT)
@@ -1256,7 +1255,6 @@ function buffBits(pl) {
     }
   };
   on('rj', pl.rjs && pl.rjs.length);
-  on('pois', pl.pois > 0);
   on('heal', pl.inHeal);
   on('stone', pl.inStone);
   on('def', pl.dstT > 0);
@@ -1478,11 +1476,6 @@ function playerFx(pl, dt) {
   }
   if (has('rj')) {
     every('rjv', 1.3, () => decal('rune', p.x, p.z, 1.5, RJV, { life: 1.4, spin: 2, follow: p, alpha: 0.35 }));
-  }
-  if (has('pois')) {
-    mote(0x6fe04a, 9);
-    mote(0xa040c0, 5);
-    orbit(p, 0x80ff40, 1, 0.7, 1.2, 6, 0.35);
   }
   if (has('heal')) {
     mote(0x50ff80, 9, 0.9);
@@ -1895,8 +1888,7 @@ function areaFx(dt) {
     }
   }
   for (const z of g ? GZN.values() : ZN) {
-    const pois = g ? z.pois : z.ow && z.ow.pois > 0,
-      c = pois ? 0x80e040 : 0xfff0c0;
+    const c = 0xfff0c0;
     z.vt = (z.vt || 0) - dt;
     if (z.vt <= 0) {
       z.vt = 0.6;

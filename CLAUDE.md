@@ -76,6 +76,15 @@ Un array nuevo de columnas en estos archivos sigue la misma forma. Al tocar un a
 Pendientes conocidos que todavía nombran clases: `js/ui/stats.js` (fórmulas), `js/net/lobby.js` (descripciones),
 `js/fx/vfxplay.js` (bits de estado), y el camino reducido de `enemyStep` en `js/core/update.js`.
 
+## Regla: todo sonido nuevo va en la mezcla de sonidos (dev menu)
+
+Al agregar o conectar CUALQUIER sonido (grabado o sintetizado), en el mismo cambio:
+1. Registralo en `SOUND_SLOTS` (`js/audio/sfx.js`) bajo el id de su clase, con su slot: 0 pasiva, 1 golpe básico, 2-4 habilidades 1-3.
+   El orden de la lista es el orden en el panel: primero el lanzamiento de la skill, después sus demás sonidos en el orden en que suenan.
+2. Agregá su nombre `sound.<id>` en `js/i18n/en/common.js` y `js/i18n/es/common.js`, con el formato `<Arma> · <Skill>: <qué suena>`.
+3. Si el sonido grabado reemplaza al sintetizado genérico `w<wire>_<skill>`, borrá el sintetizado: si no, aparece duplicado en la mezcla y suena el equivocado.
+4. Abrí la mezcla de sonidos (dev menu) y verificá que aparezca en su clase y en su lugar, y que el ▶ reproduzca el sonido correcto.
+
 ## Regla: código legible
 
 Todo código NUEVO o que se modifique se escribe para que otra persona lo entienda sin descifrarlo:

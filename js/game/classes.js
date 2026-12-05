@@ -160,8 +160,6 @@ const {
   levelsPerRound: ARENA_LV_ROUND,
   positionDefensive: ARENA_STANCE,
   potionWarReduction: ARENA_WARCUT,
-  frenzyInterval: ARENA_POIS_AS,
 } = ARENA_SETTINGS;
 // Ring radius for a match with n players (bots included).
 const arenaRadius = (n) => (n >= ARENA_SETTINGS.bigPlayers ? ARENA_SETTINGS.bigRadius : ARENA_SETTINGS.radius);
-const ARENA_POIS_T = round4(ARENA_SETTINGS.frenzyDur * TS);

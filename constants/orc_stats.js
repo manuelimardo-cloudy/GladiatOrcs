@@ -107,8 +107,6 @@ const ARENA_SETTINGS = {
   levelsPerRound: 1,        // levels each orc gains at the end of a round (0 = none; each level gives stats + 1 ability point)
   positionDefensive: { melee: 0.3, proj: 0.5, skill: 0.2 },
   potionWarReduction: 0.25,
-  frenzyInterval: 0.65,    // arc: time between arrows during the frenzy
-  frenzyDur: 9,
   pickTime: 12,             // seconds at the start of a round to read and pick abilities
   readyTime: 3,             // big 3-2-1 countdown that follows the pick time
   radius: 22,               // radius of the fighting ring (both maps)

@@ -39,12 +39,38 @@ function hud() {
   renderInv();
   goldHud();
   withP(who, hudPlayer);
+  chargeBarHud(who);
   withP(who, refreshSkillTip);
   renderTab();
   mmDraw();
   txt($('wave'), ARENA.on ? arenaHud() : tl('hud.wave', [wave]));
   txt($('kills'), ARENA.on ? tl('hud.takedowns', [who.kills || 0]) : tl('hud.kills', [kills]));
   tcHud(who);
+}
+// Charge bar above the HUD bars: fills while drawing, green at full, red briefly when cancelled early.
+let chargeBarFailUntil = 0;
+let chargeBarWasActive = false;
+let chargeBarLastK = 0;
+function chargeBarHud(who) {
+  const barEl = $('chgbar');
+  const fillEl = barEl.firstChild;
+  const chargeDef = who.chg ? CHARGE[who.chg.kind] : null;
+  const isCharging = !!(chargeDef && chargeDef.bar);
+  const chargeFraction = isCharging ? chargeK(who) : 0;
+  if (chargeBarWasActive && !isCharging && chargeBarLastK < 1) {
+    chargeBarFailUntil = performance.now() + 450;
+  }
+  chargeBarWasActive = isCharging;
+  chargeBarLastK = chargeFraction;
+  const isFailing = performance.now() < chargeBarFailUntil;
+  if (isCharging) {
+    css(fillEl, 'width', (chargeFraction * 100).toFixed(1) + '%');
+  } else if (!isFailing) {
+    css(fillEl, 'width', '0%');
+  }
+  barEl.classList.toggle('on', isCharging || isFailing);
+  barEl.classList.toggle('full', isCharging && chargeFraction >= 1);
+  barEl.classList.toggle('fail', !isCharging && isFailing);
 }
 function hudPlayer() {
   const pct = (el, prop, k) => css(el, prop, (k * 100).toFixed(1) + '%'),
@@ -83,7 +109,6 @@ function hudPlayer() {
     css(el, 'background', 'linear-gradient(90deg,#4fc3f7 ' + p + '%,#4a4038 ' + p + '%)');
   });
   pct(under(4), 'height', Math.max(0, P.atk) / WPN[P.w].cd);
-  css($('s2'), 'borderColor', P.pois > 0 ? '#6fe07a' : '');
   {
     const a = CLASS_API[P.w].passive,
       s = a && a.st && a.st(P);

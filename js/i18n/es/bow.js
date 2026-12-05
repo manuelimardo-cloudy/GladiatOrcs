@@ -1,12 +1,10 @@
 // es texts of the bow class (key -> text). {0},{1}... are filled in by T().
 Object.assign(I18N.dict.es,{
- "skill.area_of_radius_at_the_cursor": "Área de radio {0} en el cursor (máx. {1} de distancia). <b>{2}</b>{3} de daño total por enemigo que se quede dentro los {4} s que dura.",
- "skill.s_cast_standing_still_dash_cancels": "Casteo de {0} s quieto (el dash lo cancela). Atraviesa enemigos, pilares y paredes (alcance {1}): <b>{2}</b>{3} de daño; {4}% tras un pilar.",
- "skill.for_s_your_arrows_basic_and": "Durante {0} s tus flechas hacen +<b>{1}</b>{2} y envenenan +<b>{3}</b>{4} en {5} s (acumulable; también la lluvia). Los primeros {6} s: −<b>{7}%</b> de tiempo entre flechas.",
+ "passive.hunters_focus": "FOCO DEL CAZADOR",
+ "passive.hunters_focus_desc": "Acertar ataques básicos aumenta tu velocidad de ataque <b class=\"tip-ad\">+{0}%</b> acumulable hasta {2} veces (máx. <b class=\"tip-ad\">+{4}%</b>) durante {1} s.<br><span class=\"tip-gap\"></span>Fallar un disparo pierde todas las cargas.",
+ "skill.area_of_radius_at_the_cursor": "Área de radio {0} en el cursor (máx. {1}). <b>{2}</b>{3} de daño total por enemigo durante {4} s.",
+ "skill.s_cast_standing_still_dash_cancels": "Mantené para tensar el arco quieto ({0} s; soltar antes o hacer dash cancela sin gastar maná).<br><span class=\"tip-gap\"></span>Al soltar atraviesa enemigos, pilares y paredes (alcance {1} metros): <b>{3}</b>{4} de daño, {5}% tras un pilar. Ignora el <b>{6}%</b> de la armadura o resistencia mágica del objetivo. Saltás {2} metros hacia atrás.",
+ "skill.drops_a_trap_m_away": "Deja una trampa bajo tus pies; se abre tras {0} s.<br><span class=\"tip-gap\"></span>El primer enemigo que la pise queda inmovilizado {1} s y la trampa desaparece y ganás {2} cargas de Foco del Cazador.<br><span class=\"tip-gap\"></span>Cada ataque básico que acierta reduce {3} s el enfriamiento de esta habilidad.",
  "levelup.hunter_s_bow": "Arco de cazador",
- "levelup.fires_a_projectile_toward_the_cursor": "Dispara un proyectil hacia el cursor (alcance {0}). Frena {1}% durante {2} s al impactar.",
- "buff.poison": "Veneno",
- "buff.poisoned_arrows_your_arrows_deal_damage": "<b>Flechas envenenadas</b><br>Tus flechas hacen +<b>{0}</b>{1} de daño y envenenan por <b>{2}</b>{3} durante {4} s.<br>Restante: {5} s",
- "buff.frenzy": "Frenesí",
- "buff.venomous_frenzy_your_basic_attack_recharges": "<b>Frenesí venenoso</b><br>Tu ataque básico recarga un {0}% más rápido.<br>Restante: {1} s"
+ "levelup.fires_a_projectile_toward_the_cursor": "Dispara un proyectil hacia el cursor (alcance {0}). Frena {1}% durante {2} s al impactar."
 });

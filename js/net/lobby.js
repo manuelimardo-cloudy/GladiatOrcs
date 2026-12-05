@@ -228,7 +228,7 @@
         [
           [tl('skill.arrow_rain'), tl('lobby.zone_at_the_cursor_that_deals')],
           [tl('skill.piercing_arrow'), tl('lobby.pierces_every_enemy_in_its_path')],
-          [tl('skill.poisoned_arrows'), tl('lobby.for_a_time_your_arrows_poison')],
+          [tl('skill.bear_trap'), tl('lobby.drops_a_trap_that_roots')],
         ],
       ],
       [

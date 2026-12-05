@@ -70,7 +70,6 @@ function updPlayer(dt) {
     }
   }
   P.hit = Math.max(0, (P.hit || 0) - dt);
-  P.pois -= dt;
   if (P.bone > 0) {
     P.bone -= dt;
     if (P.bone <= 0) {
@@ -233,7 +232,6 @@ function updPlayer(dt) {
   } else {
     P.stt = 0;
   }
-  P.poisAtkBoost = (P.poisAtkBoost || 0) - dt;
   if ((P.tempDmgT || 0) > 0) {
     P.tempDmgT -= dt;
     if (P.tempDmgT <= 0) {

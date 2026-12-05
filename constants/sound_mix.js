@@ -1,5 +1,13 @@
 // Per-sound trim in dB (0 = unchanged), keyed by sound id. Written by `yarn sounds:import <export.json>`.
 const SOUND_MIX = {
+  arrowmiss: -21,
+  beartrap: -12,
+  beartraparmed: -11,
+  beartrapplace: -9,
+  bowdraw: -25,
+  bowjump: -12,
+  bowpiercing: -19.5,
+  bowshot: -13,
   conflagrate: -11.5,
   fireballcast: -11.5,
   fireboom: -12.5,
@@ -8,4 +16,6 @@ const SOUND_MIX = {
   firefizzle: -22,
   fireground: -9.5,
   firewalk: -10.5,
+  rain: -20,
+  w2_0: -15,
 };
