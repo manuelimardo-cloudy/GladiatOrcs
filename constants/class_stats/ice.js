@@ -1,7 +1,7 @@
 defClassBalance('ice', {
   wire: 10,
   kind: { ice: 1 },
-  difficulty: 'expert',
+  difficulty: 'normal',
   stats: ['Ice Staff',
     0.9012, // hits per second
     0, // melee arc

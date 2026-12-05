@@ -42,10 +42,10 @@ defClassBalance('fire', {
 });
 
 const FIRE = {
-  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.05, ap: 1 },
+  ball: { r: 2.5, size: 0.42, sp: 18, rng: 12, dm: 1, mp: 0.025, ap: 1 },
   big: { r: 5, size: 0.94, sp: 19, rng: 12, damage: [40, 60, 70, 80, 100], ap: 0.4, core: { r: 1.2, mult: 2 }, ground: { dur: 9, every: 3 } },
   passive: { dur: 3, ap: 0.58, max: 3, tick: 0.5 },
   conflag: { base: 46.4, ap: 0.58, pendingMult: 2, range: 14, pick: 3, slowDur: 3, slowWith1: 0.2, slowWith2: 0.4, stun: 2 },
-  feet: { ms: [0.4, 0.43, 0.46, 0.5, 0.56], drain: 0.0375, ramp: 0.01, max: 0.075, dur: [5, 5.4, 5.8, 6.2, 7], cd: [15, 13.8, 12.6, 11.4, 9.8], slowShare: 0.5 },
+  feet: { ms: [0.4, 0.43, 0.46, 0.5, 0.56], drain: [0.0375, 0.03, 0.0225, 0.015, 0], ramp: 0.01, max: 0.075, dur: [5, 5.4, 5.8, 6.2, 7], cd: [15, 13.8, 12.6, 11.4, 9.8], slowShare: 0.5 },
 };
 defBalance('FIRE', FIRE, ['big', 'feet']);
