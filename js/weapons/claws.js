@@ -176,7 +176,9 @@ function clawMarkTick(enemy, dt) {
   if (!mark) {
     return;
   }
-  if (enemy.dead || (enemy.pl && (enemy.pl.down || enemy.pl.gone))) {
+  // A rival's proxy.dead depends on the acting player's team, so read the rival's own state.
+  const isVictimOut = enemy.pl ? enemy.pl.down || enemy.pl.gone : enemy.dead;
+  if (isVictimOut) {
     enemy.clawMark = null;
     return;
   }
