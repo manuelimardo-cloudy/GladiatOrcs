@@ -319,7 +319,65 @@ function guardTick(dt) {
     tmHeal(P, (P.dstH * activeTime) / TS, 's2');
   }
 }
-// onHurt hook: a direct hit on a guardian in stance restores health and mana to itself and nearby allies.
+// --- Defensive stance orbs: on each hit, light orbs drop from the guardian and fly to everyone it heals ---
+const STANCE_ORBS = {
+  balls: 5, // orbs per healed player
+  style: {
+    colors: [0xfff3a0, 0xffffff, 0x6fe87a], // light yellow, white, green
+    radius: [0.1, 0.16], // orb size range
+    motes: 8, // small sparks per healed player
+    moteRadius: [0.04, 0.07], // spark size range
+  },
+};
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX, {
+  // Orbs dropped by the guardian at (x,z) that return to player number targetIndex.
+  guardorbs(x, z, targetIndex) {
+    ballStealFx(x, z, targetIndex, STANCE_ORBS.balls, STANCE_ORBS.style);
+  },
+});
+// Stance heals travelling with their orbs (host only): { player, giver, amount, timeLeft (real seconds) }
+const STANCE_HEALS = [];
+// Drops the orbs from the guardian toward player pl and splits the health into one pending heal per orb.
+function stanceSendHeal(guardian, pl, amount) {
+  V_('guardorbs', guardian.p.x, guardian.p.z, pid(pl));
+  for (let ballIndex = 0; ballIndex < STANCE_ORBS.balls; ballIndex++) {
+    STANCE_HEALS.push({
+      player: pl,
+      giver: guardian,
+      amount: amount / STANCE_ORBS.balls,
+      timeLeft: ballStealArrival(ballIndex),
+    });
+  }
+}
+// lateTick hook: pays the heals whose orb arrived, unless the player is down or gone. Takes the frame time.
+function stanceHealTick(dtGame) {
+  for (let index = STANCE_HEALS.length - 1; index >= 0; index--) {
+    const pending = STANCE_HEALS[index];
+    pending.timeLeft -= dtGame / TS;
+    if (pending.timeLeft > 0) {
+      continue;
+    }
+    if (!pending.player.down && !pending.player.gone) {
+      tmHeal(pending.player, pending.amount, 's2', pending.giver);
+    }
+    STANCE_HEALS.splice(index, 1);
+  }
+}
+// end hook: drops the heals flying toward player pl (death, respawn, new arena round).
+function stanceHealDrop(pl) {
+  for (let index = STANCE_HEALS.length - 1; index >= 0; index--) {
+    if (STANCE_HEALS[index].player === pl) {
+      STANCE_HEALS.splice(index, 1);
+    }
+  }
+}
+// reset hook: drops all heals in flight.
+function stanceHealReset() {
+  STANCE_HEALS.length = 0;
+}
+classHooks({ lateTick: stanceHealTick, end: stanceHealDrop, reset: stanceHealReset });
+// onHurt hook: a direct hit on a guardian in stance restores mana at once and sends health orbs to itself and nearby allies.
 function stanceOnHit(guardian, kind) {
   const isStanceUp = guardian.dstT > 0;
   if (!isStanceUp || kind === 'dot') {
@@ -331,7 +389,7 @@ function stanceOnHit(guardian, kind) {
     if (!isInReach || pl.down || pl.gone) {
       continue;
     }
-    tmHeal(pl, balanceRow.hitHeal, 's2', guardian);
+    stanceSendHeal(guardian, pl, balanceRow.hitHeal);
     pl.mp = Math.min(pl.mmp, pl.mp + balanceRow.hitMana);
   }
 }

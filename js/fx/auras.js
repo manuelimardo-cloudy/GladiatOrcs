@@ -434,6 +434,8 @@ function rootTick(dt) {
 // Dizzy stars on stunned enemies (axe, guardian, potion...): 5 big stars over the head plus a pulsing ground
 // ring.
 const DZN = 5, // number of dizzy stars
+  DZ_ORBIT_SPEED = 12, // radians per second around the head
+  DZ_SPIN_SPEED = 16, // radians per second of each star on itself
   DZS = [],
   DZST = new THREE.Group();
 for (let i = 0; i < DZN; i++) {
@@ -457,43 +459,46 @@ const DZRG = mesh(
 );
 DZRG.rotation.x = -PI / 2;
 const dzOn = (e) => e.stun > 0 || e.dz > 0;
+// Adds, animates and removes the stun effect of every enemy; dt is the frame time in seconds.
 function dzTick(dt) {
-  for (const e of E) {
-    if (dzOn(e) && !targetGone(e) && !e.t.crate && !DZS.some((o) => o.e === e)) {
-      const g = DZST.clone(),
-        rg = DZRG.clone();
-      rg.material = DZRG.material.clone();
-      S.add(g);
-      S.add(rg);
-      DZS.push({ e, g, rg, age: 0 });
+  for (const enemy of E) {
+    const hasEffect = DZS.some((effect) => effect.e === enemy);
+    if (dzOn(enemy) && !targetGone(enemy) && !enemy.t.crate && !hasEffect) {
+      const stars = DZST.clone();
+      const ring = DZRG.clone();
+      ring.material = DZRG.material.clone();
+      S.add(stars);
+      S.add(ring);
+      DZS.push({ e: enemy, g: stars, rg: ring, age: 0 });
     }
   }
-  for (let i = DZS.length - 1; i >= 0; i--) {
-    const o = DZS[i],
-      e = o.e;
-    if (targetGone(e) || !dzOn(e) || !E.includes(e)) {
-      S.remove(o.g);
-      S.remove(o.rg);
-      DZS.splice(i, 1);
+  for (let effectIndex = DZS.length - 1; effectIndex >= 0; effectIndex--) {
+    const effect = DZS[effectIndex];
+    const enemy = effect.e;
+    if (targetGone(enemy) || !dzOn(enemy) || !E.includes(enemy)) {
+      S.remove(effect.g);
+      S.remove(effect.rg);
+      DZS.splice(effectIndex, 1);
       continue;
     }
-    o.age += dt;
-    const p = e.g.position,
-      s = Math.max(0.7, e.t.s),
-      a = T * 6 + (e.ph || 0),
-      k = Math.min(1, o.age / 0.15);
-    o.g.position.set(p.x, (p.y || 0) + 2.1 * e.t.s + 0.15, p.z);
-    o.g.scale.setScalar(s * k);
-    o.g.children.forEach((m, j) => {
-      const q = a + (j * PI * 2) / DZN;
-      m.position.set(Math.cos(q) * 0.6, Math.sin(q * 2) * 0.08, Math.sin(q) * 0.6);
-      m.rotation.y = -q;
-      m.rotation.z += dt * 8;
+    effect.age += dt;
+    const enemyPosition = enemy.g.position;
+    const headHeight = (enemyPosition.y || 0) + 2.1 * enemy.t.s + 0.15;
+    const sizeScale = Math.max(0.7, enemy.t.s);
+    const orbitAngle = T * DZ_ORBIT_SPEED + (enemy.ph || 0);
+    const fadeIn = Math.min(1, effect.age / 0.15);
+    effect.g.position.set(enemyPosition.x, headHeight, enemyPosition.z);
+    effect.g.scale.setScalar(sizeScale * fadeIn);
+    effect.g.children.forEach((star, starIndex) => {
+      const starAngle = orbitAngle + (starIndex * PI * 2) / DZN;
+      star.position.set(Math.cos(starAngle) * 0.6, Math.sin(starAngle * 2) * 0.08, Math.sin(starAngle) * 0.6);
+      star.rotation.y = -starAngle;
+      star.rotation.z += dt * DZ_SPIN_SPEED;
     });
-    const w = (e.cr || 0.6) + 0.4 + Math.sin(T * 8) * 0.1;
-    o.rg.position.set(p.x, 0.07, p.z);
-    o.rg.scale.set(w, w, 1);
-    o.rg.material.opacity = 0.45 + Math.sin(T * 8) * 0.2;
+    const ringSize = (enemy.cr || 0.6) + 0.4 + Math.sin(T * 8) * 0.1;
+    effect.rg.position.set(enemyPosition.x, 0.07, enemyPosition.z);
+    effect.rg.scale.set(ringSize, ringSize, 1);
+    effect.rg.material.opacity = 0.45 + Math.sin(T * 8) * 0.2;
   }
 }
 classHooks({ reset: stoneBubbleReset });
