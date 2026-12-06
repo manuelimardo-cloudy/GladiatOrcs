@@ -69,6 +69,8 @@ function spearSkill(skillIndex) {
       t: 0.001,
       d: (abilityDmg(balanceRow.damage, balanceRow.ap, 's1') * skillDmgMult()) / balanceRow.n,
       st: 0,
+      total: balanceRow.n, // thrusts of this cast
+      hits: new Map(), // enemy -> thrusts of this cast that damaged it
     };
   }
   if (skillIndex == 2) {
@@ -527,8 +529,13 @@ function flurryTick(dt) {
       if (isOutOfReach || isOutOfArc) {
         continue;
       }
+      const damageDealtBefore = P.dd || 0;
       if (spearHurt(e, flurry.d * rnd(0.95, 1.05), false)) {
         hitRivalOrc = true;
+      }
+      const isDamaged = e.t.dummy || (P.dd || 0) > damageDealtBefore;
+      if (isDamaged) {
+        flurry.hits.set(e, (flurry.hits.get(e) || 0) + 1);
       }
       knock(e, P.p, 0.15);
     }
@@ -540,11 +547,93 @@ function flurryTick(dt) {
   }
   if (flurry.n <= 0) {
     P.flur = null;
+    const isPerfect = [...flurry.hits.values()].includes(flurry.total);
+    if (isPerfect) {
+      flurryRewardStart(balanceRow);
+    }
   }
 }
-// Clears the flurry, thrown lance, heals, heroic charge and passive stacks (fall or new round).
+// Total health the perfect multi thrust restores to each target: level value + AP ratio.
+function flurryRewardHeal(multiRow) {
+  return multiRow.rewardHeal + supportAdd(multiRow.rewardHealAp, 's1');
+}
+// Total mana the perfect multi thrust restores to each target: level value + AP ratio.
+function flurryRewardMana(multiRow) {
+  return multiRow.rewardMana + apAdd(multiRow.rewardManaAp);
+}
+// Starts the restore over time and the aura on the lancer and every ally near the lancer right now.
+function flurryRewardStart(multiRow) {
+  const duration = multiRow.rewardDur * TS;
+  const healRate = flurryRewardHeal(multiRow) / duration;
+  const manaRate = flurryRewardMana(multiRow) / duration;
+  const allies = PL.filter((pl) => {
+    if (pl.down || pl.gone || !ally(pl, P) || pl.cube > 0) {
+      return false;
+    }
+    return Math.hypot(pl.p.x - P.p.x, pl.p.z - P.p.z) <= multiRow.rewardR;
+  });
+  P.flurryRewards = P.flurryRewards || [];
+  for (const pl of allies) {
+    P.flurryRewards.push({
+      pl,
+      left: duration,
+      healRate, // health per game-time unit
+      manaRate: classUsesEnergy(pl.w) ? 0 : manaRate, // mana per game-time unit; energy bars get none
+    });
+    V_('flurryaura', pid(pl), duration);
+  }
+}
+// Ticks the restores the lancer started; runs as the lancer.
+function flurryRewardTick(dt) {
+  if (!P.flurryRewards || !P.flurryRewards.length) {
+    return;
+  }
+  for (const reward of P.flurryRewards) {
+    const step = Math.min(dt, reward.left);
+    reward.left -= step;
+    const target = reward.pl;
+    if (target.down || target.gone) {
+      continue;
+    }
+    tmHeal(target, reward.healRate * step, 's1', P);
+    target.mp = Math.min(target.mmp, target.mp + reward.manaRate * step);
+  }
+  P.flurryRewards = P.flurryRewards.filter((reward) => reward.left > 0);
+}
+// Aura colors of the perfect multi thrust: green, light blue and light orange.
+const FLURRY_AURA_COLORS = [0x50e070, 0x80d8ff, 0xffc080];
+// Draws the three-color aura that follows player playerIndex for duration (game time).
+function flurryAuraFx(playerIndex, duration) {
+  const pl = PL[playerIndex];
+  if (!pl || stlHidden(pl)) {
+    return;
+  }
+  FLURRY_AURA_COLORS.forEach((color, colorIndex) => {
+    const radius = 1.7 - colorIndex * 0.4;
+    const spin = colorIndex % 2 ? -3 : 3;
+    decal('glow', pl.p.x, pl.p.z, radius, color, { follow: pl.p, life: duration, spin, from: 0.6 });
+    decal('rune', pl.p.x, pl.p.z, radius, color, { follow: pl.p, life: duration, spin: -spin, from: 0.6 });
+  });
+  let nextSpark = 0;
+  vobj(new THREE.Group(), duration, (effect) => {
+    if (effect.t < nextSpark) {
+      return;
+    }
+    nextSpark = effect.t + duration / 20;
+    for (const color of FLURRY_AURA_COLORS) {
+      const angle = rnd(0, PI * 2);
+      const x = pl.p.x + Math.cos(angle) * 0.8;
+      const z = pl.p.z + Math.sin(angle) * 0.8;
+      glow(x, 0.3, z, color, { vy: rnd(1.5, 3), size: 0.35, life: 0.45 });
+    }
+  });
+}
+// Replayed by guests (see V_ in fx/vfxplay.js).
+Object.assign(VX, { flurryaura: flurryAuraFx });
+// Clears the flurry and its restores, thrown lance, heals, heroic charge and passive stacks (fall or new round).
 function spearEnd(pl) {
   pl.flur = null;
+  pl.flurryRewards = null;
   pl.lanceShot = null;
   pl.lanceThrow = undefined;
   pl.ltW = 0;
@@ -916,10 +1005,11 @@ classHooks({
   cc: (pl) => {
     pl.heroic = null;
   },
-  // Per frame, as the lancer: the thrown lance, the heals it started and the heroic charge.
+  // Per frame, as the lancer: the thrown lance, the heals and restores it started and the heroic charge.
   playerTick: (dt) => {
     tmRun('s0', null, () => lanceShotTick(dt));
     tmRun('s0', null, () => lanceHealTick(dt));
+    tmRun('s1', null, () => flurryRewardTick(dt));
     heroicTick(dt);
     lanceThrowTick(dt);
   },
@@ -952,7 +1042,7 @@ function lanceTipArgs(lanceRow, sk, apx) {
   ];
 }
 // Formatted tooltip values of the multi thrust at its resolved level row; totalDamage already includes sk.
-function multiTipArgs(multiRow, totalDamage, sk) {
+function multiTipArgs(multiRow, totalDamage, sk, apx) {
   return [
     tipNum(rt(multiRow.dur)),
     tipNum(multiRow.n),
@@ -961,6 +1051,10 @@ function multiTipArgs(multiRow, totalDamage, sk) {
     tipDmg(totalDamage, multiRow.ap * sk),
     tipNum(multiRow.stacks),
     tipNum(nr(SPEAR.lance.multiCharge * 100) + '%'),
+    tipNum(nr(multiRow.rewardMana)) + apx(multiRow.rewardManaAp),
+    tipNum(nr(multiRow.rewardHeal)) + apx(multiRow.rewardHealAp),
+    tipNum(multiRow.rewardR),
+    tipNum(nr(multiRow.rewardDur)),
   ];
 }
 // Formatted tooltip values of the heroic charge at its resolved level row.
@@ -982,7 +1076,7 @@ defClass(9, {
     [tl('skill.arcane_lance'), tl('skill.arcane_lance_desc', lanceTipArgs(SPEAR.lance, sk, apx))],
     [
       tl('skill.multi_thrust'),
-      tl('skill.for_s_you_launch_thrusts_in', multiTipArgs(SPEAR.multi, D(SPEAR.multi.damage, SPEAR.multi.ap) * sk, sk)),
+      tl('skill.for_s_you_launch_thrusts_in', multiTipArgs(SPEAR.multi, D(SPEAR.multi.damage, SPEAR.multi.ap) * sk, sk, apx)),
     ],
     [tl('skill.heroic_charge'), tl('skill.heroic_charge_desc', heroicTipArgs(SPEAR.heroic))],
   ],
